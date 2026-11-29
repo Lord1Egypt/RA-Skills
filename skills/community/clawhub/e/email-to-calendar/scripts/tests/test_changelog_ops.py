@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils import changelog_ops
 
 
+# Validates: E2C-010
 class TestLogCreate(unittest.TestCase):
     """Tests for log_create function."""
 
@@ -69,6 +70,7 @@ class TestLogCreate(unittest.TestCase):
         self.assertTrue(change_id.startswith("chg_"))
 
 
+# Validates: E2C-010
 class TestLogUpdate(unittest.TestCase):
     """Tests for log_update function."""
 
@@ -122,6 +124,7 @@ class TestLogUpdate(unittest.TestCase):
         self.assertIsNone(change["after"])
 
 
+# Validates: E2C-010
 class TestLogDelete(unittest.TestCase):
     """Tests for log_delete function."""
 
@@ -156,6 +159,7 @@ class TestLogDelete(unittest.TestCase):
         self.assertIsNone(change["after"])
 
 
+# Validates: E2C-010
 class TestListChanges(unittest.TestCase):
     """Tests for list_changes function."""
 
@@ -208,6 +212,7 @@ class TestListChanges(unittest.TestCase):
         self.assertIn("can undo", output)
 
 
+# Validates: E2C-012
 class TestCanUndo(unittest.TestCase):
     """Tests for can_undo function."""
 
@@ -297,6 +302,7 @@ class TestCanUndo(unittest.TestCase):
         self.assertEqual(cm.exception.code, 1)
 
 
+# Validates: E2C-010
 class TestGetChange(unittest.TestCase):
     """Tests for get_change function."""
 
@@ -344,6 +350,7 @@ class TestGetChange(unittest.TestCase):
         self.assertEqual(cm.exception.code, 1)
 
 
+# Validates: E2C-011
 class TestMaxChangesLimit(unittest.TestCase):
     """Tests for MAX_CHANGES limit enforcement."""
 

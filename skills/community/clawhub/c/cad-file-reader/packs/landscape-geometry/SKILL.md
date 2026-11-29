@@ -18,13 +18,13 @@
 
 ```bash
 # 1) 扫描该院图纸（必须 --with-insert --with-blocks，块名才是来源）
-scripts/cad_scan.sh 该院图纸.dwg --with-mtext --with-insert --with-blocks   --detail-json 该院校准输入.json --format json -o 扫描
+python3 scripts/run_cad.py cad_scan 该院图纸.dwg --with-mtext --with-insert --with-blocks   --detail-json 该院校准输入.json --format json -o 扫描
 
 # 2) 自动建议 block 名→乔/灌/地被/其他 覆盖，并写 institutes/<该院>.json
-scripts/cad_landscape_calibrate.sh 该院校准输入.json --institute 该院 --write-override
+python3 scripts/run_cad.py cad_landscape_calibrate 该院校准输入.json --institute 该院 --write-override
 
 # 3) 之后园林识图按院别复用
-scripts/cad_landscape_geometry.sh 该院详情.json --institute 该院 --out-dir 园林识图
+python3 scripts/run_cad.py cad_landscape_geometry 该院详情.json --institute 该院 --out-dir 园林识图
 ```
 
 校准产物：
@@ -32,10 +32,9 @@ scripts/cad_landscape_geometry.sh 该院详情.json --institute 该院 --out-dir
 - `packs/landscape-geometry/institutes/<该院>.json`：只写“块名→分类”覆盖，运行时可被 `--institute` 合并进词库。
 - 人工只需复核自动建议；`suggested_category=""` 的块名需补写后再 `--write-override`。
 
-```bash
-scripts/cad_scan.sh 景观图.dwg --with-mtext --with-insert --with-geom --with-geom-layer \
+```python3 scripts/run_cad.py cad_scan 景观图.dwg --with-mtext --with-insert --with-geom --with-geom-layer \
   --detail-json 景观详情.json --format json -o 景观扫描
-scripts/cad_landscape_geometry.sh 景观详情.json --out-dir 园林识图
+python3 scripts/run_cad.py cad_landscape_geometry 景观详情.json --out-dir 园林识图
 ```
 
 输入必须是 `cad_scan --with-geom --with-geom-layer` 的详情 JSON（带图层原图效果最佳；t3 精简版图层名为空时苗木图例仍可识别，铺装闭合域降级为 review）。需要块定义内部几何时加 `--with-block-geom`（DXF 优先，DWG 需先转 DXF）。
@@ -44,11 +43,11 @@ scripts/cad_landscape_geometry.sh 景观详情.json --out-dir 园林识图
 
 ```bash
 # 只读 DXF 即可；无 cad_scan 详情 JSON 也能运行
-scripts/cad_landscape_geometry.sh --block-paving 景观图.dxf \
+python3 scripts/run_cad.py cad_landscape_geometry --block-paving 景观图.dxf \
   --block-refs 景观图.dxf --out-dir 园林识图
 
 # 也可与详情 JSON 并用：位置参数继续做常规园林识图
-scripts/cad_landscape_geometry.sh 景观详情.json \
+python3 scripts/run_cad.py cad_landscape_geometry 景观详情.json \
   --block-paving 景观图.dxf --out-dir 园林识图
 ```
 
@@ -72,11 +71,11 @@ PDF 图纸可用同一套园林识图入口，但只有“文字候选 + 矢量�
 
 ```bash
 # 矢量/混合/扫描 PDF（本机 cad_pdf_ocr 分流）
-scripts/cad_landscape_pdf.sh 景观图纸.pdf --out-dir 园林识图pdf
+python3 scripts/run_cad.py cad_landscape_pdf 景观图纸.pdf --out-dir 园林识图pdf
 # 只处理部分页，避免大 PDF 资源占用
-scripts/cad_landscape_pdf.sh 景观图纸.pdf --pages 1,3-5 --out-dir 园林识图pdf
+python3 scripts/run_cad.py cad_landscape_pdf 景观图纸.pdf --pages 1,3-5 --out-dir 园林识图pdf
 # 复用已有 cad_pdf_ocr json（不重复 OCR）
-scripts/cad_landscape_pdf.sh 已有.pdf识图.json --out-dir 园林识图pdf
+python3 scripts/run_cad.py cad_landscape_pdf 已有.pdf识图.json --out-dir 园林识图pdf
 ```
 
 - 矢量 PDF 用 `pdf_meta.vector_text_items` 坐标出苗木图例/系统/图纸类型；扫描/混合页回落 OCR bbox 中心。
@@ -89,7 +88,7 @@ scripts/cad_landscape_pdf.sh 已有.pdf识图.json --out-dir 园林识图pdf
 - 硬景构件词库含铺装材料（透水砖/花岗岩/青石板/木平台/防腐木/艺术地坪等）。
 
 ## PDF 批量
-`cad_landscape_pdf` 支持多个 PDF/JSON 或目录：`scripts/cad_landscape_pdf.sh 目录 --out-dir 园林识图pdf` 会递归收 PDF，多文件按 `<茎>.landscape.*` 分开输出并生成 `_batch_summary.json`；单文件用法不变。
+`cad_landscape_pdf` 支持多个 PDF/JSON 或目录：`python3 scripts/run_cad.py cad_landscape_pdf 目录 --out-dir 园林识图pdf` 会递归收 PDF，多文件按 `<茎>.landscape.*` 分开输出并生成 `_batch_summary.json`；单文件用法不变。
 
 ## 扫描版 PDF
 位图/扫描 PDF 走同一条 `cad_landscape_pdf`：`cad_pdf_ocr` 渲染+本地 OCR，OCR 文字行 bbox 中心转 PDF 点坐标后进 landscape；错字属 OCR 固有噪声，标 missing_layer 进入 review，`final_quantity=false`（无矢量几何，`pdf_geometry_candidates=0`）。

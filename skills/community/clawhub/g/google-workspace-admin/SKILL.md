@@ -109,7 +109,7 @@ maton connection create google-workspace-admin --scopes https://www.googleapis.c
 
 Google Workspace Admin offers a choice of OAuth scopes: ask the user which permissions they want and propose the narrowest set the task needs, then pass them with `--scopes` (repeatable or comma-separated). The required scopes are always added, and leaving `--scopes` out requests the defaults. An unsupported scope returns `400` with the scopes Google Workspace Admin offers. `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which Google Workspace Admin endpoints the connection may call; see [Change Access Policy](#change-access-policy).
 
-[references/scopes.md](references/scopes.md) lists the OAuth scopes Google Workspace Admin offers, and [references/access-policy.md](references/access-policy.md) the access policy for read-only access and every reviewed endpoint, marked read or write (also at https://docs.maton.ai/google-workspace-admin#permissions).
+[references/scopes.md](references/scopes.md) lists the OAuth scopes Google Workspace Admin offers, and [references/access-policy.md](references/access-policy.md) the read-only access policy (its read endpoints are listed with descriptions at https://docs.maton.ai/google-workspace-admin#permissions).
 
 Refer to `maton connection create --help` for possible flags and values.
 
@@ -170,7 +170,7 @@ An access policy limits which Google Workspace Admin endpoints a connection may 
 
 A call must match an allow rule and no deny rule. `method` is an HTTP method or `*`; `path` is relative to the app, where `*` or `{name}` matches one segment (in an allow rule, not one ending in a `:verb` custom method), a trailing `**` the rest, and `{id}:verb` a Google-style custom method. An optional `"when": {"graphql": "query"}` (or `"mutation"`) limits a GraphQL endpoint to that kind of operation. Pass the policy as JSON with `--access-policy`, or from a file with `--access-policy-file` (`-` for stdin); `--access-policy null` removes every restriction, as `"access_policy": null` does in the API.
 
-For read-only Google Workspace Admin access, start from the policy in [references/access-policy.md](references/access-policy.md); it also lists every reviewed endpoint, for narrower or custom rules.
+For read-only Google Workspace Admin access, start from the policy in [references/access-policy.md](references/access-policy.md), and change its rules for narrower or custom access.
 
 Refer to `maton connection update --help` for possible flags and values.
 
@@ -1144,7 +1144,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **All write operations require explicit user approval showing the exact call details.** Before executing any POST, PUT, PATCH, or DELETE call, display:
   1. The HTTP method and full endpoint path (e.g., `maton api '/google-workspace-admin/admin/directory/v1/users/jane@company.com' -X DELETE`).
   2. The target resource identifier (user email, group address, OU path, role name).
-  3. A clear description of the intended effect and consequences (e.g., "This will permanently delete user 'jane@company.com', removing their account, email, and Drive data").
+  3. A clear description of the intended effect and consequences (e.g., "This permanently deletes user 'jane@company.com' along with their account, email, and Drive data").
   4. Wait for explicit user confirmation before proceeding.
 - **Administrative operations are high-impact and may be irreversible.** Deleting users removes their data, modifying group memberships changes access permissions, changing organizational units affects policy inheritance, and altering domain settings impacts all users. These actions must include a summary of consequences and require confirmation.
 - **Use least privilege.** Connect only the accounts the current task needs. When Google Workspace Admin offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).
@@ -1253,6 +1253,7 @@ maton api '/google-workspace-admin/admin/directory/v1/users/{userKey}'
 > **⚠** Creating a user requires an initial `password`, which is the one credential value that appears in a request body here. Ask the user for it, substitute it at call time, and never invent one or reuse a value from documentation — a password you chose is a credential you now know. Keep `changePasswordAtNextLogin` true so it cannot outlive the handover, and do not print the request body back.
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X POST '/google-workspace-admin/admin/directory/v1/users' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "primaryEmail": "newuser@example.com",
@@ -1269,7 +1270,10 @@ JSON
 
 #### Update User
 
+> **Requires explicit user approval.** Look up the exact user with Get User and confirm the change with the user before running this.
+
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X PUT '/google-workspace-admin/admin/directory/v1/users/{userKey}' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "name": {
@@ -1286,7 +1290,10 @@ JSON
 
 #### Patch User (partial update)
 
+> **Requires explicit user approval.** Look up the exact user with Get User and confirm the change with the user before running this.
+
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X PATCH '/google-workspace-admin/admin/directory/v1/users/{userKey}' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "suspended": true
@@ -1298,7 +1305,10 @@ JSON
 
 #### Delete User
 
+> **Requires explicit user approval.** Look up the exact user with Get User and confirm the change with the user before running this.
+
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api '/google-workspace-admin/admin/directory/v1/users/{userKey}' -X DELETE
 ```
 
@@ -1306,7 +1316,10 @@ maton api '/google-workspace-admin/admin/directory/v1/users/{userKey}' -X DELETE
 
 #### Make User Admin
 
+> **Requires explicit user approval.** Look up the exact user with Get User and confirm the change with the user before running this.
+
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X POST '/google-workspace-admin/admin/directory/v1/users/{userKey}/makeAdmin' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "status": true
@@ -1343,6 +1356,7 @@ maton api '/google-workspace-admin/admin/directory/v1/groups/{groupKey}'
 #### Create Group
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X POST '/google-workspace-admin/admin/directory/v1/groups' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "email": "engineering@example.com",
@@ -1355,6 +1369,7 @@ JSON
 #### Update Group
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X PUT '/google-workspace-admin/admin/directory/v1/groups/{groupKey}' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "name": "Engineering Department",
@@ -1368,6 +1383,7 @@ JSON
 #### Delete Group
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api '/google-workspace-admin/admin/directory/v1/groups/{groupKey}' -X DELETE
 ```
 
@@ -1386,6 +1402,7 @@ maton api '/google-workspace-admin/admin/directory/v1/groups/{groupKey}/members'
 #### Add Member
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X POST '/google-workspace-admin/admin/directory/v1/groups/{groupKey}/members' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "email": "user@example.com",
@@ -1401,6 +1418,7 @@ Roles: `OWNER`, `MANAGER`, `MEMBER`
 #### Update Member Role
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X PATCH '/google-workspace-admin/admin/directory/v1/groups/{groupKey}/members/{memberKey}' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "role": "MANAGER"
@@ -1413,6 +1431,7 @@ JSON
 #### Remove Member
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api '/google-workspace-admin/admin/directory/v1/groups/{groupKey}/members/{memberKey}' -X DELETE
 ```
 
@@ -1441,6 +1460,7 @@ maton api '/google-workspace-admin/admin/directory/v1/customer/my_customer/orgun
 #### Create Org Unit
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X POST '/google-workspace-admin/admin/directory/v1/customer/my_customer/orgunits' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "name": "Engineering",
@@ -1453,6 +1473,7 @@ JSON
 #### Update Org Unit
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X PUT '/google-workspace-admin/admin/directory/v1/customer/my_customer/orgunits/{orgUnitPath}' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "description": "Updated description"
@@ -1465,6 +1486,7 @@ JSON
 #### Delete Org Unit
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api '/google-workspace-admin/admin/directory/v1/customer/my_customer/orgunits/{orgUnitPath}' -X DELETE
 ```
 
@@ -1507,6 +1529,7 @@ maton api '/google-workspace-admin/admin/directory/v1/customer/my_customer/rolea
 #### Create Role Assignment
 
 ```bash
+# Write: run only after the user approves this exact method, path, and target.
 maton api -X POST '/google-workspace-admin/admin/directory/v1/customer/my_customer/roleassignments' -H 'Content-Type: application/json' --input - <<'JSON'
 {
   "roleId": "123456789",

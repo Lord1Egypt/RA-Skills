@@ -2,7 +2,7 @@
 name: "maoxuan-methodology"
 description: "毛选分析框架决策方法（抓主要矛盾/调查先行/集中兵力/根据地/持久战三阶段）+ 场景化金句引用库。Use when: 拆解复杂局面/做业务决策/定优先级/竞争分析/项目复盘/写方案需要方法论支撑, or 需要引用毛选金句给方案/笔记/文案/复盘收尾（拆生意决策、供内容弹药、随写随引三用）。Mao Selected Works decision frameworks + scenario-mapped short attributed quotes; original paraphrase methodology, short quotes only."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   tags: ["decision", "methodology", "quotes", "毛选", "thinking", "strategy"]
   author: "Jarvis"
   category: "thinking"
@@ -131,3 +131,19 @@ metadata:
 - 不提供对历史事件的政治评价或立场判断——只抽方法，不碰时评。
 - 不替代数据：框架1/3/5 的判定必须落在框架2 的事实之上，两者脱节的
   输出视为未完成。
+
+## 方法论四件套（同系列组合）
+
+本 skill 是「方法论四件套」之一，四库同构（五框架 + 十心法/法则 + 输出模板），
+各有分工，可独立用也可组合用：
+
+| Skill | 分工 | 什么时候加用 |
+|---|---|---|
+| **maoxuan-methodology**（本库） | 拆局面 | 多线混乱、要定主攻和不做什么 |
+| **sunzi-methodology** | 谋竞争 | 有对手博弈、要定打法与切入点 |
+| **yijing-methodology** | 控节奏 | 判时机与阶段、决定进退扩张 |
+| **richdad-methodology** | 管钱袋 | 现金流/资产结构视角缺位时 |
+
+典型组合：生意复盘 = 毛选拆局面 → 孙子谋打法 → 易经判阶段；
+资金问题混在里面时加富爸爸扫一遍资产负债。
+同系列均可 ClawHub 安装（@Shuocheng64）。

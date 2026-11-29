@@ -837,6 +837,7 @@ sequenzy forms update form_123 --headline "Join the newsletter" --button-text "S
 sequenzy forms update form_123 --list list_123 --tag tag_456 --duplicate-strategy merge
 sequenzy forms update form_123 --resubscribe-behavior double_opt_in
 sequenzy forms update form_123 --bot-protection
+sequenzy forms update form_123 --submit-token-mode strict
 sequenzy forms update form_123 --blocks-file ./form-blocks.json
 ```
 
@@ -847,6 +848,7 @@ Behavior:
 - run `forms list --json` before replacing blocks and send the complete current block array; the form must retain exactly one email field and one submit button
 - a contact who unsubscribed from all email and submits a saved form or popup again is resubscribed and rejoins its lists, whatever `--duplicate-strategy` says (it only covers profile fields). `--resubscribe-behavior double_opt_in` (also on `popups create/update`, and `resubscribeBehavior` in MCP) sends the double opt-in confirmation email first instead; it returns 400 until the workspace has a confirmation email and default sender. `reactivate` is the default
 - `--bot-protection` / `--no-bot-protection` (also on `popups create/update`, and `botProtection` in MCP `create_form`/`update_form`/`create_popup`/`update_popup`) runs an invisible Cloudflare Turnstile check before each signup from the hosted JavaScript embed or popup. Signups that fail it, or come from the plain HTML snippet, which cannot run it, must confirm by email before they are subscribed; turning it on returns 400 until the workspace has a double opt-in confirmation email and a default sender. Human output prints a `Bot protection:` line. Suggest it when a form receives fake or bot signups
+- `--submit-token-mode inherit|enforce|strict` (also on `popups create/update`, and `submitTokenMode` in MCP `create_form`/`update_form`/`create_popup`/`update_popup`; "Embed-only signups" in the dashboard) sets which signups one form or popup accepts. `strict` ignores every signup not sent by the hosted script embed or popup script: plain HTML or fetch snippets, direct posts and mobile SDK signups get the normal success response but add no contact and send no confirmation email, and with bot protection on, failed bot checks are dropped too. `enforce` makes tokenless signups confirm by email; `inherit` (default) follows the workspace. A form setting only tightens the workspace mode. Human output prints an `Embed-only signups:` line. Suggest `strict` when bots post straight to one form and its confirmation emails draw spam complaints, after checking the form is embedded with the script, not the HTML or fetch snippet
 - MCP parity: `list_forms` and `update_form`; MCP additionally has `create_form` and `get_form_embed` (embed snippet), which have no CLI command yet. Install the embed's `javascript` script (its `recommendedSnippet`) whenever the page can run scripts, static sites included: only the script carries the signed signup token and bot check. The form appears right after the script tag; when the script must load elsewhere (page head, tag manager, site-wide layout), put the returned `placeholder` div where the form should appear (one placeholder per script tag). `nativeForm` and `fetch` have weaker spam protection (bots get through, or with bot protection on every signup must confirm by email), so use them only where scripts cannot run and tell the user the returned `reducedProtectionWarning`
 
 ## Popups
@@ -1688,20 +1690,25 @@ Treat these requested workflows as unsupported in the CLI even though related no
 ## Background subscriber operations
 
 - `sequenzy subscribers operations start --kind add_tags --tag vip --audience-json @audience.json --request-key KEY --json`
+- `sequenzy subscribers operations start --kind update_attributes --attrs-json '{"7_day_usage":0}' --only-if-missing --audience-json @audience.json --request-key KEY --json`
 - `sequenzy subscribers operations list --json`
 - `sequenzy subscribers operations get ID --json`
 - `sequenzy subscribers operations cancel ID --json`
 
 Every command supports `--company ID`. Start accepts `--audience-json` (inline
-JSON or `@file`), `--tag` and optional `--trigger-automations`. Omit the audience
-for all contacts. Supply a stable request key, or retain the CLI-generated key
-printed to stderr before the request. Retry identical inputs with that key
-after an uncertain response.
+JSON or `@file`), `--tag` (for `add_tags`), `--attr key=value` / `--attrs-json`
+(for `update_attributes`, supporting JSON types and `null` to clear),
+`--only-if-missing` (for `update_attributes`, skips existing non-empty values;
+cannot combine with `null`) and optional `--trigger-automations`. Omit the
+audience for all contacts. Supply a stable request key, or retain the
+CLI-generated key printed to stderr before the request. Retry identical inputs
+with that key after an uncertain response.
 
 MCP equivalents: `start_subscriber_operation`, `list_subscriber_operations`,
 `get_subscriber_operation` and `cancel_subscriber_operation`. Start requires
-`kind: "add_tags"`, `tags` and `requestKey`; optional `audience` and
-`triggerAutomations` match the API contract.
+`requestKey` and either `kind: "add_tags"` with `tags` or
+`kind: "update_attributes"` with `attributes` (and optional `onlyIfMissing`);
+optional `audience` and `triggerAutomations` match the API contract.
 
 ## Saved email components
 

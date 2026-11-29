@@ -75,7 +75,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `etsy_search`
 
 - **HTTP:** `GET /etsy/search`
-- **What:** Search Etsy listings. Searches Etsy listings across shops for the required keywords `q`, in Etsy's default relevance order. Page with `offset` (default 0) and `limit` (default 36, max 100). The response gives the total match `count`, and each result has listing id, title, URL, image, price, shop name and rating, quantity and sold-out flag. Read `currency`, since it is not fixed to USD.
+- **What:** Search Etsy listings. Searches Etsy listings across shops for the required keywords `q`, in Etsy's default relevance order. Page with `offset` (default 0) and `limit` (default 36, max 100). The response gives the total match `count`, and each result has listing id, title, URL, image, the formatted price string, shop id, and the listing's own rating and review count. Search cards do not carry price_int, currency, shop_name, quantity or sold-out state, because Etsy's search response has no such fields.
 - **Params:** `limit` (integer, optional) — Page size (default 36, max 100); `offset` (integer, optional) — 0-based result offset; `q` (string, **required**) — Search keywords
 
 ### `etsy_shop`

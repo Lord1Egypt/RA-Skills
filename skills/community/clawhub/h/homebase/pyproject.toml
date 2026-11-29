@@ -1,6 +1,6 @@
 [project]
 name = "homebase"
-version = "0.6.1"
+version = "0.7.4"
 description = "Family household coordinator skill for OpenClaw — calendar, meals, school, shopping, health, briefing"
 readme = "README.md"
 license = { text = "MIT" }
@@ -23,12 +23,12 @@ classifiers = [
 ]
 dependencies = [
     # Google access is the `gog` CLI (gogcli.sh), not a Python client, so no
-    # google-* or keyring packages appear here. gog is a BINARY dependency and
+    # google-* or credential-store packages appear here. gog is a BINARY dependency and
     # pip cannot install it; see README setup and `gog auth status`.
-    "requests>=2.28.0,<3.0.0",
+    "requests>=2.32.4,<3.0.0",  # 2.32.4: CVE-2024-47081 (.netrc leak)
     # PDF text extraction (bill statements, school flyer attachments). Also the
     # canary tools.py imports to decide whether to re-exec under the venv.
-    "pypdf>=4.0.0,<6.0.0",
+    "pypdf>=6.21.4,<7.0.0",  # floor = version tested 2026-11-27; parses untrusted attachments, keep current
 ]
 
 # NOTE: classifiers and dependencies must stay ABOVE [project.urls]. They sat
@@ -47,7 +47,7 @@ test = [
 ]
 
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=78.1.1"]  # 78.1.1: CVE-2025-47273
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]

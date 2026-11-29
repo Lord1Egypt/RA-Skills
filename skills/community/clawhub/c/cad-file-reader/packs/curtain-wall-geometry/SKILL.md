@@ -9,10 +9,9 @@
 - 需要给幕墙翻样/物资计划提供带坐标、图层、图框和原文证据的识图输入。
 
 ## 快速审计
-```bash
-scripts/cad_scan.sh 幕墙图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 幕墙图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer --detail-json 幕墙详情.json --format json -o 幕墙扫描
-scripts/cad_curtain_wall_geometry.sh 幕墙详情.json --out-dir 幕墙识图
+python3 scripts/run_cad.py cad_curtain_wall_geometry 幕墙详情.json --out-dir 幕墙识图
 ```
 
 输入必须是 `cad_scan --with-mtext --with-insert --with-geom --with-geom-layer` 的详情 JSON。

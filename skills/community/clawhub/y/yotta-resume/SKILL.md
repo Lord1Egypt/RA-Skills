@@ -1,12 +1,12 @@
 ---
 name: yotta-resume
 slug: yotta-resume
-version: 0.2.5
+version: 0.2.7
 displayName: 简历诊断与成品导出·元简
 summary: 简历诊断、行业岗位模拟面试与成品导出（元简）：本地分析简历结构、经历证据和量化指标，按目标 JD 找出关键词缺口，追问缺失事实，运行证据驱动的模拟面试与复盘；确认后导出 DOCX / HTML / PDF。
 description: '简历诊断、模拟面试与成品导出（元简）—— 本地读取 Markdown / 文本 / DOCX / PDF 简历，支持直接粘贴文本处理特殊来源；分析章节结构、经历证据、量化指标、联系方式风险与目标 JD 关键词缺口；向求职者追问缺失事实，给出逐条合理化修改建议；用简历证据、JD 缺口和版本化题库运行单轮模拟面试与证据复盘，软件研发、数据与 AI、业务运营自动映射对应岗位族，通用岗位作为受控回退，并把确认后的同一份内容导出为 DOCX / HTML / PDF。提供 selftest、quickstart 行动包与表达清晰度追问。触发：简历诊断、简历分析、改简历、简历追问、JD匹配、模拟面试、面试复盘、导出 Word / PDF。边界：不编造经历、数字或结果，不自动投递，不承诺 ATS、面试或 Offer 结果，不处理复杂设计作品集排版；默认本地处理且不联网。'
 tags: [简历诊断, 简历分析, 简历优化, 改简历, 简历修改, 简历润色, 求职简历, JD匹配, 简历导出, 模拟面试, 面试复盘, 通用岗位, Word简历, PDF简历, resume review, resume analyzer, resume export, mock interview, job description matching]
-category: office-efficiency
+category: professional
 license: MIT
 homepage: https://github.com/YottaMeta/yotta-resume
 allowed-tools: Read, Write, Bash
@@ -155,6 +155,8 @@ python scripts/yotta_resume.py contracts --format json
 - 当前可区分网络安全、软件研发、数据与人工智能、业务运营和通用兜底。
 - 题库共 270 项：6 个安全岗位族、软件研发、数据与 AI、业务运营和 `generic`
   各 27 项。行业信号明确时使用对应行业岗位族；冲突时 fail-closed。
+- 渠道副本按 10 个岗位族分片存放（`data/question-bank.d/`），运行时合并后
+  仍是同一份 270 项题库；单体文件只保留可校验索引，避免平台截断。
 - 新增行业时扩展 `data/industry-registry.json` 及 Schema，不需要修改主分析流程。
 - 多个行业信号接近时 `status=ambiguous`，不得自行猜测行业。
 

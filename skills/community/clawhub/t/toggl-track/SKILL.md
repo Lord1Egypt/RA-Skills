@@ -1,7 +1,7 @@
 ---
 name: toggl-track
 description: |
-  Toggl Track API integration with managed OAuth. Track time, manage projects, clients, and tags.
+  Toggl Track API integration with managed OAuth. Read the current user, their workspaces, and each workspace's users; list, read, create, update, stop, and delete time entries; and manage projects, clients (including archiving and restoring them), and tags.
   Use this skill when users want to create, read, update, or delete time entries, projects, clients, or tags in Toggl Track.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Calls run through the `maton` CLI with OAuth login, or over raw HTTP with a Maton API key where the CLI cannot be installed. Every call is authenticated as the user's connection and reaches only what that connection's authorization allows, which the provider enforces on every request; the endpoints documented here are the ones this skill uses, and any other endpoint of this app needs the user to ask for it by name. Default to read and list calls, and confirm every write or new connection with the user.

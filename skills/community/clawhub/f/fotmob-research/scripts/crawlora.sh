@@ -65,11 +65,13 @@ case "$path" in
   /fotmob/lineup-builder-players) route_allowed=true ;;
   /fotmob/lineup-builder-team) route_allowed=true ;;
   /fotmob/match) route_allowed=true ;;
+  /fotmob/match-heatmap) route_allowed=true ;;
   /fotmob/match-media) route_allowed=true ;;
   /fotmob/matches) route_allowed=true ;;
   /fotmob/news) route_allowed=true ;;
   /fotmob/news-article) route_allowed=true ;;
   /fotmob/player) route_allowed=true ;;
+  /fotmob/player-injuries) route_allowed=true ;;
   /fotmob/player-match-stats) route_allowed=true ;;
   /fotmob/player-matches) route_allowed=true ;;
   /fotmob/player-stats) route_allowed=true ;;

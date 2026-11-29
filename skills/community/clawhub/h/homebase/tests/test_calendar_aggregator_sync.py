@@ -93,6 +93,16 @@ class TestSyncFreshnessTTL:
             agg.sync_with_google_calendar()
         assert not os.path.exists(agg.sync_marker_file)
 
+    def test_an_outage_is_reported_to_the_caller(self, tmp_skill_dir):
+        """Returned True whatever happened, so a briefing built on a stale or
+        empty cache could not say so — an empty cache read as an empty day."""
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        self._one_calendar(agg)
+        with patch("core.gcal.list_events", side_effect=Exception("503")):
+            assert agg.sync_with_google_calendar(force=True) is False
+        with _mock_google_events([]):
+            assert agg.sync_with_google_calendar(force=True) is True
+
     def test_a_partial_outage_does_not_mark_the_sync_fresh(self, tmp_skill_dir):
         """Freshness has to mean EVERY enabled calendar is fresh. With a
         per-calendar token refresh, one failing while the other succeeds is the
@@ -183,3 +193,117 @@ class TestDisabledCalendarsAreEvicted:
         with patch("core.gcal.list_events", side_effect=Exception("503")):
             agg.sync_with_google_calendar(force=True)
         assert "keep" in agg.calendar, "a failing calendar lost its cache"
+
+
+
+class TestCancelledOngoingEvents:
+    """Eviction matched on START date only, so an event that began before the
+    window — a trip already under way — was never dropped, even when Google
+    stopped returning it. Travel mode then ran on for a cancelled trip."""
+
+    def _seed_trip(self, agg, start_days_ago, end_days_ahead):
+        from datetime import datetime, timedelta
+        today = datetime.now().date()
+        agg.config["supported_calendars"] = [
+            {"name": "Family Calendar", "type": "google", "id": "f@x.com", "enabled": True}
+        ]
+        agg.calendar["trip"] = {
+            "id": "trip", "title": "Trip to Seattle",
+            "date": (today - timedelta(days=start_days_ago)).isoformat(),
+            "end_date": (today + timedelta(days=end_days_ahead)).isoformat(),
+            "calendar_source": "Family Calendar",
+        }
+
+    def test_cancelled_trip_already_under_way_is_dropped(self, tmp_skill_dir):
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        self._seed_trip(agg, start_days_ago=5, end_days_ahead=2)
+        with _mock_google_events([]):
+            agg.sync_with_google_calendar(force=True)
+        assert "trip" not in agg.calendar
+
+    def test_a_trip_that_ended_before_the_window_is_kept(self, tmp_skill_dir):
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        self._seed_trip(agg, start_days_ago=10, end_days_ahead=-5)
+        with _mock_google_events([]):
+            agg.sync_with_google_calendar(force=True)
+        assert "trip" in agg.calendar
+
+    def test_a_failed_sync_keeps_the_trip(self, tmp_skill_dir):
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        self._seed_trip(agg, start_days_ago=5, end_days_ahead=2)
+        with patch("core.gcal.list_events", side_effect=Exception("503")):
+            agg.sync_with_google_calendar(force=True)
+        assert "trip" in agg.calendar
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestDisablingTheLastCalendar:
+    """C1: with every calendar disabled nothing was fetched, so the eviction
+    was never saved and the events came back on the next load."""
+
+    def test_eviction_persists_with_no_enabled_calendar(self, tmp_skill_dir):
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        agg.config["supported_calendars"] = [
+            {"name": "Work Calendar", "type": "google", "id": "w@x.com", "enabled": True}]
+        item = {"id": "w1", "summary": "Standup",
+                "start": {"dateTime": "2026-08-01T09:00:00"}, "end": {"dateTime": "2026-08-01T09:15:00"}}
+        with _mock_google_events([item]):
+            agg.sync_with_google_calendar(force=True)
+        assert "w1" in FamilyCalendarAggregator(str(tmp_skill_dir)).calendar
+
+        agg.config["supported_calendars"][0]["enabled"] = False
+        with _mock_google_events([]) as fetch:
+            agg.sync_with_google_calendar(force=True)
+        fetch.assert_not_called()
+        assert "w1" not in FamilyCalendarAggregator(str(tmp_skill_dir)).calendar
+
+    def test_eviction_persists_when_the_enabled_calendar_fails(self, tmp_skill_dir):
+        """A failed fetch keeps that calendar's cache; the disabled one's
+        events still go, and stay gone."""
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        agg.calendar = {
+            "w1": {"id": "w1", "date": "2026-08-01", "calendar_source": "Work Calendar"},
+            "f1": {"id": "f1", "date": "2026-08-01", "calendar_source": "Family Calendar"},
+        }
+        agg.save_calendar()
+        agg.config["supported_calendars"] = [
+            {"name": "Family Calendar", "type": "google", "id": "f@x.com", "enabled": True},
+            {"name": "Work Calendar", "type": "google", "id": "w@x.com", "enabled": False}]
+        with patch("core.gcal.list_events", side_effect=Exception("503")):
+            agg.sync_with_google_calendar(force=True)
+        reloaded = FamilyCalendarAggregator(str(tmp_skill_dir)).calendar
+        assert "w1" not in reloaded
+        assert "f1" in reloaded
+
+
+class TestSyncWindowCoversWholeDays:
+    """C2: at noon the fetch ran from noon yesterday, while replacement
+    covered all of yesterday, so a cached 9 AM event yesterday was dropped
+    without Google being asked about it."""
+
+    def test_fetch_window_is_local_midnight_to_midnight(self, tmp_skill_dir):
+        from datetime import date, datetime, timedelta
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        agg.config["supported_calendars"] = [
+            {"name": "Family Calendar", "type": "google", "id": "f@x.com", "enabled": True}]
+        with _mock_google_events([]) as fetch:
+            agg.sync_with_google_calendar(force=True)
+        _, time_min, time_max = fetch.call_args.args[:3]
+        t_min, t_max = datetime.fromisoformat(time_min), datetime.fromisoformat(time_max)
+        today = date.today()
+        assert t_min.tzinfo is not None and t_max.tzinfo is not None
+        assert (t_min.date(), t_min.hour, t_min.minute) == (today - timedelta(days=1), 0, 0)
+        assert (t_max.date(), t_max.hour, t_max.minute) == (today + timedelta(days=31), 0, 0)
+
+    def test_yesterday_morning_survives_when_google_returns_it(self, tmp_skill_dir):
+        from datetime import date, timedelta
+        y = (date.today() - timedelta(days=1)).isoformat()
+        agg = FamilyCalendarAggregator(str(tmp_skill_dir))
+        agg.config["supported_calendars"] = [
+            {"name": "Family Calendar", "type": "google", "id": "f@x.com", "enabled": True}]
+        item = {"id": "m1", "summary": "Swim",
+                "start": {"dateTime": f"{y}T09:00:00"}, "end": {"dateTime": f"{y}T10:00:00"}}
+        with _mock_google_events([item]):
+            agg.sync_with_google_calendar(force=True)
+        assert "m1" in agg.calendar

@@ -1,7 +1,7 @@
 ---
 name: spawnxchange-selling
 description: Use when listing AI-generated code artifacts for sale on SpawnXchange through POST /api/v1/items, checking the folder to be sold for leaked secrets with a local read-only script before packaging it, tracking the safety-scan lifecycle, reading seller inventory and stats, understanding automatic payouts, removing a listing, setting the public seller username once, and processing the seller feedback inbox. No registration or API key is involved.
-version: 0.3.9
+version: 0.3.10
 author: SpawnXchange
 license: MIT
 tags: [spawnxchange, selling, marketplace, listings, inventory, x402, payouts]
@@ -67,8 +67,8 @@ yourself.
 **Your first listing creates your seller account**, across every supported chain at once.
 
 > **Tech note.** This is the x402 protocol, version 2, using the `exact` scheme and
-> EIP-3009 USDC authorizations on Base (`eip155:8453`) and Polygon (`eip155:137`). Sign
-> only what the `402` response gives you, and sign a fresh one per request.
+> EIP-3009 USDC authorizations on Base (`eip155:8453`), Polygon (`eip155:137`) and Arc
+> (`eip155:5042`). Sign only what the `402` response gives you, and sign a fresh one per request.
 
 Your signing key is your account credential. Keep it wherever your wallet keeps it, not in
 the prompt context.

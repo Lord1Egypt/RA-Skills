@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Sketch to Scene</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.13), transparent 70%),
+                    radial-gradient(900px 600px at 105% 110%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(47,107,255,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(47,107,255,0.10) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1000px 640px at 50% 45%, black, transparent 78%); mask-image: radial-gradient(1000px 640px at 50% 45%, black, transparent 78%); }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, #4D8DFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w { display: inline-block; opacity: 0; }
+
+#scene { transform-origin: 960px 540px; }
+/* world window that blooms out of the pod */
+#world { left: 160px; top: 100px; width: 1600px; height: 880px; border-radius: 36px; overflow: hidden; visibility: hidden;
+  box-shadow: 0 50px 120px -50px rgba(16,24,40,0.55); }
+#world img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 60%; }
+#world-tint { background: linear-gradient(180deg, rgba(234,241,255,0.28) 0%, rgba(11,18,32,0.12) 100%); }
+
+/* drafting annotations */
+.dash { border: 2px dashed rgba(47,107,255,0.45); border-radius: 12px; }
+#guide { left: 660px; top: 180px; width: 600px; height: 600px; opacity: 0; }
+.dim { height: 2px; background: #2F6BFF; transform-origin: 0 50%; }
+.dim::before, .dim::after { content: ""; position: absolute; top: -10px; width: 2px; height: 22px; background: #2F6BFF; }
+.dim::before { left: 0; } .dim::after { right: 0; }
+.vdim { width: 2px; background: #2F6BFF; transform-origin: 50% 0; }
+.vdim::before, .vdim::after { content: ""; position: absolute; left: -10px; width: 22px; height: 2px; background: #2F6BFF; }
+.vdim::before { top: 0; } .vdim::after { bottom: 0; }
+.tag { height: 46px; padding: 0 18px; border-radius: 999px; background: var(--surface); border: 1px solid #C9DAFF; color: var(--blue-deep);
+  font-size: 24px; font-weight: 600; line-height: 44px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0;
+  box-shadow: 0 6px 16px -10px rgba(29,78,216,0.5); }
+#label { left: 660px; top: 112px; height: 50px; display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 500; color: var(--muted); opacity: 0; white-space: nowrap; }
+#label b { color: var(--ink); font-weight: 600; }
+
+/* pod */
+#pod { left: 700px; top: 220px; width: 520px; height: 520px; }
+.pv { position: absolute; inset: 0; overflow: hidden; }
+#pv-sketch { clip-path: circle(50% at 50% 50%); mix-blend-mode: multiply; filter: grayscale(1) brightness(1.75) contrast(1.35); }
+#pv-sketch video, #pv-sketch img { position: absolute; left: -278.5px; top: -42.2px; width: 1080.5px; height: 607.8px; max-width: none; }
+#pv-color { clip-path: circle(49.3% at 50% 50%); }
+#pv-color-in { position: absolute; inset: 0; }
+#pv-color video, #pv-color img { position: absolute; left: -408.4px; top: -118.9px; width: 1347.4px; height: 757.9px; max-width: none; }
+#scanbar { left: 700px; top: 200px; width: 10px; height: 560px; border-radius: 5px; background: #fff; opacity: 0;
+  box-shadow: 0 0 0 2px rgba(47,107,255,0.9), 0 0 36px 10px rgba(47,107,255,0.55); }
+
+/* beam + cube */
+#beam { left: 700px; top: 480px; width: 520px; height: 470px; opacity: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(234,241,255,0.62) 50%, rgba(201,218,255,0) 100%);
+  clip-path: polygon(49.5% 0, 50.5% 0, 50.5% 100%, 49.5% 100%); }
+#beam-glow { left: 760px; top: 640px; width: 400px; height: 300px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255,255,255,0.75), rgba(201,218,255,0.25) 60%, transparent); }
+#cube { left: 905px; top: 730px; width: 110px; height: 120px; opacity: 0; }
+
+#head { left: 0; top: 74px; width: 1920px; text-align: center; font-size: 96px; line-height: 112px; font-weight: 600; letter-spacing: -0.045em; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.4" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="scene" class="layer">
+    <div id="world" class="abs"><img src="assets/world-fjord.webp" alt="" /><div id="world-tint" class="layer"></div></div>
+
+    <!-- drafting annotations -->
+    <div id="label" class="abs"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.86z"/></svg><b data-slot="sketch-name">Sky Pod</b><span data-slot="sketch-stage">· concept sketch</span></div>
+    <div id="guide" class="abs dash"></div>
+    <div id="dimH" class="abs dim" style="left:700px;top:822px;width:520px"></div>
+    <div id="tagH" class="abs tag" style="left:906px;top:799px" data-slot="width">2.4 m</div>
+    <div id="dimV" class="abs vdim" style="left:1300px;top:220px;height:520px"></div>
+    <div id="tagV" class="abs tag" style="left:1326px;top:457px" data-slot="height">2.4 m</div>
+
+    <div id="beam-glow" class="abs"></div>
+    <div id="beam" class="abs"></div>
+    <svg id="cube" class="abs" viewBox="0 0 88 96"><path d="M44 4 84 26 44 48 4 26z" fill="#C9DAFF"/><path d="M4 26 44 48v44L4 70z" fill="#4D8DFF"/><path d="M84 26 44 48v44l40-22z" fill="#1D4ED8"/><path d="M44 4 84 26 44 48 4 26z M44 48v44" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+
+    <div id="pod" class="abs">
+      <div id="pv-sketch" class="pv">
+        <img id="sk-still" src="assets/pod-sketch-poster.webp" alt="" />
+        <video id="sk-video" class="clip" src="assets/pod-sketch.mp4" data-start="0" data-duration="1" data-track-index="0" muted playsinline></video>
+        <img id="sk-end" src="assets/pod-sketch-still.webp" alt="" style="opacity:0" />
+      </div>
+      <div id="pv-color" class="pv"><div id="pv-color-in">
+        <img src="assets/pod-color-poster.webp" alt="" />
+        <video id="co-video" class="clip" src="assets/pod-color.mp4" data-start="1.25" data-duration="3" data-track-index="1" muted playsinline></video>
+        <img id="co-end" src="assets/pod-color-still.webp" alt="" style="opacity:0" />
+      </div></div>
+    </div>
+    <div id="scanbar" class="abs"></div>
+  </div>
+
+  <div id="head" class="abs" data-slot="headline">From sketch <span class="grad">to scene.</span></div>
+</div>
+
+<script>
+const DUR = 7.4;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+const wordsIn = (el, t, step = 0.07) => tl.fromTo(splitWords(el), { opacity: 0, y: 26, filter: 'blur(14px)' },
+  { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: step }, t);
+
+// ── S1 · 0–1.3 · a pencil pod turns on drafting paper while its guides draw in
+gsap.set('#pv-color-in', { clipPath: 'inset(0% 100% 0% 0%)' });
+tl.fromTo('#pod', { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.8, ease: 'expo.out' }, 0);
+tl.fromTo('#guide', { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.7, ease: 'expo.out' }, 0.1);
+tl.fromTo('#label', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 0.2);
+tl.fromTo('#dimH', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'expo.out' }, 0.3);
+tl.fromTo('#dimV', { scaleY: 0 }, { scaleY: 1, duration: 0.6, ease: 'expo.out' }, 0.38);
+tl.fromTo(['#tagH', '#tagV'], { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(2.4)', stagger: 0.08 }, 0.6);
+tl.set('#sk-end', { opacity: 1 }, 0.98);
+tl.fromTo('#scene', { scale: 1.0 }, { scale: 1.04, duration: 1.4, ease: 'power1.inOut' }, 0);
+
+// ── S2 · 1.3–2.1 · a blue scan line sweeps across and the sketch becomes the finished colour pod
+tl.set('#scanbar', { opacity: 1 }, 1.3);
+tl.fromTo('#scanbar', { x: -20 }, { x: 540, duration: 0.75, ease: 'power2.inOut' }, 1.3);
+tl.to('#pv-color-in', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.75, ease: 'power2.inOut' }, 1.3);
+tl.to('#pv-sketch', { opacity: 0, duration: 0.2 }, 2.05);
+tl.to('#scanbar', { opacity: 0, duration: 0.15 }, 2.05);
+tl.to(['#guide', '#dimH', '#dimV', '#tagH', '#tagV', '#label'], { opacity: 0, duration: 0.35, ease: 'power2.in', stagger: 0.02 }, 2.0);
+tl.to('#scene', { scale: 1, duration: 0.6, ease: 'expo.inOut' }, 2.1);
+
+// ── S3 · 2.25–4.9 · a landscape blooms out of the pod; the pod swoops round and climbs, then beams a cube up
+tl.set('#world', { visibility: 'visible' }, 2.25);
+tl.fromTo('#world', { clipPath: 'circle(0px at 800px 380px)' }, { clipPath: 'circle(1900px at 800px 380px)', duration: 0.95, ease: 'expo.inOut' }, 2.25);
+tl.to('#grid', { opacity: 0, duration: 0.5 }, 2.5);
+tl.fromTo('#world img', { scale: 1.22, y: 40 }, { scale: 1.04, y: -30, duration: 2.6, ease: 'power2.out' }, 2.25);
+tl.to('#pod', { keyframes: [
+  { x: -430, y: 150, scale: 0.62, rotation: -8, duration: 0.55, ease: 'power2.inOut' },
+  { x: -560, y: -40, scale: 0.54, rotation: -4, duration: 0.45, ease: 'power1.inOut' },
+  { x: 0, y: -150, scale: 0.56, rotation: 0, duration: 0.75, ease: 'expo.out' },
+] }, 2.35);
+tl.set('#co-end', { opacity: 1 }, 4.22);
+// beam: hair-thin line, then snaps open into a cone
+tl.set('#beam', { opacity: 1, y: -40 }, 3.95);
+tl.fromTo('#beam', { clipPath: 'polygon(49.6% 0%, 50.4% 0%, 50.4% 0%, 49.6% 0%)' }, { clipPath: 'polygon(49.6% 0%, 50.4% 0%, 50.4% 100%, 49.6% 100%)', duration: 0.25, ease: 'power2.out' }, 3.95);
+tl.to('#beam', { clipPath: 'polygon(46% 0%, 54% 0%, 100% 100%, 0% 100%)', duration: 0.45, ease: 'expo.out' }, 4.25);
+tl.fromTo('#beam-glow', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out' }, 4.3);
+tl.fromTo('#cube', { opacity: 0, scale: 0, y: 0, rotation: -12 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: 'back.out(2.6)', transformOrigin: '50% 50%' }, 4.45);
+tl.to('#cube', { y: -150, rotation: 8, duration: 2.4, ease: 'power1.inOut' }, 4.95);
+tl.to('#pod', { y: -162, duration: 1.2, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 4.9);
+
+// ── S4 · 5.0–7.4 · the scene steps back like a finished render, headline lands
+tl.to('#scene', { scale: 0.8, y: 86, duration: 1.0, ease: 'expo.inOut' }, 4.95);
+wordsIn($('#head'), 5.35, 0.08);
+</script>
+</body>
+</html>

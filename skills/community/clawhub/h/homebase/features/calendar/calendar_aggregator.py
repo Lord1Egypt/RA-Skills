@@ -8,7 +8,7 @@ import json
 import os
 import sys
 from typing import Dict, List, Optional
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from utils import write_json_atomic
 
@@ -129,7 +129,7 @@ class FamilyCalendarAggregator:
     # business now — see core/gcal.py — so there is nothing to build, refresh,
     # or fail at. The "missing credentials in env vars" skip it used to print
     # is gone with it: gog reports its own auth state via `gog auth status`,
-    # which can tell a missing secret from an unreadable keyring, and this
+    # which can tell a missing secret from an unreadable credential store, and this
     # never could.
 
     # Sync window: how many days back/forward we replace from Google's truth.
@@ -193,6 +193,11 @@ class FamilyCalendarAggregator:
 
         `force` skips the SYNC_TTL_SECONDS freshness check. The briefings pass
         it; ad-hoc reads reuse a sync younger than the TTL.
+
+        Returns True only when every enabled calendar is fresh — this run's
+        fetch succeeded, or a cache within the TTL was reused. It returned True
+        even when every read failed, so a briefing built on a stale (or empty)
+        cache could not tell, and an empty cache read as an empty day.
         """
         if not force:
             age = self._seconds_since_sync()
@@ -212,23 +217,30 @@ class FamilyCalendarAggregator:
         enabled_count = 0
         succeeded_count = 0
 
-        # Window in local time, then convert to UTC for the API call
-        now_local      = datetime.now()
-        window_start   = (now_local - timedelta(days=self.SYNC_WINDOW_DAYS_BACK)).replace(
-            hour=0, minute=0, second=0, microsecond=0)
-        window_end     = (now_local + timedelta(days=self.SYNC_WINDOW_DAYS_FORWARD)).replace(
-            hour=23, minute=59, second=59, microsecond=0)
-        window_start_s = window_start.strftime("%Y-%m-%d")
-        window_end_s   = window_end.strftime("%Y-%m-%d")
-        time_min       = (datetime.now(timezone.utc) - timedelta(days=self.SYNC_WINDOW_DAYS_BACK)).isoformat()
-        time_max       = (datetime.now(timezone.utc) + timedelta(days=self.SYNC_WINDOW_DAYS_FORWARD)).isoformat()
+        # One window, whole local days, used for BOTH the fetch and the
+        # replacement below: local midnight starting yesterday, to local
+        # midnight after day +30. The fetch used to run from now-24h to
+        # now+30d while the replacement covered both boundary dates whole, so
+        # at noon an event yesterday morning was dropped from the cache
+        # without Google ever being asked about it.
+        today          = datetime.now().date()
+        first_day      = today - timedelta(days=self.SYNC_WINDOW_DAYS_BACK)
+        last_day       = today + timedelta(days=self.SYNC_WINDOW_DAYS_FORWARD)
+        window_start_s = first_day.strftime("%Y-%m-%d")
+        window_end_s   = last_day.strftime("%Y-%m-%d")
+        # .astimezone() on a naive local midnight attaches that date's own
+        # offset, so a window spanning a clock change still starts and ends
+        # at midnight.
+        time_min       = datetime.combine(first_day, datetime.min.time()).astimezone().isoformat()
+        time_max       = datetime.combine(last_day + timedelta(days=1),
+                                          datetime.min.time()).astimezone().isoformat()
 
         enabled = [c for c in self.config.get("supported_calendars", [])
                    if c.get("type") == "google" and c.get("enabled", True)]
         enabled_count = len(enabled)
 
         # No credential handling here any more (2026-09-07). `gog` resolves its
-        # own token from the Keychain per invocation, so the eager
+        # own token from the OS credential store per invocation, so the eager
         # build-credentials-once dance this used to do — to avoid paying a
         # blocking token refresh per calendar — has nothing left to optimize.
         from core import gcal
@@ -300,13 +312,20 @@ class FamilyCalendarAggregator:
                 continue
 
             # Successful API call: drop every cached event from THIS calendar
-            # whose date is in the sync window, then write the fresh set in.
-            # Events from OTHER calendars and events outside the window are
-            # left alone.
+            # whose span overlaps the sync window, then write the fresh set in.
+            # Events from OTHER calendars and events wholly outside the window
+            # are left alone.
+            #
+            # Overlap, not start date. Google answers for every event that
+            # overlaps the window, so a trip that began a week ago and is still
+            # running is in its answer — and, matching on start date alone, a
+            # CANCELLED one was never dropped. Travel mode kept suppressing
+            # school and forecasting the destination for a trip that was off.
             dropped_ids = [
                 eid for eid, e in self.calendar.items()
                 if e.get("calendar_source") == cal_name
-                and window_start_s <= (e.get("date") or "") <= window_end_s
+                and (e.get("date") or "") <= window_end_s
+                and (e.get("end_date") or e.get("date") or "") >= window_start_s
             ]
             for eid in dropped_ids:
                 del self.calendar[eid]
@@ -315,9 +334,12 @@ class FamilyCalendarAggregator:
             total_dropped += len(dropped_ids)
             succeeded_count += 1
 
-        # Nothing was added to self.calendar when no calendar succeeded, so
-        # the write is provably a no-op there — and it serializes 126 KB.
-        if succeeded_count:
+        # Save whenever the cache changed: a successful fetch, or eviction of
+        # a disabled calendar. Gating on a fetch alone meant disabling the
+        # LAST calendar logged "Dropped N event(s)" and saved nothing, so the
+        # events came back on the next load. With nothing changed the write is
+        # skipped — it serializes 126 KB.
+        if succeeded_count or stale:
             self.save_calendar()
         # Freshness has to mean EVERY enabled calendar is fresh. A run where
         # any calendar errored must not stamp the marker: with two enabled
@@ -340,7 +362,7 @@ class FamilyCalendarAggregator:
         if detect_restaurants:
             self._detect_restaurant_events()
 
-        return True
+        return succeeded_count == enabled_count
 
     def _detect_restaurant_events(self):
         """Auto-log restaurant visits found in calendar events."""
@@ -376,7 +398,7 @@ class FamilyCalendarAggregator:
 
 # ─── Quick smoke test ────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    # No .env: gog owns the Google credentials and resolves them per invocation.
+    # No dotenv file: gog owns the Google credentials and resolves them per invocation.
     assistant = FamilyCalendarAggregator(".")
     assistant.sync_with_google_calendar()
     print(f"Synced {len(assistant.calendar)} events.")

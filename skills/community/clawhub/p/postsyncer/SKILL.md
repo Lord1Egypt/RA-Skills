@@ -1,6 +1,6 @@
 ---
 name: postsyncer-social-media-assistant
-version: 2.8.4
+version: 2.9.0
 title: Social Media Assistant (via postsyncer.com)
 description: Schedule, publish and manage social media through PostSyncer's REST API on 12 networks - X (Twitter), Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest, Telegram and Google Business Profile. Use it to write posts in a workspace's brand voice, save drafts and schedule them once the user says yes, upload media, use saved snippets and hashtag groups, answer comments and Google reviews, read analytics, manage webhooks, and run workspaces, the team, notifications, blog-to-social feeds and products. Accounts are connected in PostSyncer, or with a connect link the skill can make. Someone new can sign up from OpenClaw with a code PostSyncer emails them.
 license: MIT
@@ -33,7 +33,7 @@ Manage social media through [PostSyncer](https://postsyncer.com) with its REST A
 
 ### Or let OpenClaw sign you up
 
-Tell OpenClaw: `Set up PostSyncer for me: read https://postsyncer.com/agents/setup.md and follow it.` If PostSyncer's MCP tools are already connected in OpenClaw, it uses them and stops there, without signing in again. If a `postsyncer` server is waiting for its sign-in, it asks you to finish it (`openclaw mcp login postsyncer`) and stops. One whose saved key no longer works doesn't stop it: the new key replaces it. Otherwise it asks for your email, you read back the 6-digit code PostSyncer emails you, and it gets a key with every permission, for a new account or the one that email already has. Then it helps you connect your first account. Give that key to this skill as `POSTSYNCER_API_KEY`. [Sign up from an AI agent](https://docs.postsyncer.com/guides/agent-signup) has the steps.
+Tell OpenClaw: `Set up PostSyncer for me: read https://postsyncer.com/agents/setup.md and follow it.` If PostSyncer's MCP tools are already connected in OpenClaw, it uses them and stops there, without signing in again. If a `postsyncer` server is waiting for its sign-in, it asks you to finish it (`openclaw mcp login postsyncer`) and stops. One whose saved key no longer works doesn't stop it: the new key replaces it. Otherwise it asks for your email, you read back the 6-digit code PostSyncer emails you, and it gets a key with every permission, for a new account or the one that email already has. Then it helps you connect your first account. Give that key to this skill as `POSTSYNCER_API_KEY`. [Sign up from an AI agent](https://postsyncer.com/docs/guides/agent-signup) has the steps.
 
 ### Or use the MCP server
 
@@ -44,7 +44,7 @@ openclaw mcp set postsyncer '{"url":"https://postsyncer.com/mcp","transport":"st
 openclaw mcp login postsyncer
 ```
 
-`openclaw mcp login` prints a sign-in address: open it and approve PostSyncer. Each section below names the MCP tool next to its route. All tools are in the [MCP tools reference](https://docs.postsyncer.com/mcp/tools-reference).
+`openclaw mcp login` prints a sign-in address: open it and approve PostSyncer. Each section below names the MCP tool next to its route. All tools are in the [MCP tools reference](https://postsyncer.com/docs/mcp/tools-reference).
 
 ## How to call the API
 
@@ -70,7 +70,7 @@ The one exception is the file upload, which is `multipart/form-data`. Use `curl`
 ## Start here
 
 - `GET /api/v1/workspaces` (`workspaces:read`; MCP `list-workspaces`): the workspaces the key's owner owns or has joined, with `id`, `name`, `timezone` and `brand_voice`, the brand's voice in one line (`null` when it has none yet). Take `id` as `workspace_id`.
-- `GET /api/v1/accounts` (`accounts:read`; MCP `list-accounts`): the connected accounts, with `id`, `workspace_id`, `platform`, `username`, `is_default`, `needs_reconnect` and `plan_allows_posting`. An account with `needs_reconnect: true` can't be posted to until the user reconnects it in PostSyncer. An account with `plan_allows_posting: false` can't take new posts on the owner's plan: post to the other accounts, or save a draft.
+- `GET /api/v1/accounts` (`accounts:read`; MCP `list-accounts`): the connected accounts, with `id`, `workspace_id`, `platform`, `username`, `is_default`, `needs_reconnect`, `plan_allows_posting` and `post_defaults` (the settings a new post on it starts from). An account with `needs_reconnect: true` can't be posted to until the user reconnects it in PostSyncer. An account with `plan_allows_posting: false` can't take new posts on the owner's plan: post to the other accounts, or save a draft.
 
 ```bash
 curl "https://postsyncer.com/api/v1/workspaces" \
@@ -130,6 +130,7 @@ Saved snippets and hashtag groups the team drops into posts, such as a sign-off 
 ## Accounts
 
 - `GET /api/v1/accounts/{id}` (`accounts:read`; MCP `get-account`): one account. A Pinterest account has `boards`: use a board `id` as `settings.board_id`. A YouTube channel has `playlists`: use a playlist `id` as `settings.playlist_id` (with `playlists_reconnect: true`, the user must reconnect the channel first; `playlists: null` means YouTube didn't answer, so try again). `scheduled_posts` says how many scheduled posts wait on it, and `posts_to_put_back` is set when it was disconnected, connected again, and its old posts can get it back.
+- `GET /api/v1/accounts/{id}/defaults` (`accounts:read`) and `PUT /api/v1/accounts/{id}/defaults` (`accounts:update`; MCP `update-account-defaults`): the account's post defaults, the settings every new post on it starts from, such as TikTok `privacy_level`, YouTube `video_type` and `playlist_id`, Instagram `post_type`, `hashtags` or `first_comment`. Send `{"defaults": {...}}` with the whole set, in the same shape as `accounts[].settings`; it replaces what the account has, and `{}` clears them. Post text, media, polls and TikTok's branded-content switches can't be defaults. Posts already made keep their settings. The person's role must be able to edit accounts. Ask the user first. See [Post defaults](https://postsyncer.com/docs/guides/account-defaults).
 - `POST /api/v1/accounts/connect-links` (`accounts:create`; MCP `create-account-connect-link`): a link where someone connects accounts of one network to a workspace without a PostSyncer login: the user on another device, or a client. Send `workspace_id`, `provider` (the network as `platform` names it: `twitter` is X, `google_business` is Google Business Profile) and, for Mastodon, `mastodon_instance` such as `mastodon.social`. The answer has `url` and `expires_at`: one connect per link, for 7 days. It is refused at the plan's account limit, and the person's role must be able to add accounts.
 - `POST /api/v1/accounts/{id}/put-back-posts` (`posts:update` and `posts:schedule`; MCP `put-back-account-posts`): after a reconnect, put the account back on the posts it was on. Posts the disconnect moved to drafts are scheduled again at their time if nothing changed them and that time is more than 5 minutes ahead; nothing is published right away. `{"dismiss": true}` closes the offer and changes nothing. Ask the user first.
 - `GET /api/v1/accounts/{id}/pinterest/boards/{board}/sections` (`accounts:read`; MCP `list-pinterest-board-sections`): a Pinterest board's sections, `{id, name}`: use an `id` as `settings.board_section_id` with that `board_id`.
@@ -148,7 +149,7 @@ Saved snippets and hashtag groups the team drops into posts, such as a sign-off 
 - `POST /api/v1/media/upload/file` (`media:create`; MCP `upload-media-file`): `multipart/form-data` with `workspace_id`, `file` and optional `folder_id`. Use it for a file you can reach, up to 95 MB in one request.
 - `POST /api/v1/media/upload-links` (`media:create`; MCP `create-media-upload-link`): an upload link. Send `workspace_id` and optional `folder_id`. The answer has `id`, `url` and `upload_url`.
   - A file only the user has, like a video on their phone: give the user `url`. They open it, with no PostSyncer sign-in, and drop the file.
-  - A file you can reach that is over 95 MB, or when you can't use `POST /api/v1/media/upload/file`: send it to `upload_url` yourself, in chunks (see [Files from AI chats](https://docs.postsyncer.com/guides/files-from-ai-chats#a-bigger-file-in-chunks)). It needs no key, and `curl -F "file=@clip.mp4" <upload_url>` sends a file up to 95 MB in one request.
+  - A file you can reach that is over 95 MB, or when you can't use `POST /api/v1/media/upload/file`: send it to `upload_url` yourself, in chunks (see [Files from AI chats](https://postsyncer.com/docs/guides/files-from-ai-chats#a-bigger-file-in-chunks)). It needs no key, and `curl -F "file=@clip.mp4" <upload_url>` sends a file up to 95 MB in one request.
   - A link works for 60 minutes and takes up to 10 files of up to 500 MB each. Only this answer has `url` and `upload_url`.
 - `GET /api/v1/media/upload-links/{id}` (`media:read`; MCP `get-media-upload-link`): call it when the user says the upload is done. It gives `expired`, `files_uploaded` (every file the link took, deleted ones included) and `media`, the files still in the library in the order they arrived. Use each `media[].id` in a post.
 - `POST /api/v1/media/download/url` (`media:read`; MCP `download-media-from-url`): the image, video and audio file links of a public social post (`url`: Instagram, TikTok, YouTube, Facebook, X and more). The post needn't be yours. Nothing is stored, and the links work for a few hours: send one to `POST /api/v1/media/upload/url` to keep it.
@@ -235,7 +236,8 @@ The answer is the post in `data` (its `id`, `status`, and a `platforms[]` row pe
 - `schedule_type`: `draft`, `schedule` or `publish_now`. `publish_now` answers with status `IN_QUEUE`: it is being published. When the user's intent is unclear, use `draft`.
 - `schedule_for`: `{ "date": "Y-m-d", "time": "H:i", "timezone": "Europe/London" }`. The time is in the workspace's time zone unless you add `timezone` (an IANA name), which sets this post's time only and never changes the workspace's. `schedule` without `schedule_for` takes the next free queue time; on an edit, it keeps the post's own time while that is still ahead.
 - `content`: the post's items, each `{ "text", "media", "cover_image", "is_first_comment", "first_comment_delay" }` with text or media.
-- `accounts`: `[{ "id", "settings" }]` with ids from `GET /api/v1/accounts`. Left out, the post goes to the workspace's default accounts (`is_default`).
+- `accounts`: `[{ "id", "settings" }]` with ids from `GET /api/v1/accounts`. Left out, the post goes to the workspace's default accounts (`is_default`). Each account added to a post starts from its `post_defaults`, and the `settings` you send win key by key, so send only what should differ for this post.
+- `use_account_defaults`: `false` leaves the accounts' post defaults out of this post. A Pinterest board or YouTube playlist from the defaults that is gone is refused with `422`, naming it.
 - Repeats: `repeatable: true` with `repeatable_times` (1 to 30), `repeatable_gap` (1 to 100) and `repeatable_gap_unit` (`minutes`, `hours`, `days`, `weeks` or `months`); `repeatable_accounts` limits the repeats to some of the accounts.
 - An account that needs reconnecting is left out of a scheduled or published post and listed in `skipped_accounts` with the network's reason and `reconnect_url`: tell the user and give them that link. When every account needs reconnecting, the post is refused. A draft keeps them.
 - With `accounts` left out, a default account the owner's plan doesn't let new posts go to (`plan_allows_posting: false`) is left out of a scheduled or published post the same way, listed in `skipped_accounts` with the Accounts page as `reconnect_url` and the pricing link in `message`: tell the user its `message`. A draft keeps it.
@@ -278,7 +280,9 @@ The answer is the post in `data` (its `id`, `status`, and a `platforms[]` row pe
 | Mastodon | `text`, `visibility` (`public`, `unlisted`, `private`, `direct`), `spoiler_text`, `sensitive`, `language`, `poll` (`enabled`, `options`: 2–4 of 50 characters, `duration_minutes`, `multiple`, `hide_totals`), `in_reply_to_id` (status id to reply to), `quoted_status_id` (status id to quote), `quote_approval_policy` (`public`, `followers`, `nobody`; only with `quoted_status_id`) |
 | Google Business Profile | `post_type` (`POST`, `GALLERY`), `topic_type` (`STANDARD`, `EVENT`, `OFFER`), `text`, `call_to_action` (`action_type`: `BOOK`, `ORDER`, `SHOP`, `LEARN_MORE`, `SIGN_UP`, `CALL`; `url`, none for `CALL`), `event` (`title`, `start_date`, `start_time`, `end_date`, `end_time`; needed for `EVENT` and `OFFER`), `offer` (`coupon_code`, `redeem_url`, `terms`), `gallery_category` (where a `GALLERY` item goes, such as `COVER`, `LOGO` or `PRODUCT`; a video goes with `ADDITIONAL`) |
 
-Every network also takes `settings.media`: library ids this account posts instead of the post's media. A setting applied after the post is made (a YouTube playlist, a Telegram pin, a Bluesky reply rule) can fail while the post goes out: its row then has a `setting_not_applied` note naming the `setting`. [Create a post](https://docs.postsyncer.com/api-reference/posts/create) has every key and its values.
+`hashtags` (a list, added after the account's text) works on every network but YouTube, Telegram and Google Business Profile. `first_comment` (this account's own first comment, used when the post has none) works on Instagram, Facebook, LinkedIn, YouTube, X, Threads, Bluesky and Mastodon.
+
+Every network also takes `settings.media`: library ids this account posts instead of the post's media. A setting applied after the post is made (a YouTube playlist, a Telegram pin, a Bluesky reply rule) can fail while the post goes out: its row then has a `setting_not_applied` note naming the `setting`. [Create a post](https://postsyncer.com/docs/api-reference/posts/create) has every key and its values.
 
 ### LinkedIn tags
 
@@ -330,7 +334,7 @@ curl -X POST "https://postsyncer.com/api/v1/posts/analyze-twitter" \
 - `POST /api/v1/comments` (`comments:create`; MCP `create-comment`): `post_id` and `content` and/or `media`. Without `parent_comment_id` it is a team note that stays in PostSyncer. With `parent_comment_id` set to a comment from the network, the reply is posted on the network. A team note can also take `mentions`, user ids from `GET /api/v1/posts/{id}/people`; a reply on the network can't.
 - `GET /api/v1/comments/{id}` (`comments:read`; MCP `get-comment`): one comment with its replies.
 - `PUT /api/v1/comments/{id}` (`comments:update`; MCP `update-comment`): edit a comment you wrote. It changes PostSyncer's copy only: a reply already on a network keeps its old words there.
-- `DELETE /api/v1/comments/{id}` (`comments:delete`; MCP `delete-comment`): Facebook and Instagram delete a comment from the network, and LinkedIn is asked to. Bluesky and Mastodon delete only the account's own replies: anyone else's stays up, and on Bluesky PostSyncer still marks it deleted, so don't tell the user it was removed. X and Threads hide other people's comments instead (X also hides a reply sent from PostSyncer), and YouTube rejects them, which removes them for good. [Delete a comment](https://docs.postsyncer.com/api-reference/comments/delete) has each network. PostSyncer can't delete TikTok, Pinterest, Telegram or Google Business Profile comments: there the call still answers "Comment deleted successfully" but nothing changes, so don't tell the user it was deleted.
+- `DELETE /api/v1/comments/{id}` (`comments:delete`; MCP `delete-comment`): Facebook and Instagram delete a comment from the network, and LinkedIn is asked to. Bluesky and Mastodon delete only the account's own replies: anyone else's stays up, and on Bluesky PostSyncer still marks it deleted, so don't tell the user it was removed. X and Threads hide other people's comments instead (X also hides a reply sent from PostSyncer), and YouTube rejects them, which removes them for good. [Delete a comment](https://postsyncer.com/docs/api-reference/comments/delete) has each network. PostSyncer can't delete TikTok, Pinterest, Telegram or Google Business Profile comments: there the call still answers "Comment deleted successfully" but nothing changes, so don't tell the user it was deleted.
 - `PATCH /api/v1/comments/{id}/hide` (`comments:update`; MCP `hide-comment`): hide a comment on its network. Facebook, Instagram, Threads and X hide it, and YouTube holds it for review. `{"hidden": false}` shows it again on Facebook, Instagram and YouTube. LinkedIn, Bluesky and Mastodon can't hide comments, so the error says to delete it instead; TikTok, Pinterest, Telegram and Google Business Profile can't hide them either. Hiding never deletes.
 - `GET /api/v1/posts/{id}/people` (`comments:read`; MCP `list-post-people`): who can be @mentioned in the post's team notes.
 - `GET /api/v1/posts/{id}/comments/summary` (`comments:read`; MCP `get-comment-summary`): `needs_reply` (social comments waiting for an answer) and `team_waiting` (open team threads waiting on the user).
@@ -513,7 +517,8 @@ Ask the user, and wait for a clear yes, before you:
 - invite someone, send an invitation again, change someone's role or remove them from the team;
 - add a blog feed whose posts go out on their own (`DAILY` or `AUTO_QUEUE`), or start one again. Offer `DRAFT` when the user hasn't said;
 - connect Slack, Discord or Telegram, add a notification channel, or send a test message;
-- change the brand or answer a brand suggestion.
+- change the brand or answer a brand suggestion;
+- change an account's post defaults: every new post on it starts from them.
 
 Then say what you did: the networks, the accounts, the time, and the post id from the answer.
 
@@ -538,7 +543,7 @@ Every error answer has a `message`; show it to the user, and don't send the same
 
 ## Links
 
-- [API reference](https://docs.postsyncer.com/api-reference/introduction)
-- [Authentication and permissions](https://docs.postsyncer.com/essentials/authentication)
-- [MCP tools reference](https://docs.postsyncer.com/mcp/tools-reference)
+- [API reference](https://postsyncer.com/docs/api-reference/introduction)
+- [Authentication and permissions](https://postsyncer.com/docs/essentials/authentication)
+- [MCP tools reference](https://postsyncer.com/docs/mcp/tools-reference)
 - [PostSyncer app](https://app.postsyncer.com)

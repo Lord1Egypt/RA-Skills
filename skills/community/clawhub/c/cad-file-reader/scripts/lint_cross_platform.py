@@ -135,6 +135,30 @@ def _scan_file(path: Path) -> list[dict]:
 _SELF_NAME = "lint_cross_platform.py"
 
 
+def _launcher_pairs(files: list[Path]) -> list[dict]:
+    """启动器配对检查：每个 .sh 必须有同名 .cmd。
+
+    manifest 早就声明 platforms 含 windows，但历史上 .cmd 是“清单里有、磁盘上没有”
+    的幽灵条目 —— Windows 用户照文档敲命令会直接“找不到文件”。这条规则把它变成
+    可回归的 ERROR：加了 .sh 忘了生成 .cmd，lint 立刻失败。
+    .cmd 一律由 tools/gen_windows_launchers.py 生成，不手写。
+    """
+    findings: list[dict] = []
+    for f in files:
+        if f.suffix.lower() != ".sh":
+            continue
+        if not (f.parent / f"{f.stem}.cmd").is_file():
+            findings.append({
+                "file": str(f),
+                "line": 1,
+                "rule": "NO_WIN_LAUNCHER",
+                "level": "ERROR",
+                "text": f"{f.name} 没有对应的 {f.stem}.cmd（Windows 用户会缺这个命令）",
+                "fix": "python3 tools/gen_windows_launchers.py",
+            })
+    return findings
+
+
 def _walk_files(paths, skip_dirs) -> list[Path]:
     out: list[Path] = []
     suffixes = {".py", ".sh", ".cmd", ".ps1"}
@@ -200,6 +224,7 @@ def main() -> int:
     findings: list[dict] = []
     for f in files:
         findings.extend(_scan_file(f))
+    findings.extend(_launcher_pairs(files))
 
     errors = [x for x in findings if x["level"] == "ERROR"]
     warns = [x for x in findings if x["level"] == "WARN"]

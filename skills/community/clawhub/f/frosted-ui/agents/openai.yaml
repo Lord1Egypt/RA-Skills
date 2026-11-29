@@ -1,0 +1,6 @@
+interface:
+  display_name: "Frosted UI 组件与页面风格"
+  short_description: "自动接入真实 Frosted UI 组件，按源码示例组合灰阶磨砂页面"
+  default_prompt: "使用 $frosted-ui，先接入真实组件与样式，再依据源码示例的布局、材质和交互完成当前页面，并验证深浅主题、窄屏和主要操作。"
+policy:
+  allow_implicit_invocation: true

@@ -1,157 +1,261 @@
 ---
 name: md-to-twitter
-description: >
-  Convert a Markdown article into an X (Twitter) thread, and optionally post it
-  with its images attached. X renders no rich text and cannot carry an image in a
-  paste, so the equivalent of a "paste payload" is a numbered thread script plus
-  an API path that uploads each image and posts the thread in order. Counting
-  follows X's weighted rules: 1 per character, 2 for CJK and emoji, 23 per URL.
-  Use when the user wants to publish a markdown draft to X or Twitter, asks for a
-  thread, asks how to get an article's images onto X, or wants a long article
-  turned into posts.
+description: "Convert Markdown for X Articles, Premium long posts, or threads. Article mode exports HTML prose with visible code fences, or optional native-code placeholders. Use when the user asks to prepare an article for X or Twitter, preserve code formatting, attach images, or create posts."
 ---
 
-# Skill: md-to-twitter
+# md-to-twitter — Markdown for X Articles and posts
 
-# md-to-twitter — Markdown into an X thread
+## Choose the editor first
 
-X is the least file-friendly of the three targets. It renders no bold, no headings, no tables, no code blocks, and it has no way to carry an image in a paste — an image reaches X only by upload. So there is no "single file with the pictures in it" for X. The equivalent is a **thread script** you can copy from, plus `--post`, which uploads the images and posts the thread for you.
+Use the conversation or editor screenshot to identify the target. If the target is unclear, ask before conversion.
 
-Policy: **degrade the formatting, keep the words.** Markers are stripped, links survive as text plus URL, and images become attachments on the post that mentions them. A long article becomes a long thread, and the script says how long.
+| Target | Mode | Result |
+| --- | --- | --- |
+| X Articles | `--article --clip` | HTML prose with visible code fences and media placeholders |
+| X Articles with native code panels | `--article --article-code native --clip` | HTML prose with code and media placeholders |
+| Premium long post | `--limit 25000` | Plain text with attachment notes |
+| Thread | Default 280-character mode | Split plain-text posts with attachment notes |
 
-## Run it
+Prefer the Article workflow for the full technical-article task verified below. Use thread mode only when requested.
 
-```sh
-scripts/md2twitter.py docs/261111-skill-vs-mcp.md
-```
+Get approval before generating output. Get separate approval before posting, committing, pushing, or publishing the skill.
 
-From the repo root, prefix the skill directory: `.opencode/skills/md-to-twitter/scripts/md2twitter.py`. The bare `scripts/…` form assumes the skill directory is the working directory.
+## X Articles: accepted workflow
 
-Output: `docs/261111-skill-vs-mcp-twitter.txt`, a numbered thread. Each post is separated by `---`, and any image the post carries is listed under it.
-
-```
-posts:   64  (1 image(s))
-  1. 236 chars
-  2. 154 chars
-  ...
-  4. 264 chars  images: 261111-skill-vs-mcp.png
-```
-
-`--print` sends the thread to stdout instead of a file.
-
-## Posting it
+Generate the Article export from the repository root:
 
 ```sh
-scripts/md2twitter.py docs/261111-skill-vs-mcp.md --post
+uv run .opencode/skills/md-to-twitter/scripts/md2twitter.py \
+  docs/261119-backup-opencode-sqlite-sessions-zh-hans.md --article --clip
 ```
 
-This uploads each image, then posts the thread in order, chaining each post as a reply to the one before. It prints the URL of every post as it goes. `--dry-run` shows what would be sent without touching the network.
+The first H1 becomes the separate article title. The body retains headings, paragraphs, emphasis, lists, and links.
 
-Credentials come from the environment, or from `~/.config/md-to-twitter/keys.json`:
+Code appears between visible Markdown fences inside HTML `<pre><code>`. Shell fences use the `bash` label.
+
+**These are literal fences, not native code panels.** They do not provide syntax highlighting or a code-copy button.
+
+Images and table screenshots remain manual uploads. Their numbered placeholders mark their positions in the body.
+
+### Verified in X Articles on 2026-11-28
+
+The user accepted the full Simplified-Chinese SQLite backup article after a normal HTML paste. It contained 11 fenced code blocks and four media placeholders.
+
+| Test | Observed result |
+| --- | --- |
+| Plain-text newlines | Large paragraph gaps |
+| Shift+Enter in the editor | Tight line spacing |
+| HTML `<p>` and `<br>` | Paragraph separation and tight internal line breaks |
+| HTML `<pre><code>` without fences | Ordinary text, not a native code panel |
+| `<blockquote><pre><code>` | Quote border with an unwanted final blank line |
+| `<blockquote><p>` with internal `<br>` | Compact quote without a final blank line |
+| Native panel copied back into X | Plain text, not a reconstructed panel |
+| Literal fences inside `<pre><code>` | Visible fences, language label, and tightly grouped code |
+| Insert → Code → Bash | Native panel with highlighting and a copy button |
+
+Keep the accepted fenced format as the default. Do not replace it with blockquotes.
+
+These results describe the tested editor. They do not prove that every future X editor handles HTML identically.
+
+### Outputs
+
+For a source in `docs/`, output goes to `exports/`. The source Markdown stays unchanged.
+
+| Output | Purpose |
+| --- | --- |
+| `<source>-twitter-article.html` | Paste body with fenced code and media placeholders |
+| `<source>-twitter-article-instructions.md` | Title and ordered assembly instructions |
+| `<source>-twitter-article.json` | Title, code mode, and ordered asset manifest |
+| `<source>-twitter-article-assets/code-01.txt` | Plain-text reference copy of a code block |
+| `<source>-twitter-article-assets/table-01.png` | Table screenshot for upload |
+
+Code files preserve indentation and internal line breaks. The converter omits fence markers and trailing newlines from their content.
+
+In default mode, code files are reference copies. No manual code insertion is needed.
+
+The default HTML contains no code placeholders. It still contains media placeholders until their images are uploaded.
+
+### Copy and paste
+
+1. Enter the reported title in X's article title field.
+2. Click inside an empty article body.
+3. Paste with **Ctrl+V**.
+4. Replace each media placeholder through Insert → Media.
+5. Upload the corresponding file from the assembly instructions.
+6. Check headings, code spacing, indentation, long lines, and images.
+7. Remove all remaining placeholders before publishing.
+
+Use normal paste, not **Ctrl+Shift+V**. Plain-text paste discards the HTML structure used by this workflow.
+
+If the clipboard expires, reload the existing HTML without regenerating assets:
 
 ```sh
-export X_CONSUMER_KEY=...
-export X_CONSUMER_SECRET=...
-export X_ACCESS_TOKEN=...
-export X_ACCESS_TOKEN_SECRET=...
+wl-copy --foreground --type text/html \
+  < exports/261119-backup-opencode-sqlite-sessions-zh-hans-twitter-article.html
 ```
+
+Keep that terminal running until the paste finishes. Then press Ctrl+C in the terminal to stop the clipboard owner.
+
+For the browser fallback, open the HTML file. Copy the rendered page, not its source. Keep the tab open until you paste.
+
+The converter's `--clip` option also starts a clipboard owner. If that process disappears, use the foreground command above.
+
+### Optional native-code panels
+
+Use this mode only when the user accepts manual insertion for every code block:
+
+```sh
+uv run .opencode/skills/md-to-twitter/scripts/md2twitter.py \
+  docs/261119-backup-opencode-sqlite-sessions-zh-hans.md \
+  --article --article-code native --clip
+```
+
+For each code placeholder:
+
+1. Delete its text without removing its paragraph.
+2. Keep the cursor there.
+3. Choose Insert → Code.
+4. Select the language from the assembly instructions.
+5. Paste the entire corresponding code file as plain text.
+6. Click Insert.
+
+Shell fences map to Bash. SQL fences map to SQL. Unlabelled blocks request Plain text.
+
+If the requested language is unavailable, select a suitable editor option manually.
+
+### Article mode boundaries
+
+- Article mode never posts through the API.
+- It rejects thread options such as `--limit`, `--post`, and `--tables image`.
+- `--out` must name an HTML file.
+- Tables become screenshots automatically. Native table insertion remains untested.
+- Local images must exist. Remote images need local upload files before export.
+- The four-image limit for regular posts does not control the Article export.
+- Repeated exports replace generated output at the same paths.
+
+## Premium long posts and threads
+
+These modes produce plain text. They do not use the Article editor's HTML workflow.
+
+For Premium, use a 25,000-character ceiling:
+
+```sh
+uv run .opencode/skills/md-to-twitter/scripts/md2twitter.py \
+  docs/261119-backup-opencode-sqlite-sessions-zh-hans.md \
+  --limit 25000 --tables image \
+  --out exports/261119-backup-opencode-sqlite-sessions-zh-hans-twitter.txt
+```
+
+Keep `-twitter.txt` in the filename so the destination is obvious. Choose a different output path if retaining both a thread and a long-post export.
+
+The converter reports the actual post count. Text beyond the ceiling or more than four attachments can produce multiple posts.
+
+Remove the trailing `[image: …]` notes before pasting text. Upload the listed images separately.
+
+The converter preserves words rather than summarizing. Formatting markers disappear, while inline-code backticks remain.
+
+Code stays copyable plain text by default. Tables become pipe-separated rows unless `--tables image` is selected.
+
+### Post and thread flags
+
+| Flag | Effect |
+| --- | --- |
+| Default | 280 weighted characters per post |
+| `--limit N` | Custom per-post ceiling |
+| `--number` | Add `n/N` prefixes |
+| `--out PATH` | Select the text output file |
+| `--print` | Print instead of writing the text file |
+| `--at N` | Select one post |
+| `--post` | Upload attachments and send selected posts |
+| `--reply-to ID` | Reply under an existing post |
+| `--dry-run` | With `--post`, preview without sending |
+| `--code image` | Replace code text with screenshots |
+| `--tables image` | Replace tables with screenshots |
+| `--image-dir DIR` | Override the default `imgs/twitter-blocks/` directory |
+
+Screenshots preserve appearance but make code uncopyable. Prefer plain-text code unless the user requests images.
+
+### Posting
+
+Only use `--post` after explicit approval. The API posting path remains unverified against the live service.
+
+Credentials come from environment variables or `~/.config/md-to-twitter/keys.json`.
+
+Environment variable names:
+
+```text
+X_CONSUMER_KEY
+X_CONSUMER_SECRET
+X_ACCESS_TOKEN
+X_ACCESS_TOKEN_SECRET
+```
+
+Configuration field names:
 
 ```json
 {"consumer_key": "...", "consumer_secret": "...",
  "access_token": "...", "access_token_secret": "..."}
 ```
 
-Signing is OAuth 1.0a HMAC-SHA1. Neither the JSON body nor the multipart body is signed, because OAuth 1.0a signs only the query and form parameters — which is what makes the same header work for both endpoints.
+Signing uses OAuth 1.0a HMAC-SHA1. JSON and multipart bodies are not OAuth form parameters.
 
-## Modes
+For one-at-a-time posting:
 
-| flag | what it does |
+```sh
+uv run .opencode/skills/md-to-twitter/scripts/md2twitter.py \
+  docs/<article>.md --at 1 --post
+
+uv run .opencode/skills/md-to-twitter/scripts/md2twitter.py \
+  docs/<article>.md --at 2 --post --reply-to PREVIOUS_POST_ID
+```
+
+The script prints each posted URL and the next reply command. It stores no continuation state between runs.
+
+If a post fails, the script stops without retrying. Inspect the last successful ID before resuming to avoid duplicates.
+
+### Counting and conversion
+
+| Limit | Value |
 | --- | --- |
-| *(default)* | thread at 280 weighted characters |
-| `--limit N` | custom ceiling; `--limit 25000` produces a single long post |
-| `--number` | prefix each post with `n/N` |
-| `--at N` | act on post N only: print it, or with `--post`, send just that one |
-| `--reply-to ID` | chain this post under an existing tweet |
-| `--code image` | screenshot each code block to PNG and attach it |
-| `--tables image` | screenshot each table to PNG and attach it |
-| `--image-dir DIR` | where block PNGs go (default `imgs/twitter-blocks/` beside a `docs/` article) |
+| Default text ceiling | 280 weighted characters |
+| Numbered-post reserve | Six characters |
+| Images per post | Four |
+| Image size | 5 MB |
+| Image types | PNG, JPEG, WebP, GIF |
 
-## Code and tables
+The counter assigns one unit to most characters and two to CJK and emoji. URLs cost 23 units.
 
-X renders no code block and no table in a long post. The default flattens both to text: code keeps its words and stays copyable, tables become `a | b | c` rows.
+Chinese splitting recognizes `。！？；` alongside English punctuation. Adjacent CJK sentence fragments join without an inserted space.
 
-If a table's grid matters, `--tables image` screenshots it to PNG and attaches it. If code's *look* matters more than its copyability, `--code image` does the same for code — but then the code is a picture, not text you can copy. That trade is usually not worth it: code is meant to be copied.
+The converter removes frontmatter and translation-header links. It retains the article's body.
 
-```sh
-md2twitter.py docs/<article>.md --limit 25000 --tables image
-```
+Post mode joins source blocks with one newline. Remote and data-URI images are skipped in post mode.
 
-For this article — one infographic and two tables — that is a single long post with three images. Code stays text.
+## Verification
 
-**Native code blocks need X Articles.** A long post has no code frame. X Articles (Premium) does: its Insert menu has Code and Table, and each is an atomic block. The paste path fills prose, headings, quotes and lists; code and tables go in through the menu or a browser skill. This skill targets long posts and threads, where code can only be text or a picture.
-
-
-## One at a time
-
-`--post` sends the whole thread in one run. `--at N --post` sends exactly one post, and prints the command for the next:
+Run the Article regression tests:
 
 ```sh
-md2twitter.py docs/<article>.md --at 1 --post
-# posted 1/66: https://x.com/i/status/…
-# next: --at 2 --post --reply-to 1234567890
-
-md2twitter.py docs/<article>.md --at 2 --post --reply-to 1234567890
+uv run --with markdown --with beautifulsoup4 --with requests \
+  --with pymdown-extensions python \
+  .opencode/skills/md-to-twitter/scripts/test_article.py
 ```
 
-Each command uploads that post's images, posts it as a reply to the id you pass, and hands back the next command with the new id filled in. Nothing is remembered between runs — the tweet id is the state, which is why it is printed rather than stored.
+For an Article export:
 
-`--at N` without `--post` prints just that post, for a manual copy:
+1. Compare every exported code file with its source block.
+2. Check the manifest's asset paths.
+3. Confirm the default HTML contains fenced code rather than code placeholders.
+4. Confirm there is no newline after each closing fence inside its code element.
+5. Inspect the pasted draft before publishing.
 
-```sh
-md2twitter.py docs/<article>.md --at 4
-```
+Automated checks cannot verify X's current paste behavior. The full-article user test above verifies the accepted workflow for this editor version.
 
-`--limit 25000` is the Premium path: one long post up to 25,000 characters. It is the closest thing to the LinkedIn and Medium shape, and the only way a 2,300-word article arrives as one piece. Without Premium, 280 is the ceiling and the article becomes a long thread.
+## Related converters
 
-## What a long article costs
-
-A 2,300-word article is about 13,500 characters, so at 280 per post it becomes **64 posts**. That is arithmetic, not a bug. A thread that long is rarely read end to end, so pick deliberately:
-
-- **Premium** — `--limit 25000`, one post, four images at most.
-- **Free** — accept the long thread, or write a shorter summary by hand and post the article link in the first post.
-- **Neither** — the thread file is still a good scaffold: cut it down to the opening posts and append the article URL.
-
-The script does not summarise. Condensing 13,500 characters into a readable thread is an editorial decision, and a converter that quietly dropped paragraphs would be worse than one that reports 64.
-
-## Limits it enforces
-
-| limit | value |
-| --- | --- |
-| characters per post | 280 weighted (274 when `--number` reserves room) |
-| images per post | 4 |
-| image size | 5 MB |
-| image types | png, jpeg, webp, gif |
-
-Weighted counting follows X's rules: most characters cost 1, CJK and emoji cost 2, and every URL costs 23 however long it is. A Chinese article therefore produces roughly twice as many posts as the same article in English.
-
-## Known edges
-
-- **Local images only.** A relative image path is resolved against the article's folder. A remote `http(s)` image is skipped, because X needs the bytes and this script does not download them. A `data:` URI is skipped too — it cannot be uploaded.
-- **No formatting.** Bold, italics, headings and code markers are stripped. Backticks are kept around inline code, because they read as code in plain text.
-- **Tables flatten.** A row becomes `a | b | c`, one line per row. X draws no table in a long post. `--tables image` screenshots each table instead, at the cost of four images per post.
-- **Code stays text.** A fenced block becomes its lines, indented and copyable. `--code image` screenshots it instead, but then the code cannot be copied — the reason to prefer text unless the code's look is the point.
-- **Frontmatter is dropped.** A leading `---` block is not posted.
-- **The API path is untested against the live service.** The endpoints, the OAuth header and the multipart upload follow the published v2 API, but no credentials existed on this machine when it was written. The converter, the counting, the splitting, the dry run and the oversize refusal are all tested; the network calls are not. If a media upload is rejected, the first thing to check is whether the app has write permission and whether the account is allowed to post.
-- **A failed post stops the thread.** The script prints the last id it posted and the `--reply-to` command to resume from there. It does not retry, because a retry after a partial failure is how duplicate posts happen.
-
-## Relationship to the sibling skills
-
-| | md-to-linkedin | md-to-medium | md-to-twitter |
-| --- | --- | --- | --- |
-| output | HTML paste payload | HTML paste payload | thread text |
-| images | base64, inlined | hosted URL | uploaded by API |
-| formatting | kept | kept | stripped |
-| tables | PNG | PNG | flattened, or PNG with `--tables image` |
-| delivery | paste | paste | `--post` or copy |
-
-The first two produce a file you paste. X cannot take that file, so this one produces a script and, with credentials, sends it.
+| Target | Text delivery | Image delivery |
+| --- | --- | --- |
+| LinkedIn | HTML paste | Embedded image bytes |
+| Medium | HTML paste | Public image URLs |
+| X Articles | HTML paste | Manual uploads at placeholders |
+| X posts and threads | Plain-text paste or API | Manual uploads or API attachments |

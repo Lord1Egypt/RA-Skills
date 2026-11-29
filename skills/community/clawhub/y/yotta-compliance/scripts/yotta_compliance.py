@@ -46,7 +46,7 @@ try:
 except Exception:
     pass
 
-VERSION = "0.1.3"
+VERSION = "0.1.4"
 TOOL = "yotta-compliance"
 TOOL_CN = "元规"
 SCHEMA_VERSION = "1.0"

@@ -38,9 +38,9 @@ and point the user at the connect step. Never fall back to drafting and imply
 the post was scheduled.
 
 MCP access is included on the free plan. A user can sign up for $0 with no
-credit card and start publishing, 5 posts per calendar month on every platform
+credit card and start publishing, 3 posts per calendar month on every platform
 except X (X needs a paid plan), reset on the 1st. One publish counts as one post however many
-platforms it targets, so a five-platform cross-post costs one of the five. Paid
+platforms it targets, so a five-platform cross-post costs one of the three. Paid
 plans start at $20 a month at https://www.socialync.io/pricing and remove the
 monthly cap. Scheduling goes up to 2 months ahead on free, 12 on paid. Read the
 live numbers from `check_quota` instead of assuming them.

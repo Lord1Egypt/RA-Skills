@@ -435,10 +435,25 @@ class MealTracker:
         errors:      List[str] = []
         corrections: List[dict] = []
 
+        # Coverage: at least one day, each a weekday name, each with every
+        # configured kid. The checks below only visit what the caller sent,
+        # so `{}` passed, was approved, and locked an empty week.
+        week_days = ["monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"]
+        if not plan:
+            return {"ok": False, "errors": ["plan has no days"]}
+
         for day, day_plan in plan.items():
+            if day not in week_days:
+                errors.append(f"{day}: not a day of the week (use monday … sunday)")
+                continue
             if not isinstance(day_plan, dict):
                 errors.append(f"{day}: must be an object of kid → meals")
                 continue
+            given = {k.lower() for k in day_plan}
+            for key in kid_by_key:
+                if key not in given:
+                    errors.append(f"{day}/{key}: missing")
             for kid_key, meals in day_plan.items():
                 if not isinstance(meals, dict):
                     errors.append(f"{day}/{kid_key}: must be an object of slot → meal")

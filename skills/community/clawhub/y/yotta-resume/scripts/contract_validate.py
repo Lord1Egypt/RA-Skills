@@ -8,6 +8,8 @@ import json
 import sys
 from pathlib import Path
 
+import question_bank
+
 
 CONTRACT_VERSION = "1.0"
 CONTRACT_FILES = (
@@ -859,6 +861,17 @@ def validate_contracts(root=None, today=None):
         data = _read_json(base / filename, errors)
         if data is not None:
             loaded[filename] = data
+    if isinstance(loaded.get("question-bank.json"), dict) and "shards" in loaded["question-bank.json"]:
+        try:
+            loaded["question-bank.json"] = question_bank.load_question_bank(
+                base / "question-bank.json"
+            )
+        except question_bank.QuestionBankError as error:
+            errors.append(_error(
+                "QUESTION_BANK_SHARDS_INVALID",
+                "question-bank.json",
+                str(error),
+            ))
 
     _validate_schema_files(loaded, errors)
     role_ids, level_ids = _validate_role_map(

@@ -15,16 +15,18 @@ A Dockerfile's `FROM` can use:
    | `node-base` | Node.js 24.22.1, npm 11.19.1, Debian 12 slim; no build tools, no curl / wget |
    | `python-3.12` | Python 3.12, Debian 12 slim |
    | `go-1.24` | Go 1.24, Debian 12 (build stage: compile the binary here) |
-   | `debian-12` | Debian 12 slim (runtime stage for a compiled binary, e.g. one built with `go-1.24`) |
+   | `rust-1.100` | Rust 1.100 with cargo, gcc, pkg-config and libssl-dev, Debian 12 (build stage) |
+   | `nginx-1.30` | nginx 1.30, Alpine (serving a static site; see stack conventions for the configuration it needs) |
+   | `debian-12` | Debian 12 slim (runtime stage for a compiled binary, e.g. one built with `go-1.24` or `rust-1.100`; no CA certificates) |
    | `java-21-jdk` | Eclipse Temurin JDK 21 (build stage) |
    | `java-21-jre` | Eclipse Temurin JRE 21 (runtime stage) |
    | `maven-3.9-java-21` | Maven 3.9 + JDK 21 (build stage) |
    | `gradle-8-java-21` | Gradle 8 + JDK 21 (build stage) |
    | `tomcat-10.1-java-21` | Tomcat 10.1 + JDK 21 (WAR deployments, see stack conventions) |
 
-   There is one stable version of each stack. A project developed against an older one (Node.js 20 or 22, Python 3.11, Java 17) usually builds and runs on it unchanged: use it rather than another public image. All are linux/amd64. MySQL and PostgreSQL are not used as base images; see the database service in [stack conventions](stacks.md).
+   There is one stable version of each stack. A project developed against an older one (Node.js 20 or 22, Python 3.11, Java 17, an older Go or Rust) usually builds and runs on it unchanged: use it rather than another public image. All are linux/amd64. MySQL and PostgreSQL are not used as base images; see the database service in [stack conventions](stacks.md).
 
-2. **Another public image**: for example `nginx:1.27-alpine`, `golang:1.25-bookworm`. Images on Docker Hub are written the usual way (the platform pulls them through a mirror at build time; it is not kept ahead, so the first build waits for the download and can fail when the mirror is unreachable). Give an explicit version tag rather than `latest`. Other registries (ghcr.io, quay.io and so on) are not guaranteed to be reachable; when a pull fails, report it to the user.
+2. **Another public image**: for example `caddy:2-alpine`, `golang:1.25-bookworm`. Images on Docker Hub are written the usual way (the platform pulls them through a mirror at build time; it is not kept ahead, so the first build waits for the download and can fail when the mirror is unreachable). Give an explicit version tag rather than `latest`. Other registries (ghcr.io, quay.io and so on) are not guaranteed to be reachable; when a pull fails, report it to the user.
 
 The project's own Node / Python version constraint comes first: do not upgrade or downgrade it to suit the platform.
 

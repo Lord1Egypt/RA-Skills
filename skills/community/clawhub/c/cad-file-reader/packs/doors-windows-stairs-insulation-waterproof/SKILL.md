@@ -9,9 +9,8 @@
 - 需要给装饰/土建物资计划提供带坐标和证据的识图输入。
 
 ## 使用
-```bash
-scripts/cad_scan.sh 门窗楼梯图.dwg --with-mtext --with-insert --with-geom --with-geom-layer --detail-json 详情.json --format json -o 扫描
-scripts/cad_doors_windows_stairs_insulation_waterproof.sh 详情.json --out-dir 识图
+```python3 scripts/run_cad.py cad_scan 门窗楼梯图.dwg --with-mtext --with-insert --with-geom --with-geom-layer --detail-json 详情.json --format json -o 扫描
+python3 scripts/run_cad.py cad_doors_windows_stairs_insulation_waterproof 详情.json --out-dir 识图
 ```
 
 ## 边界

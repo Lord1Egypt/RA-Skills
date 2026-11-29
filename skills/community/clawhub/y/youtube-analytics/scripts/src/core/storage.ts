@@ -1,10 +1,43 @@
 /**
- * Storage Module - Auto-save results to JSON files with metadata
+ * Storage Module - Save results to JSON files with metadata, only when asked
+ *
+ * Saving is off unless SAVE_RESULTS=true, and nothing else turns it on: saveResult checks it itself and
+ * writes nothing otherwise. A call's `save: false` can skip saving when it's on. Files go only in the
+ * categories below, under resultsDir, and are readable only by the current user (0600).
  */
 
-import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'fs';
-import { join } from 'path';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync } from 'fs';
+import { join, resolve, sep } from 'path';
 import { getSettings } from '../config/settings.js';
+
+/** The only folders results go in, under resultsDir */
+export const RESULT_CATEGORIES = ['channels', 'videos', 'search', 'summaries'] as const;
+export type ResultCategory = (typeof RESULT_CATEGORIES)[number];
+
+/** Whether saving is on: only if SAVE_RESULTS=true in the environment or .env */
+export function savingEnabled(): boolean {
+  return getSettings().saveResults;
+}
+
+/** The resolved results folder */
+function resultsRoot(): string {
+  return resolve(getSettings().resultsDir);
+}
+
+/** A category's folder; the category must be one of RESULT_CATEGORIES, so it can never leave resultsDir */
+function categoryDir(category: string): string {
+  if (!(RESULT_CATEGORIES as readonly string[]).includes(category)) {
+    throw new Error(`Unknown results category "${category}"; use one of ${RESULT_CATEGORIES.join(', ')}`);
+  }
+  return join(resultsRoot(), category);
+}
+
+/** The resolved path if it's a .json file inside resultsDir, else null */
+function insideResults(filepath: string): string | null {
+  const root = resultsRoot();
+  const full = resolve(filepath);
+  return full.startsWith(root + sep) && full.endsWith('.json') ? full : null;
+}
 
 /**
  * Metadata wrapper for saved results
@@ -52,20 +85,24 @@ function sanitizeFilename(str: string): string {
  * @param category - Category directory (e.g., 'channels', 'videos', 'search')
  * @param operation - Operation name (e.g., 'channel_analysis', 'video_stats')
  * @param name - Name for the file (e.g., channel name, video title)
- * @returns The full path to the saved file
+ * @returns The full path to the saved file, or null when SAVE_RESULTS isn't true (nothing written)
  */
 export function saveResult<T>(
   data: T,
   category: string,
   operation: string,
   name?: string
-): string {
+): string | null {
   const settings = getSettings();
-  const categoryDir = join(settings.resultsDir, category);
+  const dir = categoryDir(category);
+  // The only switch: without SAVE_RESULTS=true nothing is written, whatever the caller asked
+  if (!settings.saveResults) {
+    return null;
+  }
 
-  // Ensure category directory exists
-  if (!existsSync(categoryDir)) {
-    mkdirSync(categoryDir, { recursive: true });
+  // Ensure category directory exists, private to this user
+  if (!existsSync(dir)) {
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
   }
 
   // Build filename - use name if provided, otherwise operation with timestamp
@@ -78,7 +115,7 @@ export function saveResult<T>(
     const sanitizedOperation = sanitizeFilename(operation);
     filename = `${timestamp}__${sanitizedOperation}.json`;
   }
-  const filepath = join(categoryDir, filename);
+  const filepath = join(dir, filename);
 
   // Build wrapped result
   const result: SavedResult<T> = {
@@ -92,7 +129,7 @@ export function saveResult<T>(
   };
 
   // Write to file
-  writeFileSync(filepath, JSON.stringify(result, null, 2), 'utf-8');
+  writeFileSync(filepath, JSON.stringify(result, null, 2), { encoding: 'utf-8', mode: 0o600 });
 
   return filepath;
 }
@@ -100,16 +137,17 @@ export function saveResult<T>(
 /**
  * Load a saved result from a JSON file
  *
- * @param filepath - Path to the JSON file
- * @returns The parsed result or null if file doesn't exist
+ * @param filepath - Path to a JSON file inside resultsDir (as returned by listResults)
+ * @returns The parsed result, or null if the file doesn't exist or is outside resultsDir
  */
 export function loadResult<T = unknown>(filepath: string): SavedResult<T> | null {
-  if (!existsSync(filepath)) {
+  const safe = insideResults(filepath);
+  if (!safe || !existsSync(safe) || !statSync(safe).isFile()) {
     return null;
   }
 
   try {
-    const content = readFileSync(filepath, 'utf-8');
+    const content = readFileSync(safe, 'utf-8');
     return JSON.parse(content) as SavedResult<T>;
   } catch {
     return null;
@@ -124,16 +162,15 @@ export function loadResult<T = unknown>(filepath: string): SavedResult<T> | null
  * @returns Array of file paths, sorted by date descending (newest first)
  */
 export function listResults(category: string, limit?: number): string[] {
-  const settings = getSettings();
-  const categoryDir = join(settings.resultsDir, category);
+  const dir = categoryDir(category);
 
-  if (!existsSync(categoryDir)) {
+  if (!existsSync(dir)) {
     return [];
   }
 
-  const files = readdirSync(categoryDir)
+  const files = readdirSync(dir)
     .filter(f => f.endsWith('.json'))
-    .map(f => join(categoryDir, f))
+    .map(f => join(dir, f))
     .sort((a, b) => {
       // Sort by filename (which starts with timestamp) descending
       const nameA = a.split('/').pop() || '';

@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.30.20 (2026-11-29)
+
+- 元忆 pin 升到 `1.0.3`：SKILL 第 0 步明确 PATH、随包 `bin/yotta-memory.js`、精确版本 npx 与确认后全局安装的解析顺序。
+- `skills.json`、`references/skill-list.md`、`skill-manifest.json`、CLI / MCP `VERSION` 同步；scan-policy 在候选阶段按元忆 LF 包重新绑定。
+- 元阁命令、参数、安装流程与清单结构不变。
+
+## v0.30.19 (2026-11-29)
+
+- 同步 B2a + B3a 合并批：元谨 / 元忆 / 元真 / 元引 / 元规的新版本 pin 与说明。
+- 重建元阁 Agent Plugin，修复 marketplace `shortDescription` 在词中断开的问题；安装命令与边界不变。
+
+## v0.30.18 (2026-11-28)
+
+- 锁定元忆 `1.0.1`（局域网传输边界文档版）。
+- **scan-policy 改绑 LF 口径**：元忆条目改为 `1.0.1` / `sha256:05d5f4ea…` / 21 文件 / 1,303,663 B。上一版按 CRLF 安装副本计算 treeHash，与 npm 的 LF 包不一致；本次改为按 LF 载荷绑定，避免新装用户被 fail-closed 误挡。
+- `skills.json`、`references/skill-list.md`、`skill-manifest.json`、MCP `VERSION` 同步。
+
+## v0.30.17 (2026-11-28)
+
+- 元忆 pin 升到 `1.0.0`（口径：数据永不出你本机的下一代记忆引擎），`skills.json` 描述同步。
+- `scan-policy.json` 重新绑定元忆 `1.0.0` 的 treeHash；例外条目内容不变——8 条内置记忆安全规则表的自指命中、1 条 hardening 数据外发误报、以及既有测试夹具例外。
+- 无命令、参数或安装行为变更；安装器仍只落技能本体并跳过 `package.json` / `bin` / `node_modules`。
+
 ## v0.30.16 (2026-11-24)
 
 - 宿主识别从 `YottaCode` / `.yottacode` / `YOTTACODE_HOME` 完整切换到

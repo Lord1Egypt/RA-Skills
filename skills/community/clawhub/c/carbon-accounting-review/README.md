@@ -2,7 +2,7 @@
 
 Evidence-led review for GHG inventories, carbon disclosures and product-footprint methods.
 
-**Author:** Simon Huang · **Original release:** 2026-11-12 · **Version date:** 2026-11-22 · **Version:** 1.1.0.
+**Author:** Simon Huang · **Original release:** 2026-11-12 · **Version date:** 2026-11-29 · **Version:** 1.1.1.
 
 **Format:** portable, text-only Agent Skill. **License:** MIT-0. The original release identifies its author; downstream attribution is appreciated but is not required by this license. No claim of endorsement by ISO, GHG Protocol, WRI, WBCSD or a regulator.
 

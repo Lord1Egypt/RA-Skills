@@ -19,5 +19,5 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `facebook_page`
 
 - **HTTP:** `GET /facebook/{page}`
-- **What:** Get Facebook page details. Fetches public data about a Facebook Page given its page ID, vanity name, or full page URL: name, follower/like counts, intro, category, business hours/price range, review count, and any public contact details (email, phone, address, website, WhatsApp number) exposed on the Page's About tab.
+- **What:** Get Facebook page details. Fetches public data about a Facebook Page given its page ID, vanity name, or full page URL: name, follower/like counts, intro, category, business hours/price range, review count, stable numeric page id, and any public contact details (email, phone, address, website, WhatsApp number) exposed on the Page's About tab. Also returns the Page's most recent public timeline entries (up to 5) with per-post message, publish time, attachment type, image and reaction/comment/share counts, plus its verified badge, when Facebook's public page-embed widget carries them for that Page.
 - **Params:** `page` (string, **required**) — Facebook Page reference: vanity name, handle, profile.php id, or full Facebook URL

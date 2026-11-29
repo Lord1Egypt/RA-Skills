@@ -12,12 +12,11 @@
 
 ## 快速审计
 
-```bash
-scripts/cad_scan.sh 钢结构图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 钢结构图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer \
   --detail-json 钢结构详情.json --format json -o 钢结构扫描
 
-scripts/cad_steel_geometry.sh 钢结构详情.json --out-dir 钢结构识图
+python3 scripts/run_cad.py cad_steel_geometry 钢结构详情.json --out-dir 钢结构识图
 ```
 
 输入必须是 `cad_scan` 生成的详情 JSON；没有 `geometry_segments` 或 `geometry_layers` 时只保留文字、块和待复核项，不伪造构件几何。

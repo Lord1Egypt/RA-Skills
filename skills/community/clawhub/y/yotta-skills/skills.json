@@ -1,13 +1,13 @@
 {
   "manifestVersion": 1,
-  "updated": "2026-11-24",
+  "updated": "2026-11-29",
   "note": "清单同步要求：每次技能发布新版本后，按 YottaSkills 技能登记表更新本文件（登记表为内部台账，不随包分发）。",
   "skills": [
     {
       "slug": "yotta-anti-shallow",
       "name": "元谨",
       "pkg": "@yottameta/yotta-anti-shallow",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "domain": "quality",
       "desc": "防 AI 敷衍规则引擎（深入分析/根因追溯时激活）"
     },
@@ -31,12 +31,12 @@
       "slug": "yotta-memory",
       "name": "元忆",
       "pkg": "@yottameta/yotta-memory",
-      "version": "0.24.5",
+      "version": "1.0.3",
       "domain": "memory",
       "runtimePayload": [
         "bin"
       ],
-      "desc": "有权限边界的文件式智能体记忆（FACT/PREF/BOUND/COMMIT）"
+      "desc": "数据永不出你本机的下一代记忆引擎（FACT/PREF/BOUND/COMMIT）"
     },
     {
       "slug": "yotta-learn",
@@ -82,7 +82,7 @@
       "slug": "yotta-humanize",
       "name": "元真",
       "pkg": "@yottameta/yotta-humanize",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "domain": "writing",
       "desc": "去 AI 味中文写作编辑：粘贴草稿 → AI 味评分 → 确定性改写（24 类规则）"
     },
@@ -170,7 +170,7 @@
       "slug": "yotta-prompt",
       "name": "元引",
       "pkg": "@yottameta/yotta-prompt",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "domain": "entry",
       "desc": "意图澄清 + 生态入口（常驻注入，map 串联元阁全家）"
     },
@@ -186,7 +186,7 @@
       "slug": "yotta-compliance",
       "name": "元规",
       "pkg": "@yottameta/yotta-compliance",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "domain": "compliance",
       "desc": "本地确定性合规条款审查（PIPL + 数据出境规则包 / 证据锚点 / 框架覆盖分级）"
     },

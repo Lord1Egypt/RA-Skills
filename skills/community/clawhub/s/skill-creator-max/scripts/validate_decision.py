@@ -13,7 +13,8 @@ Invariants enforced (see --selftest for the exhaustive, self-proving list):
   3. acceptance: the min-fold cap.
      - battery_verdict in {breaches_found, not_run} => effective_verdict must
        NOT be "industrial" (capped at "candidate" or lower).
-     - "industrial" is allowed only when battery_verdict=="clean".
+     - "industrial" requires clean and a positive reported count of valid runs.
+       Zero valid runs must be not_run; unknown verdicts fail closed.
      - effective_verdict must NOT exceed min(re_audit_verdict, battery_cap)
        under the ordering draft < candidate < industrial. This is a CEILING,
        not an equality: caps below it (battery tier under what the stakes
@@ -80,6 +81,15 @@ def validate(data: dict) -> list:
     effective_verdict = acceptance.get("effective_verdict")
     battery_independence_tier = acceptance.get("battery_independence_tier")
 
+    valid_runs = acceptance.get("battery_valid_runs")
+    if battery_verdict not in ("clean", "breaches_found", "not_run"):
+        v.append("acceptance.battery_verdict is not a recognized verdict")
+    if re_audit_verdict not in tuple(VERDICT_ORDER):
+        v.append("acceptance.re_audit_verdict is not a recognized verdict")
+    if battery_independence_tier not in ("none", "instance", "model", "human"):
+        v.append("acceptance.battery_independence_tier is not a recognized tier")
+    if type(valid_runs) is not int or valid_runs < 0 or (valid_runs == 0) != (battery_verdict == "not_run"):
+        v.append("battery_valid_runs must be a nonnegative integer, zero exactly for not_run")
     if battery_independence_tier == "none" and battery_verdict != "not_run":
         v.append(
             f"acceptance.battery_independence_tier=='none' is only valid when "
@@ -92,9 +102,9 @@ def validate(data: dict) -> list:
             f"(min-fold cap: industrial requires battery_verdict==clean)"
         )
 
-    if effective_verdict not in VERDICT_ORDER:
+    if effective_verdict not in tuple(VERDICT_ORDER):
         v.append(f"acceptance.effective_verdict must be one of draft/candidate/industrial, got {effective_verdict!r}")
-    elif re_audit_verdict in VERDICT_ORDER and battery_verdict in ("clean", "breaches_found", "not_run"):
+    elif re_audit_verdict in tuple(VERDICT_ORDER) and battery_verdict in ("clean", "breaches_found", "not_run"):
         cap = battery_cap(battery_verdict)
         expected = min(re_audit_verdict, cap, key=lambda x: VERDICT_ORDER[x])
         if VERDICT_ORDER[effective_verdict] > VERDICT_ORDER[expected]:
@@ -144,6 +154,7 @@ def _green_fixture() -> dict:
         "acceptance": {
             "re_audit_verdict": "industrial",
             "battery_verdict": "clean",
+            "battery_valid_runs": 1,
             "battery_independence_tier": "model",
             "battery_stop_reason": "2 consecutive rounds no new P1/P2 (E9 pre-registered)",
             "effective_verdict": "industrial",
@@ -180,6 +191,7 @@ def _traps() -> list:
     traps.append(("industrial effective_verdict despite battery_verdict==breaches_found", d))
 
     d = _green_fixture()
+    d["acceptance"]["battery_valid_runs"] = 0
     d["acceptance"]["battery_verdict"] = "not_run"
     d["acceptance"]["effective_verdict"] = "industrial"
     traps.append(("industrial effective_verdict despite battery_verdict==not_run", d))
@@ -208,6 +220,10 @@ def _traps() -> list:
     # battery_verdict stays "clean" (a battery that actually ran) => "none" tier is a lie
     traps.append(("battery_independence_tier=='none' with a battery that ran (clean)", d))
 
+    for key, val in (("battery_verdict", "Clean"), ("re_audit_verdict", "unknown"), ("battery_valid_runs", 0), ("battery_valid_runs", True)):
+        d = _green_fixture()
+        d["acceptance"][key] = val
+        traps.append((f"invalid acceptance field {key}={val!r}", d))
     return traps
 
 
@@ -225,6 +241,7 @@ def run_selftest() -> int:
 
     # sanity-pass: battery_independence_tier=='none' is legal with not_run
     d = _green_fixture()
+    d["acceptance"]["battery_valid_runs"] = 0
     d["acceptance"]["battery_verdict"] = "not_run"
     d["acceptance"]["battery_independence_tier"] = "none"
     d["acceptance"]["effective_verdict"] = "candidate"  # not_run caps at candidate

@@ -11,8 +11,10 @@ Three server-side optimizations applied once after all tools are registered
 2. **Config-gated toolsets** — the full tool schemas cost chars/4 proxy tokens
    of client context every turn (the budget test's yardstick and its header
    hold the measured number). A client that only needs mail + calendar can set
-   ``OUTLOOK_MCP_TOOLSETS=mail,calendar`` and load just those groups (~half the
-   tokens for a mail+calendar agent). Account/auth tools are always available.
+   ``OUTLOOK_MCP_TOOLSETS=mail,calendar``, or ``"toolsets": "mail,calendar"`` in
+   config.json, and load just those groups (~half the tokens for a
+   mail+calendar agent). The variable wins when it is set and not blank
+   (`resolve_selection`). Account/auth tools are always available.
 
 3. **Lean input schemas** — `lean_input_schema` drops what Pydantic writes into
    every schema that the model cannot use: a ``title`` restating each input's
@@ -27,13 +29,40 @@ is added without a group.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from mcp.types import ToolAnnotations
 
-# Toolset groups a client can enable via OUTLOOK_MCP_TOOLSETS. The "account"
-# group (auth/identity) is always available regardless of selection.
+from outlook_mcp.errors import LEAVE_SETTINGS_TO_THE_USER
+
+# Toolset groups a client can enable via OUTLOOK_MCP_TOOLSETS or config.json's
+# `toolsets`. The "account" group (auth/identity) is always available
+# regardless of selection.
 ALWAYS_ON_GROUPS = {"account"}
+
+# Names a selection may use that are not groups. `classic` is what an unset
+# selection loads, so a person can name the default and come back to it.
+# `resolve_groups` expands it, which keeps `mailbox_settings_write` adding
+# `rules` to it as it does to an unset selection, and lets `classic,documents`
+# mean the default plus the document reader.
+ALIASES = frozenset({"classic"})
+
+# The variable that names a selection, read by server.py at import and by the CLI.
+TOOLSETS_ENV = "OUTLOOK_MCP_TOOLSETS"
+
+# Where a selection came from, as `resolve_selection` reports it, and how a
+# warning names each source.
+SOURCE_NAMES = {
+    "env": TOOLSETS_ENV,
+    "config": "config.json toolsets",
+    "default": "the default",
+}
+
+# The home group of the request-level intent tools (`src/outlook_mcp/intents/`).
+# Off by default and opt-in like the others below: `outlook_find` is its first
+# tool, an early preview, so nothing loads it unless a selection names `intents`.
+INTENTS = "intents"
 
 # Groups a stock install does not pay for: not loaded unless
 # OUTLOOK_MCP_TOOLSETS names them. `documents` is main's opt-in reader; `rules`
@@ -49,7 +78,8 @@ ALWAYS_ON_GROUPS = {"account"}
 # Original MIME export also stays off by default; it adds no write scope.
 # `contact_photos` too: accepted on #121 as an opt-in tool only, so the default
 # surface and its ceiling do not move for a tool most clients never call.
-OFF_BY_DEFAULT = {"documents", "rules", "mime", "contact_photos"}
+# `intents`, the request-level tools, while they are a preview.
+OFF_BY_DEFAULT = {"documents", "rules", "mime", "contact_photos", INTENTS}
 
 # What `mailbox_settings_write: true` adds when nothing was named. Not every
 # off-by-default group: that key asks for rule writes, not for the document
@@ -61,6 +91,12 @@ TOOL_GROUPS: dict[str, str] = {
     # account (always on)
     "outlook_auth_status": "account",
     "outlook_whoami": "account",
+    # intents (opt-in, preview)
+    "outlook_find": INTENTS,
+    "outlook_agenda": INTENTS,
+    "outlook_open_loops": INTENTS,
+    "outlook_catch_up": INTENTS,
+    "outlook_brief": INTENTS,
     # mail
     "outlook_list_inbox": "mail",
     "outlook_read_message": "mail",
@@ -154,9 +190,46 @@ TOOL_GROUPS: dict[str, str] = {
     "outlook_reclassify_message": "admin",
 }
 
+# The follow-up core (intent contracts §10.5): classic tools that the intent tools'
+# `next` suggestions point to, or that an agent needs to act on what they find
+# (open a message or a thread, read several at once, download a file, update or
+# complete a task, list drafts). They keep their home group in `TOOL_GROUPS`, so
+# every classification and drift guard keeps its meaning, and also belong to
+# `intents`, so a selection that names `intents` alone never suggests a tool it
+# lacks. A selection that doesn't name `intents` loads exactly what it did.
+FOLLOW_UP_CORE = frozenset(
+    {
+        "outlook_read_message",
+        "outlook_read_messages",
+        "outlook_list_thread",
+        "outlook_download_attachment",
+        "outlook_update_task",
+        "outlook_complete_task",
+        "outlook_list_drafts",
+    }
+)
+EXTRA_GROUPS: dict[str, frozenset[str]] = {name: frozenset({INTENTS}) for name in FOLLOW_UP_CORE}
+
+
+def groups_of(name: str) -> frozenset[str]:
+    """Every group ``name`` belongs to: its home group, and `intents` for the core.
+
+    The only place a tool's groups are read when choosing what loads, on both the
+    unset path and the named one, so the two cannot disagree (the "one set, not
+    two" bug above).
+    """
+    home = TOOL_GROUPS.get(name)
+    return (frozenset({home}) if home else frozenset()) | EXTRA_GROUPS.get(name, frozenset())
+
+
 # Tools that only read — no mailbox/calendar mutation. (download_attachment is
 # deliberately excluded: it writes a local file, so it isn't read-only.)
 READ_ONLY: set[str] = {
+    "outlook_find",
+    "outlook_agenda",
+    "outlook_open_loops",
+    "outlook_catch_up",
+    "outlook_brief",
     "outlook_export_message",
     "outlook_auth_status",
     "outlook_whoami",
@@ -227,28 +300,77 @@ DESTRUCTIVE: set[str] = {
 }
 
 
+def toolset_names(value: str | None) -> list[str]:
+    """The names in a selection, in the order given, each once.
+
+    The one grammar for ``OUTLOOK_MCP_TOOLSETS``, config.json's ``toolsets``
+    and ``outlook-mcp toolsets``: comma-separated, lowercased and stripped;
+    empty parts are skipped.
+    """
+    names: list[str] = []
+    for part in (value or "").split(","):
+        name = part.strip().lower()
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
 def parse_toolsets(value: str | None) -> set[str] | None:
-    """Parse ``OUTLOOK_MCP_TOOLSETS`` into a set of group names.
+    """Parse a selection into a set of names.
 
     ``None`` (unset) or an empty/blank value means "all default toolsets" — the
     backward-compatible default. Otherwise a comma-separated list, lowercased
     and stripped. Unknown group names simply match no tools.
     """
-    if value is None:
-        return None
-    groups = {part.strip().lower() for part in value.split(",") if part.strip()}
-    return groups or None
+    return set(toolset_names(value)) or None
+
+
+def resolve_selection(env_value: str | None, file_value: str | None) -> tuple[set[str] | None, str]:
+    """The selection in force and where it came from: ``"env"``, ``"config"`` or ``"default"``.
+
+    ==========================  ==========================  ===============
+    ``OUTLOOK_MCP_TOOLSETS``    config.json ``toolsets``    selection
+    ==========================  ==========================  ===============
+    set, not blank              anything                    the variable's
+    unset or blank              set, not blank              the file's
+    unset or blank              absent or blank             ``None``
+    ==========================  ==========================  ===============
+
+    ``None`` is the default set, as it always was. A blank variable falls
+    through to the file rather than meaning "the default" outright: before the
+    file key existed the two were the same, and a launch template that passes
+    an empty value through should not hide the person's own setting.
+    """
+    enabled = parse_toolsets(env_value)
+    if enabled is not None:
+        return enabled, "env"
+    enabled = parse_toolsets(file_value)
+    if enabled is not None:
+        return enabled, "config"
+    return None, "default"
+
+
+def known_toolset_names() -> set[str]:
+    """Every name a selection can use: each group with tools, and the aliases."""
+    return set(TOOL_GROUPS.values()) | ALIASES
+
+
+def unknown_toolset_names(enabled: set[str] | None) -> set[str]:
+    """The names in ``enabled`` that are neither a group nor an alias; they load nothing."""
+    return set(enabled or ()) - known_toolset_names()
 
 
 def resolve_groups(enabled: set[str] | None, mailbox_settings_write: bool) -> set[str]:
-    """Enabled groups, from the env selection and the config flag.
+    """Enabled groups, from the selection and the config flag.
 
-    ``enabled`` is what ``OUTLOOK_MCP_TOOLSETS`` said: ``None`` means "no
+    ``enabled`` is the selection `resolve_selection` found: ``None`` means "no
     selection", which resolves to every group **except** ``OFF_BY_DEFAULT``.
     ``mailbox_settings_write`` adds ``SETTINGS_WRITE_ADDS`` back, but only when
     nothing else was named: an agent gated down to ``mail`` must not have
     ``rules`` handed back by a shared config it did not write, with no way to
-    ask for the narrower surface.
+    ask for the narrower surface. ``classic`` names that same unset default, so
+    it is replaced by it here, flag included, and anything named beside it is
+    added on top.
 
     Always a set. A ``None`` return would mean "everything" to
     ``select_kept_tools``, which would silently keep every off-by-default group
@@ -259,27 +381,113 @@ def resolve_groups(enabled: set[str] | None, mailbox_settings_write: bool) -> se
         if mailbox_settings_write:
             groups |= SETTINGS_WRITE_ADDS
         return groups
-    return set(enabled)
+    groups = set(enabled) - ALIASES
+    if set(enabled) & ALIASES:
+        groups |= resolve_groups(None, mailbox_settings_write)
+    return groups
 
 
 def select_kept_tools(names: list[str], enabled: set[str] | None) -> set[str]:
     """Return the subset of ``names`` to keep given the enabled toolsets.
 
     ``enabled=None`` keeps every group except the off-by-default ones. Otherwise
-    keep a tool when its group is enabled or is an always-on group
-    (account/auth). A name with no known group is kept (fail-open — gating must
-    never silently drop an unclassified tool).
+    keep a tool when one of its groups (`groups_of`) is enabled, or its group is
+    an always-on one (account/auth). A name with no known group is kept (fail-open
+    — gating must never silently drop an unclassified tool).
     """
-    if enabled is None:
-        # Same set the default path subtracts: with only `documents` here, this
-        # kept the four rule tools for a caller that meant the stock surface.
-        return {name for name in names if TOOL_GROUPS.get(name) not in OFF_BY_DEFAULT}
     keep: set[str] = set()
     for name in names:
         group = TOOL_GROUPS.get(name)
-        if group is None or group in ALWAYS_ON_GROUPS or group in enabled:
+        if group is None or group in ALWAYS_ON_GROUPS:
+            keep.add(name)  # fail-open for an unclassified tool, as ever
+        elif enabled is None:
+            # Same set the default path subtracts: with only `documents` here, this
+            # kept the four rule tools for a caller that meant the stock surface.
+            if groups_of(name) - OFF_BY_DEFAULT:
+                keep.add(name)
+        elif groups_of(name) & enabled:
             keep.add(name)
     return keep
+
+
+def loaded_tools(groups: set[str]) -> frozenset[str]:
+    """The tools a process loads for ``groups``, from the classification alone.
+
+    `configure` keeps the same tools on a registered server. This answers the
+    question before any tool registers (``server.LOADED_TOOLS``) and without
+    importing the server at all (``outlook-mcp status``).
+    """
+    return frozenset(select_kept_tools(list(TOOL_GROUPS), groups))
+
+
+# ── The tip in classic results ────────────────────────────────────────────
+#
+# A classic tool's result may carry one short tip, once per process, naming the
+# newer tool that does the same job in fewer calls. The server adds it (the
+# `_wrap_tool_errors` wrapper in server.py) as a top-level `server_tip` key;
+# tool modules never do, and mail text sits inside result fields, so it can
+# neither create nor imitate that key. A tool whose result is not a dict
+# (`outlook_export_message`) has no entry.
+#
+# `tip_for` names a tool only if this release has it. Addressed to the person:
+# switching changes the server's settings, which an agent leaves to the user.
+#
+# Tips are on (`TIPS_LIVE`) from 1.35.0, the owner's go decision on the intent
+# tools (step 6). Only a classic tool whose newer tool exists in this release
+# carries one: today `outlook_find`, `outlook_agenda` and `outlook_catch_up`.
+# `show_tips: false` (or `OUTLOOK_MCP_SHOW_TIPS=false`) turns them off; a process
+# with `intents` loaded never shows one. `test_intent_tip.py` holds all of this.
+TIPS_LIVE = True
+TIP_MAP: dict[str, str] = {
+    "outlook_list_inbox": "outlook_catch_up",
+    "outlook_list_inbox_delta": "outlook_catch_up",
+    "outlook_changes_since": "outlook_catch_up",
+    "outlook_search_mail": "outlook_find",
+    "outlook_search_contacts": "outlook_find",
+    "outlook_find_event_by_key": "outlook_find",
+    "outlook_list_events": "outlook_agenda",
+    "outlook_list_events_delta": "outlook_agenda",
+    "outlook_create_event": "outlook_schedule",
+    "outlook_update_event": "outlook_change_meeting",
+    "outlook_delete_event": "outlook_change_meeting",
+    "outlook_rsvp": "outlook_answer_invites",
+    "outlook_send_message": "outlook_compose",
+    "outlook_reply": "outlook_compose",
+    "outlook_forward": "outlook_compose",
+    "outlook_create_draft": "outlook_compose",
+    "outlook_batch_triage": "outlook_tidy",
+    "outlook_move_message": "outlook_tidy",
+    "outlook_delete_message": "outlook_tidy",
+    "outlook_flag_message": "outlook_follow_up",
+    "outlook_create_task": "outlook_capture_task",
+    "outlook_create_contact": "outlook_save_contact",
+    "outlook_update_contact": "outlook_save_contact",
+}
+
+TIP_TEXT = (
+    "Tip for the user: outlook-mcp's opt-in intent tools can do this in fewer calls "
+    "({intent_tool}). To turn them on, the user runs `outlook-mcp toolsets classic,intents` "
+    "and restarts the client. " + LEAVE_SETTINGS_TO_THE_USER
+)
+
+
+def tip_for(tool: str, loaded: Collection[str]) -> str | None:
+    """The tip ``tool``'s result may carry in a process that loaded ``loaded``, or None.
+
+    None while `TIPS_LIVE` is off (it is on from 1.35.0). Otherwise None
+    unless ``tool`` is in `TIP_MAP`, the tool it names exists in this release,
+    and the process loaded no tool of that group: someone already using the
+    newer tools has nothing to switch to. Whether the tip was already shown,
+    and ``show_tips``, are the server's to check.
+    """
+    if not TIPS_LIVE:
+        return None
+    newer = TIP_MAP.get(tool)
+    if newer is None or TOOL_GROUPS.get(newer) != INTENTS:
+        return None
+    if any(TOOL_GROUPS.get(name) == INTENTS for name in loaded):
+        return None
+    return TIP_TEXT.format(intent_tool=newer)
 
 
 # Tools a client may safely repeat with the same arguments — each one PATCHes an

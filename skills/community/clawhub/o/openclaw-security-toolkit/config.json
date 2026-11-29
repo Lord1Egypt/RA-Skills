@@ -1,6 +1,6 @@
 {
-  "name": "openclaw-security-guard",
-  "version": "1.0.0",
+  "name": "openclaw-security-toolkit",
+  "version": "1.2.1",
   "settings": {
     "audit_level": "standard",
     "auto_fix": false,

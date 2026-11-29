@@ -1,9 +1,9 @@
 ---
-name: douyin-neirong--yanjiu
-slug: douyin-neirong--yanjiu
+name: douyin--neirong-yanjiu
+slug: douyin--neirong-yanjiu
 displayName: 🚀抖音内容研究
 summary: 实时掌握平台热点，快速响应热门话题
-description: 抖音公开数据智能获取工具。当用户需要做抖音内容研究、抖音选题、热点观察、竞品内容对比、趋势判断、评论洞察或创作者资料整理时使用。面向内容运营、品牌调研和创作者。
+description: 抖音公开数据智能获取工具。当需要抖音关键词搜索、抖人作品抓取、获取作品评论、实时热榜跟踪，短视频营销、竞品分析、舆情分析和热点监控，助力爆款内容策划与流量追踪时，请使用该技能。
 license: MIT
 version: 1.5.0
 metadata:

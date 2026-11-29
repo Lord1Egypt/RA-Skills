@@ -1,0 +1,54 @@
+{
+  "slug": "bs-launchmotion-cta-finish-prompt-hand",
+  "title": "Prompt to Button",
+  "mode": "light",
+  "durationSeconds": 7.4,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "prompt": "Combine my product photos into one clean mockup",
+    "attach-label": "3 photos",
+    "model": "Gemini",
+    "cta": "Make my mockup",
+    "headline": "One sentence. One mockup.",
+    "sub": "Free to try"
+  },
+  "limits": {
+    "prompt": 52,
+    "attach-label": 12,
+    "model": 12,
+    "cta": 20,
+    "headline": 30,
+    "sub": 18
+  },
+  "notes": {
+    "prompt": "PARAMS.prompt; typed one character at a time"
+  },
+  "logos": [
+    "gemini"
+  ],
+  "media": [
+    {
+      "name": "model-logo",
+      "selector": ".tool img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "AI model logo on the model chip in the prompt toolbar"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "prompt composer and the button it folds into are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

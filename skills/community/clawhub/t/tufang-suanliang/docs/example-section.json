@@ -1,0 +1,455 @@
+{
+  "spec": "earthwork-quantity/v1",
+  "method": "section",
+  "mode": "trench",
+  "generated_at": "2026-11-28T23:13:29+08:00",
+  "contract": null,
+  "project": "",
+  "zone": "",
+  "precision_level": "B",
+  "precision_band": "±5%",
+  "final_quantity": true,
+  "max_section_spacing_m": 20.0,
+  "integration": "avg",
+  "parameters": {
+    "k": 0.33,
+    "bottom_width_m": 2.4,
+    "bill_width_m": 2.0,
+    "design_mode": "trench",
+    "max_gap_m": 50.0,
+    "water_level": null,
+    "water_level_source": null,
+    "muck_depth_m": null
+  },
+  "quantity": {
+    "method": "section",
+    "cut_m3": 2248.185,
+    "fill_m3": 0.0,
+    "net_m3": 2248.185,
+    "area_m2": 127.212
+  },
+  "totals": {
+    "construct_m3": 2248.185,
+    "bill_m3": 1403.345,
+    "diff_m3": 844.84,
+    "cut_m3": 2248.185,
+    "fill_m3": 0.0,
+    "length_m": 279.0
+  },
+  "water_split": null,
+  "check_alternate_integration": {
+    "method": "frustum",
+    "volume_m3": 2247.913,
+    "diff_pct": -0.01
+  },
+  "sections": [
+    {
+      "chainage": 0.0,
+      "label": "K0+000.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.23,
+      "max_depth_m": 2.23,
+      "top_width_m": 3.87,
+      "cut_m2": 6.911202,
+      "fill_m2": 0.0,
+      "area_m2": 6.911202,
+      "bill_m2": 4.46,
+      "width_m": 3.87
+    },
+    {
+      "chainage": 20.0,
+      "label": "K0+020.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.379,
+      "max_depth_m": 2.379,
+      "top_width_m": 3.97,
+      "cut_m2": 7.491215,
+      "fill_m2": 0.0,
+      "area_m2": 7.491215,
+      "bill_m2": 4.758,
+      "width_m": 3.97
+    },
+    {
+      "chainage": 40.0,
+      "label": "K0+040.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.519,
+      "max_depth_m": 2.519,
+      "top_width_m": 4.06,
+      "cut_m2": 8.04945,
+      "fill_m2": 0.0,
+      "area_m2": 8.04945,
+      "bill_m2": 5.038,
+      "width_m": 4.06
+    },
+    {
+      "chainage": 60.0,
+      "label": "K0+060.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.641,
+      "max_depth_m": 2.641,
+      "top_width_m": 4.14,
+      "cut_m2": 8.546384,
+      "fill_m2": 0.0,
+      "area_m2": 8.546384,
+      "bill_m2": 5.282,
+      "width_m": 4.14
+    },
+    {
+      "chainage": 80.0,
+      "label": "K0+080.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.737,
+      "max_depth_m": 2.737,
+      "top_width_m": 4.21,
+      "cut_m2": 8.94427,
+      "fill_m2": 0.0,
+      "area_m2": 8.94427,
+      "bill_m2": 5.474,
+      "width_m": 4.21
+    },
+    {
+      "chainage": 100.0,
+      "label": "K0+100.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.801,
+      "max_depth_m": 2.801,
+      "top_width_m": 4.25,
+      "cut_m2": 9.212883,
+      "fill_m2": 0.0,
+      "area_m2": 9.212883,
+      "bill_m2": 5.602,
+      "width_m": 4.25
+    },
+    {
+      "chainage": 120.0,
+      "label": "K0+120.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.829,
+      "max_depth_m": 2.829,
+      "top_width_m": 4.27,
+      "cut_m2": 9.331245,
+      "fill_m2": 0.0,
+      "area_m2": 9.331245,
+      "bill_m2": 5.658,
+      "width_m": 4.27
+    },
+    {
+      "chainage": 140.0,
+      "label": "K0+140.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.819,
+      "max_depth_m": 2.819,
+      "top_width_m": 4.26,
+      "cut_m2": 9.288914,
+      "fill_m2": 0.0,
+      "area_m2": 9.288914,
+      "bill_m2": 5.638,
+      "width_m": 4.26
+    },
+    {
+      "chainage": 160.0,
+      "label": "K0+160.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.773,
+      "max_depth_m": 2.773,
+      "top_width_m": 4.23,
+      "cut_m2": 9.095035,
+      "fill_m2": 0.0,
+      "area_m2": 9.095035,
+      "bill_m2": 5.546,
+      "width_m": 4.23
+    },
+    {
+      "chainage": 180.0,
+      "label": "K0+180.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.692,
+      "max_depth_m": 2.692,
+      "top_width_m": 4.18,
+      "cut_m2": 8.757009,
+      "fill_m2": 0.0,
+      "area_m2": 8.757009,
+      "bill_m2": 5.384,
+      "width_m": 4.18
+    },
+    {
+      "chainage": 200.0,
+      "label": "K0+200.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.583,
+      "max_depth_m": 2.583,
+      "top_width_m": 4.1,
+      "cut_m2": 8.308921,
+      "fill_m2": 0.0,
+      "area_m2": 8.308921,
+      "bill_m2": 5.166,
+      "width_m": 4.1
+    },
+    {
+      "chainage": 220.0,
+      "label": "K0+220.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.451,
+      "max_depth_m": 2.451,
+      "top_width_m": 4.02,
+      "cut_m2": 7.776703,
+      "fill_m2": 0.0,
+      "area_m2": 7.776703,
+      "bill_m2": 4.902,
+      "width_m": 4.02
+    },
+    {
+      "chainage": 240.0,
+      "label": "K0+240.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.305,
+      "max_depth_m": 2.305,
+      "top_width_m": 3.92,
+      "cut_m2": 7.201337,
+      "fill_m2": 0.0,
+      "area_m2": 7.201337,
+      "bill_m2": 4.61,
+      "width_m": 3.92
+    },
+    {
+      "chainage": 260.0,
+      "label": "K0+260.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.155,
+      "max_depth_m": 2.155,
+      "top_width_m": 3.82,
+      "cut_m2": 6.624753,
+      "fill_m2": 0.0,
+      "area_m2": 6.624753,
+      "bill_m2": 4.31,
+      "width_m": 3.82
+    },
+    {
+      "chainage": 280.0,
+      "label": "K0+280.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 2.009,
+      "max_depth_m": 2.009,
+      "top_width_m": 3.73,
+      "cut_m2": 6.077703,
+      "fill_m2": 0.0,
+      "area_m2": 6.077703,
+      "bill_m2": 4.018,
+      "width_m": 3.73
+    },
+    {
+      "chainage": 300.0,
+      "label": "K0+300.00",
+      "bottom_z": 47.6,
+      "depth_center_m": 1.877,
+      "max_depth_m": 1.877,
+      "top_width_m": 3.64,
+      "cut_m2": 5.595132,
+      "fill_m2": 0.0,
+      "area_m2": 5.595132,
+      "bill_m2": 3.754,
+      "width_m": 3.64
+    }
+  ],
+  "segments": [
+    {
+      "from": 0.0,
+      "to": 20.0,
+      "length_m": 20.0,
+      "a1_m2": 6.911,
+      "a2_m2": 7.491,
+      "volume_m3": 144.024
+    },
+    {
+      "from": 20.0,
+      "to": 38.5,
+      "length_m": 18.5,
+      "a1_m2": 7.491,
+      "a2_m2": 8.008,
+      "volume_m3": 143.364
+    },
+    {
+      "from": 41.5,
+      "to": 60.0,
+      "length_m": 18.5,
+      "a1_m2": 8.087,
+      "a2_m2": 8.546,
+      "volume_m3": 153.856
+    },
+    {
+      "from": 60.0,
+      "to": 78.5,
+      "length_m": 18.5,
+      "a1_m2": 8.546,
+      "a2_m2": 8.914,
+      "volume_m3": 161.513
+    },
+    {
+      "from": 81.5,
+      "to": 100.0,
+      "length_m": 18.5,
+      "a1_m2": 8.964,
+      "a2_m2": 9.213,
+      "volume_m3": 168.14
+    },
+    {
+      "from": 100.0,
+      "to": 118.5,
+      "length_m": 18.5,
+      "a1_m2": 9.213,
+      "a2_m2": 9.322,
+      "volume_m3": 171.451
+    },
+    {
+      "from": 121.5,
+      "to": 140.0,
+      "length_m": 18.5,
+      "a1_m2": 9.328,
+      "a2_m2": 9.289,
+      "volume_m3": 172.207
+    },
+    {
+      "from": 140.0,
+      "to": 158.5,
+      "length_m": 18.5,
+      "a1_m2": 9.289,
+      "a2_m2": 9.11,
+      "volume_m3": 170.186
+    },
+    {
+      "from": 161.5,
+      "to": 180.0,
+      "length_m": 18.5,
+      "a1_m2": 9.07,
+      "a2_m2": 8.757,
+      "volume_m3": 164.897
+    },
+    {
+      "from": 180.0,
+      "to": 198.5,
+      "length_m": 18.5,
+      "a1_m2": 8.757,
+      "a2_m2": 8.343,
+      "volume_m3": 158.171
+    },
+    {
+      "from": 201.5,
+      "to": 220.0,
+      "length_m": 18.5,
+      "a1_m2": 8.269,
+      "a2_m2": 7.777,
+      "volume_m3": 148.423
+    },
+    {
+      "from": 220.0,
+      "to": 238.5,
+      "length_m": 18.5,
+      "a1_m2": 7.777,
+      "a2_m2": 7.244,
+      "volume_m3": 138.946
+    },
+    {
+      "from": 241.5,
+      "to": 260.0,
+      "length_m": 18.5,
+      "a1_m2": 7.158,
+      "a2_m2": 6.625,
+      "volume_m3": 127.491
+    },
+    {
+      "from": 260.0,
+      "to": 278.5,
+      "length_m": 18.5,
+      "a1_m2": 6.625,
+      "a2_m2": 6.119,
+      "volume_m3": 117.877
+    },
+    {
+      "from": 281.5,
+      "to": 300.0,
+      "length_m": 18.5,
+      "a1_m2": 6.042,
+      "a2_m2": 5.595,
+      "volume_m3": 107.639
+    }
+  ],
+  "wells": [
+    {
+      "id": "W1",
+      "chainage": 40.0,
+      "label": "K0+040.00",
+      "cover_length_m": 3.0,
+      "count": 1,
+      "bill_m3": 9.574,
+      "construct_m3": 21.755
+    },
+    {
+      "id": "W2",
+      "chainage": 80.0,
+      "label": "K0+080.00",
+      "cover_length_m": 3.0,
+      "count": 1,
+      "bill_m3": 10.349,
+      "construct_m3": 24.855
+    },
+    {
+      "id": "W3",
+      "chainage": 120.0,
+      "label": "K0+120.00",
+      "cover_length_m": 3.0,
+      "count": 1,
+      "bill_m3": 10.666,
+      "construct_m3": 26.193
+    },
+    {
+      "id": "W4",
+      "chainage": 160.0,
+      "label": "K0+160.00",
+      "cover_length_m": 3.0,
+      "count": 1,
+      "bill_m3": 10.454,
+      "construct_m3": 25.296
+    },
+    {
+      "id": "W5",
+      "chainage": 200.0,
+      "label": "K0+200.00",
+      "cover_length_m": 3.0,
+      "count": 1,
+      "bill_m3": 9.786,
+      "construct_m3": 22.577
+    },
+    {
+      "id": "W6",
+      "chainage": 240.0,
+      "label": "K0+240.00",
+      "cover_length_m": 3.0,
+      "count": 1,
+      "bill_m3": 8.835,
+      "construct_m3": 19.016
+    },
+    {
+      "id": "W7",
+      "chainage": 280.0,
+      "label": "K0+280.00",
+      "cover_length_m": 3.0,
+      "count": 1,
+      "bill_m3": 7.779,
+      "construct_m3": 15.46
+    }
+  ],
+  "excluded_length_m": 21.0,
+  "deductions": {
+    "pipe_m3": 140.241,
+    "bedding_m3": 83.7
+  },
+  "backfill_m3": 2024.244,
+  "gaps": [],
+  "warnings": [
+    "7 座井已从沟槽长度中扣除 21.0m，井体与沟槽不重复计量；请核对井位是否落在沟槽范围内"
+  ],
+  "blockers": [],
+  "notes": [],
+  "status": "ok"
+}

@@ -11,7 +11,9 @@ Prefer catalog components over custom jobs when a component exists for the job t
 ## Quick Start
 
 1. Read the project `AGENTS.md` first, then inspect the repository layout, current `.gitlab-ci.yml`, and existing pipeline failures.
-2. Open the live catalog before choosing components:
+2. Look up candidate components in `{baseDir}/references/Components/<component>.md`
+   for the inputs, defaults, and examples bundled with this skill. Before
+   choosing an include, confirm availability and version in the live catalog:
    - Catalog: `https://ci-tools.xrow.de/`
    - Components index: `https://ci-tools.xrow.de/Components/`
    - Source: `https://gitlab.com/xrow-public/ci-tools`

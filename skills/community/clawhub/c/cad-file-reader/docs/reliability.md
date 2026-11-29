@@ -15,4 +15,4 @@
   `输出/_review/<图名>-p<页码>.png`，并写 `_review/index.json`（每页原因 + 图片相对路径）。
   - 触发条件：OCR 失败页、扫描页 OCR 无有效文字、整页平均置信 <60%、出现单行置信 <40% 的低置信区块。
   - 截图对应的候选项带 `review_image` 字段；`--no-review` 可关闭截图输出。
-- 以上改动保持 `cad-file-reader/v0` 契约不变，`scripts/cad_validate.sh` 校验仍需通过。
+- 以上改动保持 `cad-file-reader/v0` 契约不变，`python3 scripts/run_cad.py cad_validate` 校验仍需通过。

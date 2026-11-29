@@ -1,13 +1,13 @@
 ---
 name: nasal-library-base
-description: Explains the Nasal base libraries, including `clipboard`, `math`, `string`, `utf8` and some built-in functions.
+description: Explains the Nasal base libraries, including `clipboard`, `math`, `string`, `utf8`, built-in constants, and some built-in functions.
 ---
 
 ## Base Libraries (`clipboard`, `math`, `string`, `utf8`)
 
 Nasal provides robust, low-level libraries to interact with system buffers, compute complex mathematical and trigonometric equations, analyze character attributes, and handle byte-level or UTF-8 multi-byte string manipulations.
 
-### Part 1: Clipboard Access (`clipboard`)
+### Clipboard Access (`clipboard`)
 
 The `clipboard` library facilitates interacting with the host system's primary copy-paste buffers.
 
@@ -21,17 +21,7 @@ The `clipboard` library facilitates interacting with the host system's primary c
 * `clipboard.getText([type])`: Retrieves the current string content of the specified buffer type (defaults to `clipboard.CLIPBOARD`).
 * `clipboard.setText(text[, type])`: Places a string into the designated clipboard buffer. Returns `1` on success, or `0` if the operation fails.
 
-```nasal
-# Copy text to the primary clipboard
-clipboard.setText("FlightGear Autopilot Active");
-
-# Retrieve text from the clipboard
-var content = clipboard.getText();
-print("Clipboard contains: " ~ content); # "FlightGear Autopilot Active"
-
-```
-
-### Part 2: Mathematics & Trigonometry (`math`)
+### Mathematics (`math` and constants)
 
 The `math` library wraps standard C mathematical utilities, adding array-processing helpers and normalization tools.
 
@@ -57,7 +47,7 @@ var norm_heading = math.periodic(0, 360, raw_heading); # 315
 
 # Rounding to nearest step
 print(math.round(127, 10)); # 130
-print(math.round(4.5));     # 5
+print(math.round(4.5)); # 5
 
 ```
 
@@ -71,10 +61,7 @@ print(math.round(4.5));     # 5
 * `math.atan2(y, x)`: Two-argument arctangent returning the quadrant-accurate angle in radians $[-\pi, \pi]$.
 
 ```nasal
-# Convert 45 degrees to radians and get its tangent
-var rad = 45 * D2R; 
-print("Tan(45 deg): " ~ math.tan(rad)); # 1
-
+print(math.tan(60 * D2R)); # 1.732
 ```
 
 #### Exponents, Logarithms & Roots
@@ -93,11 +80,30 @@ print("Tan(45 deg): " ~ math.tan(rad)); # 1
 * `math.fmod(x, y)`: Remainder of $x/y$ preserving mathematical correctness for negative dividends using C’s standard `fmod`.
 * `math.mod(x, y)`: Simpler modulo calculation. *Note: Yields mathematically incorrect values when handling negative operands.*
 
+#### Built-in Constants
+
+- `D2R`: degrees to radians (= π / 180)
+- `FPS2KT`: ft/s to knots (~ 0.5925)
+- `FT2M`: feet to metres (= 0.3048)
+- `GAL2L`: US gallons to litres (~ 3.7854)
+- `IN2M`: inches to metres (= 0.0254)
+- `KG2LB`: kg to pounds (~ 2.2046)
+- `KT2FPS`: knots to ft/s (~ 1.6878)
+- `KT2MPS`: knots to m/s (~ 0.5144)
+- `L2GAL`: litres to US gallons (~ 0.2642)
+- `LB2KG`: pounds to kg (~ 0.4536)
+- `M2FT`: metres to feet (~ 3.2808)
+- `M2IN`: metres to inches (~ 39.3701)
+- `M2NM`: metres to nautical miles (~ 0.00054)
+- `MPS2KT`: m/s to knots (~ 1.9438)
+- `NM2M`: nautical miles to metres (= 1852)
+- `R2D`: radians to degrees (= 180 / π)
+
 ---
 
-### Part 3: Character & String Manipulation (`string`)
+### Character & String Manipulation (`string` and `utf8`)
 
-The `string` library divides its capabilities between byte-level character classification and high-level string formatters.
+The `string` and `utf8` libraries divide their capabilities between byte-level verification and high-level string formatters.
 
 #### Character Type Classifiers (Evaluates Character Codes)
 
@@ -119,13 +125,6 @@ These functions analyze a single ASCII character code (number representing a byt
 | `string.isspace()` | Standard whitespace (`\t`, `\n`, `\v`, `\f`, `\r`, space) |
 | `string.isxspace()` | Extended whitespace (adds unique newline bounds to `isspace`) |
 | `string.isxdigit()` | Hexadecimal digit (`0-9`, `a-f`, `A-F`) |
-
-```nasal
-var char_code = `A`; # Ascii 65
-print(string.isupper(char_code)); # 1
-print(string.isdigit(char_code)); # 0
-
-```
 
 #### Case Conversions
 
@@ -197,9 +196,7 @@ var tile_path = renderUrl({ zoom: 12, x: 1200, y: 840 });
 
 ```
 
----
-
-### Part 4: Multi-Byte Safe Strings (`utf8`)
+#### Multi-Byte Strings
 
 When text contains multi-byte Unicode/UTF-8 characters, standard Nasal functions (like `size()` or slicing subscripts) fail because they evaluate raw byte arrays rather than whole characters. The `utf8` library provides safe alternatives.
 
@@ -213,8 +210,8 @@ When text contains multi-byte Unicode/UTF-8 characters, standard Nasal functions
 var unicode_str = "🛩️ Fly"; # Combines multi-byte characters and standard ASCII
 
 # Standard byte evaluation vs. UTF-8 character count
-print("Byte length: ", size(unicode_str));       # Evaluates total raw bytes
-print("UTF-8 length: ", utf8.size(unicode_str));  # Correctly identifies character count
+print("Byte length: ", size(unicode_str)); # Evaluates total raw bytes
+print("UTF-8 length: ", utf8.size(unicode_str)); # Correctly identifies character count
 
 # Safe substring extraction
 var icon = utf8.substr(unicode_str, 0, 1);
@@ -223,7 +220,7 @@ var icon = utf8.substr(unicode_str, 0, 1);
 
 ---
 
-### Part 5: Other Built-in Functions
+### Other Built-in Functions
 
 #### assert(condition[, message])
 Returns either true if the condition evaluates as true, or aborts with a `die()` call.

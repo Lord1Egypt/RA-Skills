@@ -1,7 +1,7 @@
 ---
 name: plaud-recordings-to-google-drive-sync
 description: "Plaud Recordings to Google Drive Sync: Automatically backs up your Plaud recordings to Google Drive and keeps a tracking spreadsheet in Google Sheets. Each time you run this workflow, it downloads any new recordings from your Plaud account to a \"Plaud Recordings\" folder in Drive, creates a transcript for each recording (using Plaud's built-in transcripts when available, or automatic speech-to-text otherwise), saves the transcript alongside the audio file, identifies what each recording is about."
-version: 1.0.1
+version: 1.0.2
 homepage: https://www.agentpmt.com/agent-workflow-skills/plaud-recordings-to-google-drive-sync
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/agent-workflow-skills/plaud-recordings-to-google-drive-sync"}}
@@ -9,7 +9,7 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # Plaud Recordings to Google Drive Sync
 
 ## Freshness
-Last updated: `2026-08-07`.
+Last updated: `2026-11-29`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
@@ -71,7 +71,7 @@ Call `AgentPMT-Workflow-Skills` with `start_workflow` before the first step and 
    - ClawHub page: https://clawhub.ai/agentpmt/google-sheets.
    - skills.sh install: `npx skills add AgentPMT/agent-skills --skill google-sheets`.
    - Marketplace: https://www.agentpmt.com/marketplace/google-sheets-api.
-   - Tool instructions: Using the spreadsheet_id and sheet_name from the Find or Create Sheet step, run action 'read' with range 'A2:A' to get every value in the 'Recording ID' column below the header. Output the set of Recording IDs already logged. If only the header exists, output an empty set. IMPORTANT: treat this as a fast prefilter only. It is re-checked authoritatively inside the loop at claim time, because another run of this workflow can log recordings after this read happens.
+   - Tool instructions: Using the spreadsheet_id and sheet_name from the Find or Create Sheet step, run action 'read' with range 'A2:A' to get every value in the 'Recording ID' column below the header. Output the set of Recording IDs already logged, with each id normalised: trim whitespace, lower-case it, and remove a leading 'of_' prefix if present (older rows were logged before Plaud added that prefix). If only the header exists, output an empty set. IMPORTANT: treat this as a fast prefilter only. It is re-checked authoritatively inside the loop at claim time, because another run of this workflow can log recordings after this read happens.
    - Default parameters are configured on this workflow node; use the linked tool skill for schema details.
 4. List Plaud Recordings
    - Tool product: Plaud.
@@ -113,9 +113,9 @@ Output: presigned_url (or unavailable), recording id, start_at (naive ISO, UTC),
 
 STEP 1 — RE-READ, DO NOT TRUST THE EARLIER SET: call action 'read' on the Plaud Recordings spreadsheet (spreadsheet_id and sheet_name from the Find or Create Sheet step) with range 'A2:A' RIGHT NOW. The logged-ID set gathered at the start of the run is stale by this point — a concurrent run may have logged this very recording in the meantime. Use this fresh read.
 
-STEP 2: if the current recording id already appears in that fresh column A, another run owns it. Output {already_claimed: true}, append NOTHING, and skip every remaining step for this recording — no audio upload, no transcription, no transcript upload, no row update.
+STEP 2: compare NORMALISED ids — for the current recording id and for every value in that fresh column A, normalise it first: trim whitespace, lower-case it, and remove a leading 'of_' prefix if present. Plaud added the 'of_' prefix to recording ids in late 2026, so the same recording can appear as 'abc123...' in older rows and as 'of_abc123...' in Plaud's current listing. If the current recording's normalised id already appears in column A, the recording is already logged or another run owns it. Output {already_claimed: true}, append NOTHING, and skip every remaining step for this recording — no audio upload, no transcription, no transcript upload, no row update.
 
-STEP 3: otherwise immediately append one row with action 'append_rows' and value_input_option 'USER_ENTERED', as an object keyed by headers: {'Recording ID': the current recording id, 'Recording Link': '', 'Status': 'claimed', 'Recording Type': '', 'Transcript Link': '', 'Recorded At': the recording's start_at exactly as Plaud returned it (naive ISO timestamp, UTC)}. Output {already_claimed: false}.
+STEP 3: otherwise immediately append one row with action 'append_rows' and value_input_option 'USER_ENTERED', as an object keyed by headers: {'Recording ID': the current recording id exactly as Plaud returned it, 'Recording Link': '', 'Status': 'claimed', 'Recording Type': '', 'Transcript Link': '', 'Recorded At': the recording's start_at exactly as Plaud returned it (naive ISO timestamp, UTC)}. Output {already_claimed: false}.
 
 The blank Recording Link and the placeholder 'claimed' status are filled in by the Update Status & Type step at the end. A row still reading 'claimed' after a run means that run died partway and the recording needs attention.
    - Default parameters are configured on this workflow node; use the linked tool skill for schema details.

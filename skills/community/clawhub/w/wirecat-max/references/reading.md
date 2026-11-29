@@ -57,7 +57,7 @@ max personal messages transcribe -1000 100000000000000001 --json   # текст 
 и назовёт `max personal models download <id>`: **сказать об этом владельцу и не скачивать самому** — это сотни
 мегабайт, и выбор модели за ним.
 
-Каталог аудиомоделей общий с Telegram; путь каждой модели есть в `max personal models list kind:audio --json`
+Каталог аудиомоделей общий для инструментов WireCat; путь каждой модели есть в `max personal models list kind:audio --json`
 (`path`). Существующие файлы используются повторно; `WIRECAT_STATE_DIR` задаёт другое место.
 Локальная речь: полная mono/stereo Ogg Opus запись без 10-минутного предела; длинные записи требуют больше памяти.
 

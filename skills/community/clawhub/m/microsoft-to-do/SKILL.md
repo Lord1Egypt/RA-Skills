@@ -6,7 +6,7 @@ description: |
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Requires network access and valid Maton API key.
   Calls run through the `maton` CLI with OAuth login, or over raw HTTP with a Maton API key where the CLI cannot be installed. Every call is authenticated as the user's connection and reaches only what that connection's authorization allows, which the provider enforces on every request; the endpoints documented here are the ones this skill uses, and any other endpoint of this app needs the user to ask for it by name. Default to read and list calls, and confirm every write or new connection with the user.
-  This file also documents the three constructs that turn a Microsoft To Do connection into automation, in the order they are used: the connection (the first step), a hosted function that runs a Microsoft To Do action through the Maton SDK, and a trigger that calls that function on a schedule or on an event. Running that automation includes administering it, and the skill covers that too: listing, reauthorizing and deleting connections, and changing or clearing a connection's access policy, which sets the endpoints it may call; creating, deploying, searching, updating and deleting functions and their environment variables; creating, updating and deleting triggers and their destinations, including pointing a destination at a URL the user supplies and rotating its signing secret; listing, inspecting and replaying a trigger's past events, where a replay delivers that event again and re-runs whatever it starts; reading the account's request records, logs and metrics to debug a call, which is read-only; changing account settings, such as turning request and response body capture on or off; and watching events locally, including running a handler script the user supplies on each event with `--exec`. Every one of these that changes something is a write the user approves individually, and deletions and secret rotations are confirmed by exact ID. Microsoft To Do itself emits no Maton events: a schedule (`time`) or another connected app's event starts a Microsoft To Do function, and the files under `references/<source>/triggers.md` describe the sources Maton offers (time, Calendly, GitHub, Gmail, HubSpot, Linear, Notion, Slack, Stripe).
+  This file also documents the three constructs that turn a Microsoft To Do connection into automation, in the order they are used: the connection (the first step), a hosted function that runs a Microsoft To Do action through the Maton SDK, and a trigger that calls that function on a schedule or on an event. Running that automation includes administering it, and the skill covers that too: listing, reauthorizing and deleting connections, and changing or clearing a connection's access policy, which sets the endpoints it may call; creating, deploying, searching, updating and deleting functions and their environment variables; creating, updating and deleting triggers and their destinations, including pointing a destination at a URL the user supplies and rotating its signing secret; listing, inspecting and replaying a trigger's past events, where a replay delivers that event again and re-runs whatever it starts; reading the account's request records, logs and metrics to debug a call, which is read-only; querying Maton's context graph, the IDs and relations of Microsoft To Do objects the gateway has seen, and adding or removing tags and metadata on those records in Maton; changing account settings, such as turning request and response body capture or context capture on or off; and watching events locally, including running a handler script the user supplies on each event with `--exec`. Every one of these that changes something is a write the user approves individually, and deletions and secret rotations are confirmed by exact ID. Microsoft To Do itself emits no Maton events: a schedule (`time`) or another connected app's event starts a Microsoft To Do function, and the files under `references/<source>/triggers.md` describe the sources Maton offers (time, Calendly, GitHub, Gmail, HubSpot, Linear, Notion, Slack, Stripe).
 allowed-tools: Bash, Read, Grep, Glob
 compatibility: Requires network access and a Maton account
 metadata:
@@ -108,7 +108,7 @@ maton connection create microsoft-to-do
 
 `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which Microsoft To Do endpoints the connection may call; see [Change Access Policy](#change-access-policy).
 
-[references/access-policy.md](references/access-policy.md) lists the access policy for read-only access and every reviewed endpoint, marked read or write (also at https://docs.maton.ai/microsoft-to-do#permissions).
+[references/access-policy.md](references/access-policy.md) lists the read-only access policy (its read endpoints are listed with descriptions at https://docs.maton.ai/microsoft-to-do#permissions).
 
 Refer to `maton connection create --help` for possible flags and values.
 
@@ -167,7 +167,7 @@ An access policy limits which Microsoft To Do endpoints a connection may call th
 
 A call must match an allow rule and no deny rule. `method` is an HTTP method or `*`; `path` is relative to the app, where `*` or `{name}` matches one segment (in an allow rule, not one ending in a `:verb` custom method), a trailing `**` the rest, and `{id}:verb` a Google-style custom method. An optional `"when": {"graphql": "query"}` (or `"mutation"`) limits a GraphQL endpoint to that kind of operation. Pass the policy as JSON with `--access-policy`, or from a file with `--access-policy-file` (`-` for stdin); `--access-policy null` removes every restriction, as `"access_policy": null` does in the API.
 
-For read-only Microsoft To Do access, start from the policy in [references/access-policy.md](references/access-policy.md); it also lists every reviewed endpoint, for narrower or custom rules.
+For read-only Microsoft To Do access, start from the policy in [references/access-policy.md](references/access-policy.md), and change its rules for narrower or custom access.
 
 Refer to `maton connection update --help` for possible flags and values.
 
@@ -1096,13 +1096,15 @@ Refer to `maton metric query --help` for possible flags and values.
 
 ## Context
 
+> **Why this section is in a Microsoft To Do skill.** Context is Maton's own record of the Microsoft To Do objects that calls through the gateway have read or written: their IDs and how they relate, never their content. A context query reads that stored record and calls no Microsoft To Do endpoint, so it is not checked against the Microsoft To Do connection's permissions at query time; fetch content with a normal Microsoft To Do call. In a Microsoft To Do task, filter queries to `app: {eq: "microsoft-to-do"}`. Tags and metadata are the user's own notes on those records, stored in Maton: adding or removing them changes nothing in Microsoft To Do, and each change is a write the user approves.
+
 Context is what Maton observes in your connected apps through the gateway. When a request reads or writes an object, such as a Microsoft To Do task or list, Maton records it as a **node** and links it to related nodes. Use it to:
 
 - **Follow relations** between objects such as a task's list, checklist items, and linked resources without calling the app.
 - **See what changed** since your last check including deletions.
 - **Track your own state** with tags and metadata such as which objects are already handled.
 
-Context stores IDs and relations, not content, and only for gateway requests. Context is also not captured by default. To enable it, open the More (⋯) menu on the [Context](https://www.maton.ai/context) page and turn on **Capture context** or set `capture_bodies` and `capture_context` to true using [Settings](#settings).
+Context stores IDs and relations, not content, and only for gateway requests. It is not captured by default, and turning it on also needs body capture: Maton requires `capture_bodies` to be on before `capture_context`. Body capture stores the full request and response bodies of every call on the account, for every connected app, so enabling context is an account-wide change. Turn it on only when the user asks, after telling them that both settings change: open the More (⋯) menu on the [Context](https://www.maton.ai/context) page and switch context capture on, or, with the user's approval, set `capture_bodies` and then `capture_context` to true using [Settings](#settings). To turn it off, set `capture_context` to false before `capture_bodies`.
 
 ### Get Schema
 

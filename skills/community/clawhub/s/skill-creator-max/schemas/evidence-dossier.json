@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EvidenceDossier — engineer artifact (E-series)",
-  "description": "Institutionalized doubt, layered. Six-vendor-intersection JSON. The L0 script validate_report RE-RUNS the harness (stale command_output fails) and checks every layer verdict + evaluator calibration record + red-light artifact exist. Anchors: E1 six layers, E2 pressure layer, E3 capability/regression split, E6 evaluator audit, E9 pre-registered stop.",
+  "description": "Institutionalized doubt, layered. Six-vendor-intersection JSON. The L0 script validate_report checks selected layer labels, evaluator calibration fields and recorded verification consistency; it never opens referenced files or executes code. Freshness and provenance require independent review. Anchors: E1 six layers, E2 pressure layer, E3 capability/regression split, E6 evaluator audit, E9 pre-registered stop.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "artifact_type", "target", "produced_by_role", "layers", "evaluator_calibration", "red_light_history", "pressure_sentinels", "stop_conditions", "verification"],
@@ -54,7 +54,7 @@
       "required": ["red_artifact_path", "red_before_green", "kind"],
       "properties": {
         "red_artifact_path": {"type": "string"},
-        "red_before_green": {"type": "boolean", "description": "red log timestamp precedes first green commit (E5 state assertion). Self-reported: validate_report checks only true + a non-empty file at red_artifact_path; the ordering and same-cases-flipped are the conductor's stage-3 read and the battery's provenance spot-check"},
+        "red_before_green": {"type": "boolean", "description": "red log timestamp precedes first green commit (E5 state assertion). Self-reported: validate_report checks only true + a syntactically valid relative red artifact label; the ordering and same-cases-flipped are the conductor's stage-3 read and the battery's provenance spot-check"},
         "kind": {"type": "string", "enum": ["failing_test_log", "behavioral_baseline"]}
       }
     },
@@ -102,14 +102,14 @@
     "verification": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The L0 script re-runs this; a stale command_output fails the gate.",
+      "description": "Self-reported receipt from a separately authorized isolated test. All references and output are inert. If no test ran use false, false, empty output and null exit_code; never claim release verification.",
       "required": ["harness_ran", "harness_path", "all_required_passed", "command_output", "exit_code"],
       "properties": {
         "harness_ran": {"type": "boolean"},
-        "harness_path": {"type": "string"},
+        "harness_path": {"type": "string", "description": "Relative artifact label only, never opened or run; no CLI or interpreter arguments."},
         "all_required_passed": {"type": "boolean"},
         "command_output": {"type": "string"},
-        "exit_code": {"type": "integer"}
+        "exit_code": {"type": ["integer", "null"]}
       }
     }
   }

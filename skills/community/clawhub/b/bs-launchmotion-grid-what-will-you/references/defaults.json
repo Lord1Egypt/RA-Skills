@@ -1,0 +1,79 @@
+{
+  "slug": "bs-launchmotion-grid-what-will-you",
+  "title": "Hard-Cut Montage",
+  "mode": "dark",
+  "durationSeconds": 7.2,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "shot-1": "Night sea",
+    "shot-2": "Glass towers",
+    "shot-3": "Hand study",
+    "shot-4": "Dune",
+    "shot-5": "City at night",
+    "shot-6": "Engraving",
+    "shot-7": "Open water",
+    "shot-8": "Anatomy sketch",
+    "shot-9": "Coast road",
+    "shot-10": "Still fjord",
+    "shot-11": "Studio car",
+    "shot-12": "Cliff house",
+    "shot-13": "Lake forest",
+    "shot-14": "On the shore",
+    "shot-15": "Marble bust",
+    "headline": "What will you make next?",
+    "detect-1": "Face · 99%",
+    "detect-2": "Eyes · 97%"
+  },
+  "limits": {
+    "shot-1": 15,
+    "shot-2": 18,
+    "shot-3": 16,
+    "shot-4": 10,
+    "shot-5": 19,
+    "shot-6": 15,
+    "shot-7": 16,
+    "shot-8": 20,
+    "shot-9": 16,
+    "shot-10": 17,
+    "shot-11": 16,
+    "shot-12": 17,
+    "shot-13": 17,
+    "shot-14": 18,
+    "shot-15": 17,
+    "headline": 31,
+    "detect-1": 16,
+    "detect-2": 16
+  },
+  "notes": {
+    "shot-1": "HUD label typed on each cut; keep under 18 characters"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "montage-shots",
+      "selector": ".shot img",
+      "kind": "photo",
+      "aspect": "1500:720",
+      "count": 15,
+      "note": "hard-cut montage, one shot every 0.32 s; labels are slots shot-1..15"
+    },
+    {
+      "name": "final-subject",
+      "selector": "#sh14 img",
+      "kind": "photo",
+      "aspect": "1:1",
+      "note": "last shot is a 760x760 cut-out subject on a dark plate; detection boxes are positioned over it"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

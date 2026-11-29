@@ -2,7 +2,7 @@
   "id": "hk-horse-racing",
   "name": "HK Horse Racing",
   "description": "Fetches HKJC race cards from the public racing page, adds WIN/PLA odds when available, filters SB horses, and recommends top picks. Also fetches official race results and dividends.",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "tools": [
     {
       "name": "fetchRaceCard",
@@ -119,6 +119,16 @@
           },
           "source": { "type": "string" },
           "oddsSource": { "type": "string" },
+          "oddsErrors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "raceNo": { "type": "number" },
+                "message": { "type": "string" }
+              }
+            }
+          },
           "timestamp": { "type": "string" }
         }
       }

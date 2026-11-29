@@ -114,6 +114,7 @@ class BillsWatcher:
 
     def __init__(self, base_path: str = "."):
         self.base_path = base_path
+        self.unread_ids: List[str] = []   # set by fetch_emails
         self.config_file = os.path.join(base_path, "config.json")
         self.processed_ids_file = os.path.join(
             base_path, "household", "bills_processed.json"
@@ -280,7 +281,9 @@ class BillsWatcher:
 
         Args:
           skip_processed: honor the dedup file (default True)
-          max_results: how many candidates to pull from Gmail (search page size)
+          max_results: Gmail search page size. Every page within the
+            lookback is read, so the processed ledger can never hide an older
+            unprocessed bill behind a page of handled ones.
           take: how many to return (default 1 — mirrors the club_studio/school
             hard cap that works around gemma4:26b's silent-stop-after-first-item
             failure mode). The unpicked remainder stays available either way.
@@ -291,13 +294,15 @@ class BillsWatcher:
 
         from core import gmail
 
-        try:
-            message_ids = gmail.search(query, max_results=max_results)
-        except Exception as e:
-            print(f"[bills] Gmail search failed: {e}", file=sys.stderr)
-            return []
+        # A failed search raises. Returning [] here made a revoked token read
+        # as `no_new_emails`, so fetch_bill_emails never reported the
+        # `auth_failed` that bills/run.sh alarms on — the exact weeks-long
+        # silence that status exists to prevent.
+        message_ids = gmail.search(query, max_results=max_results, all_pages=True)
 
         candidates: List[Dict] = []
+        self.unread_ids = []
+        first_error = ""
         for msg_id in message_ids:
             if skip_processed and msg_id in self.processed_ids:
                 continue
@@ -306,6 +311,8 @@ class BillsWatcher:
                 full = gmail.get_message(msg_id)
             except Exception as e:
                 print(f"[bills] Gmail get failed for {msg_id}: {e}", file=sys.stderr)
+                self.unread_ids.append(msg_id)
+                first_error = first_error or str(e)
                 continue
 
             headers = full.get("payload", {}).get("headers", [])
@@ -330,6 +337,15 @@ class BillsWatcher:
                     "_payload": full.get("payload", {}),
                 }
             )
+
+        # Unprocessed bills exist and not one could be read: that is a failed
+        # run, not a quiet day. Returning [] here reported `no_new_emails`
+        # with the only trace on stderr. Unread ids are never marked, so they
+        # come back on the next run either way; this makes the failure seen.
+        if self.unread_ids and not candidates:
+            raise RuntimeError(
+                f"could not read {len(self.unread_ids)} unprocessed bill "
+                f"email(s): {first_error[:200]}")
 
         candidates.sort(key=lambda e: e["_ts"])
         picked = candidates if take is None else candidates[:take]
@@ -392,10 +408,10 @@ def _cli_main() -> int:
     import traceback
 
     try:
-        # The keyring-importability probe that stood here until 2026-09-07 is
+        # The credential-library import probe that stood here until 2026-09-07 is
         # gone with the credentials it guarded. It existed because this
-        # interpreter used to read GOOGLE_* out of the Keychain itself, and a
-        # python without `keyring` reported "no credentials" when the real
+        # interpreter used to read GOOGLE_* out of the OS credential store itself, and a
+        # python without the credential-store library reported "no credentials" when the real
         # problem was the interpreter. gog holds the token now and reports its
         # own state via `gog auth status`, so there is nothing here to probe.
         from core.config_loader import SKILL_DIR
@@ -410,7 +426,7 @@ def _cli_main() -> int:
             emails = watcher.fetch_emails()
         except Exception as e:
             # gog reports its own auth state; there is no credential probe here
-            # to distinguish "no secret" from "unreadable keyring" any more.
+            # to distinguish "no secret" from "unreadable credential store" any more.
             # `gog auth status` answers that, and answers it about the thing
             # actually doing the authenticating.
             print(json.dumps({"status": "auth_failed", "error": str(e)[:200]}))

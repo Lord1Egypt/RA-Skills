@@ -1,0 +1,49 @@
+{
+  "slug": "bs-launchmotion-grid-pan-settles-embroidered",
+  "title": "Gallery Style Pan",
+  "mode": "light",
+  "durationSeconds": 9,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "style-1": "Pixel",
+    "style-2": "Low poly",
+    "style-3": "Neon",
+    "style-4": "Ink",
+    "title": "Arc Studio",
+    "tagline": "One idea, drawn in every style."
+  },
+  "limits": {
+    "style-1": 6,
+    "style-2": 10,
+    "style-3": 6,
+    "style-4": 6,
+    "title": 13,
+    "tagline": 40
+  },
+  "notes": {
+    "title": "last word in blue gradient",
+    "tagline": "one line under the badge"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "style-plates",
+      "selector": ".plate > img",
+      "kind": "photo",
+      "aspect": "1:1",
+      "count": 4,
+      "note": "four backdrop plates the plane flies across (pixel-art scene, peak, coast, shore); the blue pixel-art plate is shown in neutral gray in every theme so it does not become a large accent panel"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

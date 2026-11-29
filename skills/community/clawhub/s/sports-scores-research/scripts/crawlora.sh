@@ -56,11 +56,14 @@ esac
 # segment; unlike a case '*', [^/]+ cannot consume another slash.
 route_allowed=false
 case "$path" in
+  /cricinfo/ball-by-ball) route_allowed=true ;;
   /cricinfo/calendar) route_allowed=true ;;
   /cricinfo/commentary) route_allowed=true ;;
   /cricinfo/grounds) route_allowed=true ;;
   /cricinfo/live) route_allowed=true ;;
   /cricinfo/match) route_allowed=true ;;
+  /cricinfo/match-impact-player) route_allowed=true ;;
+  /cricinfo/match-statistics) route_allowed=true ;;
   /cricinfo/news) route_allowed=true ;;
   /cricinfo/photos) route_allowed=true ;;
   /cricinfo/rankings) route_allowed=true ;;
@@ -91,6 +94,8 @@ case "$path" in
   /draftkings/sportsbook/team) route_allowed=true ;;
   /draftkings/sportsbook/teams) route_allowed=true ;;
   /espn/athlete) route_allowed=true ;;
+  /espn/athlete-gamelog) route_allowed=true ;;
+  /espn/athlete-splits) route_allowed=true ;;
   /espn/game-summary) route_allowed=true ;;
   /espn/news) route_allowed=true ;;
   /espn/rankings) route_allowed=true ;;
@@ -98,7 +103,10 @@ case "$path" in
   /espn/standings) route_allowed=true ;;
   /espn/team) route_allowed=true ;;
   /espn/team-roster) route_allowed=true ;;
+  /espn/team-schedule) route_allowed=true ;;
+  /espn/team-stats) route_allowed=true ;;
   /espn/teams) route_allowed=true ;;
+  /espn/transactions) route_allowed=true ;;
   /mlb/discovery) route_allowed=true ;;
   /mlb/editorial-feed) route_allowed=true ;;
   /mlb/game) route_allowed=true ;;
@@ -216,7 +224,9 @@ case "$path" in
   /sofascore/player-season-heatmap) route_allowed=true ;;
   /sofascore/player-season-statistics) route_allowed=true ;;
   /sofascore/player-statistical-rankings) route_allowed=true ;;
+  /sofascore/player-statistics) route_allowed=true ;;
   /sofascore/player-statistics-seasons) route_allowed=true ;;
+  /sofascore/player-tournament-events) route_allowed=true ;;
   /sofascore/player-tournaments) route_allowed=true ;;
   /sofascore/player-transfers) route_allowed=true ;;
   /sofascore/ranking-types) route_allowed=true ;;

@@ -1,7 +1,7 @@
 ---
 name: tg-cli
 description: >-
-  Answer questions from the owner's Telegram history, and read or send messages in their personal account, through tg. Use for any question their chats could answer, even when it does not say Telegram: who said, advised or sent what, a past message, link, file, price or decision. Also to set up Telegram, find a chat or person, read a conversation or send a message. For a question, read this skill first, then start with tg <profile> search conversations "<the question>" --like "<a reply that would answer it>"; read around a hit with tg <profile> messages context <hit ref>.
+  Read, search and send in the owner's personal Telegram account through tg. Use when the request is about Telegram: a named Telegram chat, group, channel, bot or contact, what someone said or sent there, sending, editing or deleting something in Telegram, setting up or logging in to Telegram, or syncing its history. For a Telegram question, read this skill first, then start with tg <profile> search conversations "<the question>" --like "<a reply that would answer it>"; read around a hit with tg <profile> messages context <hit ref>.
 metadata:
   openclaw:
     requires:
@@ -27,7 +27,7 @@ no `--profile` flag; `TG_PROFILE` does the same. No profile is assumed: without 
 `2` and lists the profiles (`tg session list` shows them too). **Never pick one for the owner**; ask which,
 unless the task or `TG_PROFILE` says. `personal` below stands for the profile the owner chose.
 
-## Answer a question from the chats
+## Answer a question from Telegram
 
 1. **Start with `tg personal search conversations "<the question>" --like "<a reply that would answer it>"
    --json`**: it searches by meaning and words. Pass the question as the owner wrote it (unsure wording, a
@@ -50,8 +50,6 @@ unless the task or `TG_PROFILE` says. `personal` below stands for the profile th
    answers `query.time-limit`: rerun it with `--timeout 60s` first. A `missing` `coverage` entry means the
    local copy may not reach back: search Telegram (`--backend server`); ask the owner before a sync. After two
    or three tries, say what you searched for. Empty hits never prove a message never existed.
-
-`search all` adds the owner's notes and Drive documents: only when the owner asks.
 
 ## Read and send
 
@@ -108,7 +106,7 @@ Files beside this one. Without the folder (read through `tg skill show` or MCP):
 or `tg://skill/references/<name>.md`.
 
 - [search](references/search.md) (`search`): a first search found nothing, query syntax, dates, files,
-  links, `search all`, coverage, evidence for a brief or meeting, conversations by meaning, pictures, saved searches.
+  links, coverage, evidence for a brief or meeting, conversations by meaning, pictures, saved searches.
 - [messages](references/messages.md) (`messages`): before any send, reply, edit, forward, draft, scheduled
   send, attachment, forum topic, link, or a change to the chat list, folders or invite links.
 - [history](references/history.md) (`history`): before `messages sync`, `--offline`, `store export` or a gap repair.

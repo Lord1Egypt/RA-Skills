@@ -25,7 +25,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `fotmob_player_match_stats`
 
 - **HTTP:** `GET /fotmob/player-match-stats`
-- **What:** FotMob player match stats. Returns the public per-match stat rows for one player, including the available stat key, value, and translated label. Discover player ids through fotmob/search and match ids through fotmob/match or fotmob/player-matches.
+- **What:** FotMob player match stats. Returns the public per-match stat rows for one player with the legacy string value and label, section context, and complete source stat entry. A null upstream stat key is represented by an empty statKey while sourceStatEntry preserves the null. Discover player ids through fotmob/search and match ids through fotmob/match or fotmob/player-matches.
 - **Params:** `match_id` (string, **required**) — Numeric FotMob match id; `player_id` (string, **required**) — Numeric FotMob player id
 
 ### `fotmob_player_matches`

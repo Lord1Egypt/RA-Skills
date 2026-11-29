@@ -3,7 +3,7 @@
 > 云智联科技（yzlkj）**开放平台** `open.yzlkj.com` 的智能体技能：一句话取传感器数据、开 / 关设备。
 > **本技能只覆盖 `open.yzlkj.com`**；`aiot.yzlkj.com` AIoT 平台请用 `yzl-aiot`（北向 `yzl-aiot-north` / 南向 `yzl-aiot-south`）。
 
-**当前版本：v1.3.0**（由 `yzl-aiot` 更名而来，接口与 v1.2.1 完全一致）
+**当前版本：v1.3.1**（补充安装来源；接口与 v1.2.1 完全一致）
 
 ## 平台边界
 
@@ -49,9 +49,13 @@
 
 ## 安装 / 使用
 
-```bash
-clawhub install yzl-open-api
-```
+| 来源 | 命令 |
+|---|---|
+| ClawHub（推荐） | `clawhub install yzl-open-api` |
+| Gitee（国内稳定） | `git clone https://gitee.com/yzl-aiot/yzl-open-api.git` |
+| GitHub | `git clone https://github.com/yzlkj/yzl-open-api.git` |
+
+> 国内建议 ClawHub 或 Gitee；GitHub 仅作备选。
 
 1. 设置环境变量（微信小程序「云智联YZL」→「我的」→「开放接口」获取）：
 

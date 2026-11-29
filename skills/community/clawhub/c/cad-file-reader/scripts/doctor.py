@@ -299,10 +299,15 @@ def build_report(skill_root: Path, platform_hint: str | None = None) -> dict:
     fixes_dwg: list[str] = []
     if python is None:
         caps["dwg"] = {"label": "DWG/DWT", "status": STATUS_NONE, "detail": "未找到 Python 3.10+", "fix": ""}
-    elif vendor_ok and ezdwg_ok:
+    elif ezdwg_ok:
+        # 按「实际能不能 import」判，不按 vendor 目录里有没有 __init__.py：
+        # 本机 vendor 副本可能残缺（只拷了子目录），但 site-packages 里装着同样的库，
+        # 功能是好的。原来那种判法会报「DWG 不可用」，用户照着跑 setup.sh 也修不好。
+        _src = ("ezdwg 可用" if vendor_ok
+                else "ezdwg 可用（vendor 副本不完整，实际来自 site-packages）")
         caps["dwg"] = {"label": "DWG/DWT", "status": STATUS_OK,
-                       "detail": ("本机 ezdwg 直读可用（同时检出转换后端：LibreDWG dwg2dxf=%s，ODAFileConverter=%s）"
-                                  % ("有" if dwg2dxf else "无", "有" if oda else "无"))}
+                       "detail": ("%s；转换后端：LibreDWG dwg2dxf=%s，ODAFileConverter=%s"
+                                  % (_src, "有" if dwg2dxf else "无", "有" if oda else "无"))}
     elif vendor_ok and not ezdwg_ok:
         caps["dwg"] = {"label": "DWG/DWT", "status": STATUS_CONVERT,
                        "detail": "ezdwg C 扩展与当前解释器不匹配；cad_scan/read_cad 会自动尝试换解释器，仍不行则走 DWG→DXF 回退",
@@ -313,6 +318,20 @@ def build_report(skill_root: Path, platform_hint: str | None = None) -> dict:
     else:
         caps["dwg"] = {"label": "DWG/DWT", "status": STATUS_NONE, "detail": "未知原因（请跑 bash scripts/deps_check.sh --minimal 复核）",
                        "fix": fix_tpl["setup"]}
+
+    # ---- 新版本 DWG（AC1028 以上，含 2018 的 AC1032）----
+    # ezdwg 读不了这一档，只能先转 DXF。有 ODA 就自动处理，没有就是一整批图读不出。
+    if oda:
+        caps["dwg_new"] = {"label": "新版本 DWG（AC1028+）", "status": STATUS_OK,
+                           "detail": f"解析器读不了这一档，但有 ODAFileConverter（{oda}），cad_scan 会自动转 DXF 再读",
+                           "fix": ""}
+    else:
+        caps["dwg_new"] = {"label": "新版本 DWG（AC1028+）", "status": STATUS_CONVERT,
+                           "detail": ("解析器读不了 AC1028 以上（如 AutoCAD 2018 的 AC1032，实测占备份盘 4.7%）；"
+                                      "缺转换后端，这批图会被判「版本不支持」跳过"),
+                           "fix": ""}
+        caps["dwg_new"]["suggest"] = ("装 ODA File Converter（免费）：https://www.opendesign.com/guestfiles/oda_file_converter "
+                                      "；装完无需配置，cad_scan 自动识别并转换")
 
     # ---- PDF 矢量 ----
     if pdf_route and pdf_py_ok:

@@ -642,3 +642,73 @@ class TestToolsAuthBranch:
         with patch("features.school.school_email_monitor.SchoolEmailMonitor",
                    return_value=m):
             assert _json.loads(tools.fetch_school_emails()) == []
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestOneUnreadableMessage:
+    """E2: a readable field-day notice and a message that could not be read.
+    The batch was discarded and reported as an auth failure."""
+
+    NOTICE = {
+        "id": "ok1", "internalDate": "0",
+        "payload": {
+            "mimeType": "text/plain",
+            "headers": [{"name": "Subject", "value": "Field day Friday"},
+                        {"name": "From", "value": "office@school.example.com"}],
+            "body": {"data": _b64_encode_text("Wear sneakers.")},
+        },
+    }
+
+    def _fetch(self, tmp_path, get):
+        m = _make_monitor(tmp_path)
+        with patch("core.config_loader.config") as cfg, \
+             patch("core.gmail.search", return_value=["gone", "ok1"]), \
+             patch("core.gmail.get_message", side_effect=get):
+            cfg.school_email_query = "from:school@example.com"
+            return m, m.fetch_recent_school_emails()
+
+    def test_readable_message_is_still_delivered(self, tmp_path):
+        def get(mid, fmt="full"):
+            if mid == "gone":
+                raise Exception("gog gmail get failed (rc=1): 404 Not Found")
+            return self.NOTICE
+        m, emails = self._fetch(tmp_path, get)
+        assert [e["subject"] for e in emails] == ["Field day Friday"]
+        assert m.unread_ids == ["gone"]
+        assert m.auth_status is None
+        assert m.auth_message is None
+        assert "gone" not in m.processed_ids
+
+    def test_all_unreadable_is_a_read_failure_not_auth(self, tmp_path):
+        def get(mid, fmt="full"):
+            raise Exception("gog gmail get failed (rc=1): 404 Not Found")
+        m, emails = self._fetch(tmp_path, get)
+        assert emails == []
+        assert m.auth_status == "read_failed"
+        assert "could not read 2 school email" in m.auth_detail
+        assert m.auth_message is None
+        assert m._is_auth_error_notified() is False
+
+    def test_all_unreadable_on_the_network_is_unreachable(self, tmp_path):
+        def get(mid, fmt="full"):
+            raise Exception("gog timed out after 120s: gmail get")
+        m, _ = self._fetch(tmp_path, get)
+        assert m.auth_status == "unreachable"
+
+    def test_tool_reports_read_failed(self, tmp_path):
+        import json as _json
+        import tools
+
+        def get(mid, fmt="full"):
+            raise Exception("404 Not Found")
+        with patch.object(tools, "SKILL_DIR", str(tmp_path)), \
+             patch("features.school.school_email_monitor.SchoolEmailMonitor",
+                   side_effect=lambda base: _make_monitor(tmp_path)), \
+             patch("core.config_loader.config") as cfg, \
+             patch("core.gmail.search", return_value=["gone"]), \
+             patch("core.gmail.get_message", side_effect=get):
+            cfg.school_email_query = "from:school@example.com"
+            out = _json.loads(tools.fetch_school_emails())
+        assert out["status"] == "read_failed"
+        assert "summary" not in out          # no reauth advice

@@ -1,0 +1,24 @@
+{
+  "glass": [
+    "#eyebrow div"
+  ],
+  "relative": [
+    "#eyebrow div"
+  ],
+  "hide": [
+    "#bal-ch",
+    "#main > .feat:last-of-type"
+  ],
+  "dropSlots": [
+    "balance-change",
+    "feature-3"
+  ],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "3D hardware wallet and its portfolio screen are HTML/SVG; texts are slots"
+    }
+  ],
+  "css": "#head { width: 600px; font-size: 108px; line-height: 116px; }"
+}

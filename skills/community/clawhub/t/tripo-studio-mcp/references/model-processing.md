@@ -30,11 +30,16 @@ For a preset, copy `motion_id` exactly from the catalogue and submit it with
 directly. For an existing user-generated motion asset, pass its UUID as
 `motion_id` with `motion_source: user_generated`. Pass the supplied rigged model
 ID as `source_model_id`, or use the successful rigging task's new `task.model_ids`
-result when chaining. The server validates compatibility. After success, copy the
-model ID and clip name from `task.retarget_result`. Read the model only if the
-user needs its asset or link.
+result when chaining. The server validates compatibility. Retargeting delivers a
+standalone skeleton-only animation clip (without mesh geometry) attached to the
+rigged model; `tripo_export_model` exports geometry/rig without baking retarget
+animations. After success, deliver `task.retarget_result.download_url` (with
+`animation_clip` filename and `expires_at`) when provided, or call
+`tripo_get_model_asset` to inspect all attached `animations` (and the rigged
+model's `model_url` when needed). Re-query the task or model asset if a signed
+link expires.
 
-When an operation requires part names, use the source model's server-provided `part_names` with `parts_known=true`. For completion of selected parts, pass their names from that catalogue. The current tool can use the full catalogue when names are omitted; a request for selected parts needs explicit names. If the required catalogue or selections are unavailable, stop that step and explain what input is needed. Geometry node labels from a downloaded file are useful for display and selection in the client. Use the server-provided directory for tool arguments.
+When an operation requires part names, use the source model's server-provided `part_names` with `parts_known=true`. For completion of selected parts, pass their names from that catalogue. The current tool can use the full catalogue when names are omitted; a request for selected parts needs explicit names. If the required catalogue or selections are unavailable, stop that step and explain what input is needed.
 
 For Smart Low Poly, check the requested face count against the triangle or quad limit. Supply explicit `quad`, `do_bake`, and valid `part_names` when required. If the requested budget cannot be represented, ask which constraint can change.
 
@@ -45,8 +50,8 @@ A rigged model, standalone motion, and retargeted animation are separate outcome
 Segmentation alone does not authorize completion. Complete only when the user
 requests missing geometry, using the newly segmented model when chaining steps.
 A successful asset read with `parts_known: false` blocks completion and does not
-establish whether parts exist. Re-reading the asset, checking an old task or
-using client node labels cannot establish the authoritative catalogue.
+establish whether parts exist. Re-reading the asset or checking an old task
+cannot establish the authoritative catalogue.
 
 When source inspection was requested before an edit, distinguish the edited
 result from the inspected original and provide their IDs and available links.

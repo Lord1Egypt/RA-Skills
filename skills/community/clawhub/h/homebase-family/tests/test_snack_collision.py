@@ -231,3 +231,35 @@ def test_set_snack_distinguishes_omitted_from_false(tmp_path):
     assert mgr.schedule["2026-09-08"]["school_closed"] is True
     mgr.set_snack("2026-09-08", school_closed=False)
     assert mgr.schedule["2026-09-08"]["school_closed"] is False
+
+
+# ─── 2026-11-28 audit: concurrent imports ─────────────────────────────────────
+
+def test_overlapping_imports_keep_both_columns(tmp_path):
+    """S1: the morning and afternoon photos imported together. Each call
+    loaded the file, merged its own column and saved, so the later save
+    erased the other column while both reported success.
+
+    Reproduced deterministically: the morning import holds a manager loaded
+    before the afternoon import landed on disk."""
+    from features.school.snack_manager import SnackManager
+    stale = SnackManager(str(tmp_path))          # loaded while empty
+    assert _save(tmp_path, "afternoon", {2: "Apple"}).startswith("✅")
+
+    with patch("features.school.snack_manager.SnackManager", return_value=stale), \
+         patch.object(tools, "SKILL_DIR", str(tmp_path)):
+        out = tools.save_snack_schedule(month=9, year=2026, type="morning",
+                                        days=[{"day": 2, "morning": "Crackers"}])
+    assert out.startswith("✅")
+    day = _stored(tmp_path)["2026-09-02"]
+    assert day["morning"] == "Crackers"
+    assert day["afternoon"] == "Apple"
+
+
+def test_set_snack_rereads_before_writing(tmp_path):
+    from features.school.snack_manager import SnackManager
+    a = SnackManager(str(tmp_path))
+    SnackManager(str(tmp_path)).set_snack("2026-12-02", afternoon="Apple")
+    a.set_snack("2026-12-02", morning="Crackers")
+    day = SnackManager(str(tmp_path)).get_snack("2026-12-02")
+    assert (day["morning"], day["afternoon"]) == ("Crackers", "Apple")

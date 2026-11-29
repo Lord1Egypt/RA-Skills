@@ -1,63 +1,43 @@
 # Contributing to email-to-calendar
 
-## Development Setup
+Contributions are welcome. The full development process (Definition of Done, requirements,
+ADRs, CI) is in [CLAUDE.md](CLAUDE.md); this is the short version.
 
-The skill is located at `~/.openclaw/workspace/skills/email-to-calendar/` and source-controlled separately from the main server config repo.
+## Development setup
 
-## Definition of Done (DOD)
+Clone the repository anywhere; the skill needs only `python3`, `bash` and `jq`. To try your
+checkout as an installed skill, link or copy it into your OpenClaw skills directory
+(by default `~/.openclaw/workspace/skills/email-to-calendar/`).
 
-After completing any work on this skill, you must complete ALL of the following:
+## Before opening a pull request
 
-### 1. Run Tests
-```bash
-cd ~/.openclaw/workspace/skills/email-to-calendar/scripts
-./run_tests.sh
-```
-All 158 tests must pass before proceeding.
+1. Run `script/verify`: it checks every wrapper's shell syntax, runs the unittest suite and the
+   requirement/doc check. Everything must pass.
+2. Bump `version` in the `SKILL.md` frontmatter, the single source of truth for the version:
+   PATCH for fixes and tweaks, MINOR for features, MAJOR for breaking changes to the scripts or
+   workflow.
+3. Add a dated entry to `CHANGELOG.md` in the existing format.
+4. Update `docs/requirements.md` and the docs your change touches.
+5. Commit only the files you changed (`git add <paths>`, then review `git status` and
+   `git diff --cached`), branch from `main`, and open a pull request against `main`. Fill in the
+   PR template; CI must be green before merging.
 
-### 2. Update CHANGELOG.md
-Document what changed with today's date, following existing format.
+## Publishing to ClawHub
 
-### 3. Bump Version
-Update the `version` field in the `SKILL.md` frontmatter (the single source of
-truth for the skill version).
+The maintainer publishes merged versions from `main`; contributors do not. With the CLI
+(`npm i -g clawhub`, Node >= 22) and a one-time `clawhub login`:
 
-Version format: `MAJOR.MINOR.PATCH`
-- PATCH: Bug fixes, minor tweaks
-- MINOR: New features, non-breaking changes
-- MAJOR: Breaking changes to API or workflow
-
-### 4. Commit Changes
-```bash
-cd ~/.openclaw/workspace/skills/email-to-calendar
-git add -A
-git status  # Review changes
-git commit -m "Description of changes"
-```
-
-### 5. Push to Remote
-```bash
-git push origin master
-```
-
-### 6. Publish to ClawHub
-Install the CLI (`npm i -g clawhub`, needs Node >= 22) and authenticate once:
-```bash
-clawhub login        # device flow; approve in the browser
-clawhub whoami       # confirm
-```
-
-Preview, then publish from the repo root (pass `--version` to match SKILL.md):
 ```bash
 clawhub skill publish . --version X.Y.Z --slug email-to-calendar --dry-run
 clawhub skill publish . --version X.Y.Z --slug email-to-calendar
 ```
 
-Note: `package.json` must NOT contain an `openclaw` key — the CLI treats that as
-a plugin and refuses to publish it as a skill. (This repo no longer ships a
-`package.json`; skill metadata lives in the SKILL.md frontmatter.)
+`.clawhubignore` keeps development files (`CLAUDE.md`, `docs/`, `script/`) out of the published
+skill. Never add a `package.json` with an `openclaw` key: the CLI then treats the repository as
+a plugin and refuses to publish it as a skill. Skill metadata lives in the `SKILL.md`
+frontmatter.
 
-## File Structure
+## File structure
 
 | Path | Purpose |
 |------|---------|
@@ -70,6 +50,8 @@ a plugin and refuses to publish it as a skill. (This repo no longer ships a
 | `scripts/utils/` | Python utility modules |
 | `scripts/tests/` | Unit tests |
 | `references/` | Reference documentation |
+| `docs/` | Requirements, architecture, ADRs, lessons (not published) |
+| `script/` | Development scripts: verify, process checks (not published) |
 
 ## Testing
 
@@ -86,7 +68,7 @@ Tests use Python's built-in `unittest` module (no pip install required).
 python3 -m unittest discover -s scripts/tests -v
 ```
 
-## Code Style
+## Code style
 
 - Shell scripts are thin wrappers that delegate to Python utilities
 - Python utilities are in `scripts/utils/`

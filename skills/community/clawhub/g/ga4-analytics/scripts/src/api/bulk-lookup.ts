@@ -6,7 +6,7 @@
  */
 
 import { getClient, getPropertyId } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 import { getSettings } from '../config/settings.js';
 import type { ReportResponse, DateRange } from './reports.js';
 
@@ -18,7 +18,7 @@ export interface BulkLookupOptions {
   dateRange?: string | DateRange;
   /** Custom metrics to retrieve (defaults to standard page metrics) */
   metrics?: string[];
-  /** Whether to save results to file (default: true) */
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -150,7 +150,7 @@ export async function getMetricsForUrls(
   urls: string[],
   options: BulkLookupOptions = {}
 ): Promise<ReportResponse> {
-  const { dateRange, metrics = DEFAULT_METRICS, save = true } = options;
+  const { dateRange, metrics = DEFAULT_METRICS, save = savingEnabled() } = options;
 
   // Normalize URLs
   const normalizedUrls = normalizeUrls(urls);

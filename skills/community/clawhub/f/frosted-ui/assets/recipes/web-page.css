@@ -1,0 +1,49 @@
+/* Business layout only. Component materials and tokens come from Frosted UI. */
+.fu-app { min-height: 100dvh; }
+.fu-page { min-height: 100dvh; overflow-wrap: anywhere; }
+.fu-page a { color: inherit; }
+.fu-topbar-wrap { position: sticky; top: 16px; z-index: 35; padding: 0 32px; }
+.fu-topbar { max-width: 1480px; min-height: 60px; margin: auto; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-radius: var(--radius-panel); }
+.fu-brand { font-size: 17px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.fu-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fu-theme { width: 120px; }
+.fu-shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); max-width: 1480px; margin: auto; padding: 0 56px; gap: 56px; }
+.fu-sidebar { position: sticky; top: 110px; align-self: start; padding-top: 32px; }
+.fu-sidebar nav { display: grid; gap: 8px; }
+.fu-sidebar a { display: block; padding: 8px 0; font-size: 13px; color: var(--muted); text-decoration: none; text-underline-offset: 4px; }
+.fu-sidebar a:hover { color: var(--foreground); text-decoration: underline; }
+.fu-main { min-width: 0; max-width: 900px; scroll-margin-top: 100px; }
+.fu-hero { padding: 72px 0 48px; }
+.fu-eyebrow { color: var(--muted); font-size: 10px; letter-spacing: .14em; }
+.fu-hero h1 { margin: 24px 0; font-size: clamp(32px, 4vw, 54px); line-height: 1.2; font-weight: 550; letter-spacing: -.045em; }
+.fu-hero > p { color: var(--muted); font-size: 16px; line-height: 1.9; }
+.fu-hero > .fu-caption, .fu-caption { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.fu-section { padding: 40px 0 48px; border-top: 1px solid var(--line); scroll-margin-top: 100px; }
+.fu-section-heading { margin-bottom: 24px; }
+.fu-section-heading h2 { margin: 0 0 12px; font-size: 28px; line-height: 1.3; font-weight: 550; letter-spacing: -.03em; }
+.fu-section-heading p { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.fu-form-fields { display: grid; gap: 24px; }
+.fu-error-slot { min-block-size: 24px; }
+.fu-full-width { width: 100%; }
+.fu-preference-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.fu-preference-row p { margin-bottom: 0; }
+.fu-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 24px; font-size: 14px; }
+.fu-summary dt { color: var(--muted); }
+.fu-summary dd { margin: 0; overflow-wrap: anywhere; }
+.fu-footer { padding: 32px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+@media (max-width: 1100px) {
+  .fu-shell { grid-template-columns: 172px minmax(0, 1fr); gap: 28px; padding: 0 28px; }
+}
+@media (max-width: 760px) {
+  .fu-topbar-wrap { top: 8px; padding: 0 10px; }
+  .fu-topbar { padding: 8px 10px; gap: 12px; flex-wrap: wrap; }
+  .fu-brand { font-size: 14px; }
+  .fu-shell { display: block; padding: 0 22px; }
+  .fu-sidebar { position: static; padding-top: 20px; }
+  .fu-sidebar > p { display: none; }
+  .fu-sidebar nav { display: flex; gap: 24px; flex-wrap: wrap; }
+  .fu-hero { padding: 42px 0 32px; }
+  .fu-hero > p { font-size: 14px; }
+  .fu-section-heading h2 { font-size: 24px; }
+  .fu-section { padding: 32px 0; }
+}

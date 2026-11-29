@@ -1,0 +1,743 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "data_ai",
+  "questions": [
+    {
+      "question_id": "sec-data-knowledge-001",
+      "role_family": "data_ai",
+      "level": "junior",
+      "dimension": "业务问题定义",
+      "kind": "knowledge",
+      "prompt": "请解释“预测目标、使用场景和不适用边界”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1b6fc4d3d036fce824efdb5a70ef2e5350fdefa0ab7a07e4db06f41692997313"
+    },
+    {
+      "question_id": "sec-data-knowledge-002",
+      "role_family": "data_ai",
+      "level": "junior",
+      "dimension": "数据来源",
+      "kind": "knowledge",
+      "prompt": "请解释“授权、采集范围和使用限制”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5e0718c7f7933ddfc4aa87cb133422c0d6816d740c029ebe90554cbf7a675661"
+    },
+    {
+      "question_id": "sec-data-knowledge-003",
+      "role_family": "data_ai",
+      "level": "junior",
+      "dimension": "数据质量",
+      "kind": "knowledge",
+      "prompt": "请解释“缺失、重复、异常和标签一致性”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9a6375c70aa6f09515434775301d84dfcd807f355e8fa43733297e11f4ef6940"
+    },
+    {
+      "question_id": "sec-data-knowledge-004",
+      "role_family": "data_ai",
+      "level": "junior",
+      "dimension": "数据泄漏",
+      "kind": "knowledge",
+      "prompt": "请解释“训练、验证和上线之间的泄漏路径”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b4aeb5d0b6fe6c1661a2eb774be74c9767c12dbcb914a529079dce496d84fb66"
+    },
+    {
+      "question_id": "sec-data-knowledge-005",
+      "role_family": "data_ai",
+      "level": "junior",
+      "dimension": "特征设计",
+      "kind": "knowledge",
+      "prompt": "请解释“特征含义、可得性和稳定更新时间”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "08d38d76c3dcca96c254d9068355064b9fbb51af770591b25900ce67074a27b2"
+    },
+    {
+      "question_id": "sec-data-knowledge-006",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "验证切分",
+      "kind": "knowledge",
+      "prompt": "请围绕“时间切分、分组切分和样本独立性”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "426ff17f2e6cfc18b06786c96ef5676e05bd320a2f32e328aa935d71d1557b91"
+    },
+    {
+      "question_id": "sec-data-knowledge-007",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "基线模型",
+      "kind": "knowledge",
+      "prompt": "请围绕“简单基线、业务规则和比较口径”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e61083bab4f5e54d425aaa5175858d16d4fc3a089d02b3210127be1c6eb3d003"
+    },
+    {
+      "question_id": "sec-data-knowledge-008",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "离线线上一致性",
+      "kind": "knowledge",
+      "prompt": "请围绕“特征口径、推理环境和数据延迟”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8041cc371a07bcad780216103162588fd78a6c8c0053f000646cad1088d71fdd"
+    },
+    {
+      "question_id": "sec-data-knowledge-009",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "评估指标",
+      "kind": "knowledge",
+      "prompt": "请围绕“指标定义、阈值、误报和漏报成本”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "bf8c54e0e5d0c73c55fdc43ed02ce64049e05aa6bef082eda983c6d56e8b445a"
+    },
+    {
+      "question_id": "sec-data-knowledge-010",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "类别不平衡",
+      "kind": "knowledge",
+      "prompt": "请围绕“抽样、权重和分群评估”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9eb4e930e58d4c8cc99450132d2028d3fb5cd594c8cdda86fc31a5ec2e4652c9"
+    },
+    {
+      "question_id": "sec-data-knowledge-011",
+      "role_family": "data_ai",
+      "level": "senior",
+      "dimension": "模型可解释性",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“局部解释、全局解释和使用边界”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "fe57b983f9bb11f3f8146f086932b56dbd5e9f6645ef6ee0b7fb91d6425a7edf"
+    },
+    {
+      "question_id": "sec-data-knowledge-012",
+      "role_family": "data_ai",
+      "level": "senior",
+      "dimension": "偏差与公平性",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“敏感属性排除、代理变量和人工复核”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ff504f8e7f0984a72a441b1979f4a7d7694ac055755f62d578110f8576f17c3c"
+    },
+    {
+      "question_id": "sec-data-knowledge-013",
+      "role_family": "data_ai",
+      "level": "senior",
+      "dimension": "漂移监控",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“数据漂移、概念漂移和告警阈值”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9200c93b1c2c084baeee941ef988bead9f4edea5842ddb4eda6b55dbbe98647b"
+    },
+    {
+      "question_id": "sec-data-knowledge-014",
+      "role_family": "data_ai",
+      "level": "senior",
+      "dimension": "RAG 检索质量",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“召回、切分、引用和知识时效”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "49f1896fa16a587533e528125486f398c9e4b2321db7d05a454259b7b43b025d"
+    },
+    {
+      "question_id": "sec-data-knowledge-015",
+      "role_family": "data_ai",
+      "level": "senior",
+      "dimension": "生成可靠性",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“幻觉、拒答和证据约束”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a767d106fec8c9cea771b9b9ef07bfaa3dac5f357485e122ac33a1c01b319ac0"
+    },
+    {
+      "question_id": "sec-data-knowledge-016",
+      "role_family": "data_ai",
+      "level": "lead",
+      "dimension": "提示注入边界",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“不可信数据、工具权限和输出确认”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "96728c72ca216e171d8ff9f595e228058016cf07543f9e6709306ad2d13597c5"
+    },
+    {
+      "question_id": "sec-data-knowledge-017",
+      "role_family": "data_ai",
+      "level": "lead",
+      "dimension": "模型服务性能",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“延迟、吞吐、批处理和资源成本”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "01d444671c52206242f02d6a9abcb939768fd2f19d77d761d294868876bb674f"
+    },
+    {
+      "question_id": "sec-data-knowledge-018",
+      "role_family": "data_ai",
+      "level": "lead",
+      "dimension": "模型版本与回滚",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“训练版本、制品、灰度和回滚”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e72cc704065dc58965fa1c0134de07004551e51f46f59f053f5ebd89b00d70f1"
+    },
+    {
+      "question_id": "sec-data-knowledge-019",
+      "role_family": "data_ai",
+      "level": "lead",
+      "dimension": "人工复核",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“低置信度、高风险和申诉路径”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b3aa6e4b53f0ff8960781edc488d1abdccf22f4738f696dd229dae6cd8ede6d0"
+    },
+    {
+      "question_id": "sec-data-knowledge-020",
+      "role_family": "data_ai",
+      "level": "lead",
+      "dimension": "业务收益验证",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“对照设计、上线结果和收益归因”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "35fc47eb33b063f0adf7f92a1b7c59fcc5098fed4e9a571f43e74aca8c390ca8"
+    },
+    {
+      "question_id": "sec-data-resume-001",
+      "role_family": "data_ai",
+      "level": "junior",
+      "dimension": "数据与授权",
+      "kind": "resume_followup",
+      "prompt": "请说明一项数据工作的来源、授权范围、敏感字段处理和不包含的数据。",
+      "expected_evidence": [
+        "数据来源",
+        "授权范围",
+        "敏感字段",
+        "排除范围"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "4670445b58c54e3ac0b8d3020f0e1985caea561cfad03f3dd772a2454ad14126"
+    },
+    {
+      "question_id": "sec-data-resume-002",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "模型责任",
+      "kind": "resume_followup",
+      "prompt": "请说明你负责的数据准备、特征、训练、评估、部署和监控中的哪些环节。",
+      "expected_evidence": [
+        "个人负责环节",
+        "协作边界",
+        "交付物"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "0ebb8019cb3f9fbf269f8b343cfa8dd00d6f93fc836baab0d2ae3d96b8ab688c"
+    },
+    {
+      "question_id": "sec-data-resume-003",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "评估口径",
+      "kind": "resume_followup",
+      "prompt": "请说明离线指标、线上指标、基线、样本切分和误报漏报成本。",
+      "expected_evidence": [
+        "离线指标",
+        "线上指标",
+        "基线",
+        "样本切分",
+        "错误成本"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e487b76c1bedddee1c109d5f0a1fea46df2909b8adf703ae8093aa0008185455"
+    },
+    {
+      "question_id": "sec-data-resume-004",
+      "role_family": "data_ai",
+      "level": "senior",
+      "dimension": "上线结果",
+      "kind": "resume_followup",
+      "prompt": "请把“模型效果提升”改写为业务场景、评估集、指标变化和上线验证结果。",
+      "expected_evidence": [
+        "业务场景",
+        "评估集",
+        "指标变化",
+        "上线验证"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b756734a4a229e95630d9b4d28d97352d459f910611ea2d5d6ce71e38333a700"
+    },
+    {
+      "question_id": "sec-data-resume-005",
+      "role_family": "data_ai",
+      "level": "lead",
+      "dimension": "风险边界",
+      "kind": "resume_followup",
+      "prompt": "请说明一次模型误判、漂移或低置信度场景的处理、人工复核和回滚路径。",
+      "expected_evidence": [
+        "误判场景",
+        "人工复核",
+        "漂移监控",
+        "回滚路径"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "df2d197c1bd8ebfc0665e4c6f4b69178904af2cec2459cca7e7499d4f0933091"
+    },
+    {
+      "question_id": "sec-data-scenario-001",
+      "role_family": "data_ai",
+      "level": "mid",
+      "dimension": "离线线上差异",
+      "kind": "scenario",
+      "prompt": "离线评估提升明显，但线上核心指标没有改善。请说明如何检查数据泄漏、切分、特征一致性、流量偏差和上线灰度。",
+      "expected_evidence": [
+        "数据泄漏",
+        "验证切分",
+        "特征一致性",
+        "流量偏差",
+        "灰度结果"
+      ],
+      "followups": [
+        "如果短暂提升后回落，你会先检查哪些漂移信号？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "f67822696d5a867663e87c8bc3527c671bb90f5b75830365cbef0055f2bd1533"
+    },
+    {
+      "question_id": "sec-data-scenario-002",
+      "role_family": "data_ai",
+      "level": "senior",
+      "dimension": "RAG 不可靠",
+      "kind": "scenario",
+      "prompt": "RAG 系统回答引用过期资料并偶尔无依据生成。请说明检索、引用、拒答、提示注入和人工复核的控制方案。",
+      "expected_evidence": [
+        "检索质量",
+        "引用校验",
+        "拒答条件",
+        "提示注入",
+        "人工复核"
+      ],
+      "followups": [
+        "你如何证明修改后不是只减少了回答数量？"
+      ],
+      "answer_boundary": "只讨论已获授权的数据、模型和评估证据，避免推断受保护个人属性，不把离线指标或演示效果写成真实业务效果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "a64268ed27da59d4b642b4d27e71dd037e980fcccd975bca92d5ef4d12c749d8"
+    }
+  ]
+}

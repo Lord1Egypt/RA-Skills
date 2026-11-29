@@ -17,7 +17,7 @@ Besides the lossless XML format, properties can also be represented as a Nasal h
 
 Nasal interacts with the FlightGear hierarchical Property Tree through the `props` module. The core wrapper class is `props.Node`, which wraps internal C++ property ghosts (`prop`) and exposes a complete API for tree navigation, type-safe modifications, structural node duplication, and evaluation.
 
-### Part 1: Node Instantiation & Navigation
+### Node Instantiation & Navigation
 
 #### Constructors & Accessors
 
@@ -65,7 +65,7 @@ print("Altitude: " ~ alt2.getValue());       # 12000
 
 ---
 
-### Part 2: Type-Safe Values & Data Mutations
+### Type-Safe Values & Data Mutations
 
 Nodes have strict internal types (e.g., `BOOL`, `INT`, `DOUBLE`, `STRING`, `VEC3D`, `VEC4D`).
 
@@ -126,7 +126,7 @@ print("Altitude: " ~ virtual_alt.getValue());
 
 ---
 
-### Part 3: Node Attributes
+### Node Attributes
 
 Nodes carry internal binary flags that control permission and engine processing behaviors:
 
@@ -139,7 +139,7 @@ Nodes carry internal binary flags that control permission and engine processing 
 | `"trace-write"` | Generates terminal logger inputs whenever the node is updated. |
 | `"userarchive"` | Saves the node configuration directly into the user's flight history file (`autosave.xml`). |
 | `"preserve"` | Prevents values from being wiped or reset during aircraft state resets. |
-| `"tied"` | Determines if the property is directly mapped to a internal C++ variable. Tied properties cannot be listened to using `setlistener()`. |
+| `"tied"` | Determines if the property is directly mapped to a internal C++ variable. |
 
 * `.getAttribute([rel_path, ]name)`: Reads specific attribute configurations. If called with zero parameters, it returns the raw integer bitmask representation of all set attributes.
 * `.setAttribute([rel_path, ]name, value)`: Sets a specific attribute flag to `1` or `0`. Passing a single combined integer bitmask argument allows configuring multiple attributes simultaneously.
@@ -153,7 +153,7 @@ secure_node.setAttribute("trace-write", 1); # Log write attempts
 
 ```
 
-### Part 4: Library Level Utilities
+### Library Level Utilities
 
 * `props.copy(src_node, dest_node[, copy_attributes])`: Duplicates a source tree hierarchy directly over a destination node. Aliased properties are skipped during copy operations. If `copy_attributes` is set to true, attributes will also be copied. It defaults to false.
 * `props.dump(node)`: Recursively prints the entire subnode hierarchy structure, values, and types to the terminal console. Highly intensive; run with caution on large nodes like `props.globals`.
@@ -167,7 +167,7 @@ props.setAll("/controls/engines/engine", "throttle", 1.0);
 
 ```
 
-### Part 5: Condition & Command Engine Bindings
+### Condition & Command Engine Bindings
 
 The properties library acts as an bridge to FlightGear's core condition and command systems.
 
@@ -224,7 +224,7 @@ props.runBinding(binding, "math");
 ``` 
 
 
-### Part 6: Saving & loading PropertyList XML files
+### Saving & loading PropertyList XML files
 
 PropertyList XML files can be loaded using `io.read_properties` and saved using `io.write_properties`.
 

@@ -8,7 +8,7 @@ import json
 import os
 import sys
 from typing import Dict, List, Optional
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from utils import write_json_atomic
 
@@ -217,16 +217,23 @@ class FamilyCalendarAggregator:
         enabled_count = 0
         succeeded_count = 0
 
-        # Window in local time, then convert to UTC for the API call
-        now_local      = datetime.now()
-        window_start   = (now_local - timedelta(days=self.SYNC_WINDOW_DAYS_BACK)).replace(
-            hour=0, minute=0, second=0, microsecond=0)
-        window_end     = (now_local + timedelta(days=self.SYNC_WINDOW_DAYS_FORWARD)).replace(
-            hour=23, minute=59, second=59, microsecond=0)
-        window_start_s = window_start.strftime("%Y-%m-%d")
-        window_end_s   = window_end.strftime("%Y-%m-%d")
-        time_min       = (datetime.now(timezone.utc) - timedelta(days=self.SYNC_WINDOW_DAYS_BACK)).isoformat()
-        time_max       = (datetime.now(timezone.utc) + timedelta(days=self.SYNC_WINDOW_DAYS_FORWARD)).isoformat()
+        # One window, whole local days, used for BOTH the fetch and the
+        # replacement below: local midnight starting yesterday, to local
+        # midnight after day +30. The fetch used to run from now-24h to
+        # now+30d while the replacement covered both boundary dates whole, so
+        # at noon an event yesterday morning was dropped from the cache
+        # without Google ever being asked about it.
+        today          = datetime.now().date()
+        first_day      = today - timedelta(days=self.SYNC_WINDOW_DAYS_BACK)
+        last_day       = today + timedelta(days=self.SYNC_WINDOW_DAYS_FORWARD)
+        window_start_s = first_day.strftime("%Y-%m-%d")
+        window_end_s   = last_day.strftime("%Y-%m-%d")
+        # .astimezone() on a naive local midnight attaches that date's own
+        # offset, so a window spanning a clock change still starts and ends
+        # at midnight.
+        time_min       = datetime.combine(first_day, datetime.min.time()).astimezone().isoformat()
+        time_max       = datetime.combine(last_day + timedelta(days=1),
+                                          datetime.min.time()).astimezone().isoformat()
 
         enabled = [c for c in self.config.get("supported_calendars", [])
                    if c.get("type") == "google" and c.get("enabled", True)]
@@ -327,9 +334,12 @@ class FamilyCalendarAggregator:
             total_dropped += len(dropped_ids)
             succeeded_count += 1
 
-        # Nothing was added to self.calendar when no calendar succeeded, so
-        # the write is provably a no-op there — and it serializes 126 KB.
-        if succeeded_count:
+        # Save whenever the cache changed: a successful fetch, or eviction of
+        # a disabled calendar. Gating on a fetch alone meant disabling the
+        # LAST calendar logged "Dropped N event(s)" and saved nothing, so the
+        # events came back on the next load. With nothing changed the write is
+        # skipped — it serializes 126 KB.
+        if succeeded_count or stale:
             self.save_calendar()
         # Freshness has to mean EVERY enabled calendar is fresh. A run where
         # any calendar errored must not stamp the marker: with two enabled

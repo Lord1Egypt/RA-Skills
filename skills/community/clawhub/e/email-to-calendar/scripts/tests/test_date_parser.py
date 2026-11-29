@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils.date_parser import parse_date, parse_time
 
 
+# Validates: E2C-050
 class TestParseDate(unittest.TestCase):
     """Tests for parse_date function."""
 
@@ -67,6 +68,7 @@ class TestParseDate(unittest.TestCase):
         self.assertEqual(parse_date("  February 11, 2026  "), "2026-02-11")
 
 
+# Validates: E2C-051
 class TestParseTime(unittest.TestCase):
     """Tests for parse_time function."""
 

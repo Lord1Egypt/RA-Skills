@@ -12,12 +12,11 @@
 
 ## 快速审计
 
-```bash
-scripts/cad_scan.sh 电气图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 电气图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer \
   --detail-json 电气详情.json --format json -o 电气扫描
 
-scripts/cad_electrical_geometry.sh 电气详情.json --out-dir 电气识图
+python3 scripts/run_cad.py cad_electrical_geometry 电气详情.json --out-dir 电气识图
 ```
 
 输入必须是 `cad_scan` 生成的详情 JSON；没有 `geometry_segments` 或 `geometry_layers` 时只保留文字、块和待复核项，不伪造桥架/管线。

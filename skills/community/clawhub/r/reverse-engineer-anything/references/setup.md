@@ -13,7 +13,7 @@ docker run -d --name rea \
   --cap-drop ALL \
   --security-opt no-new-privileges \
   -v "$PWD/targets:/work:ro" \
-  psyb0t/reverse-engineer-anything:latest
+  psyb0t/reverse-engineer-anything:v0.1.3@sha256:451e4f99c0c513ec65c05efe913ca546371f176709f93a54b0192d7aa620ff2c
 ```
 
 - The bridge refuses to start without a token of at least 32 characters, and
@@ -71,7 +71,7 @@ token:
         "no-new-privileges",
         "-v",
         "/absolute/path/to/targets:/work:ro",
-        "psyb0t/reverse-engineer-anything:latest",
+        "psyb0t/reverse-engineer-anything:v0.1.3@sha256:451e4f99c0c513ec65c05efe913ca546371f176709f93a54b0192d7aa620ff2c",
         "mcp"
       ]
     }

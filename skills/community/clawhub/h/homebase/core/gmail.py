@@ -2,7 +2,7 @@
 gmail.py — the one place homebase talks to Gmail.
 
 Every call goes through the `gog` CLI, which owns the OAuth refresh token in
-the macOS Keychain and mints access tokens per invocation. Nothing here imports
+the macOS credential store and mints short-lived tokens per invocation. Nothing here imports
 googleapiclient, handles credentials, or reads a GOOGLE_* env var.
 
 Returns are Google-shaped: `get_message` hands back the raw Gmail message
@@ -20,7 +20,10 @@ ever needs to write, add it deliberately rather than by generalising `_gog`.
 import base64
 import json
 import os
+import re
 import subprocess
+import sys
+import tempfile
 from typing import Dict, List, Optional
 
 # Absolute-path-able for launchd, which supplies only /usr/bin:/bin and would
@@ -32,6 +35,18 @@ GOG_BIN = os.environ.get("GOG_BIN", "gog")
 # and a bill that times out comes back on Thursday rather than being lost, but
 # only because the ledger is advanced by the caller after delivery.
 _TIMEOUT_SECONDS = 120
+
+
+# Go's url.Error puts the quoted request URL ahead of the reason. A search URL
+# carries the whole query and runs ~250 chars, so capping gog's stderr kept the
+# URL and cut the reason: on 2026-10-28 08:07 a token refresh failure was
+# logged as `round trip: base token ` and nothing more, and the school
+# monitor's network check never saw the text it keys on.
+_REQUEST_URL = re.compile(r'"https?://[^"]*"')
+
+
+def _reason(text: str) -> str:
+    return _REQUEST_URL.sub('"<url>"', text.strip())[:300]
 
 
 class GogError(RuntimeError):
@@ -60,7 +75,7 @@ def _gog(*args: str) -> Dict:
     if proc.returncode != 0:
         raise GogError(
             f"gog {' '.join(args[:3])} failed (rc={proc.returncode}): "
-            f"{(proc.stderr or proc.stdout or '').strip()[:300]}"
+            f"{_reason(proc.stderr or proc.stdout or '')}"
         )
     try:
         return json.loads(proc.stdout or "{}")
@@ -71,7 +86,8 @@ def _gog(*args: str) -> Dict:
         ) from e
 
 
-def search(query: str, max_results: int = 10) -> List[str]:
+def search(query: str, max_results: int = 10,
+           all_pages: bool = False) -> List[str]:
     """Message ids matching a Gmail query string, newest first.
 
     `gog gmail messages search`, not `gog gmail search`: the latter returns one
@@ -80,8 +96,18 @@ def search(query: str, max_results: int = 10) -> List[str]:
 
     `--max` is passed explicitly because gog's default is 10 — fine as a
     default, but it must be the caller's decision rather than an accident.
+
+    `all_pages` is for callers that filter the result against a processed
+    ledger. A fixed first page of newest ids fills up with mail already
+    handled, and anything older than the page is never returned at all — it
+    ages out of the query's lookback without once being looked at. With it,
+    `max_results` is only the page size; bound the result with the query's
+    own `newer_than:` instead.
     """
-    payload = _gog("gmail", "messages", "search", query, "--max", str(max_results))
+    args = ["gmail", "messages", "search", query, "--max", str(max_results)]
+    if all_pages:
+        args.append("--all")
+    payload = _gog(*args)
     rows = payload.get("messages") or payload.get("results") or []
     if isinstance(payload, list):
         rows = payload
@@ -99,21 +125,51 @@ def get_message(msg_id: str, fmt: str = "full") -> Dict:
     return payload.get("message") or payload
 
 
+# Gmail's own attachment limit; anything larger arrives as a Drive link, not
+# an attachment. Bounds the file read below.
+MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
+
+
 def get_attachment(msg_id: str, attachment_id: str) -> Optional[bytes]:
-    """Raw bytes of one attachment, or None if gog returned no content.
+    """Raw bytes of one attachment, or None if there is no content to read.
 
-    `--inline` asks gog to embed the content as base64 in its JSON rather than
-    writing a file, so nothing lands on disk: a bill PDF is a household
-    financial document and it only ever needs to exist in memory long enough
-    for pypdf to read it.
+    gog always writes the attachment to a file, `--inline` or not: `--inline`
+    only *also* returns it as base64. Left to its default, that file lands in
+    gog's own gmail-attachments directory and stays there for good — every
+    bill PDF and school flyer ever read (found 2026-11-27, flagged by
+    ClawHub's scan). So each download goes to a private temp directory that is
+    deleted before this returns.
 
-    gog falls back to a file path when an attachment exceeds its inline limit
-    (3 MB by default). That returns None here rather than silently handing back
-    a path the caller would treat as bytes — a statement that large is worth an
-    explicit failure, not a corrupt read.
+    The bytes come from the JSON when gog inlines them, and otherwise from
+    gog's file in that directory, read before it is deleted. Over gog's inline
+    limit (3 MB by default) there is no base64, and returning None there made
+    a large school flyer vanish from the response with nothing to say it
+    existed. Past MAX_ATTACHMENT_BYTES it is still None.
     """
-    payload = _gog("gmail", "attachment", msg_id, attachment_id, "--inline")
-    data = payload.get("contentBase64") or payload.get("data")
-    if not data:
+    with tempfile.TemporaryDirectory(prefix="homebase-att-") as tmp:
+        payload = _gog("gmail", "attachment", msg_id, attachment_id,
+                       "--inline", "--out", tmp + os.sep)
+        data = payload.get("contentBase64") or payload.get("data")
+        if data:
+            return base64.urlsafe_b64decode(data)
+        return _read_owned_file(tmp, payload.get("path"))
+
+
+def _read_owned_file(tmp: str, path: Optional[str]) -> Optional[bytes]:
+    """gog's downloaded file, only if it is inside `tmp` and within the cap."""
+    root = os.path.realpath(tmp) + os.sep
+    if path:
+        candidates = [path]
+    else:
+        candidates = [os.path.join(tmp, n) for n in os.listdir(tmp)]
+        if len(candidates) != 1:
+            return None
+    real = os.path.realpath(candidates[0])
+    if not real.startswith(root) or not os.path.isfile(real):
         return None
-    return base64.urlsafe_b64decode(data)
+    if os.path.getsize(real) > MAX_ATTACHMENT_BYTES:
+        print(f"[gmail] attachment over {MAX_ATTACHMENT_BYTES} bytes, not read",
+              file=sys.stderr)
+        return None
+    with open(real, "rb") as f:
+        return f.read(MAX_ATTACHMENT_BYTES + 1)[:MAX_ATTACHMENT_BYTES]

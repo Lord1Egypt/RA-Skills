@@ -1,0 +1,39 @@
+{
+  "glass": [
+    ".chip",
+    "#track",
+    ".task"
+  ],
+  "material": [
+    "#shield"
+  ],
+  "relative": [
+    ".chip"
+  ],
+  "hide": [
+    ".desc"
+  ],
+  "edits": [
+    [
+      "tl.set(segs[2], { color: '#FFFFFF' }, 6.98);",
+      "tl.set(segs[2], { color: getComputedStyle(document.documentElement).getPropertyValue('--lm-on-accent').trim() || '#FFFFFF' }, 6.98);"
+    ],
+    [
+      "tl.set(segs[0], { color: '#8B93A1' }, 6.1); tl.set(segs[1], { color: '#F5F7FA' }, 6.1);",
+      "tl.set(segs[0], { color: '#8B93A1' }, 6.1); tl.set(segs[1], { color: getComputedStyle(document.documentElement).getPropertyValue('--lm-on-accent').trim() || '#F5F7FA' }, 6.1);"
+    ]
+  ],
+  "css": "#shield svg { stroke: var(--lm-accent); }\n.chip .ck svg path { stroke: var(--lm-on-accent); }\n.task { border-radius: 30px; }",
+  "dropSlots": [
+    "mode-1-desc",
+    "mode-2-desc",
+    "mode-3-desc"
+  ],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "chips, shield tile, mode switch and task toggles are HTML; texts are slots"
+    }
+  ]
+}

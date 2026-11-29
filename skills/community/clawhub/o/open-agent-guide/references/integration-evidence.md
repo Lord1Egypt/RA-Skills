@@ -3,6 +3,44 @@
 Read this when adding documentation pointers, APIs, MCP servers, SDKs, CLIs, or
 agent skills.
 
+## Integration affiliation
+
+Read `affiliation` before choosing an integration. Official (`official`) means
+the product publisher publishes it or explicitly designates it official.
+Third-party (`unofficial`) means sources establish independent publication
+without official designation, including other vendors and community authors.
+Official status unresolved (`unknown`) means neither classification is
+established, or authoritative sources conflict. It does not imply an unknown
+publisher, poor quality, incompatibility, or a pending review. External
+ownership alone does not rule out explicit official designation. A marketplace
+listing, documentation link, compatible API, shared brand, or matching namespace
+alone does not establish official status. Missing endorsement evidence alone
+leaves official status unresolved.
+
+Affiliation is relative to the product, separate from publisher identity and
+host compatibility. OpenAI publishing a Linear skill for Codex identifies its
+publisher and host; it does not by itself establish affiliation with Linear.
+Cite the source URL and relevant text that connect the publisher, integration,
+and product. Existing integration records and reachable URLs do not establish
+this relationship. Only reviewed official integrations earn integration points.
+Third-party integrations and those with unresolved official status remain
+discoverable. Local MCP servers and plugins earn no points in any state.
+
+Update an existing product-owned integration by its ID with, for example,
+`{"affiliation":"official"}`. For a shared skill, submit a product update:
+
+```json
+{"agent_skills":{"add":[{"id":"<existing-skill-uuid>","through":{"affiliation":"official"}}]}}
+```
+
+Skill proposals can also include `through.affiliation`. A standalone shared
+skill has no single affiliation; each product–skill association has its own.
+Omitted metadata preserves an unchanged association. Explicit `unknown` clears
+its classification. Changing the integration source, publisher, or target
+product requires fresh evidence; omitted affiliation then resets to unknown. Do
+not replace a relation list or create a duplicate to classify an existing
+integration. A third-party integration still contradicts whole-field absence.
+
 ## Official llms.txt index
 
 `llms_txt_url` links the product's official llms.txt documentation index. Submit

@@ -1,9 +1,9 @@
 #!/usr/bin/env -S uv run
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["markdown", "beautifulsoup4", "requests"]
+# dependencies = ["markdown", "beautifulsoup4", "requests", "pymdown-extensions"]
 # ///
-"""Turn a Markdown article into an X thread, and optionally post it.
+"""Export Markdown for X Articles, or convert it to a thread and optionally post it.
 
 X has no rich text and no way to carry an image in a paste. A thread is plain
 text, split at 280 weighted characters, with each image uploaded and attached to
@@ -16,6 +16,9 @@ plus URL, because a URL costs 23 characters however long it is.
 
 Character counting follows X's weighted rules: most characters cost 1, CJK and
 emoji cost 2, and every URL costs 23. See --limit to change the ceiling.
+
+--article exports rich prose with literal fenced code and media placeholders.
+This is an editor assembly kit, not an automated Article publishing endpoint.
 """
 
 from __future__ import annotations
@@ -46,6 +49,166 @@ MAX_IMAGES = 4
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 BASE = "https://github.com/j3ffyang/ai-thoughts/blob/main/docs/"
 
+
+def _default_out(source: Path, name: str) -> Path:
+    """Where a converter artifact lands.
+
+    docs/ holds articles and their translations only. Every converter output is
+    regenerable, so for an article there it goes to exports/ at the repo root.
+    """
+    if source.parent.name == "docs":
+        return source.parent.parent / "exports" / name
+    return source.with_name(name)
+
+
+def article_document(md_text: str) -> tuple[BeautifulSoup, str]:
+    """Keep prose rich and parse nested fences without syntax-highlighting markup."""
+    fragment = markdown.markdown(
+        TRANSLATION_HEADER.sub("", FRONTMATTER.sub("", md_text, count=1)),
+        extensions=["extra", "sane_lists", "nl2br", "pymdownx.highlight", "pymdownx.superfences"],
+        extension_configs={"pymdownx.highlight": {"use_pygments": False}},
+    )
+    soup = BeautifulSoup(fragment, "html.parser")
+    heading = soup.find("h1")
+    title = heading.get_text() if heading else ""
+    if heading:
+        heading.decompose()
+    for tag in soup.find_all(["h1", "h4", "h5", "h6"]):
+        tag.name = "h2" if tag.name == "h1" else "h3"
+    for link in soup.find_all("a", href=True):
+        link["href"] = urllib.parse.urljoin(BASE, link["href"])
+    return soup, title
+
+
+def export_article(source: Path, out: Path, clip: bool = False,
+                   article_code: str = "fenced") -> int:
+    """Write an HTML body and ordered assets for manual assembly in X Articles."""
+    soup, title = article_document(source.read_text(encoding="utf-8"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    assets = out.parent / f"{out.stem}-assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    items: list[dict] = []
+    counts = {"code": 0, "table": 0, "image": 0}
+
+    # One document-order walk keeps placeholder IDs and assembly instructions aligned.
+    for tag in list(soup.find_all(["pre", "table", "img"])):
+        # Images inside a table are included in its screenshot, not separate blocks.
+        if tag.find_parent("table"):
+            continue
+        kind = {"pre": "code", "table": "table", "img": "image"}[tag.name]
+        counts[kind] += 1
+        identifier = f"{kind.upper()}-{counts[kind]:02d}"
+        item = {"id": identifier, "kind": kind}
+        if kind == "code":
+            holder = tag.find("code") or tag
+            code = holder.get_text()
+            classes = [*tag.get("class", []), *holder.get("class", [])]
+            language = next((c.removeprefix("language-") for c in classes
+                             if c.startswith("language-")), "")
+            fence_language = {"sh": "bash", "shell": "bash"}.get(language.lower(), language)
+            language = {"sh": "Bash", "bash": "Bash", "shell": "Bash",
+                        "sql": "SQL"}.get(language.lower(), language or "Plain text")
+            path = assets / f"{identifier.lower()}.txt"
+            path.write_text(code, encoding="utf-8")
+            item.update(path=str(path.resolve()), language=language, presentation=article_code)
+            if article_code == "fenced":
+                # Keep the exact structure tested in the Article editor. These
+                # fences remain visible text; they do not create native panels.
+                longest = max((len(m.group()) for m in re.finditer(r"`+", code)), default=0)
+                fence = "`" * max(3, longest + 1)
+                pre = soup.new_tag("pre")
+                content = soup.new_tag("code")
+                if fence_language:
+                    content["class"] = [f"language-{fence_language}"]
+                content.string = f"{fence}{fence_language}\n{code.rstrip(chr(10))}\n{fence}"
+                pre.append(content)
+                tag.replace_with(pre)
+                items.append(item)
+                continue
+            label = f"【{identifier}: Insert → Code · {language}】"
+        elif kind == "table":
+            path = assets / f"{identifier.lower()}.png"
+            render_block_png(tag, path, "table")
+            item.update(path=str(path.resolve()), alt="Table screenshot")
+            label = f"【{identifier}: Insert → Media】"
+        else:
+            src = tag.get("src", "")
+            item["alt"] = tag.get("alt", "")
+            if urllib.parse.urlparse(src).scheme or src.startswith("//"):
+                raise ValueError(f"Article image needs a local upload file: {src}")
+            path = (source.parent / urllib.parse.unquote(src)).resolve()
+            if not path.is_file():
+                raise ValueError(f"Missing article image: {path}")
+            item["path"] = str(path)
+            label = f"【{identifier}: Insert → Media】"
+        items.append(item)
+        placeholder = soup.new_tag("span" if kind == "image" else "p")
+        placeholder.string = label
+        tag.replace_with(placeholder)
+
+    # Remove serialization-only whitespace. <p> separates paragraphs; <br> keeps
+    # soft line breaks. Do not paste literal newlines between HTML block elements.
+    for node in list(soup.find_all(string=True)):
+        if not node.strip() and "\n" in node and not node.find_parent(["pre", "code"]):
+            node.extract()
+    for node in soup.find_all(True):
+        # No styling wrappers or renderer classes are needed in the paste payload.
+        for attr in list(node.attrs):
+            if attr not in ("href", "title") and not (attr == "class" and node.name == "code"):
+                del node[attr]
+    fragment = str(soup)
+    out.write_text(fragment, encoding="utf-8")
+    manifest = out.with_suffix(".json")
+    manifest.write_text(json.dumps({"title": title, "body": str(out.resolve()),
+                                    "articleCode": article_code,
+                                    "items": items}, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8")
+    guide = out.with_name(f"{out.stem}-instructions.md")
+    lines = [
+        "# X Articles assembly", "", f"Title: {title}", "",
+        "1. Enter the title in the article title field.",
+        f"2. Open `{out.name}` in a browser.",
+        "3. Copy the rendered body.",
+        "4. Paste with Ctrl+V into an empty article body.",
+        "5. Replace each placeholder at its position, in the order below.", "",
+        *([
+        "Code is already in the body as visible fences with language labels.",
+        "These are plain-text code groups, not native syntax-highlighted panels.",
+        "The code files below are reference copies. No manual code insertion is needed.", "",
+        ] if article_code == "fenced" else [
+        "For code, delete the placeholder text without removing its paragraph.",
+        "Keep the cursor there.",
+        "Choose Insert → Code.",
+        "Select the indicated language.",
+        "Paste the entire code file as plain text.",
+        "If a language is unavailable, select a suitable editor option manually.",
+        "Click Insert.", "",
+        ]),
+        "For images and table screenshots, replace the placeholder through Insert → Media.",
+        "Tables use screenshots. Native table insertion has not been tested.",
+        "Review the assembled draft before publishing.", "",
+    ]
+    for item in items:
+        details = item.get("language", item.get("alt", ""))
+        lines.append(f"- {item['id']} — {details}: `{item['path']}`")
+    guide.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if clip:
+        process = subprocess.Popen(
+            ["wl-copy", "--foreground", "--type", "text/html"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+        process.stdin.write(fragment.encode("utf-8"))
+        process.stdin.close()
+        print(f"clipboard: HTML ready (owner PID {process.pid})")
+    print(f"article: {out}\ntitle: {title}\ninstructions: {guide}\nmanifest: {manifest}")
+    print(f"blocks: {counts['code']} code, {counts['table']} tables, {counts['image']} images")
+    print("Paste the body with Ctrl+V. " + (
+        "Code is included as literal fences; replace media placeholders."
+        if article_code == "fenced" else
+        "Assemble native code blocks through Insert → Code."))
+    return 0
+
 # Code points X counts as two: CJK, Hangul, kana, full-width forms, emoji.
 WEIGHT2 = (
     (0x1100, 0x115F), (0x2E80, 0x303E), (0x3041, 0x33FF),
@@ -56,6 +219,13 @@ WEIGHT2 = (
 )
 
 FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
+# The zh twins carry a script cross-link and a 原文 line at the top. They
+# belong to the repo file, not to a thread; a post that opens with two GitHub
+# URLs reads like a mistake.
+TRANSLATION_HEADER = re.compile(
+    r"^(?:>\s*)?(?:繁体版|簡體版|简体版)：.*$\n?|^\*\*原文：\*\*.*$\n?",
+    re.M,
+)
 URL_RE = re.compile(r"https?://[^\s<>\"']+")
 TRAILING = ".,;:!?)]}'\""
 
@@ -240,17 +410,41 @@ def render_block_png(tag: Tag, out: Path, kind: str) -> None:
         leftover.unlink(missing_ok=True)
 
 
+_CJK_RANGES = (
+    (0x2E80, 0x2FFF), (0x3000, 0x303F), (0x3040, 0x30FF),
+    (0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF),
+    (0xFE30, 0xFE4F), (0xFF00, 0xFFEF),
+)
+
+
+def _is_cjk(ch: str) -> bool:
+    if not ch:
+        return False
+    o = ord(ch)
+    return any(lo <= o <= hi for lo, hi in _CJK_RANGES)
+
+
 def split_sentences(text: str) -> list[str]:
-    parts = re.split(r"(?<=[.!?])\s+", text)
-    return [p for p in parts if p]
+    # English sentences end with .!? and then whitespace; Chinese ones end with
+    # 。！？； and take no space, so the lookbehind has to fire on its own.
+    parts = re.split(r"(?<=[.!?])\s+|(?<=[。！？；])", text)
+    return [p.strip() for p in parts if p.strip()]
 
 
-def pack(chunks: list[str], limit: int, sep: str) -> list[str]:
+def pack(chunks: list[str], limit: int, sep: str, *, cjk: bool = False) -> list[str]:
     """Greedily join chunks under the limit; never drop a chunk."""
+    def join(a: str, b: str) -> str:
+        if not a:
+            return b
+        # A space between two Chinese sentences is a typo, not a separator.
+        if cjk and (_is_cjk(a[-1]) or _is_cjk(b[0])):
+            return a + b
+        return f"{a}{sep}{b}"
+
     out: list[str] = []
     current = ""
     for chunk in chunks:
-        candidate = f"{current}{sep}{chunk}" if current else chunk
+        candidate = join(current, chunk)
         if weighted_len(candidate) <= limit:
             current = candidate
             continue
@@ -263,7 +457,7 @@ def pack(chunks: list[str], limit: int, sep: str) -> list[str]:
         words = chunk.split(" ")
         piece = ""
         for word in words:
-            cand = f"{piece} {word}" if piece else word
+            cand = join(piece, word)
             if weighted_len(cand) <= limit:
                 piece = cand
                 continue
@@ -291,7 +485,7 @@ def split_block(text: str, limit: int) -> list[str]:
     """
     if "\n" in text:
         return pack(text.split("\n"), limit, "\n")
-    return pack(split_sentences(text), limit, " ")
+    return pack(split_sentences(text), limit, " ", cjk=True)
 
 
 def _hard_cut(word: str, limit: int) -> str:
@@ -308,7 +502,7 @@ def convert(md_text: str, source_dir: Path, limit: int = DEFAULT_LIMIT,
             image_dir: Path | None = None, stem: str = "block"
             ) -> tuple[list[Post], list[str]]:
     html = markdown.markdown(
-        FRONTMATTER.sub("", md_text, count=1),
+        TRANSLATION_HEADER.sub("", FRONTMATTER.sub("", md_text, count=1)),
         extensions=["extra", "sane_lists", "nl2br"],
     )
     soup = BeautifulSoup(html, "html.parser")
@@ -357,7 +551,7 @@ def convert(md_text: str, source_dir: Path, limit: int = DEFAULT_LIMIT,
             pieces = split_block(text, budget)
 
         for piece in pieces:
-            candidate = f"{current.text}\n\n{piece}" if current.text else piece
+            candidate = f"{current.text}\n{piece}" if current.text else piece
             if weighted_len(candidate) <= budget:
                 current.text = candidate
                 continue
@@ -499,13 +693,39 @@ def main() -> int:
                     help="text: flatten tables to one line per row (default); "
                          "image: screenshot each table to PNG and attach it")
     ap.add_argument("--image-dir", type=Path, default=None,
-                    help="where block PNGs go (default: imgs/twitter-blocks/ "
-                         "beside a docs/ article)")
+                     help="where block PNGs go (default: imgs/twitter-blocks/ "
+                          "beside a docs/ article)")
+    ap.add_argument("--article", action="store_true",
+                    help="export HTML prose and native-code inputs for X Articles")
+    ap.add_argument("--article-code", choices=("fenced", "native"), default=None,
+                    help="with --article: visible fences (default), or native-code placeholders")
+    ap.add_argument("--clip", action="store_true",
+                    help="with --article: copy the HTML body to the Wayland clipboard")
     args = ap.parse_args()
 
+    if args.clip and not args.article:
+        ap.error("--clip requires --article")
+    if args.article_code and not args.article:
+        ap.error("--article-code requires --article")
+    if args.article:
+        if (args.post or args.reply_to or args.at is not None or args.number
+                or args.dry_run or args.print_text or args.code != "text"
+                or args.tables != "text" or args.image_dir is not None
+                or args.limit != DEFAULT_LIMIT):
+            ap.error("--article cannot be combined with thread or posting options")
+        if args.out and args.out.suffix.lower() != ".html":
+            ap.error("--article --out must use an .html filename")
     if not args.source.exists():
         print(f"no such file: {args.source}", file=sys.stderr)
         return 1
+
+    if args.article:
+        out = args.out or _default_out(args.source, f"{args.source.stem}-twitter-article.html")
+        try:
+            return export_article(args.source, out, args.clip, args.article_code or "fenced")
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(f"article export failed: {exc}", file=sys.stderr)
+            return 1
 
     image_dir = args.image_dir
     if image_dir is None and (args.code == "image" or args.tables == "image"):
@@ -546,7 +766,7 @@ def main() -> int:
     if args.print_text or (args.at is not None and not args.post):
         print(thread)
     elif args.at is None:
-        out = args.out or args.source.with_name(f"{args.source.stem}-twitter.txt")
+        out = args.out or _default_out(args.source, f"{args.source.stem}-twitter.txt")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(thread + "\n", encoding="utf-8")
         print(f"thread:  {out}")

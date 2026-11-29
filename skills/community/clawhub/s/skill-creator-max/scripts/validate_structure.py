@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import sys
 import tempfile
 
@@ -70,6 +71,26 @@ def looks_like_repo_path(ref: str) -> bool:
     return bool(ext) and len(ext) <= 6  # e.g. .md .py .json .mjs .yaml
 
 
+def project_file(root: str, reference: str) -> bool:
+    """Stat a regular file beneath the operator's root; never follow a symlink."""
+    parts = reference.split("/")
+    if any(part in ("", ".", "..") for part in parts) or chr(92) in reference or ":" in reference:
+        return False
+    try:
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        fd = os.open(root, flags)
+        try:
+            for part in parts[:-1]:
+                child = os.open(part, flags, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            return stat.S_ISREG(os.stat(parts[-1], dir_fd=fd, follow_symlinks=False).st_mode)
+        finally:
+            os.close(fd)
+    except (OSError, ValueError, AttributeError, NotImplementedError):
+        return False
+
+
 def validate(data: dict, target_dir: str, check_files: bool = False) -> list:
     v = []
 
@@ -100,11 +121,10 @@ def validate(data: dict, target_dir: str, check_files: bool = False) -> list:
         content_ref = unit.get("content_ref")
         if check_files and looks_like_repo_path(content_ref):
             path_part = content_ref.split("#", 1)[0]
-            resolved = os.path.join(target_dir, path_part)
-            if not os.path.isfile(resolved):
+            if not project_file(target_dir, path_part):
                 v.append(
                     f"units[{i}] ({unit.get('identity', '?')}) content_ref '{content_ref}' "
-                    f"does not resolve to an existing file at '{resolved}' (fail-closed)"
+                    "is not a regular, symlink-free file within the operator-selected project"
                 )
 
     tiers = data.get("authority_tiers") or []
@@ -350,8 +370,9 @@ def main() -> int:
         print(f"FAIL: could not read/parse {path}: {e}")
         return 1
 
-    if target_dir is None:
-        target_dir = data.get("target") if isinstance(data.get("target"), str) and os.path.isdir(data.get("target", "")) else os.path.dirname(os.path.abspath(path))
+    if check_files and target_dir is None:
+        print("--check-files requires an explicit --target-dir", file=sys.stderr)
+        return 2
 
     violations = validate(data, target_dir, check_files=check_files)
     if violations:

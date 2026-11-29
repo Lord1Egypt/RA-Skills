@@ -45,6 +45,9 @@ job/status/result tools use the server's service and reject that argument.
 On builds with standalone support, `source_file` selects an existing `.rs` file.
 For proof failures, `explain_failure` and `counterexample` provide more focused
 feedback than the initial summary; use their installed schemas.
+When present, `counterexample`'s `decoded_inputs` names parameter values from the solver's
+model for one failed check; treat them as a lead, not a validated
+counterexample.
 
 If the user wants to connect Claude Code, run from the project directory:
 
@@ -107,6 +110,29 @@ For CI, persist solver replies and, in managed mode, project targets and receipt
 from trusted workflows. Read the [CI cache guide](https://github.com/Chelis-Lang/sail/blob/main/docs/ci-cache.md)
 for paths, tool/path requirements and the limits of restored caches.
 
+On Sail 0.3.0 and newer (check `sail report --help`), render
+the saved JSON document for CI without verifying again, and keep `sail verify`'s
+exit code as the job's result. A GitHub Actions `run:` step is `bash -e`: it
+stops at the first failing command, so capture the exit code with `||` on the
+`sail verify` line itself. `code=$?` on the next line would never run and no
+report would be written for a failing verification:
+
+```sh
+code=0
+sail verify --output json > result.json || code=$?
+sail report --format github-summary result.json >> "$GITHUB_STEP_SUMMARY"
+sail report --format github-annotations result.json
+exit "$code"
+```
+
+`sail report` exits 0 whatever the verification result and 2 when it cannot
+read the document; the step then fails with that code.
+
+`--format sarif` writes SARIF 2.1.0 and `--baseline FILE` compares with an
+earlier document. `--repo-root "$GITHUB_WORKSPACE"` makes paths relative to
+the checkout when the Cargo workspace is a subdirectory. Read the [CI reports guide](https://github.com/Chelis-Lang/sail/blob/main/docs/ci-reports.md)
+for the truncation rules and when two results are comparable.
+
 On builds with `sail cache projects budget`, an optional soft byte cap can prune
 old idle workspaces. Inspect help and use a dry run before manual pruning:
 
@@ -119,3 +145,13 @@ exceeded. Defaults do not evict automatically. Pruning removes targets and
 receipts together; later calls verify again. The [disk-use guide](https://github.com/Chelis-Lang/sail/blob/main/docs/workspace-hygiene.md)
 describes configuration and reporting. These budget commands are available in
 published `0.2.0` and registry prerelease `0.2.0-rc.1`, absent from 0.1.0.
+
+## Requirement tags in Sail 0.3.0
+
+`--requirement`, `sail assurance`, MCP `requirement_assurance` and the
+`requirements` submission input are retired in 0.3.0. Submit ordinary
+jobs and read their original per-function results and proof health. Keep intent
+tracking in the project's existing system. Historical ordinary results remain
+readable; never replace refused attribution with an invented assurance claim.
+This does not change raw SMT-runtime requirement IDs. Check the installed
+version before applying migration advice.

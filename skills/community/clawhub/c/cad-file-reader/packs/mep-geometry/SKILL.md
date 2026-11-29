@@ -12,14 +12,13 @@
 
 ## 快速审计
 
-```bash
-scripts/cad_scan.sh 安装图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 安装图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer \
   --detail-json 安装详情.json --format json -o 安装扫描
 
-scripts/cad_mep_geometry.sh 安装详情.json --out-dir 安装识图
+python3 scripts/run_cad.py cad_mep_geometry 安装详情.json --out-dir 安装识图
 # 可选：调整立管编号与路由段的关联距离（图面单位）
-scripts/cad_mep_geometry.sh 安装详情.json --link-tolerance 2000 --out-dir 安装识图
+python3 scripts/run_cad.py cad_mep_geometry 安装详情.json --link-tolerance 2000 --out-dir 安装识图
 ```
 
 输入必须是 `cad_scan` 生成的详情 JSON；没有 `geometry_segments` 或 `geometry_layers` 时只保留文字、块和待复核项，不伪造路由。

@@ -55,7 +55,7 @@ Schema：`schemas/qto-project-v1.schema.json`。
 ## 4. 校验器
 
 ```bash
-SKILL_DIR/cad-file-reader/scripts/qto_validate.sh <项目目录> [--report-json 报告.json]
+SKILL_DIR/cad-file-reader/python3 scripts/run_cad.py qto_validate <项目目录> [--report-json 报告.json]
 ```
 
 规则：
@@ -90,10 +90,9 @@ scripts/qto_p1_link.py --project-dir <项目目录> --specialty <slug> [--quanti
 
 ## 5.5 P2 汇总层
 
-`scripts/qto_p2_summarize.py`（shell 入口 `scripts/qto_p2_summarize.sh`）只汇总、不计算量：
+`scripts/qto_p2_summarize.py`（shell 入口 `python3 scripts/run_cad.py qto_p2_summarize`）只汇总、不计算量：
 
-```bash
-scripts/qto_p2_summarize.sh --project-dir <项目目录> [--date YYYYMMDD]
+```python3 scripts/run_cad.py qto_p2_summarize --project-dir <项目目录> [--date YYYYMMDD]
 ```
 
 - 读 `算量/<专业>/*.json` 与 `.qto/project.yaml`，写 `<项目目录>/汇总/<key>__汇总__<date>.json`（+同路径 `.csv` 供人读）。
@@ -102,10 +101,9 @@ scripts/qto_p2_summarize.sh --project-dir <项目目录> [--date YYYYMMDD]
 
 ## 5.6 P3 跨专业交叉核对
 
-`scripts/qto_p3_clash.py`（shell 入口 `scripts/qto_p3_clash.sh`）只读不计算量：
+`scripts/qto_p3_clash.py`（shell 入口 `python3 scripts/run_cad.py qto_p3_clash`）只读不计算量：
 
-```bash
-scripts/qto_p3_clash.sh --project-dir <项目目录> [--date YYYYMMDD]
+```python3 scripts/run_cad.py qto_p3_clash --project-dir <项目目录> [--date YYYYMMDD]
 ```
 
 - 按 `project_key.(building/floor/zone)` 或文件名前缀聚合“部位”；同部位 ≥2 专业均有算量登记 → 进入 `cross_checks`，提示需按图纸人工交叉核对（不仲裁量值）。
@@ -115,7 +113,7 @@ scripts/qto_p3_clash.sh --project-dir <项目目录> [--date YYYYMMDD]
 
 - 硬门槛 = 原回归不倒退：四算量与底座的既有真实图回归全 `pass` 才允许 P0 交付通过。
 - `regression_pass` 与 `precision_note` 分开统计，不得混为一谈。
-- self_test（`bash scripts/self_test.sh`：doctor + 全量 unittest + schema/cad_validate + 样例/坏文件回归 + 可选真图回归）通过。
+- self_test（`python3 scripts/run_cad.py self_test`：doctor + 全量 unittest + schema/cad_validate + 样例/坏文件回归 + 可选真图回归）通过。
 - 发布内容只放自绘简化样本（`examples/qto-sample/`），不放真实项目素材。
 
 ## 6. Non-goals（P0 不做）
@@ -135,7 +133,7 @@ scripts/qto_p3_clash.sh --project-dir <项目目录> [--date YYYYMMDD]
 - 主键三级来源：显式（`.qto/project.yaml`）→ 图内推断（`source=auto` + 证据）→ 文件级回退（`source=file`，置 `review_required=true`）。
 - 项目目录约定：`.qto/project.yaml`、`识别/<专业slug>/`、`算量/<专业>/`（P1）、`汇总/`（P2）。
 - 新输出为 `qto-project/v1`：在 `cad-file-reader/v0` 之上追加可选顶层字段 `qto_spec/project_key/draft_type/specialty/producer/placeholder`；旧 v0 输出零改动。
-- 校验器：`scripts/qto_validate.sh <项目目录> [--report-json 报告.json]`，旧 v0 只 warning 不 fail，`regression_pass` 与 `precision_note` 分开统计。
+- 校验器：`python3 scripts/run_cad.py qto_validate <项目目录> [--report-json 报告.json]`，旧 v0 只 warning 不 fail，`regression_pass` 与 `precision_note` 分开统计。
 - 生成/包装/占位工具：`scripts/qto_project.py init|wrap|placeholder`；`init --recognized` 支持一次多专业（例如 `--recognized tujian-suanliang anzhuang-suanliang`）。
 - 端到端示例见 `README.md#五件套联动端到端示例`（识别→P1→P2→P3→validate 一条链）。
 - P1 登记工具：`scripts/qto_p1_link.py`；P2 汇总工具：`scripts/qto_p2_summarize.py`（+`.sh`），只汇总各专业状态/候选数与缺口，不计算量。

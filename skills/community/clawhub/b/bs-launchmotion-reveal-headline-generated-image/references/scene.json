@@ -1,0 +1,30 @@
+{
+  "glass": [
+    ".fl",
+    "#made",
+    ".rb"
+  ],
+  "hide": [
+    "#c-meta"
+  ],
+  "css": "#card-glow { background: radial-gradient(closest-side, rgba(255,255,255,0.08), transparent); }\n#avatar { color: var(--lm-on-accent); }\n#creator { top: 222px; }",
+  "dropSlots": [
+    "creator-meta"
+  ],
+  "media": [
+    {
+      "name": "generated-clip",
+      "selector": "#v1",
+      "kind": "footage",
+      "aspect": "520:924",
+      "note": "vertical generated video that pops out of the headline gap; #card img is its poster frame"
+    },
+    {
+      "name": "model-logo",
+      "selector": "#made img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "third-party video model logo in the 'Made with' chip"
+    }
+  ]
+}

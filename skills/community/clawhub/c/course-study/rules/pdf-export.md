@@ -15,9 +15,12 @@ pandoc 缺失、或 xelatex 与 lualatex 都缺失、或无 CJK 字体 → 回�
 
 ## 固定命令（中文 / 中英混排）
 
+只转换本技能写出的已检查笔记，不对课程下载包或用户原稿直接编译。用受信任的已安装工具在课程外的干净临时目录处理导出副本；下例路径为该目录内的相对布局。不得加载课程项目的配置、模板、过滤器、插件或宏；不把来源里的 YAML 元数据、原始 TeX 指令或任意外部资源请求带入编译。不确定能隔离时保留 Markdown，说明 PDF 未生成。输出核验后再复制到授权的 study/PDF/。
+
 ```bash
 pandoc study/L09-Pipeline.md -o study/PDF/L09-Pipeline.pdf \
-  --pdf-engine=xelatex \
+  --from=markdown-raw_tex-raw_attribute-yaml_metadata_block \
+  --pdf-engine=xelatex --pdf-engine-opt=-no-shell-escape \
   -V mainfont="Noto Serif" \
   -V CJKmainfont="Noto Serif CJK SC" \
   -V monofont="Noto Sans Mono" \

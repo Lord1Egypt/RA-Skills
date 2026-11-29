@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.5] — 2026-11-29
+
+- EvidenceDossier is inert JSON. The report gate no longer opens red logs, looks up the target, dispatches interpreters, or runs a harness. There is no execution flag or replacement runner. Its CLI now takes only the dossier or `--selftest`; remove `--target-dir`. Use project-relative labels, not absolute paths, in `red_artifact_path` and `harness_path`. Existing recorded output is not authenticated.
+- Behavioral review is separate and requires explicit human approval of the exact reviewed files and a disposable, isolated environment. Without a test receipt use `harness_ran: false`, `all_required_passed: false`, empty output and null exit code. Never infer RED/green evidence from a filename.
+- Decision records now require a nonnegative `battery_valid_runs`: report actual valid runs, not a guessed count. Zero corresponds to `not_run`; unknown verdicts fail closed. Old records missing the count need review before reuse. No new model-tier or runtime performance claim.
+- For optional structure-contract file existence checks, pass the owner-selected root with both --check-files and --target-dir; symlinks and escapes are rejected. Default structure checks do not touch reported paths.
+- Narrowed the installation instructions to the selected exact release. Workspace boundaries apply to every role. Optional token counting never installs dependencies.
+
 ## [1.3.4] — 2026-09-25
 
 **Release record for fix round 3. No behaviour change in this patch**: only the version string,

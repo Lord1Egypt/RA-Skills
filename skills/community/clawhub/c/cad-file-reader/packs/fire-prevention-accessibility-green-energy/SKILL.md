@@ -9,9 +9,8 @@
 - 需要给专项审查或物资计划提供带坐标和证据的识图输入。
 
 ## 使用
-```bash
-scripts/cad_scan.sh 防火节能图.dwg --with-mtext --with-insert --with-geom --with-geom-layer --detail-json 详情.json --format json -o 扫描
-scripts/cad_fire_prevention_accessibility_green_energy.sh 详情.json --out-dir 识图
+```python3 scripts/run_cad.py cad_scan 防火节能图.dwg --with-mtext --with-insert --with-geom --with-geom-layer --detail-json 详情.json --format json -o 扫描
+python3 scripts/run_cad.py cad_fire_prevention_accessibility_green_energy 详情.json --out-dir 识图
 ```
 
 ## 边界

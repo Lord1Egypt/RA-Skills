@@ -1,0 +1,12 @@
+# tufang-suanliang 依赖声明
+#
+# 算量内核（volume_calc / earthwork_contract / survey_ingest / balance_plan /
+# state_convert / xlsx_compare）**只用 Python 3.10+ 标准库**，无第三方依赖，
+# 装在任何有 python3 的机器上都能跑。
+#
+# 唯一可选依赖：部位台账与对量表要出 .xlsx 时需要 openpyxl。
+# 缺失时不报错，自动降级为带 BOM 的 CSV（Excel 直接双击不乱码）。
+#
+#   python3 -m pip install -r requirements.txt
+
+openpyxl>=3.1   # 可选：台账/对量导出 xlsx；缺失则降级 CSV

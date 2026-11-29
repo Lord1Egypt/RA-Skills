@@ -1,12 +1,12 @@
 ---
 name: yotta-compliance
 slug: yotta-compliance
-version: 0.1.3
+version: 0.1.4
 displayName: 合规条款审查·元规
 summary: 本地、确定性的合规条款审查：规则包版本化，每条结论给出原文证据、命中规则与框架覆盖级别；零依赖，不构成法律意见。
 description: '合规条款审查（元规）—— 对文本 / Markdown 做确定性合规条款审查：内置 PIPL 与数据出境基础规则包，逐条给出原文位置、命中规则、框架覆盖级别与来源条款；支持 Markdown / JSON 报告与 CI 闸门，零依赖本地运行，核心不联网、不调用模型，不构成法律意见。'
 tags: [合规审查, 条款审查, 合同审查, 数据合规, 个人信息保护, PIPL, 数据出境, 证据链, 规则引擎, 离线, 隐私政策, compliance]
-category: office-efficiency
+category: professional
 license: MIT
 homepage: https://github.com/YottaMeta/yotta-compliance
 ---

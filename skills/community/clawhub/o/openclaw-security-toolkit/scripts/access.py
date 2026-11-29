@@ -10,7 +10,7 @@ from typing import Dict, List, Optional
 from datetime import datetime
 
 from utils import (
-    OPENCLAW_DIR, Colors, load_config
+    OPENCLAW_DIR, Colors, load_config, eprint, make_incomplete_check,
 )
 
 
@@ -42,8 +42,11 @@ def get_paired_devices() -> List[Dict]:
             })
 
         return devices
-    except:
-        return []
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as exc:
+        eprint(f"[error] 设备配对读取失败: {exc}")
+        return [make_incomplete_check(
+            "ACC001R", "设备配对读取", f"无法读取 {paired_file}: {exc}"
+        )]
 
 
 def get_channel_users() -> Dict[str, List[str]]:
@@ -60,8 +63,8 @@ def get_channel_users() -> Dict[str, List[str]]:
                 data = json.load(f)
             channel = cred_file.name.replace("-default-allowFrom.json", "").replace("-allowFrom.json", "")
             result[channel] = data.get("allowFrom", [])
-        except:
-            pass
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as exc:
+            eprint(f"[error] 频道权限读取失败 {cred_file}: {exc}")
 
     return result
 
@@ -81,23 +84,24 @@ def get_pending_devices() -> List[Dict]:
         if isinstance(data, list):
             return data
         return []
-    except:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as exc:
+        eprint(f"[error] 待配对设备读取失败: {exc}")
         return []
 
 
 def list_access_info(verbose: bool = False) -> Dict:
-    """Get comprehensive access control information."""
+    """Get comprehensive access control information. 每项只读一次。"""
+    paired = get_paired_devices()
+    pending = get_pending_devices()
+    channels = get_channel_users()
     return {
-        "devices": {
-            "paired": get_paired_devices(),
-            "pending": get_pending_devices()
-        },
-        "channels": get_channel_users(),
+        "devices": {"paired": paired, "pending": pending},
+        "channels": channels,
         "summary": {
-            "total_devices": len(get_paired_devices()),
-            "total_pending": len(get_pending_devices()),
-            "total_channels": len(get_channel_users())
-        }
+            "total_devices": len(paired),
+            "total_pending": len(pending),
+            "total_channels": len(channels),
+        },
     }
 
 

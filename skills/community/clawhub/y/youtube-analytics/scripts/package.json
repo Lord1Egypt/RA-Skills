@@ -1,14 +1,27 @@
 {
   "name": "youtube-toolkit",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "type": "module",
   "dependencies": {
-    "dotenv": "^16.4.7",
-    "googleapis": "^170.0.0",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "dotenv": "16.6.1",
+    "googleapis": "170.1.0"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "@types/node": "22.20.7"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "overrides": {
+    "uuid": "11.1.1",
+    "googleapis-common": {
+      "gaxios": "7.3.1"
+    }
   }
 }

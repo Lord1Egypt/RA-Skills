@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Dot to Design</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-2: #C9DAFF; --blue-3: #8FB2FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1000px 640px at 50% 46%, rgba(47,107,255,0.10), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: 0px 52px;
+  -webkit-mask-image: radial-gradient(900px 600px at 50% 46%, black, transparent 75%); mask-image: radial-gradient(900px 600px at 50% 46%, black, transparent 75%); }
+
+#line { left: 0; top: 444px; width: 1920px; height: 112px; display: flex; justify-content: center; align-items: center; }
+#typed { font-size: 92px; line-height: 112px; font-weight: 600; letter-spacing: -0.045em; white-space: nowrap; }
+#spacer { width: 66px; height: 10px; flex: none; }
+#dot { z-index: 4; left: 932px; top: 472px; width: 56px; height: 56px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #8FB2FF 0%, #4D8DFF 30%, #2F6BFF 62%, #1D4ED8 100%);
+  box-shadow: 0 10px 24px -8px rgba(47,107,255,0.6); }
+
+#fig { overflow: visible; }
+.lbl { font-family: var(--font); font-size: 24px; font-weight: 500; fill: #1D4ED8; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.tickn { font-family: var(--font); font-size: 22px; font-weight: 500; fill: #667085; font-variant-numeric: tabular-nums; }
+#readout { left: 0; top: 446px; width: 1920px; text-align: center; font-size: 96px; line-height: 108px; font-weight: 600; letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums; color: var(--ink); opacity: 0; }
+#readout-sub { left: 0; top: 556px; width: 1920px; text-align: center; font-size: 24px; color: var(--muted); opacity: 0; }
+
+#cap { left: 0; top: 906px; width: 1920px; height: 60px; }
+.cap { position: absolute; left: 0; top: 0; width: 1920px; display: flex; justify-content: center; align-items: baseline; gap: 18px; opacity: 0; }
+.cap b { font-size: 26px; font-weight: 500; color: var(--blue); font-variant-numeric: tabular-nums; }
+.cap span { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; }
+
+#lock { left: 0; top: 400px; width: 1920px; height: 170px; display: flex; justify-content: center; align-items: center; }
+#lspacer { width: 104px; height: 10px; flex: none; }
+#word { font-size: 156px; line-height: 170px; font-weight: 600; letter-spacing: -0.05em; clip-path: inset(0 100% 0 0); }
+#tag { left: 0; top: 600px; width: 1920px; text-align: center; font-size: 36px; color: var(--muted); letter-spacing: -0.015em; }
+#tag .w { display: inline-block; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="9.4" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <svg id="fig" class="layer" viewBox="0 0 1920 1080">
+    <defs>
+      <radialGradient id="dg" cx="0.34" cy="0.3" r="0.8"><stop offset="0" stop-color="#8FB2FF"/><stop offset="0.3" stop-color="#4D8DFF"/><stop offset="0.62" stop-color="#2F6BFF"/><stop offset="1" stop-color="#1D4ED8"/></radialGradient>
+    </defs>
+    <g id="guides">
+      <line id="gh" x1="220" y1="500" x2="1700" y2="500" stroke="#8FB2FF" stroke-width="2" stroke-dasharray="10 10"/>
+      <line id="gv" x1="960" y1="150" x2="960" y2="850" stroke="#8FB2FF" stroke-width="2" stroke-dasharray="10 10"/>
+      <rect id="bbox" x="700" y="240" width="520" height="520" fill="none" stroke="#C9DAFF" stroke-width="2" stroke-dasharray="6 8"/>
+    </g>
+    <g id="handles">
+      <g id="h-top"><line x1="815" y1="240" x2="1105" y2="240" stroke="#2F6BFF" stroke-width="2.5"/><circle cx="815" cy="240" r="11" fill="#fff" stroke="#2F6BFF" stroke-width="3"/><circle cx="1105" cy="240" r="11" fill="#fff" stroke="#2F6BFF" stroke-width="3"/></g>
+      <g id="h-right"><line x1="1220" y1="355" x2="1220" y2="645" stroke="#2F6BFF" stroke-width="2.5"/><circle cx="1220" cy="355" r="11" fill="#fff" stroke="#2F6BFF" stroke-width="3"/><circle cx="1220" cy="645" r="11" fill="#fff" stroke="#2F6BFF" stroke-width="3"/></g>
+      <rect x="950" y="230" width="20" height="20" rx="3" fill="#2F6BFF"/><rect x="1210" y="490" width="20" height="20" rx="3" fill="#2F6BFF"/>
+      <rect x="950" y="750" width="20" height="20" rx="3" fill="#2F6BFF"/><rect x="690" y="490" width="20" height="20" rx="3" fill="#2F6BFF"/>
+    </g>
+    <g id="radius">
+      <line x1="960" y1="500" x2="1144" y2="316" stroke="#1D4ED8" stroke-width="2.5"/>
+      <rect x="1052" y="352" width="122" height="46" rx="23" fill="#EAF1FF" stroke="#C9DAFF"/>
+      <text class="lbl" x="1113" y="383" text-anchor="middle" data-slot="dim-label">R 260</text>
+    </g>
+    <circle id="disc" cx="960" cy="500" r="260" fill="url(#dg)" stroke="#2F6BFF" stroke-width="3"/>
+    <g id="rings"></g>
+    <g id="dial">
+      <g id="ticks"></g>
+      <g id="nums">
+        <text class="tickn" x="960" y="138" text-anchor="middle" data-slot="dial-0">0</text>
+        <text class="tickn" x="1330" y="508" text-anchor="start" data-slot="dial-90">90</text>
+        <text class="tickn" x="960" y="878" text-anchor="middle" data-slot="dial-180">180</text>
+        <text class="tickn" x="590" y="508" text-anchor="end" data-slot="dial-270">270</text>
+      </g>
+      <circle cx="960" cy="500" r="226" fill="none" stroke="#EAF1FF" stroke-width="16"/>
+      <circle id="arc" cx="960" cy="500" r="226" fill="none" stroke="#2F6BFF" stroke-width="16" stroke-linecap="round" stroke-dasharray="1420 1420" stroke-dashoffset="1420" transform="rotate(-90 960 500)"/>
+      <circle id="arc-end" cx="960" cy="274" r="14" fill="#fff" stroke="#2F6BFF" stroke-width="5"/>
+    </g>
+  </svg>
+  <div id="readout" class="abs"><span id="deg">0</span>°</div>
+  <div id="readout-sub" class="abs" data-slot="readout-label">Snapped to the grid</div>
+
+  <div id="line" class="abs"><span id="typed"></span><span id="spacer"></span></div>
+  <div id="lock" class="abs"><span id="lspacer"></span><span id="word" data-slot="wordmark">Contour</span></div>
+  <div id="tag" class="abs" data-slot="tagline">Precise vector design, from one point.</div>
+  <div id="dot" class="abs"></div>
+
+  <div id="cap" class="abs">
+    <div class="cap" id="cap1"><b>01</b><span data-slot="step-1">Shape</span></div>
+    <div class="cap" id="cap2"><b>02</b><span data-slot="step-2">Guides</span></div>
+    <div class="cap" id="cap3"><b>03</b><span data-slot="step-3">Rhythm</span></div>
+    <div class="cap" id="cap4"><b>04</b><span data-slot="step-4">Detail</span></div>
+  </div>
+</div>
+
+<script>
+const PARAMS = { line: 'It all starts with a point', angle: 270 };
+const DUR = 9.4;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+// build rings + ticks
+const RING_R = [226, 196, 166, 136, 106, 76, 46];
+RING_R.forEach((r, i) => {
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', 960); c.setAttribute('cy', 500); c.setAttribute('r', r); c.setAttribute('fill', 'none');
+  c.setAttribute('stroke', ['#2F6BFF', '#4D8DFF', '#8FB2FF'][i % 3]); c.setAttribute('stroke-width', i === 0 ? 4 : 3);
+  const C = 2 * Math.PI * r; c.setAttribute('stroke-dasharray', C + ' ' + C); c.setAttribute('stroke-dashoffset', C);
+  c.setAttribute('transform', `rotate(${-90 + i * 40} 960 500)`); c.setAttribute('class', 'ring');
+  $('#rings').append(c);
+});
+for (let i = 0; i < 72; i++) {
+  const a = (i * 5 - 90) * Math.PI / 180, major = i % 6 === 0;
+  const r1 = 262, r2 = major ? 300 : 280;
+  const l = document.createElementNS(NS, 'line');
+  l.setAttribute('x1', 960 + r1 * Math.cos(a)); l.setAttribute('y1', 500 + r1 * Math.sin(a));
+  l.setAttribute('x2', 960 + r2 * Math.cos(a)); l.setAttribute('y2', 500 + r2 * Math.sin(a));
+  l.setAttribute('stroke', major ? '#2F6BFF' : '#C9DAFF'); l.setAttribute('stroke-width', major ? 3 : 2); l.setAttribute('stroke-linecap', 'round');
+  l.setAttribute('class', 'tick');
+  $('#ticks').append(l);
+}
+
+// initial states
+gsap.set(['#gh'], { scaleX: 0, transformOrigin: '50% 50%' });
+gsap.set(['#gv'], { scaleY: 0, transformOrigin: '50% 50%' });
+gsap.set(['#bbox', '#radius', '#dial', '#nums', '.tick', '#arc-end'], { opacity: 0 });
+gsap.set('#h-top', { scaleX: 0, transformOrigin: '50% 50%' });
+gsap.set('#h-right', { scaleY: 0, transformOrigin: '50% 50%' });
+gsap.set('#handles', { opacity: 0 });
+gsap.set('#disc', { opacity: 0 });
+gsap.set('#dot', { scale: 0, x: 0, y: 0 });
+gsap.set('#fig', { scale: 1, transformOrigin: '960px 500px' });
+
+// ── S1 · 0–2.3 · the dot rides the end of a centred typed line
+tl.to('#dot', { scale: 1, duration: 0.5, ease: 'back.out(2.6)' }, 0.15);
+const chars = Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(PARAMS.line), x => x.segment);
+const typing = { n: 0 };
+const DOT_BASE = 932;
+const drawTyped = () => {
+  $('#typed').textContent = chars.slice(0, Math.round(typing.n)).join('');
+  const sp = $('#spacer');
+  const target = sp.offsetLeft + 4; // dot left edge sits just after the text
+  gsap.set('#dot', { x: Math.round(typing.n) === 0 ? 0 : target - DOT_BASE, y: Math.round(typing.n) === 0 ? 0 : 10 });
+};
+tl.fromTo(typing, { n: 0 }, { n: chars.length, duration: 1.35, ease: 'steps(' + chars.length + ')', onUpdate: drawTyped, immediateRender: false }, 0.55);
+tl.fromTo('#dot', { scale: 1 }, { scale: 0.62, duration: 0.25, ease: 'expo.out', immediateRender: false }, 0.66);
+// wipe the line away from the left, dot glides home
+tl.fromTo('#typed', { clipPath: 'inset(0 0 0 0%)' }, { clipPath: 'inset(0 0 0 100%)', duration: 0.6, ease: 'expo.inOut' }, 2.05);
+tl.to('#dot', { x: 0, y: 0, scale: 1, duration: 0.7, ease: 'expo.inOut' }, 2.1);
+
+// ── S2 · 2.8–3.6 · dot swells into a disc (Shape)
+const SHOW = (id, t) => { tl.fromTo(id, { opacity: 0, y: 18, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.55, ease: 'expo.out' }, t); };
+const HIDE = (id, t) => { tl.to(id, { opacity: 0, y: -14, filter: 'blur(8px)', duration: 0.3, ease: 'power3.in' }, t); };
+tl.to('#dot', { scale: 520 / 56, duration: 0.75, ease: 'expo.inOut' }, 2.8);
+tl.set('#disc', { opacity: 1 }, 3.55);
+tl.set('#dot', { opacity: 0 }, 3.56);
+SHOW('#cap1', 3.0);
+tl.fromTo('#disc', { scale: 1 }, { scale: 1.03, duration: 0.5, ease: 'power2.out', yoyo: true, repeat: 1, svgOrigin: '960 500' }, 3.55);
+
+// ── S3 · 4.1–5.2 · fill drains to a wireframe, guides and handles grow (Guides)
+HIDE('#cap1', 4.05); SHOW('#cap2', 4.25);
+tl.to('#disc', { fillOpacity: 0, duration: 0.6, ease: 'power2.inOut' }, 4.1);
+tl.to('#gh', { scaleX: 1, duration: 0.8, ease: 'expo.out' }, 4.2);
+tl.to('#gv', { scaleY: 1, duration: 0.8, ease: 'expo.out' }, 4.28);
+tl.to('#bbox', { opacity: 1, duration: 0.5 }, 4.4);
+tl.set('#handles', { opacity: 1 }, 4.45);
+tl.to('#h-top', { scaleX: 1, duration: 0.7, ease: 'expo.out' }, 4.45);
+tl.to('#h-right', { scaleY: 1, duration: 0.7, ease: 'expo.out' }, 4.55);
+tl.fromTo('#radius', { opacity: 0, scale: 0.6, svgOrigin: '960 500' }, { opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out', svgOrigin: '960 500', immediateRender: false }, 4.65);
+
+// ── S4 · 5.35–6.3 · concentric rings draw in (Rhythm)
+HIDE('#cap2', 5.3); SHOW('#cap3', 5.5);
+tl.to(['#handles', '#radius', '#bbox'], { opacity: 0, duration: 0.35, ease: 'power2.in' }, 5.3);
+tl.to('#disc', { attr: { r: 300 }, strokeWidth: 2, stroke: '#C9DAFF', duration: 0.7, ease: 'expo.inOut' }, 5.35);
+tl.to('.ring', { strokeDashoffset: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07 }, 5.4);
+tl.fromTo('#rings', { scale: 0.94, svgOrigin: '960 500' }, { scale: 1, duration: 1.0, ease: 'expo.out', svgOrigin: '960 500', immediateRender: false }, 5.4);
+
+// ── S5 · 6.5–7.5 · rings settle into a dial with a live readout (Detail)
+HIDE('#cap3', 6.45); SHOW('#cap4', 6.65);
+tl.to($$('.ring').slice(1), { opacity: 0, scale: 0.7, svgOrigin: '960 500', duration: 0.45, ease: 'power3.in', stagger: 0.02 }, 6.45);
+tl.to($$('.ring')[0], { opacity: 0, duration: 0.3 }, 6.6);
+tl.set('#dial', { opacity: 1 }, 6.55);
+tl.to('#gv', { opacity: 0, duration: 0.3 }, 6.55);
+tl.to('.tick', { opacity: 1, duration: 0.25, stagger: 0.006 }, 6.55);
+tl.fromTo('#nums', { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, 6.75);
+const deg = { v: 0 };
+tl.to('#arc', { strokeDashoffset: 2 * Math.PI * 226 * (1 - PARAMS.angle / 360), duration: 0.95, ease: 'expo.inOut' }, 6.7);
+tl.set('#arc-end', { opacity: 1 }, 6.7);
+tl.fromTo('#arc-end', { rotation: 0 }, { rotation: PARAMS.angle, svgOrigin: '960 500', duration: 0.95, ease: 'expo.inOut', immediateRender: false }, 6.7);
+tl.fromTo('#readout', { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'expo.out', immediateRender: false }, 6.85);
+tl.to(deg, { v: PARAMS.angle, duration: 0.95, ease: 'expo.inOut', onUpdate: () => { $('#deg').textContent = Math.round(deg.v); } }, 6.7);
+tl.fromTo('#readout-sub', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out', immediateRender: false }, 7.0);
+
+// ── S6 · 7.75–9.4 · everything folds back into the dot, which becomes the logo mark
+HIDE('#cap4', 7.7);
+tl.to(['#readout', '#readout-sub'], { opacity: 0, scale: 0.8, duration: 0.35, ease: 'power3.in' }, 7.7);
+tl.to('#fig', { scale: 0.1, opacity: 0, duration: 0.55, ease: 'power3.in' }, 7.72);
+tl.set('#dot', { opacity: 1, scale: 0, x: 0, y: 0 }, 8.05);
+tl.to('#dot', { scale: 1.4, duration: 0.4, ease: 'back.out(2.4)' }, 8.05);
+const lockX = () => $('#lspacer').offsetLeft + 18 - DOT_BASE;
+tl.to('#dot', { x: lockX, y: -2, duration: 0.6, ease: 'expo.inOut' }, 8.3);
+tl.to('#word', { clipPath: 'inset(0 0% 0 0)', duration: 0.7, ease: 'expo.inOut' }, 8.42);
+tl.fromTo('#word', { x: -40 }, { x: 0, duration: 0.8, ease: 'expo.out' }, 8.42);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w'; s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+tl.fromTo(splitWords($('#tag')), { opacity: 0, y: 18, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', stagger: 0.05 }, 8.6);
+</script>
+</body>
+</html>

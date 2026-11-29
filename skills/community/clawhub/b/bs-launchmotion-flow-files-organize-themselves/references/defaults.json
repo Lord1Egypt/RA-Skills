@@ -1,0 +1,55 @@
+{
+  "slug": "bs-launchmotion-flow-files-organize-themselves",
+  "title": "Photo Folders",
+  "mode": "light",
+  "durationSeconds": 8.8,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "eyebrow": "Auto-sort",
+    "headline": "Your photos, sorted for you.",
+    "status-new": "12 new photos",
+    "status-sorting": "Sorting by place…",
+    "folder-1": "Ocean",
+    "folder-2": "City lights",
+    "folder-3": "Peaks & lakes",
+    "unit": "photos",
+    "result-title": "Sorted before you asked."
+  },
+  "limits": {
+    "eyebrow": 16,
+    "headline": 32,
+    "status-new": 18,
+    "status-sorting": 18,
+    "folder-1": 16,
+    "folder-2": 16,
+    "folder-3": 16,
+    "unit": 10,
+    "result-title": 28
+  },
+  "notes": {
+    "headline": "last three words use the blue gradient span",
+    "unit": "shown after each folder's counter (counts 0 to 4)"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "sorted-photos",
+      "selector": ".ph img",
+      "kind": "photo",
+      "aspect": "260:190",
+      "count": 12,
+      "note": "four photos per folder group, ordered ocean, city, peaks repeating"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

@@ -32,10 +32,11 @@ cp cli/skills_store_cli.py cli/skills_upgrade.py cli/version.json cli/metadata.j
 2. **PATH 里有旧版 0.4.1**：managed node 目录下有个旧 `skillhub`，它没有 `publish`，
    会报 `unknown command 'publish'`。**别被它骗了**，用绝对路径或直调 Python。
 
-3. **`bash` 自身可能指向 WSL stub**：`which bash` 得到 `/c/WINDOWS/system32/bash`，
+3. **`bash` 自身可能指向 WSL stub**：`which bash` 得到 `<WSL_STUB_BASH>`，
    于是 `bash ~/.local/bin/skillhub` 同样触发 WSL 报错。用**绝对路径**调 Git Bash：
    ```bash
-   /usr/bin/bash "C:/Users/DELL/.local/bin/skillhub" -v     # → skillhub 2026.8.5
+   # <GIT_BASH_EXE>=Git Bash 的 bash.exe，<SKILLHUB_WRAPPER>=skillhub wrapper 路径
+   <GIT_BASH_EXE> <SKILLHUB_WRAPPER> -v                    # → skillhub 2026.8.5
    ```
    更省事：额外写一个 `~/.local/bin/skillhub.cmd`（`@echo off` + 绝对 python.exe + 脚本路径），
    在 Windows 原生 shell 里可直接敲 `skillhub`。
@@ -51,7 +52,7 @@ cp cli/skills_store_cli.py cli/skills_upgrade.py cli/version.json cli/metadata.j
 3. `skillhub auth whoami` 验证（端点 `GET /api/v1/auth/me`）。
 4. Token 落盘在 `~/.skillhub/credentials.json`，结构为 `{"user": {"token": "...", "host": "..."}}`。
 
-## CLI 的目录收集 vs 服务端白名单（**必踩的坑**）
+## CLI 的目录收集 vs 服务端白名单（**易混淆点**）
 
 CLI 用 `_collect_skill_files` 递归收集，**只排除** `.git/.idea/.vscode/node_modules/__pycache__`
 和 `.pyc/.DS_Store/Thumbs.db`。它**不排除** `.gitignore` / `LICENSE` / `README.md` ——
@@ -109,7 +110,7 @@ zip 输入框按 `accept=".zip,application/zip"` 选（另一个带 `webkitdirec
 **false-positive 提醒**：分类标签字段的占位符文案就是「请选择分类标签」，
 搜到它多半是占位符而非真实报错；真正的报错是「Slug 不可用」。
 
-### 更新对话框：两个必踩的坑
+### 更新对话框：两个易混淆点
 
 1. **「复用当前版本」不可用于更新**。提交时必报 **`请至少上传一个文件`**。
    **更新一定要真的上传文件**（哪怕内容没变）——先本地递增 `version`、重打 zip 再传。
@@ -136,5 +137,4 @@ lab.querySelector('input').click();   // checked=true，标签区随即出现该
 一级分类同理（`办公效率` 那个是 `<button>`，直接 click）。
 选完对话框内会实时显示 `办公效率 流程自动化`。
 
-> 此前记录「CDP 选不中分类标签」是**错误结论**——真因是点错了元素。
 > 分类是选填，但「未分类」会让卡片显示很难看，能补就补。

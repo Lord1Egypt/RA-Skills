@@ -1,0 +1,42 @@
+{
+  "slug": "bs-launchmotion-cta-approach-call-action",
+  "title": "CTA Click",
+  "mode": "light",
+  "durationSeconds": 6.9,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "eyebrow": "Setup complete",
+    "headline": "Your workspace is ready",
+    "cta": "Open my workspace",
+    "cta-done": "Let's go",
+    "brand": "Northstar",
+    "tagline": "Plan less. Ship more.",
+    "availability": "Now on Mac, Windows and the web"
+  },
+  "limits": {
+    "eyebrow": 20,
+    "headline": 28,
+    "cta": 20,
+    "cta-done": 14,
+    "brand": 12,
+    "tagline": 30,
+    "availability": 36
+  },
+  "notes": {
+    "headline": "last word is set in the blue gradient",
+    "cta-done": "button label after the click"
+  },
+  "logos": [],
+  "media": [],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

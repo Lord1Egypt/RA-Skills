@@ -1,0 +1,792 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "soc",
+  "questions": [
+    {
+      "question_id": "sec-soc-knowledge-001",
+      "role_family": "soc",
+      "level": "junior",
+      "dimension": "告警分诊与优先级",
+      "kind": "knowledge",
+      "prompt": "请解释“登录失败告警的上下文关联和资产优先级”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5b9553a905ef67761b83cd3f1b71c8c29171b472cad9b2a375f4367e94577936"
+    },
+    {
+      "question_id": "sec-soc-knowledge-002",
+      "role_family": "soc",
+      "level": "junior",
+      "dimension": "告警降噪",
+      "kind": "knowledge",
+      "prompt": "请解释“重复告警降噪并验证漏报风险”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a1134813de33d1341d7abbb23cdbaca32ffbcc5a6fc26c86a056caf74b2863ec"
+    },
+    {
+      "question_id": "sec-soc-knowledge-003",
+      "role_family": "soc",
+      "level": "junior",
+      "dimension": "检测工程",
+      "kind": "knowledge",
+      "prompt": "请解释“SIEM 规则调优、灰度和回滚”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e86a599cf6604593dff3c64e475d2b5f7c1339f288048518c92f43af26982ced"
+    },
+    {
+      "question_id": "sec-soc-knowledge-004",
+      "role_family": "soc",
+      "level": "junior",
+      "dimension": "端点检测",
+      "kind": "knowledge",
+      "prompt": "请解释“EDR 告警分诊和隔离建议”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1ff2b11eb12122fb05d92a00fadf8cad4f4fda457ee3efc63538ea8cbee5c0f3"
+    },
+    {
+      "question_id": "sec-soc-knowledge-005",
+      "role_family": "soc",
+      "level": "junior",
+      "dimension": "威胁情报",
+      "kind": "knowledge",
+      "prompt": "请解释“情报命中的上下文验证和误报确认”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "3d17f39196011eb98f337fc25285f68e800d06b6aeb8bbcf43ab1c151204c5f7"
+    },
+    {
+      "question_id": "sec-soc-knowledge-006",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "ATT&CK 映射",
+      "kind": "knowledge",
+      "prompt": "请围绕“技术映射、证据边界和置信度表达”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8f4f614fdd172af9aab4952565e8fe7a1773d71ef3eaff0bd63d0e21b592b1f3"
+    },
+    {
+      "question_id": "sec-soc-knowledge-007",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "横向移动",
+      "kind": "knowledge",
+      "prompt": "请围绕“横向移动线索的验证和升级”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "c560ead680c311109c0e15669bebdc051c6560d3099975fb12fe0266007406c2"
+    },
+    {
+      "question_id": "sec-soc-knowledge-008",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "账号行为",
+      "kind": "knowledge",
+      "prompt": "请围绕“异常账号行为与权限使用核验”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f02b8ce4b24e45f07da3cc74aae27ebdd5279be0812e17e59e415bd26be6f472"
+    },
+    {
+      "question_id": "sec-soc-knowledge-009",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "恶意文件",
+      "kind": "knowledge",
+      "prompt": "请围绕“恶意文件告警的初筛和证据保全”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "3fcc1434308d493767799c5951afeab114ff3ff96481ae014d209d0bf451f859"
+    },
+    {
+      "question_id": "sec-soc-knowledge-010",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "网络流量",
+      "kind": "knowledge",
+      "prompt": "请围绕“流量异常与业务基线的区分”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1e75f9ef853a9a33e46179b63503c2890be24e2fe6f2fbc3f92f823f83bed4d3"
+    },
+    {
+      "question_id": "sec-soc-knowledge-011",
+      "role_family": "soc",
+      "level": "senior",
+      "dimension": "漏洞利用迹象",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“漏洞告警与真实利用迹象的区分”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "2376f866c6db56278488abab62d3c8c7db2ce06760f683b9345e7bc34d728391"
+    },
+    {
+      "question_id": "sec-soc-knowledge-012",
+      "role_family": "soc",
+      "level": "senior",
+      "dimension": "邮件安全",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“邮件告警、用户影响范围和处置闭环”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a164fdd3a3bf034742f025d019f01b6f1301639f6387e748a4506ace732eff72"
+    },
+    {
+      "question_id": "sec-soc-knowledge-013",
+      "role_family": "soc",
+      "level": "senior",
+      "dimension": "云审计",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“云审计日志异常的关联分析”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "7fa442936432cca77bdf4f25ab9b6de40c83968d920b7bbb114d1c72e2869763"
+    },
+    {
+      "question_id": "sec-soc-knowledge-014",
+      "role_family": "soc",
+      "level": "senior",
+      "dimension": "事件升级",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“事件升级、值班交接和信息完整性”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "bc46e39996c637b1715b376dd2860afd1b9a94ae57525cee0d85afb1cd248674"
+    },
+    {
+      "question_id": "sec-soc-knowledge-015",
+      "role_family": "soc",
+      "level": "senior",
+      "dimension": "队列治理",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“告警队列积压和处置时效治理”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "12a45777d6dcacc5c2666ce99b2df3f51edf52ba7ecac13d49113117382b6749"
+    },
+    {
+      "question_id": "sec-soc-knowledge-016",
+      "role_family": "soc",
+      "level": "lead",
+      "dimension": "规则上线",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“检测规则上线前的测试和回滚”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ef43084775c1c7f769394ef89a173c916f7bf7de13ec5f94b040fc5e21f6bf5c"
+    },
+    {
+      "question_id": "sec-soc-knowledge-017",
+      "role_family": "soc",
+      "level": "lead",
+      "dimension": "覆盖评估",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“检测覆盖缺口和残余风险表达”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "487e0513b75e93bb1caff12836a178152b64d4fc186571fb275094052eddf868"
+    },
+    {
+      "question_id": "sec-soc-knowledge-018",
+      "role_family": "soc",
+      "level": "lead",
+      "dimension": "误报复核",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“误报样本复核和知识沉淀”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "4e5eeb4a75ea202c91da721a336df553e76ac6a07b8da617ac32a62f5dfa31f0"
+    },
+    {
+      "question_id": "sec-soc-knowledge-019",
+      "role_family": "soc",
+      "level": "lead",
+      "dimension": "运营指标",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“SOC 运营指标和质量指标设计”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "7a6a0bf2eb64c27cdf06b5dd40640ee0d552776138edde6c852e836e11ae2447"
+    },
+    {
+      "question_id": "sec-soc-knowledge-020",
+      "role_family": "soc",
+      "level": "lead",
+      "dimension": "值班质量",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“值班复盘、交接质量和持续改进”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "54ccdefa990a1d7cf899b4ec50c695686aa0a86e6374e22f32a0c2cc0c8cddf0"
+    },
+    {
+      "question_id": "sec-soc-resume-001",
+      "role_family": "soc",
+      "level": "junior",
+      "dimension": "告警处置规模",
+      "kind": "resume_followup",
+      "prompt": "请把简历里的告警处置经历改写成包含时间窗、告警规模、个人职责、研判方法和结果的证据句。",
+      "expected_evidence": [
+        "时间窗",
+        "告警规模",
+        "个人职责",
+        "研判方法",
+        "结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "60b2db3ccce975d8eed802e83bd42b931220c8e967d2e1aa661f931221974004"
+    },
+    {
+      "question_id": "sec-soc-resume-002",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "误报治理",
+      "kind": "resume_followup",
+      "prompt": "请说明你实际参与过的一次误报治理：原规则、样本分层、改后效果和漏报复核证据。",
+      "expected_evidence": [
+        "原规则",
+        "样本分层",
+        "改后效果",
+        "漏报复核"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ed11125d55b3e52f545c43e2a6b677df717b989c4dacaf6e183c51a8da5f1049"
+    },
+    {
+      "question_id": "sec-soc-resume-003",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "工具与规则",
+      "kind": "resume_followup",
+      "prompt": "请区分你使用过、配置过和独立设计过的 SIEM / EDR 能力，并各举一个证据。",
+      "expected_evidence": [
+        "工具范围",
+        "配置范围",
+        "设计责任",
+        "证据"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a4ffd4bed1a6c0d98953dce3cd568d4f251fa1b642a0f7002ad9bfd68cc4053e"
+    },
+    {
+      "question_id": "sec-soc-resume-004",
+      "role_family": "soc",
+      "level": "senior",
+      "dimension": "升级协作",
+      "kind": "resume_followup",
+      "prompt": "请说明一次你发现高风险线索后的升级对象、时间、证据和后续结果。",
+      "expected_evidence": [
+        "线索",
+        "升级时间",
+        "升级对象",
+        "证据",
+        "结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "2604821e9dbb9af078bae230da7a741314dcde6fd0ddca8c79c95e0cc658d6aa"
+    },
+    {
+      "question_id": "sec-soc-resume-005",
+      "role_family": "soc",
+      "level": "lead",
+      "dimension": "运营复盘",
+      "kind": "resume_followup",
+      "prompt": "请说明一次值班复盘如何改变了规则、流程或团队协作，并给出可验证结果。",
+      "expected_evidence": [
+        "复盘问题",
+        "改进动作",
+        "责任边界",
+        "验证结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5bd594512d521191026bc0c2a908a194041a7da7a4f8649e00b5e166b9242074"
+    },
+    {
+      "question_id": "sec-soc-scenario-001",
+      "role_family": "soc",
+      "level": "mid",
+      "dimension": "误报治理",
+      "kind": "scenario",
+      "prompt": "某条高价值规则每天产生大量重复告警，但真实事件仍混在其中。请设计降噪验证方案，说明基线、样本分层、漏报复核和回滚条件。",
+      "expected_evidence": [
+        "基线",
+        "样本分层",
+        "漏报复核",
+        "回滚条件"
+      ],
+      "followups": [
+        "你如何证明告警数量下降不是靠放宽规则掩盖风险？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "a7b596ad24a803c548fad9c4c73b851349476e8283ec55090862109bf597e95e"
+    },
+    {
+      "question_id": "sec-soc-scenario-002",
+      "role_family": "soc",
+      "level": "senior",
+      "dimension": "跨源关联",
+      "kind": "scenario",
+      "prompt": "登录失败、EDR 告警和威胁情报同时命中同一资产。请说明分诊顺序、证据关联、升级条件和交接内容。",
+      "expected_evidence": [
+        "资产重要性",
+        "跨源证据",
+        "升级条件",
+        "交接内容"
+      ],
+      "followups": [
+        "如果资产归属未知，你会如何避免误判和越权操作？"
+      ],
+      "answer_boundary": "只讨论授权范围内的防御监测、分诊和验证，不提供未授权攻击步骤。",
+      "source_refs": [
+        "nist-nice-2-2-0",
+        "nist-csf-2-0",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "0a6cdd475501b85d51a7e09fd4b0ad61a03d7f1d933582fbf54d5d25010c24da"
+    }
+  ]
+}

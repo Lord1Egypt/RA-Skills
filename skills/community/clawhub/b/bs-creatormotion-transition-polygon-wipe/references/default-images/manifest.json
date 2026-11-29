@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "assets": {
+    "thoughtful-person": {
+      "file": "thoughtful-person.webp",
+      "kind": "generated-image",
+      "provider": "built-in-imagegen",
+      "prompt": "Use your built-in image_gen tool to generate one image of exactly 1448x1086 pixels (aspect 1448:1086). Subject and layout: Use case: photorealistic-natural. Asset type: one real photographic content image for a B-roll scene about overwhelm. Landscape 4:3 editorial photograph of a fictional East Asian creative professional in their late 20s seated at an oak work desk, both hands lightly touching temples, thoughtful slightly overwhelmed expression, gaze down at open notebooks and scattered papers. Subject upper body and face clearly visible in the central 60 percent for cropping. Small laptop at one edge, muted neutral room, rich natural window light, believable lived-in desk texture, not comic or exaggerated distress. No text, logos, watermarks, borders, UI or collage.\n\nSTYLE (this overrides every colour, lighting, paper or material description above): premium 'clean modern studio' look. Bright, cool, neutral palette of white, very light grey, warm grey and graphite; soft diffused daylight; crisp medium-format detail; generous negative space; no clutter; no warm beige, cream paper, sepia, wood-heavy or cosy-cottage styling; at most one small saturated yellow accent. For photographs: architectural white or light-grey studio or interior, pale concrete, light oak only as a minor material, natural fictional adults (not models), faces natural and in focus. No logos, no watermark, no real brands. Save as ./thoughtful-person.png at 1448x1086. Reply with only the absolute path.",
+      "redistributable": true,
+      "sha256": "7c58724bb9cccf01d8a7467eebabb421cda064c167a50633865d1ed91a567082",
+      "generatedAt": "2026-10-29T14:48:47.343244+00:00",
+      "generationId": "codex-image-gen-thoughtful-person",
+      "sourceSha256": "a48156de87ee8f55d24d598a200ef3f3dc0edca30ddc16eb96c98d0685dde486",
+      "transcode": "WebP quality 85 from original generated PNG",
+      "style": "CreatorMotion 2.0 clean modern studio"
+    },
+    "workshop-photo": {
+      "file": "workshop-photo.webp",
+      "kind": "generated-image",
+      "provider": "built-in-imagegen",
+      "prompt": "Use your built-in image_gen tool to generate one image of exactly 1672x941 pixels. Layout reference: Use case: photorealistic-natural. Asset type: original rich content photograph for a creative workshop B-roll collage. Landscape 16:9 documentary editorial photography of a small group of four fictional diverse adult designers collaborating around a broad oak table in a bright calm studio, handwritten notes, real printed photo references, sketchbooks, pens and coffee visible. One person standing gestures toward a wall of photos and paper notes, others engaged in discussion. Warm window light, believable candid faces and hands, filmic depth, well-composed rather than stock-photo posing. No logos, no watermarks, no text overlays.\n\nTHEME AND CLEANLINESS OVERRIDE (takes precedence over the subject and text above): keep the same layout geometry, aspect, element positions and number of main blocks, but change the subject to a travel creator (trips, destinations, itineraries, travel vlogs) and replace every headline or label with a short travel equivalent of similar length. Halve the amount of small text, make photos larger and cleaner, remove clutter, show at most one person per photo and never a group or crowd. Photos inside use clean colourful travel photography (blue sea, green hills, warm sunlight). Interfaces stay white with crisp sans-serif type and at most one small yellow highlight.\n\nClean, premium travel photography: one clear subject, uncluttered composition with generous breathing room, rich natural colour (deep blue sea and sky, fresh greens, warm golden sunlight, terracotta, white walls) but tasteful and not oversaturated, crisp detail, soft natural light. At most one person, never a crowd. No text, no logos, no watermark, no real brands.\n\nSave as ./workshop-photo.png at 1672x941. Reply with only the absolute path.",
+      "redistributable": true,
+      "sha256": "9ed5591913d60a6329bedafe854c0e7c45ccfb0f62bda834ffff18442eb42977",
+      "generatedAt": "2026-10-29T16:32:43.469867+00:00",
+      "generationId": "codex-image-gen-workshop-photo",
+      "sourceSha256": "3b03eaa17ad1eb5975c072e4f5a97238b6c38d3279fb01ae456c96d4998d392c",
+      "transcode": "WebP quality 85 from original generated PNG",
+      "style": "CreatorMotion 2.0 clean travel lifestyle"
+    }
+  },
+  "effects": {
+    "bs-creatormotion-transition-polygon-wipe": {
+      "before-image": "thoughtful-person",
+      "after-image": "workshop-photo"
+    }
+  }
+}

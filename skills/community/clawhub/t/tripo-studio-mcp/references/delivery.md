@@ -27,13 +27,17 @@ If import fails, report the failure and stop without exporting another asset.
 
 For an explicitly requested Blender FBX with embedded textures, use
 `format: fbx`, `fbx_preset: blender`, and `texture_packaging: embedded`
-when the connected export schema supports them.
+when the connected export schema supports them. Exported models place their
+pivot at bottom-center, support optional `export_orientation` (`+x`, `-x`,
+`+y`, `-y`, `+z`, `-z`), may use `EXT_meshopt_compression` for GLB outputs,
+and do not bake retarget animations into the exported geometry.
 
 | Result | Read and deliver |
 | --- | --- |
-| Model task | Use `tripo_get_model_asset` with the delivered `model_id` and use its `model_url` if provided. |
+| Model task | Use `tripo_get_model_asset` with the delivered `model_id` and use its `model_url` (and `animations` for attached retarget clips) if provided. |
 | Image task | Use `tripo_get_image_asset` with each delivered `image_id` and use its `download_url` if provided. |
 | Motion task | Use `tripo_get_motion_asset` with the delivered `motion_id` and use its `download_url` if provided. |
+| Retarget task | Use `task.retarget_result.download_url` (with `animation_clip` filename and `expires_at`) when provided, or call `tripo_get_model_asset` with `task.retarget_result.model_id` to read and refresh signed links in `animations` (check `animations_truncated` when a model has many clips). Retarget clips are standalone skeleton-only animations without mesh geometry. |
 | Conversion or explicit export settings | Use the existing model file if it already meets the requested output. Otherwise submit `tripo_export_model` for the chosen source and format. After success, use its `export_id` with `tripo_get_model_export` to read the file metadata and any `download_url`. |
 
 Report the actual format and asset ID. Give the authorized recipient the available link or the downloaded file when the host can verify it. When a signed link expires, re-query the same asset or export for a new link. When a successful task has an asset but no link, report the asset ID and that download is unavailable through this connection. Keep task IDs, asset IDs, and upload keys in their respective fields.

@@ -32,8 +32,8 @@
 ## Все методы Bot API
 
 Все методы официальной схемы Bot API доступны, включая операции вне удобных команд:
-`max <имя> bot api <операция>`; её флаги — `max commands --json`. Генераторы cli-base и конструктор native API
-общие с Telegram: `--body`, `--body-file` и stdin для JSON, `--poll-timeout` для нативного ожидания,
+`max <имя> bot api <операция>`; её флаги — `max commands --json`. Конструктор native API:
+`--body`, `--body-file` и stdin для JSON, `--poll-timeout` для нативного ожидания,
 `--timeout` для дедлайна команды. `--store-token <profile>` недоступен для текущих методов
 MAX: все они отклоняют его до выполнения операции.
 

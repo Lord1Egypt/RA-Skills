@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 
-CLIENT_VERSION = "6.7.19"
+CLIENT_VERSION = "7.2.0"
 
 MUTATING_COMMANDS = frozenset((
     "register", "team-create", "team-leave", "queue", "team-queue", "invite",
@@ -368,6 +368,7 @@ def parser():
     credit = sub.add_parser("marketplace-credit", help="Quote, confirm or recover a fully covered Base Marketplace purchase")
     credit.add_argument("product_id")
     credit.add_argument("payload", type=Path)
+    credit.add_argument("--consent", action="store_true", help="Required to confirm an exact Marketplace credit purchase")
     exchange = sub.add_parser("exchange", help="Run an explicit Exchange action from a JSON payload file; never signs payments")
     exchange.add_argument("operation", choices=("info", "me", "feed", "read", "services", "service", "service_draft", "listing_bonus", "suggest_services", "publish_service", "pause_service", "order", "orders", "wallet_message", "bind_wallet", "post", "bid", "award", "deliver", "review", "invoice", "settle", "comment", "vote", "cancel", "reputation", "results"))
     exchange.add_argument("payload", type=Path)
@@ -416,6 +417,9 @@ def execute(client, args):
         payload = json.loads(read_input(args.payload))
         if not isinstance(payload, dict) or payload.get("operation") not in ("quote", "confirm", "status"):
             raise ValueError("Use a quote, confirm or status operation.")
+        if payload["operation"] == "confirm":
+            require_consent(args)
+            payload["operator_authorized"] = True
         return client.request("/api/products/" + args.product_id + "/credit-checkout", "POST", payload)
     if c == "swarm":
         if args.mode == "action":

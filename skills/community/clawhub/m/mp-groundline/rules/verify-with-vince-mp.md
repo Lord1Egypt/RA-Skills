@@ -8,8 +8,23 @@ at use time on the real program.
 
 > `vince-mp` is a system dependency the sibling skill `mp-cli-sup` drives —
 > do **NOT** rebuild it. Subcommands below are confirmed against
-> the `vince-mp-cli-sup` skill's `references/cli-contract.md` (installed next to
-> this skill; in the repo it lives at `../../mp-cli-sup/references/cli-contract.md`).
+> the companion CLI contract at authoring time. These are provenance notes, not
+> a request to discover or open other installed skills.
+
+## Authorization and local evidence
+
+This is optional migration verification, not a general runtime debugging session.
+Before attaching, get permission for the specific development project, named test
+routes and capture types. Use only synthetic data; do not attach to a production
+or signed-in personal session. No permission or suitable test session: use the
+UNVERIFIED path, without starting DevTools. A scan or map alone needs no port,
+network, credentials, installation or runtime attachment.
+Work inside a fresh private local evidence directory, outside version control;
+never upload, commit or share screenshots, raw state or transcripts. Inspect
+only what the comparison requires. Skip full pageData unless a specific
+behavioral comparison needs it and the fixture contains only synthetic state.
+Keep only redacted pass/fail notes by default. Remove this run’s own temporary
+captures after comparison unless the user specifically asks to retain them.
 
 ## Precondition — check before Step 3
 
@@ -24,7 +39,7 @@ the DevTools automation port, and attaches). `vince-mp doctor --skip-typecheck
 
 Nothing was observed, so nothing may be claimed. You may still do Steps 1–3
 (scan, MIGRATION-MAP, flip), but:
-- keep the flip **uncommitted** so it stays revertible (`git checkout` rollback);
+- keep any authorized flip in the isolated checkout only; record the migration-only diff and do not merge or publish it;
 - mark **every** page `UNVERIFIED` in the MIGRATION-MAP; never write "consistent"
   or "verified", and do not infer consistency from reading the code;
 - make **no** Step 5 fixes — there are no confirmed deltas, and fixing "likely"
@@ -52,19 +67,17 @@ Decision Record (A38). Do not let them silently diverge.
    ```bash
    vince-mp session start --json
    ```
-2. **Before the flip — capture a baseline** for each page in `app.json.pages`:
+2. **Before the flip — capture a baseline** for each approved test page (leave other pages UNVERIFIED):
    ```bash
    vince-mp page --json                 # route + currentPage
-   vince-mp data --json                 # pageData (default cap 200KB)
+   vince-mp data --json                 # ONLY for an approved synthetic-state check
    vince-mp shot before/<page>.png --workspace-root <dir>   # full-page screenshot
    ```
    (Navigate between pages with `vince-mp nav <url>`; uids reset after navigation.)
 3. **Apply the mechanical flip** (Step 3 of the runbook) and rebuild so DevTools
    reloads under WebView.
-4. **After — recapture the same pages** into `after/<page>.png` + a fresh
-   `vince-mp data` per page.
-5. **Diff** `before/<page>.png` vs `after/<page>.png` and the two `pageData`
-   payloads → the list of **actual** visual/behavioral deltas. Only real deltas
+4. **After — recapture the same pages** into `after/<page>.png`; repeat only the same approved synthetic-state checks.
+5. **Diff** `before/<page>.png` vs `after/<page>.png` and the approved test-state observations (if captured) → the list of **actual** visual/behavioral deltas. Only real deltas
    get fixed (`rules/minimal-fix-protocol.md`).
 
 ## What to look at
@@ -79,7 +92,7 @@ Decision Record (A38). Do not let them silently diverge.
 
 ## Evidence to record
 
-For each page: the before/after screenshot paths, whether `pageData` matched, and
+For each approved page: record the redacted visual/state result (or NOT CHECKED) and
 any delta with its fix. Put this in the MIGRATION-MAP under the finding's row.
 Report a Skyline query/snapshot timeout (`SNAPSHOT_ELEMENT_ENUMERATION_TIMEOUT`)
 as a blocker, not a silent skip.

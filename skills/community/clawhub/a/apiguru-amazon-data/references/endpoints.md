@@ -221,6 +221,46 @@ Use for a seller's customer feedback (service, shipping). Not for product review
 
 > from_rating and to_rating are optional; omit both for unfiltered feedback. A page holds 5 reviews and the answer carries current_page and has_next_page; Amazon exposes no total, so page until has_next_page is false (up to page 100). Each review has `rater`, `rating`, `review_text`, `review_date` and, where the seller answered, `response_text`. `has_feedback` is Amazon's own flag for whether the seller has any feedback entry: a seller can have rating counts in the profile and none, and page 1 then carries a `note` saying so.
 
+## `GET /v2/demand/keyword`
+
+Use to see whether interest in a keyword is rising or falling week by week, how it splits across five stores, and which related searches go with it. Not for live search results (search) or a product's sales. A weekly snapshot of a cross-border search-interest proxy: what shoppers of one cross-border marketplace searched for on Amazon's US, UK, AE, IN and JP stores. A trend within that audience, not Amazon's own search volume and not live data.
+
+**Price:** $0.05 per answer
+
+| Parameter | Type | Required | Notes |
+|---|---|---|---|
+| `keyword` | string | yes | What shoppers type, e.g. 'advent calendar'. Case and extra spaces do not matter. |
+
+> Keywords need at least 5 searches to be tracked. Paid data with no free calls. Over x402 you pay $0.05 per answer; when the data holds nothing for the input the answer is a 404 and the payment is NOT settled, so a miss costs nothing. With an API key an answer costs 10 requests and a 404 costs 1. Every answer carries `snapshot`: the weeks it covers, `trend_as_of` (the last complete week; later weeks are partial) and when it was built. Updated weekly.
+
+## `GET /v2/demand/trending`
+
+Use to find what shoppers search for more and more right now: each keyword with its searches per week in the last 4 full weeks against the 8 before, and whether it is new. Not for one keyword's history (keyword_demand). A weekly snapshot of a cross-border search-interest proxy: what shoppers of one cross-border marketplace searched for on Amazon's US, UK, AE, IN and JP stores. A trend within that audience, not Amazon's own search volume and not live data.
+
+**Price:** $0.05 per answer
+
+| Parameter | Type | Required | Notes |
+|---|---|---|---|
+| `limit` | integer | no | How many rising keywords to return, 1-100. Default `25`. |
+| `new_only` | boolean | no | true returns only keywords that were barely searched before. Default `False`. |
+
+> No required parameters: calling it bare returns the top 25. Paid data with no free calls: $0.05 per answer over x402, 10 requests with an API key. A 503 (the weekly data being rebuilt) is not charged. Every answer carries `snapshot`: the weeks it covers, `trend_as_of` (the last complete week; later weeks are partial) and when it was built. Updated weekly.
+
+## `GET /v2/demand/product`
+
+Use to see how much attention one ASIN gets month by month in each of five stores. Not for the product's live page (product_details) or its sales. A weekly snapshot of a cross-border search-interest proxy: what shoppers of one cross-border marketplace searched for on Amazon's US, UK, AE, IN and JP stores. A trend within that audience, not Amazon's own search volume and not live data.
+
+**Price:** $0.05 per answer
+
+| Parameter | Type | Required | Notes |
+|---|---|---|---|
+| `asin` | string | yes | Single Amazon ASIN, 10 uppercase alphanumeric characters. |
+| `marketplace` | enum | no | One store; omit it for every store that has views. |
+
+`marketplace` accepts: `US`, `UK`, `AE`, `IN`, `JP`
+
+> Products need at least 5 views to be tracked. Paid data with no free calls. Over x402 you pay $0.05 per answer; when the data holds nothing for the input the answer is a 404 and the payment is NOT settled, so a miss costs nothing. With an API key an answer costs 10 requests and a 404 costs 1. Every answer carries `snapshot`: the weeks it covers, `trend_as_of` (the last complete week; later weeks are partial) and when it was built. Updated weekly.
+
 ## Formats
 
 - ASIN: `^[A-Z0-9]{10}$` - On agent.apiguru.app and the MCP server any case is accepted and upper-cased, and an Amazon product URL (/dp/ASIN, /gp/product/ASIN, ?asin=) works in place of an ASIN; its domain sets geo unless geo names another marketplace (then 400). The answer lists what was rewritten under parameters_interpreted (MCP: _input_interpreted).

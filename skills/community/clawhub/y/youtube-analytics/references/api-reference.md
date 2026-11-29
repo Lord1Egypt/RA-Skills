@@ -23,7 +23,7 @@ Get full channel details by ID.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `channelId` | `string` | required | YouTube channel ID (starts with UC) |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<ChannelResponse>` — `{id, title, description, customUrl?, publishedAt, country?, thumbnails?, statistics: {viewCount, subscriberCount, videoCount}, uploadsPlaylistId?}`
 
@@ -44,7 +44,7 @@ Get multiple channels in a single API call.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `channelIds` | `string[]` | required | Array of channel IDs |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<ChannelResponse[]>`
 
@@ -61,7 +61,7 @@ Get full video details by ID.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `videoId` | `string` | required | YouTube video ID |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<VideoResponse>` — `{id, title, description, publishedAt, channelId, channelTitle, tags?, thumbnails?, statistics: {viewCount, likeCount, commentCount}, duration?}`
 
@@ -82,7 +82,7 @@ Get multiple videos in a single API call.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `videoIds` | `string[]` | required | Array of video IDs |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<VideoResponse[]>`
 
@@ -94,7 +94,7 @@ Get videos from a channel's uploads playlist.
 |-----------|------|---------|-------------|
 | `channelId` | `string` | required | YouTube channel ID |
 | `options.maxResults` | `number` | `50` | Maximum videos to return |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<VideoResponse[]>` — Array of full video details from the channel's recent uploads.
 
@@ -115,7 +115,7 @@ Search YouTube for videos.
 | `options.publishedAfter` | `string` | `undefined` | ISO date filter (e.g., `"2024-01-01T00:00:00Z"`) |
 | `options.publishedBefore` | `string` | `undefined` | ISO date filter |
 | `options.order` | `string` | `"relevance"` | Sort order: `date`, `rating`, `relevance`, `title`, `videoCount`, `viewCount` |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<SearchResponse>` — `{items: [{id: {kind, videoId?, channelId?}, snippet: {title, description, publishedAt, channelId, channelTitle, thumbnails?}}], pageInfo?, nextPageToken?, prevPageToken?}`
 
@@ -128,7 +128,7 @@ Search YouTube for channels.
 | `query` | `string` | required | Search query string |
 | `options.maxResults` | `number` | `50` | Maximum results |
 | `options.order` | `string` | `"relevance"` | Sort order: `date`, `rating`, `relevance`, `title`, `videoCount`, `viewCount` |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<SearchResponse>`
 

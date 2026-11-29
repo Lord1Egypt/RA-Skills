@@ -1,0 +1,36 @@
+{
+  "glass": [
+    "#card-tag",
+    ".row"
+  ],
+  "tinted": [
+    "#cta"
+  ],
+  "hide": [
+    "#who-sub",
+    ".row .when",
+    "#fine"
+  ],
+  "css": ".row { border-radius: 22px; }\n#card-tag { border-radius: 999px; }",
+  "dropSlots": [
+    "agent-role",
+    "task-1-time",
+    "task-2-time",
+    "task-3-time",
+    "fine-print"
+  ],
+  "media": [
+    {
+      "name": "agent-clip",
+      "selector": "#vclip, #card img",
+      "kind": "footage",
+      "aspect": "400:712",
+      "note": "vertical clip the agent is posting (summit-poster.webp is its still)"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "agent mascot tile, task rows and wordmark are HTML; texts are slots"
+    }
+  ]
+}

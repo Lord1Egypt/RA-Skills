@@ -12,12 +12,11 @@
 
 ## 快速审计
 
-```bash
-scripts/cad_scan.sh 市政图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 市政图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer \
   --detail-json 市政详情.json --format json -o 市政扫描
 
-scripts/cad_municipal_geometry.sh 市政详情.json --out-dir 市政识图
+python3 scripts/run_cad.py cad_municipal_geometry 市政详情.json --out-dir 市政识图
 ```
 
 输入必须是 `cad_scan` 生成的详情 JSON；没有 `geometry_segments` 或 `geometry_layers` 时只保留文字、块和待复核项，不伪造构件几何。

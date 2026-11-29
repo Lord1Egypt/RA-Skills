@@ -2,18 +2,11 @@
 Tests for core/gcal.py — the one boundary between homebase and Google.
 
 Everything here is about the command line gcal builds and how it reads what
-comes back. The domain rules that decide *what* to ask for (inclusive vs
-exclusive end dates, span preservation, which match wins) live one layer up in
-calendar_manager and are tested in test_calendar_manager.py.
+comes back. gcal is read-only since 2026-10-22.
 
-Two flags are asserted deliberately rather than incidentally, because both
-fail silently when missing and both have already cost this workspace real data
-elsewhere:
-
-  --all-pages  gog defaults to --max=10; without it a busy fortnight returns
-               ten events and the rest read as cancelled.
-  --force      gog refuses to delete non-interactively without it and reports
-               the refusal on a SUCCESSFUL exit, so a caller sees "deleted".
+--all-pages is asserted deliberately rather than incidentally, because it
+fails silently when missing: gog defaults to --max=10, and without it a busy
+fortnight returns ten events and the rest read as cancelled.
 """
 
 import json
@@ -96,85 +89,6 @@ class TestListEvents:
             with pytest.raises(gcal.GogError) as e:
                 gcal.list_events("c", "a", "b")
         assert "quota exceeded" in str(e.value)
-
-
-# ─── create_event ────────────────────────────────────────────────────────────
-
-class TestCreateEvent:
-    def test_all_day_sets_the_flag_and_no_timezone(self):
-        with _run() as run:
-            gcal.create_event("cal", "Trip", "2026-08-01", "2026-08-02",
-                              all_day=True, timezone="America/Los_Angeles")
-        argv = _argv(run)
-        assert "--all-day" in argv
-        # A timezone alongside date-only bounds is what turns an all-day event
-        # into a timed one.
-        assert "--timezone" not in argv
-
-    def test_timed_sends_the_timezone(self):
-        with _run() as run:
-            gcal.create_event("cal", "Dentist", "2026-08-01T14:00:00",
-                              "2026-08-01T15:00:00",
-                              timezone="America/Los_Angeles")
-        argv = _argv(run)
-        assert "--all-day" not in argv
-        assert argv[argv.index("--timezone") + 1] == "America/Los_Angeles"
-
-    def test_blank_description_and_location_are_omitted(self):
-        with _run() as run:
-            gcal.create_event("cal", "T", "a", "b", description="", location="")
-        argv = _argv(run)
-        assert "--description" not in argv
-        assert "--location" not in argv
-
-    def test_description_and_location_passed_when_present(self):
-        with _run() as run:
-            gcal.create_event("cal", "T", "a", "b",
-                              description="Pack sunscreen", location="Seattle, WA")
-        argv = _argv(run)
-        assert argv[argv.index("--description") + 1] == "Pack sunscreen"
-        assert argv[argv.index("--location") + 1] == "Seattle, WA"
-
-
-# ─── delete_event ────────────────────────────────────────────────────────────
-
-class TestDeleteEvent:
-    def test_always_forces(self):
-        """Without --force gog refuses and still exits 0, so the caller would
-        read a refusal as a successful delete."""
-        with _run() as run:
-            gcal.delete_event("cal", "e1")
-        assert "--force" in _argv(run)
-
-    def test_already_gone_is_success(self):
-        for code in ("404", "410", "notFound"):
-            with _run(stdout="", returncode=1, stderr=f"error {code}"):
-                gcal.delete_event("cal", "e1")   # must not raise
-
-    def test_a_real_failure_still_raises(self):
-        with _run(stdout="", returncode=1, stderr="500 backend error"):
-            with pytest.raises(gcal.GogError):
-                gcal.delete_event("cal", "e1")
-
-
-# ─── update_event ────────────────────────────────────────────────────────────
-
-class TestUpdateEvent:
-    def test_only_sends_what_changed(self):
-        with _run() as run:
-            gcal.update_event("cal", "e1", summary="New title")
-        argv = _argv(run)
-        assert argv[argv.index("--summary") + 1] == "New title"
-        assert "--from" not in argv
-        assert "--to" not in argv
-
-    def test_all_day_move_sets_the_flag(self):
-        with _run() as run:
-            gcal.update_event("cal", "e1", start="2026-09-14", end="2026-09-15",
-                              all_day=True)
-        argv = _argv(run)
-        assert "--all-day" in argv
-        assert "--timezone" not in argv
 
 
 # ─── failure modes ───────────────────────────────────────────────────────────

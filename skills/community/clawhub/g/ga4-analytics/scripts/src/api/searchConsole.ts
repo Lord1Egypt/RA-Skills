@@ -3,7 +3,7 @@
  */
 
 import { getSearchConsoleClient, getSiteUrl } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 import { getSettings } from '../config/settings.js';
 
 /**
@@ -22,6 +22,7 @@ export interface SearchAnalyticsOptions {
   dateRange?: string | SearchConsoleDateRange;
   rowLimit?: number;
   startRow?: number;
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -92,7 +93,7 @@ export async function querySearchAnalytics(options: SearchAnalyticsOptions): Pro
     dateRange,
     rowLimit = 1000,
     startRow = 0,
-    save = true,
+    save = savingEnabled(),
   } = options;
 
   const client = getSearchConsoleClient();

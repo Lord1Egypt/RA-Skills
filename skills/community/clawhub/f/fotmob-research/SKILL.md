@@ -28,6 +28,9 @@ player, league, transfer, and broadcast surfaces.
 - Fetch match detail and, when relevant, player-match stats and match media.
   Record scheduled time, status, competition, and observation time before
   comparing scores. A future fixture has no completed-match statistics.
+- For player movement within a match, use `fotmob_match_heatmap` with the match ID.
+  Use `fotmob_player_injuries` for a player injury-history timeline; keep a blank
+  or unavailable history distinct from an injury-free profile.
 - Get team/player details before following pagination. Team fixture cursors
   come from the previous-fixture URL; player `before` comes from the upstream
   previous URL. Copy these opaque values unchanged rather than synthesizing them.

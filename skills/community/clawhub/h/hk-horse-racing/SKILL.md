@@ -90,7 +90,7 @@ Fetch race card for a given date (default: today in HKT). Reads runner details f
 - When `advancedScoring=true`, additional bonuses may be applied: top jockey + top trainer combo (+tjBonusWeight), barrier effectiveness (+/- depending on distance class), and weight penalty for horses carrying significantly above average weight.
 - **Chinese names**: Chinese horse/trainer/jockey names (name_ch fields) may be present in the source data but are not guaranteed to exist. The skill returns English names by default; if an English name is missing, the field shows `(no English name)`. Chinese names are not used in output.
 - Race cards come from HKJC's public server-rendered page at `racing.hkjc.com`; a date with no published card returns an empty `races` array.
-- Live WIN/PLA odds are requested from the HKJC odds API first using the ISO race date and meeting venue. If it is unavailable or returns no odds, the skill falls back to odds present in the public race-card page. Race-card pages may omit odds columns; in that case, the odds API can still supply them. Missing odds remain `null`; the skill does not estimate them. `oddsSource` reports `hkjc-api`, `hkjc-public-racecard-page`, or `mixed`.
+- Live WIN/PLA odds are requested from the HKJC odds API first using the ISO race date and meeting venue. If it is unavailable or returns no odds, the skill falls back to odds present in the public race-card page. Race-card pages may omit odds columns; in that case, the odds API can still supply them. Missing odds remain `null`; the skill does not estimate them. `oddsSource` reports `hkjc-api`, `hkjc-public-racecard-page`, `mixed`, or `unavailable`. API request failures are listed in `oddsErrors` and logged rather than silently reported as a successful odds fetch.
 
 ### `fetchRaceResults(params)`
 
@@ -138,7 +138,11 @@ If the skill fails to install or run:
 
 ## Version History
 
+### v1.2.5
+- Report odds as unavailable when neither source returns usable values, and expose API errors in `oddsErrors` instead of silently reporting an API source.
+
 ### v1.2.4
+[](https://github.com/StevenHo1394/openclaw/blob/main/skills/hk-horse-racing/SKILL.md#v124)
 - Send the ISO-formatted race date to the HKJC odds API so odds are requested for the intended meeting instead of potentially receiving stale odds.
 - Allow the public race-card parser to handle pages that omit WIN/PLA odds columns, so API odds can still be fetched and merged with runner data.
 - Document that missing public-card odds columns are supported and missing odds are not estimated.

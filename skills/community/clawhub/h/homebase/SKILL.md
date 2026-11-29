@@ -1,7 +1,8 @@
 ---
 name: homebase
-description: "Family household coordinator: calendar, briefings, kids' meals, school email, groceries, health log, receipts. Every tool goes through tools.py — read this before calling one."
-metadata: {"openclaw": {"requires": {"bin": ["gog"]}}}
+description: "Family household coordinator: calendar sync, morning and evening briefings with weather, kids' meal plans, school email and snack schedules, groceries, restaurant receipts, trip prep, a children's medication and symptom log, and optional utility-bill email monitoring. Reads Gmail and Calendar through the gog CLI; household data stays in local JSON files. Every tool goes through tools.py — read this before calling one."
+allowed-tools: "Bash(python3 {baseDir}/tools.py:*) Bash({baseDir}/bin/homebase.sh:*) Bash(gog:*) view_image"
+metadata: {"openclaw": {"requires": {"bins": ["gog"]}, "permissions": {"network": ["api.open-meteo.com", "geocoding-api.open-meteo.com", "air-quality-api.open-meteo.com", "zenquotes.io"], "exec": ["gog"], "env": ["HOMEBASE_CONFIG", "GOG_BIN"], "files": {"read": ["{baseDir}/config.json", "~/.openclaw/media/inbound/"], "write": ["{baseDir}/household/", "{baseDir}/calendar_data/", "{baseDir}/attachments/"]}}}}
 license: MIT
 ---
 
@@ -60,14 +61,14 @@ calling interpreter both lacks `pypdf` and resolves to a different binary than
 
 ## Finding a tool
 
-`tools.py list` prints all 48 tool names. An unknown name returns a
+`tools.py list` prints all 44 tool names. An unknown name returns a
 `Did you mean:` suggestion rather than a silent failure. Use it instead of
 guessing a name — invented names like `check_school_emails` are a known way to
 burn a turn.
 
 ## Tool surface
 
-All 48 tools. **W** marks a tool that writes state. Exact arguments for every
+All 44 tools. **W** marks a tool that writes state. Exact arguments for every
 one are in `{baseDir}/references/agent.md`.
 
 **Briefings, weather, travel**
@@ -91,10 +92,10 @@ one are in `{baseDir}/references/agent.md`.
 | `get_meal_history` | Recent meal log. |
 | `get_weekly_meal_pool` | The per-day, per-kid, per-slot menu pool. |
 | `get_morning_meal_checkin_text` | The canonical "what did the kids eat?" question. |
-| `draft_meal_plan` | A starting-point draft. |
+| `draft_meal_plan` | Today's per-kid suggestions as JSON, a starting point. Saves nothing; not a weekly plan. |
 | `save_meal_plan` **W** | Validate and stage a plan. Rejects meals outside the catalog. |
 | `get_pending_meal_plan` | The staged draft awaiting a reply. |
-| `handle_meal_plan_response` **W** | Approve and lock, or revise. Max 2 revisions, then auto-locks. |
+| `handle_meal_plan_response` **W** | Approve and lock, or revise. After 2 revisions it changes nothing and asks you to get the family's approval of the plan as-is. |
 | `approve_meal_plan` **W** | Approve with no changes. |
 | `get_pending_catalog_reviews` | Off-catalog meals awaiting approval. |
 | `apply_catalog_review` **W** | Accept or reject them into the learned catalog. |
@@ -108,10 +109,6 @@ one are in `{baseDir}/references/agent.md`.
 | `save_snack_schedule` **W** | Save a month of snack duty. Refuses a write that looks like the same photo read twice; `"force":true` overrides. |
 | `fetch_school_emails` **W** | **A queue, not a mail reader** — see below. |
 | `mark_email_synced` **W** | Advance the queue. Call *after* acting, never before. |
-| `save_pending_school_events` **W** | Stage events extracted from an email for the family to approve. |
-| `get_pending_school_events` **W** | The approval queue (purges entries older than 3 days on read). |
-| `confirm_pending_school_events` **W** | Create the approved events on Google Calendar. The only calendar *write* homebase still makes. |
-| `reject_pending_school_events` **W** | Drop them without creating anything. |
 
 **Groceries and restaurants**
 
@@ -129,11 +126,11 @@ one are in `{baseDir}/references/agent.md`.
 
 | Tool | Does |
 |---|---|
-| `log_medication` **W** | Log a dose. Warns on weight-based range, minimum interval and the 24h count. |
+| `log_medication` **W** | Log a dose. Warns on weight-based range, minimum interval and the 24h count before that dose. With no amount, repeats a recent dose marked assumed, or asks. Refuses an unnamed medicine, an ambiguous child, and a repeat of a dose already logged at that minute (`second_dose` / `replace_same_time` resolve it). |
 | `log_fever` **W** | Log a temperature, or a subjective fever. |
 | `log_symptom` **W** | Log symptoms. |
-| `get_health_summary` | A doctor-friendly summary over N days. |
-| `update_child_weight` **W** | Update a weight. A child with no weight gets **no** dose-range checking at all. |
+| `get_health_summary` | A doctor-friendly summary over N days, plus where each recent medicine stands now (count, earliest next dose). |
+| `update_child_weight` **W** | Update a weight; zero, negative or non-numeric is refused. A child with no weight gets **no** dose-range checking at all. |
 | `schedule_medication_reminder` **W** | Note a follow-up dose time. |
 
 **Kid profiles and trips**
@@ -150,7 +147,7 @@ one are in `{baseDir}/references/agent.md`.
 
 | Tool | Does |
 |---|---|
-| `fetch_bill_emails` **W** | At most **one** bill per call, with its PDF text extracted. Marks nothing. |
+| `fetch_bill_emails` **W** | At most **one** bill per call, with its PDF text extracted. Searches only mail from the billers listed in `config.json`. Marks nothing. |
 | `mark_bill_processed` **W** | The second half: fetch → deliver → *then* mark. |
 
 ### Two of these are queues, not mail readers
@@ -185,6 +182,9 @@ an email gets consumed by a send that failed.
 - The skill is `homebase`. There is no `family-calendar-aggregator`.
 
 ## Incoming images: act, don't describe
+
+This applies to photos a family member sends the agent in the household chat
+— sending one is the request. Do not go looking for images elsewhere.
 
 Read the photo with the `view_image` tool (path as a string, not a list), infer
 the action from context and document type — snack calendar → `save_snack_schedule`,
@@ -251,7 +251,7 @@ the only thing you both read.
 - **Never schedules anything.** No cron, no timers. Drive it from your own
   scheduler through `bin/homebase.sh`.
 - **Holds no credentials.** `gog` owns the Google OAuth token and mints an
-  access token per invocation. `core/gcal.py` and `core/gmail.py` are the only
+  short-lived token per invocation. `core/gcal.py` and `core/gmail.py` are the only
   modules that reach Google, and both do it by exec'ing `gog`.
 - **Never reads OpenClaw's own state** — no session store, no cron tables.
 
@@ -265,7 +265,7 @@ the only thing you both read.
 cp config.example.json config.json && chmod 600 config.json   # then fill it in
 gog auth add <your-google-account> --services gmail,calendar
 pip install -e .
-python -m pytest          # 587 tests
+python -m pytest          # 730 tests
 python setup_check.py     # config + gog auth + live calendar sanity check
 ```
 
@@ -280,26 +280,77 @@ All household state is local JSON under `household/` and `calendar_data/`,
 written atomically (tempfile + fsync + rename) so a crash mid-write cannot
 leave corrupt JSON. Files land at mode 600.
 
+What it keeps, so you can decide before installing:
+
+- **Children's health:** doses, temperatures, symptoms, weights
+  (`household/health_log.json`, `health_config.json`, `kid_profiles.json`).
+- **Meals, groceries, restaurant visits** including amounts spent from receipts.
+- **A cached copy of the family calendar** (`calendar_data/`).
+- **Email:** ids of processed school and bill mail. School attachments are
+  downloaded to `attachments/` and deleted after 7 days. Bill statement text
+  is extracted and returned, not stored.
+
+Nothing is deleted except as stated (the 30-day meal-history window and the
+7-day attachment cleanup). Everything a tool returns enters the calling
+agent's model context, which goes to whatever model provider the agent uses;
+that is where school email, bill text and health summaries end up.
+
 Outbound network, the complete list:
 
 - **Google Gmail + Calendar**, reached indirectly — homebase execs `gog`, and
   `gog` makes the HTTPS call. No Google traffic starts in this skill's process.
-- **Open-Meteo**, keyless and account-less, no PII sent: `api.open-meteo.com`
-  (forecasts), `geocoding-api.open-meteo.com` (destination → coordinates),
-  `air-quality-api.open-meteo.com` (AQI).
+- **Open-Meteo**, keyless and account-less: `api.open-meteo.com` (forecasts),
+  `geocoding-api.open-meteo.com` (destination → coordinates),
+  `air-quality-api.open-meteo.com` (AQI). It receives the home coordinates
+  from `config.json` and the place names of upcoming trips, and nothing else —
+  no names, ids or account.
 - **`zenquotes.io`** for the briefing's thought of the day. No key; on any
   failure it falls back to a local pool.
 
+`briefing.weather: false` and `briefing.positive_message: false` in
+`config.json` stop the Open-Meteo and zenquotes calls from the briefing.
 No telemetry, no analytics, no third-party tracking. Nothing else is contacted.
+
+## Permissions
+
+Declared in the frontmatter `metadata.openclaw.permissions`, and the complete
+list:
+
+- **Network:** the four hosts above. Google only through `gog`.
+- **Exec:** `gog`, with a fixed argument list and no shell.
+- **Environment:** `HOMEBASE_CONFIG` (path to `config.json`; the test suite
+  sets it) and `GOG_BIN` (path to the gog binary). Nothing else is read from
+  the environment, and no secret is.
+- **Files:** reads `config.json`, and images the WhatsApp bridge saved in
+  `~/.openclaw/media/inbound/` (receipt and snack-photo routing; read only,
+  never moved or deleted). Writes only under the skill's own `household/`,
+  `calendar_data/` and `attachments/`.
+
+## What a security scanner will see, and why
+
+- **`subprocess.run` in `core/gcal.py` and `core/gmail.py`** runs `gog` with a
+  fixed argument list (no shell). That is the only way homebase reaches
+  Google. `GOG_BIN` can point it at a different gog binary.
+- **`os.execv` in `tools.py`** re-runs the same command under this skill's own
+  `.venv/bin/python` when the caller's interpreter lacks the dependencies.
+  Fixed path, same arguments.
+- **Credential vocabulary in comments** explains that homebase does *not*
+  touch credentials: gog keeps the Google token in the OS credential store,
+  and no homebase code reads it.
+- **`launchd` / plist** in the README and docs describe how *you* can schedule
+  the briefing on macOS. The skill installs nothing and schedules nothing.
 
 ## Limitations
 
 - Google access requires `gog`, which stores its refresh token in the macOS
-  Keychain. Elsewhere it depends on whatever keyring backend gog finds;
+  OS credential store. Elsewhere it depends on whatever credential-store backend gog finds;
   `gog auth status` reports which.
 - The calendar sync merges every `supported_calendars` entry with
   `enabled: true`. Disabling an entry also evicts its cached events.
-- Health warnings are advisory. Nothing refuses a dose.
+- Health warnings are advisory: a dose the tool can identify is logged
+  whatever they say. It refuses only what it cannot record correctly — an
+  unnamed medicine, a name that fits two children, an unconfirmed repeat of a
+  dose already logged at that minute.
 
 ## Troubleshooting
 
@@ -309,11 +360,13 @@ No telemetry, no analytics, no third-party tracking. Nothing else is contacted.
   `gog auth add <account> --services gmail,calendar`. The school email monitor
   alerts once on an auth failure, then goes silent until fixed.
 - **JSON file corrupt** — atomic writes prevent this normally. If it happens
-  (e.g. disk full), delete the file and the loader recreates an empty one.
+  (e.g. disk full), rename the file (`mv x.json x.json.corrupt`) rather than
+  deleting it: the loader recreates an empty one, and the renamed copy keeps
+  whatever history can be recovered by hand. Removing it loses that data.
 
 ## Reference
 
-- `{baseDir}/references/agent.md` — exact arguments for all 48 tools.
+- `{baseDir}/references/agent.md` — exact arguments for all 44 tools.
 - `{baseDir}/README.md` — installation and configuration.
 - `{baseDir}/CHANGELOG.md` — what changed, and when.
 

@@ -3,7 +3,7 @@
  */
 
 import { getClient } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 import { getSettings } from '../config/settings.js';
 
 /**
@@ -14,6 +14,7 @@ export interface SearchOptions {
   publishedAfter?: string;
   publishedBefore?: string;
   order?: 'date' | 'rating' | 'relevance' | 'title' | 'videoCount' | 'viewCount';
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -68,7 +69,7 @@ export async function searchVideos(query: string, options: SearchOptions = {}): 
     publishedAfter,
     publishedBefore,
     order = 'relevance',
-    save = true,
+    save = savingEnabled(),
   } = options;
 
   const client = getClient();
@@ -125,7 +126,7 @@ export async function searchChannels(query: string, options: SearchOptions = {})
   const {
     maxResults = settings.defaultMaxResults,
     order = 'relevance',
-    save = true,
+    save = savingEnabled(),
   } = options;
 
   const client = getClient();

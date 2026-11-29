@@ -1,0 +1,87 @@
+{
+  "project": "示例项目-某安置房",
+  "zone": "1#楼及地下车库",
+  "items": [
+    {
+      "id": "F1",
+      "type": "肥槽",
+      "mode": "profile",
+      "material": "素土",
+      "length": 320,
+      "width": 1.2,
+      "depth": 3.4,
+      "compaction": 0.94,
+      "source": "场内"
+    },
+    {
+      "id": "F2",
+      "type": "肥槽",
+      "mode": "difference",
+      "material": "素土",
+      "excavation_net_m3": 5000,
+      "structure_m3": 3600,
+      "cushion_m3": 120,
+      "compaction": 0.94,
+      "source": "场内"
+    },
+    {
+      "id": "T1",
+      "type": "顶板覆土",
+      "material": "素土",
+      "area": 8600,
+      "top_z": 48.6,
+      "ground_z": 50.1,
+      "deduct_m3": 420,
+      "compaction": 0.93,
+      "source": "场内",
+      "layers": [
+        {
+          "name": "种植土",
+          "thickness": 0.6
+        },
+        {
+          "name": "普通回填土",
+          "thickness": 0.9
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "type": "种植土",
+      "material": "种植土",
+      "deduct_area": 600,
+      "compaction": 0.9,
+      "layers": [
+        {
+          "name": "乔木",
+          "area": 1200,
+          "thickness": 1.2
+        },
+        {
+          "name": "灌木",
+          "area": 800,
+          "thickness": 0.9
+        },
+        {
+          "name": "草坪",
+          "area": 3400,
+          "thickness": 0.3
+        },
+        {
+          "name": "地被",
+          "area": 600,
+          "thickness": 0.2
+        }
+      ]
+    },
+    {
+      "id": "R1",
+      "type": "换填",
+      "material": "级配砂石",
+      "area": 2500,
+      "depth": 1.8,
+      "boundary_source": "地勘 ZK3~ZK7 软弱层平面",
+      "compaction": 0.96
+    }
+  ]
+}

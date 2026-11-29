@@ -10,7 +10,7 @@ import os
 from datetime import datetime, timedelta
 from typing import Dict, Optional
 
-from utils import write_json_atomic
+from utils import locked_file, write_json_atomic
 
 
 class SnackManager:
@@ -30,15 +30,23 @@ class SnackManager:
         write_json_atomic(self.snack_file, self.schedule)
 
     def set_snack(self, date_str: str, morning: str = "",
-                  afternoon: str = "", school_closed: bool = False):
-        existing = self.schedule.get(date_str, {})
-        self.schedule[date_str] = {
-            "morning":       morning if morning else existing.get("morning", ""),
-            "afternoon":     afternoon if afternoon else existing.get("afternoon", ""),
-            "school_closed": school_closed or existing.get("school_closed", False),
-            "updated_at":    datetime.now().isoformat()
-        }
-        self._save()
+                  afternoon: str = "", school_closed: Optional[bool] = None):
+        # None keeps what is stored; an explicit bool replaces it. `False`
+        # used to mean both "not given" and "not closed", so a wrong closure
+        # could never be corrected. Locked from reload to save, so a
+        # concurrent writer's other column survives.
+        with locked_file(self.snack_file):
+            self.schedule = self._load()
+            existing = self.schedule.get(date_str, {})
+            if school_closed is None:
+                school_closed = existing.get("school_closed", False)
+            self.schedule[date_str] = {
+                "morning":       morning if morning else existing.get("morning", ""),
+                "afternoon":     afternoon if afternoon else existing.get("afternoon", ""),
+                "school_closed": school_closed,
+                "updated_at":    datetime.now().isoformat()
+            }
+            self._save()
 
     def get_snack(self, date_str: str = None) -> Optional[Dict]:
         if not date_str:

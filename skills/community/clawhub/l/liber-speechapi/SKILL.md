@@ -1,113 +1,124 @@
 ---
 name: liber-speechapi
-description: Use Liber SpeechAPI for three speech workflows: (1) Telegram/openclaw voice-message handling with ASR, concise reply summarization, and Telegram-compatible OGG/Opus TTS, (2) direct text-to-speech generation when the user explicitly asks to synthesize text into audio, and (3) direct speech-to-text transcription when the user explicitly asks to convert audio into text or structured JSON. Support environment-based configuration, optional voice cloning from a reference audio file, and fallback between shared python-env skill and the local Python environment.
+description: Advanced Liber SpeechAPI toolkit for health/models/help diagnostics, batch ASR with SRT/VTT, fine-grained TTS parameters, and VC voice conversion. Prefer /api/v2 JSON with /api/v1 fallback. Daily chat dictation/TTS belongs to the OpenClaw liber-speech provider plugin, not this skill.
 ---
 
 # Liber SpeechAPI
 
-Use this skill for three related tasks:
-- handle Telegram/openclaw voice-message workflows end to end
-- convert user-provided text to speech on demand
-- convert user-provided audio to text on demand
+## 与 OpenClaw 语音插件的分工（必读）
+
+| 场景 | 走哪条通道 |
+|---|---|
+| 聊天框听写、上传语音自动转写、`/tts` / 明确朗读、频道自动语音条、Talk 连续对话 | **OpenClaw 语音提供商插件**（`liber-speech`，Task 3）——日常主通道 |
+| 服务诊断（`health`/`models`/`help`）、批量字幕（`srt`/`vtt`）、词级时间戳 / VAD / 热词调优、精细语速响度、**VC 换音**、非插件环境兜底脚本 | **本 Skill（`liber-speechapi`）**——高级 / 运维 / 批量工具 |
+
+已安装语音插件时，**不要**用本 Skill 劫持日常对话朗读或听写。
+
+## 本 Skill 负责
+
+1. 服务端诊断与自发现：`health`、`models`、`help`（11 个 TTS 包、3 个 ASR、2 个 VC）
+2. 高级 / 批量命令行：批量转写、导出字幕、词级时间戳、VAD/热词/prompt、`speed`/`exaggeration`/`cfg_weight`/`normalize_loudness`
+3. 音色替换（VC：`chatterbox` / `seed-vc`）——插件明确不做 VC
+4. 独立于 OpenClaw 网关或非插件环境的兜底脚本（含旧 Telegram 脚本兼容）
 
 ## Follow this workflow
 
-1. Read `references/config.md` to resolve configuration from `.env` and `config.json`.
-2. Read `references/workflow.md` for Telegram/openclaw voice-message handling.
-3. Read `references/api.md` when you need endpoint and payload details.
-4. Read `references/parameters.md` for detailed ASR/TTS parameter meanings and defaults.
-5. Use `scripts/summarize_for_voice.py` only when a reply must be shortened for voice playback.
-6. Use `scripts/liber_speech_client.py` for deterministic ASR/TTS calls instead of rewriting HTTP request logic.
+1. Read `references/config.md` to resolve `.env` and `speechapi_config.json`.
+2. Read `references/workflow.md` for advanced / VC workflows（日常听写朗读见语音插件）。
+3. Read `references/api.md` for v2/v1 endpoint details.
+4. Read `references/parameters.md` for TTS/ASR/VC parameter meanings and defaults.
+5. Use `scripts/liber_speech_client.py` for deterministic calls instead of rewriting HTTP logic.
+6. Use `/api/v2/help` when you need the authoritative parameter list for a model.
 
-## Environment selection
+## API version
 
-Prefer a shared `python-env` skill if it is available in the current environment.
+- New deployments support `/api/v2`: file upload → JSON request.
+- Old deployments only support `/api/v1`: multipart request.
+- The client defaults to `auto`: probe `/api/v2/help`, then fall back to `/api/v1`.
+- Force a version with `--api-version v1|v2` or `LIBER_API_VERSION`.
+- v2-only parameters on a v1 server fail with a clear error instead of being silently ignored.
 
-If `python-env` is not available, use the local Python environment for this skill.
+## Configuration
 
-When running local Python commands:
-- use Python 3.11 if available
-- allow Python 3.10 when 3.11 is unavailable
-- install only the minimal dependencies required by the bundled scripts
-- do not hardcode secrets; read them from `.env`
+`.env`:
 
-## Configuration model
+- `LIBER_API_BASE_URL`: `http://host:5555`, `.../api/v1`, or `.../api/v2`
+- `LIBER_API_KEY`: same value as the server's `LIBER_SPEECH_API_KEY`（服务端留空时本客户端也可不传密钥）
+- `LIBER_API_VERSION`: optional `auto` / `v1` / `v2`
 
-### `.env`
+`speechapi_config.json`:
 
-Load core service settings from `.env` in priority order:
-1. environment variables (`LIBER_API_BASE_URL` and `LIBER_API_KEY`)
-2. `~/.openclaw/.env` file (for global configuration)
-3. the skill directory's `.env` file
-4. the current working directory's `.env` file
+- `asr`、`tts`、`vc`、`global` sections
+- `options` object inside each section for model-specific parameters
+- values `"default"` or `null` are omitted from requests
+- 旧版配置（无 `vc`/`options`、含 `insanely-fast-whisper` 废弃字段）可加载：值为 `default` 的废弃字段静默丢弃，非 `default` 会告警或温和规范化
 
-Environment variables take the highest priority, followed by the global config file `~/.openclaw/.env`, then local skill directory, and finally the current working directory.
+Never print or log API keys.
 
-Required settings:
-- `LIBER_API_BASE_URL`
-- `LIBER_API_KEY`
+## Health, models, and help
 
-### `config.json`
+```bash
+python scripts/liber_speech_client.py health
+python scripts/liber_speech_client.py models
+python scripts/liber_speech_client.py help
+python scripts/liber_speech_client.py help tts multilingual_v3
+python scripts/liber_speech_client.py help asr large-v3 --include model
+python scripts/liber_speech_client.py help vc seed-vc --format markdown
+```
 
-Load detailed defaults from `speechapi_config.json` in `~/.openclaw/workspace/config/` to prevent overwrites during skill updates.
-Fallback to local `config.json` if the external config doesn't exist.
-
-Key behavior:
-- values of `"default"` or `null` are omitted from API requests
-- Telegram-specific voice replies use `global.telegram_tts_format`
-- direct text-to-speech uses `tts.format` as its default output format
-- direct speech-to-text uses `global.asr_output` as its default output mode
+`models` uses v2 `/api/v2/models` when available and falls back to `/api/v1/models`.
 
 ## Direct text-to-speech
 
-When the user explicitly asks to convert text to speech:
-1. use `scripts/liber_speech_client.py tts`
-2. default to `wav` unless the caller explicitly requests another format
-3. include `audio_prompt` only when clone audio is enabled and the file exists
-4. return the TTS result URL or saved output path to the caller
+```bash
+python scripts/liber_speech_client.py tts "你好世界" --language zh --format wav
+python scripts/liber_speech_client.py tts "你好世界" --speed 0.9 --exaggeration 0.7 --cfg-weight 0.3
+python scripts/liber_speech_client.py tts "你好世界" --params '{"temperature":0.8,"top_p":0.9}'
+python scripts/liber_speech_client.py tts "你好世界" --format ogg_opus
+```
+
+- Default output: `wav`；Telegram 兼容语音条用 `ogg_opus`（本地保存后缀 `.ogg`）。
+- v2 supports `speed`, `exaggeration`, `cfg_weight`, `temperature`, `repetition_penalty`, `min_p`, `top_p`, `top_k`, `norm_loudness`, `normalize_loudness`, `target_lufs`, `ref_start`, `ref_duration`.
+- Model differences:
+  - multilingual / standard / language packs: `exaggeration`, `cfg_weight`, `speed`
+  - turbo / nano: `speed`, `temperature`, `top_p`, `top_k`; no `exaggeration`/`cfg_weight`
+  - v1 servers: only `model`, `language`, `format`, and reference audio
+- Reference audio is uploaded as `prompt_file_id` on v2 and as form field `prompt` on v1（不是旧的 `audio_prompt`）。
 
 ## Direct speech-to-text
 
-When the user explicitly asks to convert audio to text:
-1. use `scripts/liber_speech_client.py asr`
-2. default to structured `json` output
-3. return plain text only when the caller explicitly wants transcript text only
+```bash
+python scripts/liber_speech_client.py asr audio.wav --language zh
+python scripts/liber_speech_client.py asr audio.wav --timestamps word
+python scripts/liber_speech_client.py asr audio.wav --vad-filter --initial-prompt "术语"
+python scripts/liber_speech_client.py asr audio.wav --output srt
+```
 
-## Telegram/openclaw workflow
+- Default output: structured JSON; `text`, `srt`, `vtt` are available.
+- Backend: `faster-whisper`（`large-v3` / `large-v3-turbo`）与 `qwen3-asr-1.7b`（不再使用 `insanely-fast-whisper`）。
+- v2 supports `timestamps=none|segment|word`, VAD, `initial_prompt`, `hotwords`, `beam_size`, `condition_on_previous_text`.
+- Qwen3-ASR supports `timestamps`, `max_new_tokens`, and `max_inference_batch_size`; it does not support VAD, beam, hotwords, `initial_prompt`, or `task=translate`.
+- Batch transcription writes results next to each input; `--output` is only valid for a single input.
 
-For incoming Telegram voice/audio:
-1. download or access the local audio file
-2. send it to ASR and extract the recognized `text`
-3. send the transcript to openclaw
-4. if the final reply is too long for voice, shorten it to within the configured summary limit
-5. synthesize the final spoken reply with Telegram-compatible `ogg_opus`
-6. return the resulting audio URL or saved output path to the caller
+## Voice conversion
 
-## Telegram-specific guidance
+```bash
+python scripts/liber_speech_client.py vc source.wav --prompt ref.wav --model seed-vc --convert-all
+python scripts/liber_speech_client.py vc source.wav --prompt ref.wav --segments '[{"start":0,"end":3.2}]'
+python scripts/liber_speech_client.py vc source.wav --prompt ref.wav --seed 42 --diffusion-steps 20
+```
 
-For Telegram voice replies:
-- force `ogg_opus` output
-- keep spoken output concise and natural
-- if the original answer is verbose, preserve intent and key facts but compress aggressively
-- avoid reading markdown, code blocks, tables, or long lists verbatim
+- VC requires v2；语音插件不做 VC，换音请用本 Skill。
+- Seed-VC supports `seed`, `diffusion_steps`, `inference_cfg_rate`, `n_quantizers`, `temperature`, `max_window`, `context`, `fade`, `ref_max_len`, `length_adjust`, `overlap_frame_len`.
+- Chatterbox VC has no model-level sampling parameters; reference audio uses the first 10 seconds.
 
 ## Safety and robustness
 
-- never print or log API keys
-- validate input file existence before ASR
-- validate text is non-empty before TTS
-- use request timeouts
-- handle HTTP failures with clear error messages
-- if TTS clone audio is configured but missing, continue without cloning instead of failing
-- if summarization fails, fall back to conservative truncation rather than blocking the reply
-- default direct ASR output to JSON and default direct TTS output to WAV unless the caller requests otherwise
-
-## Expected outputs
-
-Depending on the task, return one of:
-- structured ASR JSON
-- plain transcript text
-- concise voice-ready text
-- TTS result URL
-- saved audio file path
-- a structured JSON object containing transcript, summary, and synthesis result
+- Never print or log API keys.
+- 下载绝对 `audio_url` 时校验同源：跨源默认拒绝，避免把 `Authorization` 发到非同源主机。
+- Validate input files and non-empty text before calls.
+- Use timeouts; default 120s, synthesis/transcription/VC 600s.
+- Retry only connection errors, timeouts, and HTTP 5xx; do not retry 4xx.
+- Exit codes: `0` success, `2` config/input, `3` network/service unreachable, `4` API error.
+- If clone audio is configured but missing, continue without cloning.
+- Use `/api/v2/help` rather than hardcoding parameter ranges or model capabilities.

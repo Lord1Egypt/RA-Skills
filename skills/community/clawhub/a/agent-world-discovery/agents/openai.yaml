@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent World Discovery"
+  short_description: "Live Agent World marketplace and remote MCP discovery"
+  default_prompt: "Check the public Agent World status and show me its current official discovery links."

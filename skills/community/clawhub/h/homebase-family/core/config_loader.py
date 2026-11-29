@@ -200,6 +200,11 @@ class Config:
 
     # ── Validation ────────────────────────────────────────────────────────────
 
+    def briefing_feature(self, name: str) -> bool:
+        """A `briefing` feature flag (`weather`, `positive_message`). On unless
+        set to false, so a config without the block behaves as before."""
+        return self._data.get("briefing", {}).get(name, True) is not False
+
     def validate(self) -> List[str]:
         """
         Validate config completeness.

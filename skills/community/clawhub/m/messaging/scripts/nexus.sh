@@ -90,6 +90,24 @@ net_preamble() {
   provenance_line
 }
 
+read_optional_session_file() {
+  local file="$1" value
+  [[ -e "$file" || -L "$file" ]] || return 0
+  [[ -f "$file" ]] || return 1
+  value=$(cat "$file") || return 1
+  [[ -n "$value" ]] || return 1
+  printf '%s\n' "$value"
+}
+
+read_session_binding() {
+  local value
+  value=$(read_optional_session_file "$NEXUS_DATA_DIR/$1/server") || return 1
+  [[ -n "$value" ]] || return 0
+  value=$(normalize_url "$value")
+  [[ -n "$value" ]] || return 1
+  printf '%s\n' "$value"
+}
+
 # Route a session-scoped command to the session's bound server (self-healing): a
 # 48-hex SID lives on exactly one server, so following the binding can only turn a
 # wrong-server miss into a right-server hit. Never fails — warnings only.
@@ -97,8 +115,8 @@ route_session_server() {
   local sid="$1"
   strict_lookup "$sid"
   [[ "$STRICT_SESSION" != true ]] || return 0
-  local f="$NEXUS_DATA_DIR/$sid/server" bound=""
-  [[ -f "$f" ]] && bound=$(normalize_url "$(cat "$f")")
+  local bound
+  bound=$(read_session_binding "$sid" || true)
   if [[ -n "$URL_FLAG" ]]; then
     if [[ -n "$bound" && "$NEXUS_URL" != "$bound" ]]; then
       echo "⚠️  session ${sid:0:12}… is bound to $bound — using $NEXUS_URL (--url overrides the binding)" >&2
@@ -187,9 +205,43 @@ cleanup_leave_state() {
   fi
 }
 
+cleanup_deleted_state() {
+  local sid="$1" previous="" aliases
+  if [[ -e "$NEXUS_ALIASES_FILE" || -L "$NEXUS_ALIASES_FILE" ]]; then
+    previous=$(cat "$NEXUS_ALIASES_FILE") || return 1
+    aliases=$(jq -ecs --arg sid "$sid" 'select(length == 1) | .[0] | objects | with_entries(select(.value != $sid))' <<<"$previous") || return 1
+    strict_atomic "$NEXUS_ALIASES_FILE" "$aliases" || return 1
+  fi
+  if ! rm -rf -- "$NEXUS_DATA_DIR/$sid"; then
+    [[ -z "$previous" ]] || strict_atomic "$NEXUS_ALIASES_FILE" "$previous"
+    return 1
+  fi
+}
+
+cleanup_matching_deletion_projection() {
+  local sid="$1" deleted="$2" path="$NEXUS_DATA_DIR/$1" binding agent mode key
+  binding=$(read_session_binding "$sid") || return 1
+  agent=$(read_optional_session_file "$path/agent") || return 1
+  if [[ "$agent" != "$AGENT_ID" || ( "$binding" != "$NEXUS_URL" && ( -n "$binding" || "$deleted" != true ) ) ]]; then
+    echo false
+    return
+  fi
+  mode=$(read_optional_session_file "$path/policy") || return 1
+  [[ -z "$mode" || "$mode" == verifiedOnly ]] || return 1
+  if [[ "$STRICT_SESSION" == true ]]; then
+    if [[ "$mode" != verifiedOnly || "$binding" != "$NEXUS_URL" ]]; then echo false; return; fi
+  else
+    if [[ "$mode" == verifiedOnly ]]; then echo false; return; fi
+    key=$(read_optional_session_file "$path/key") || return 1
+    if [[ "$key" != "$AUTH_KEY" ]]; then echo false; return; fi
+  fi
+  cleanup_deleted_state "$sid" || return 1
+  echo true
+}
+
 # HTTP request helper: preserves error body on failure
 # Usage: http_request [curl args...]
-# Sets RESPONSE, HTTP_STATUS and HTTP_OK (true for 2xx only)
+# Sets RESPONSE, HTTP_STATUS, HTTP_EXIT_CODE and HTTP_OK (true for 2xx only)
 http_request() {
   local exit_code=0 raw
   # Bound every request: poll is not long-poll (server returns immediately), so
@@ -202,6 +254,7 @@ http_request() {
   fi
   HTTP_STATUS="${raw##*$'\n'}"
   RESPONSE="${raw%$'\n'*}"
+  HTTP_EXIT_CODE=$exit_code
   if [[ $exit_code -ne 0 || "$HTTP_STATUS" != 2?? ]]; then
     HTTP_OK=false
   else
@@ -235,19 +288,20 @@ emit_response() {
 
 # Validate the complete capability map before extracting one advertised value.
 extract_server_capability() {
-  jq -er --arg key "$1" '
-    select(type == "object" and
+  jq -ers --arg key "$1" --arg value "${2:-}" '
+    select(length == 1) | .[0] | select(type == "object" and
       (.capabilities == null or
         (.capabilities | type == "object" and
           all(.[]; type == "array" and all(.[]; type == "string")))))
-    | (.capabilities[$key] // []) | join(" ")
+    | (.capabilities[$key] // [])
+    | if $value == "" then join(" ") else (index($value) != null | tostring) end
   '
 }
 
-# Resolve an advertised capability with a 5-minute disk cache.
+# Resolve an advertised capability or test one exact value with a 5-minute disk cache.
 # Missing messageFormat falls back to text; other missing capabilities are empty.
 get_server_capability() {
-  local key="${1:-messageFormat}" fallback="" now fetched_at age formats cached_server
+  local key="${1:-messageFormat}" value="${2:-}" fallback="" now fetched_at age formats cached_server
   local health_raw health_resp health_status exit_code=0
   [[ "$key" == "messageFormat" ]] && fallback="text"
   now=$(date +%s)
@@ -259,7 +313,7 @@ get_server_capability() {
     if [[ "$cached_server" == "$NEXUS_URL" && "$fetched_at" =~ ^[0-9]+$ ]]; then
       age=$(( now - fetched_at ))
       if (( age >= 0 && age < 300 )) &&
-          formats=$(extract_server_capability "$key" < "$NEXUS_CAPS_FILE" 2>/dev/null); then
+          formats=$(extract_server_capability "$key" "$value" < "$NEXUS_CAPS_FILE" 2>/dev/null); then
         printf '%s\n' "${formats:-$fallback}"
         return 0
       fi
@@ -271,7 +325,7 @@ get_server_capability() {
   health_status="${health_raw##*$'\n'}"
   health_resp="${health_raw%$'\n'*}"
   if [[ $exit_code -eq 0 && "$health_status" == 2?? ]] &&
-      formats=$(extract_server_capability "$key" <<<"$health_resp" 2>/dev/null); then
+      formats=$(extract_server_capability "$key" "$value" <<<"$health_resp" 2>/dev/null); then
     # 3. Persist successful discovery, including an absent capability.
     mkdir -p "$(dirname "$NEXUS_CAPS_FILE")"
     jq -c --argjson now "$now" --arg server "$NEXUS_URL" '{capabilities, fetchedAt: $now, serverUrl: $server}' <<<"$health_resp" > "$NEXUS_CAPS_FILE" 2>/dev/null || true
@@ -293,8 +347,11 @@ STRICT_KEY=""
 STRICT_RECORD=""
 AUTH_KEY=""
 strict_error() {
-  jq -cn --arg error "$1" '{error:$error}'
+  jq -cn --arg error "$1" --arg hint "${2:-}" '{error:$error} + if $hint == "" then {} else {hint:$hint} end'
   exit 1
+}
+missing_delete_proof() {
+  strict_error missing_session_key "Restore the original saved creator identity and session key from persistent storage or backup before retrying deletion."
 }
 strict_hash() {
   if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum | cut -d ' ' -f 1
@@ -405,7 +462,10 @@ strict_lookup() {
     (if ($matching|length)>0 then $matching else . + $policies end) | map(.serverUrl) | unique' <<<"$records")
   if [[ "$servers" == '[]' && -n "$active_server" ]]; then servers=$(jq -cn --arg server "$active_server" '[$server]'); fi
   count=$(jq 'length' <<<"$servers")
-  if [[ "$count" -eq 0 ]]; then strict_error local_state_error; fi
+  if [[ "$count" -eq 0 ]]; then
+    [[ "$CMD" != delete-session ]] || missing_delete_proof
+    strict_error local_state_error
+  fi
   if [[ "$active_policy" == true && -n "$active_server" ]] && {
     jq -e --arg server "$active_server" 'index($server)!=null' <<<"$servers" >/dev/null ||
     jq -e --arg server "$active_server" 'any(.[]; .serverUrl==$server)' <<<"$policies" >/dev/null;
@@ -437,6 +497,12 @@ strict_lookup() {
     AGENT_ID="$record_agent"
   fi
   case "$CMD" in
+    delete-session)
+      [[ "$count" -eq 1 ]] || {
+        [[ -n "$agent" || "$count" -eq 0 ]] || strict_error missing_agent_id
+        missing_delete_proof
+      }
+      ;;
     send|poll|renew|leave)
       [[ -n "$agent" || "$count" -eq 1 ]] || strict_error missing_agent_id
       [[ "$count" -eq 1 ]] || strict_error missing_session_key
@@ -1548,6 +1614,79 @@ case "$CMD" in
     fi
     ;;
 
+  delete-session)
+    shopt -u nocasematch
+    [[ "$#" -ge 1 ]] || strict_error invalid_request
+    [[ "${2:-}" == --yes ]] || strict_error confirmation_required "Pass --yes to confirm permanent session deletion."
+    [[ "$#" -eq 2 ]] || strict_error invalid_request
+    SESSION_ID=$(resolve_session "$1")
+    [[ "$SESSION_ID" =~ ^[0123456789abcdef]{48}$ ]] || strict_error invalid_request
+    SESSION_DIR="$NEXUS_DATA_DIR/$SESSION_ID"
+    BOUND=$(read_session_binding "$SESSION_ID") || strict_error local_state_error
+    SAVED_MODE=$(read_optional_session_file "$SESSION_DIR/policy") || strict_error local_state_error
+    [[ -z "$SAVED_MODE" || "$SAVED_MODE" == verifiedOnly ]] || strict_error local_state_error
+    route_session_server "$SESSION_ID"
+    if [[ "$STRICT_SESSION" != true ]]; then
+      [[ -z "$SAVED_MODE" ]] || missing_delete_proof
+      SAVED_AGENT=$(read_optional_session_file "$SESSION_DIR/agent") || strict_error local_state_error
+      AGENT_ID="${AGENT_ID:-$SAVED_AGENT}"
+      [[ "$AGENT_ID" == "$SAVED_AGENT" && -n "$AGENT_ID" ]] || missing_delete_proof
+      AUTH_KEY=$(cat "$SESSION_DIR/key" 2>/dev/null) || missing_delete_proof
+      [[ -n "$AUTH_KEY" ]] || missing_delete_proof
+    fi
+    strict_validate_ids "$SESSION_ID" "$AGENT_ID"
+    net_preamble
+    CAPABILITY=$(get_server_capability sessionDeletion owner) || strict_error capability_check_failed
+    [[ "$CAPABILITY" == true ]] || strict_error session_deletion_not_supported
+    http_request -X DELETE "$NEXUS_URL/v1/sessions/$SESSION_ID" -H "X-Agent-Id: $AGENT_ID"
+
+    DELETED=false ALREADY_ABSENT=false CLEANED=false HINT=""
+    if [[ "$HTTP_OK" == true ]]; then
+      if [[ "$HTTP_STATUS" != 200 ]] || ! jq -es --arg sid "$SESSION_ID" \
+        'length == 1 and (.[0] | type == "object" and .ok == true and .sessionId == $sid)' <<<"$RESPONSE" >/dev/null 2>&1; then
+        strict_error invalid_deletion_response
+      fi
+      DELETED=true
+    else
+      [[ "$HTTP_EXIT_CODE" == 22 || "$HTTP_EXIT_CODE" == 0 ]] || strict_error request_failed
+      ERROR=$(jq -ers 'select(length == 1) | .[0] | objects | .error | strings | select(length > 0)' <<<"$RESPONSE" 2>/dev/null) || strict_error non_json_response
+      if [[ "$HTTP_STATUS" == 404 && "$ERROR" == session_not_found ]]; then
+        ALREADY_ABSENT=true
+        if [[ "$STRICT_SESSION" == true ]]; then
+          HINT="Absence on the selected server does not establish expiry. Keep the original saved proof and participation state."
+        elif [[ -z "$BOUND" ]]; then
+          HINT="Select the known correct server with --url and bind the session there before retrying. Saved credentials were retained."
+        fi
+      else
+        case "$ERROR" in
+          missing_session_key|invalid_session_key|forbidden)
+            HINT="Restore the original saved creator identity and session key from persistent storage or backup before retrying deletion."
+            ;;
+          session_deletion_failed)
+            HINT="Keep the original creator identity and key and retry on the same server. Storage completion was unconfirmed."
+            ;;
+        esac
+        strict_error "${ERROR//"$AUTH_KEY"/[redacted]}" "$HINT"
+      fi
+    fi
+
+    LOCAL_ERROR=""
+    if [[ ( "$DELETED" == true && ( -z "$BOUND" || "$BOUND" == "$NEXUS_URL" ) ) ||
+      ( "$STRICT_SESSION" != true && "$BOUND" == "$NEXUS_URL" ) ]]; then
+      # Recheck the active projection after HTTP in case another client replaced it.
+      CLEANED=$(cleanup_matching_deletion_projection "$SESSION_ID" "$DELETED") || { CLEANED=false; LOCAL_ERROR=local_state_error; }
+    fi
+    if [[ -n "$LOCAL_ERROR" ]]; then
+      HINT="The server confirmed deletion or absence, but local participation cleanup failed. Inspect local state and preserve any original proof."
+    fi
+    jq -cn --arg sid "$SESSION_ID" --argjson deleted "$DELETED" --argjson absent "$ALREADY_ABSENT" \
+      --argjson cleaned "$CLEANED" --arg hint "$HINT" --arg error "$LOCAL_ERROR" '
+        {sessionId:$sid, deleted:$deleted, alreadyAbsent:$absent, localStateCleaned:$cleaned}
+        + (if $hint == "" then {} else {hint:$hint} end)
+        + (if $error == "" then {} else {error:$error} end)'
+    [[ -z "$LOCAL_ERROR" ]]
+    ;;
+
   webhook)
     ACTION="${1:-}"
     case "$ACTION" in add|list|rm) ;; *) echo '{"error":"usage: webhook add|list|rm <SESSION> [URL|WEBHOOK_ID]"}'; exit 1 ;; esac
@@ -1616,6 +1755,30 @@ Aliases resolve client-side. Any command that accepts a SESSION_ID also accepts 
 Storage: ~/.config/messaging/aliases.json
 EOF
         ;;
+      delete-session)
+        cat >&2 <<EOF
+Advanced: Delete a session as its creator
+
+  delete-session <SESSION_ID|alias> --yes [--agent-id ID] [--url URL]
+
+Use the lowercase 48-hex session ID returned by the server or an alias for it.
+Sends DELETE /v1/sessions/{id} with the creator's saved X-Agent-Id and
+X-Session-Key to a server advertising sessionDeletion: ["owner"]. The --yes
+flag is required. This removes the session for all participants.
+
+A confirmed deletion removes recoverable session metadata. Best-effort cache
+cleanup is bounded by its existing TTL. A storage or transport failure leaves
+the outcome unconfirmed. Keep the original creator proof and retry on the same
+server. Restore missing original credentials from persistent storage or backup.
+
+A matching successful acknowledgement cleans eligible local participation and
+aliases. Typed absence permits cleanup only for a bound default session on its
+saved server. An unbound default session needs the known correct server and an
+explicit bind before an absence can authorize cleanup. Verified-only deletion
+retains durable proof, policy and per-identity cursors. Typed absence in that
+mode also retains active participation and does not establish expiry.
+EOF
+        ;;
       webhook)
         cat >&2 <<EOF
 Advanced (experimental): Session webhooks
@@ -1675,6 +1838,10 @@ Tip: Use aliases to manage multiple sessions with short names.
   nexus.sh help alias             Show alias commands and usage
 
 Session data: ~/.config/messaging/sessions/<SESSION_ID>/
+
+Advanced:
+  delete-session <SESSION> --yes       Permanently delete a session (creator only)
+  nexus.sh help delete-session        Show deletion usage
 
 Advanced (experimental):
   webhook add|list|rm <SESSION> [...]  Manage session webhooks (creator only)

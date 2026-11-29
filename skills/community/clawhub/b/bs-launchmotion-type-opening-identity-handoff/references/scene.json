@@ -1,0 +1,45 @@
+{
+  "tinted": [
+    "#cta div"
+  ],
+  "relative": [
+    "#cta div"
+  ],
+  "ambient": {
+    "blobs": [
+      [
+        1450,
+        260,
+        620
+      ],
+      [
+        420,
+        840,
+        560
+      ],
+      [
+        1200,
+        980,
+        420
+      ]
+    ]
+  },
+  "css": "#cta i { background: var(--lm-on-accent); box-shadow: 0 0 0 4px rgba(255,255,255,0.28); }\n.g { position: relative; top: -12px; }",
+  "dropSlots": [],
+  "media": [
+    {
+      "name": "old-mark",
+      "selector": "#mark-a svg",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "inline SVG logo of the first name, spins out"
+    },
+    {
+      "name": "new-mark",
+      "selector": "#mark-b img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "logo of the final name, spins in"
+    }
+  ]
+}

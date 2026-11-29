@@ -1,20 +1,77 @@
 #!/usr/bin/env python3
 """
 Plutio API CLI - Manage projects and tasks via command line
+
+Credentials never go on the command line. They come from the PLUTIO_APP_KEY and PLUTIO_SECRET
+environment variables, stdin (--credentials-stdin), or a hidden prompt in a terminal.
 """
 
 import sys
 import json
 import argparse
+import getpass
 import os
+import re
 from pathlib import Path
-import requests
+import urllib.error
+import urllib.parse
+import urllib.request
+import warnings
 from datetime import datetime
 import hashlib
 
 # Config file location
 CONFIG_DIR = Path.home() / ".config" / "plutio"
 TOKEN_FILE = CONFIG_DIR / "token.json"
+HTTP_TIMEOUT = 30
+USER_AGENT = "plutio-cli (OpenClaw skill)"
+
+
+class PlutioHTTPError(Exception):
+    """Non-2xx response from the Plutio API."""
+
+    def __init__(self, status: int, body: str):
+        super().__init__(f"HTTP {status}")
+        self.status = status
+        self.body = body
+
+
+class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    """urllib's default handler forwards Authorization even to another host or to plain HTTP.
+    The Plutio endpoints used here never redirect, so every redirect is refused."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None  # urllib then raises HTTPError with the 3xx status
+
+
+_OPENER = urllib.request.build_opener(_RefuseRedirects)
+REDIRECT_REFUSED = json.dumps({"error": "The API answered with a redirect. Redirects are not followed, "
+                                        "so credentials are only sent to the Plutio API."})
+
+
+def http_request(method: str, url: str, headers: dict = None, params: dict = None,
+                 json_body=None, form: dict = None):
+    """Send one request with the standard library and return the decoded JSON body."""
+    if params:
+        url = f"{url}?{urllib.parse.urlencode(params)}"
+    data = None
+    if json_body is not None:
+        data = json.dumps(json_body).encode("utf-8")
+    elif form is not None:
+        data = urllib.parse.urlencode(form).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("User-Agent", USER_AGENT)
+    req.add_header("Accept", "application/json")
+    for key, value in (headers or {}).items():
+        req.add_header(key, value)
+    try:
+        with _OPENER.open(req, timeout=HTTP_TIMEOUT) as resp:
+            body = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        if 300 <= e.code < 400:
+            raise PlutioHTTPError(e.code, REDIRECT_REFUSED) from None
+        raise PlutioHTTPError(e.code, e.read().decode("utf-8", "replace")) from None
+    return json.loads(body) if body else None
 
 class PlutioAPI:
     """Plutio REST API client"""
@@ -55,9 +112,7 @@ class PlutioAPI:
             "Business": self.subdomain
         }
         
-        resp = requests.post(self.OAUTH_ENDPOINT, data=payload, headers=headers)
-        resp.raise_for_status()
-        data = resp.json()
+        data = http_request("POST", self.OAUTH_ENDPOINT, headers=headers, form=payload)
         
         # Response has both accessToken and access_token
         self.access_token = data.get("access_token") or data.get("accessToken")
@@ -97,18 +152,14 @@ class PlutioAPI:
         """List all projects"""
         url = f"{self.BASE_URL}/projects"
         params = {"skip": skip, "limit": limit}
-        resp = requests.get(url, headers=self._headers(), params=params)
-        resp.raise_for_status()
-        data = resp.json()
+        data = http_request("GET", url, headers=self._headers(), params=params)
         # API returns list directly, not wrapped in {data: [...]}
         return data if isinstance(data, list) else data.get("data", [])
     
     def get_project(self, project_id: str) -> dict:
         """Get single project"""
         url = f"{self.BASE_URL}/projects/{project_id}"
-        resp = requests.get(url, headers=self._headers())
-        resp.raise_for_status()
-        return resp.json()
+        return http_request("GET", url, headers=self._headers())
     
     def list_tasks(self, project_id: str, skip: int = 0, limit: int = 50, status: str = None) -> list:
         """List tasks in a project"""
@@ -117,18 +168,14 @@ class PlutioAPI:
         if status:
             params["status"] = status
         
-        resp = requests.get(url, headers=self._headers(), params=params)
-        resp.raise_for_status()
-        data = resp.json()
+        data = http_request("GET", url, headers=self._headers(), params=params)
         # API returns list directly
         return data if isinstance(data, list) else data.get("data", [])
     
     def get_task(self, task_id: str) -> dict:
         """Get single task"""
         url = f"{self.BASE_URL}/tasks/{task_id}"
-        resp = requests.get(url, headers=self._headers())
-        resp.raise_for_status()
-        return resp.json()
+        return http_request("GET", url, headers=self._headers())
     
     def create_task(self, title: str, task_board_id: str = None, task_group_id: str = None, **kwargs) -> dict:
         """Create a task
@@ -163,9 +210,7 @@ class PlutioAPI:
         if "custom_fields" in kwargs:
             payload["customFields"] = kwargs["custom_fields"]
         
-        resp = requests.post(url, headers=self._headers(), json=payload)
-        resp.raise_for_status()
-        return resp.json()
+        return http_request("POST", url, headers=self._headers(), json_body=payload)
     
     def update_task(self, task_id: str, **kwargs) -> dict:
         """Update a task"""
@@ -188,17 +233,13 @@ class PlutioAPI:
             if cli_key in kwargs:
                 payload[api_key] = kwargs[cli_key]
         
-        resp = requests.put(url, headers=self._headers(), json=payload)
-        resp.raise_for_status()
-        return resp.json()
+        return http_request("PUT", url, headers=self._headers(), json_body=payload)
     
     def list_people(self, skip: int = 0, limit: int = 50) -> list:
         """List all people/users in workspace"""
         url = f"{self.BASE_URL}/people"
         params = {"skip": skip, "limit": limit}
-        resp = requests.get(url, headers=self._headers(), params=params)
-        resp.raise_for_status()
-        data = resp.json()
+        data = http_request("GET", url, headers=self._headers(), params=params)
         # API returns list directly
         return data if isinstance(data, list) else data.get("data", [])
 
@@ -213,7 +254,7 @@ def format_output(data, as_json=False):
 
 def cmd_list_projects(args):
     """Command: list projects"""
-    api = PlutioAPI(args.subdomain, args.app_key, args.secret)
+    api = args.api
     projects = api.list_projects(skip=args.skip, limit=args.limit)
     
     # Filter for active projects if requested
@@ -237,7 +278,7 @@ def cmd_list_projects(args):
 
 def cmd_list_tasks(args):
     """Command: list tasks"""
-    api = PlutioAPI(args.subdomain, args.app_key, args.secret)
+    api = args.api
     tasks = api.list_tasks(
         project_id=args.project_id,
         skip=args.skip,
@@ -265,7 +306,7 @@ def cmd_list_tasks(args):
 
 def cmd_create_task(args):
     """Command: create task"""
-    api = PlutioAPI(args.subdomain, args.app_key, args.secret)
+    api = args.api
     
     kwargs = {}
     if args.status:
@@ -297,7 +338,7 @@ def cmd_create_task(args):
 
 def cmd_update_task(args):
     """Command: update task"""
-    api = PlutioAPI(args.subdomain, args.app_key, args.secret)
+    api = args.api
     
     kwargs = {}
     if args.title:
@@ -327,7 +368,7 @@ def cmd_update_task(args):
 
 def cmd_list_people(args):
     """Command: list people"""
-    api = PlutioAPI(args.subdomain, args.app_key, args.secret)
+    api = args.api
     people = api.list_people(skip=args.skip, limit=args.limit)
     
     if args.json:
@@ -344,23 +385,204 @@ def cmd_list_people(args):
             print(f"  • {name} (ID: {p['_id']}) - {email}")
 
 
+ENV_SUBDOMAIN = "PLUTIO_SUBDOMAIN"
+ENV_APP_KEY = "PLUTIO_APP_KEY"
+ENV_SECRET = "PLUTIO_SECRET"
+CREDENTIALS_HELP = (
+    f"No Plutio credentials available. Set {ENV_APP_KEY} and {ENV_SECRET}, run the command yourself "
+    "in a terminal to get a hidden prompt, or pipe them in with --credentials-stdin (two lines: app key, "
+    "then secret). Never put them on the command line or in chat."
+)
+# Flags that would carry a credential. Refused before argparse sees them, so neither argparse's
+# prefix matching nor its error messages can ever pick up or echo the value.
+SECRET_FLAG = re.compile(r"^--(app[-_]?key|secret|client[-_]?(id|secret)|key|token|password)", re.IGNORECASE)
+
+
+class CredentialError(Exception):
+    """Credentials missing or passed in a way that is not allowed. Message never contains a secret."""
+
+
+class SafeArgumentParser(argparse.ArgumentParser):
+    """argparse quotes user input in its errors (values, unknown flags, prefixes). Replace every
+    parser error with fixed text that names only options this parser itself defines."""
+
+    def error(self, message):
+        defined = set(self._option_string_actions)
+        named = []
+        for token in re.findall(r"--?[A-Za-z][A-Za-z0-9-]*", message):
+            if token in defined and token not in named:
+                named.append(token)
+        detail = f" ({', '.join(named)})" if named else ""
+        self.print_usage(sys.stderr)
+        self.exit(2, f"{self.prog}: error: Invalid arguments{detail}. Run with --help.\n")
+
+
+def reject_secret_flags(argv):
+    for arg in argv:
+        name = arg.split("=", 1)[0]
+        if name == "--credentials-stdin" and arg != name:  # exact flag only, it takes no value
+            raise CredentialError(
+                "--credentials-stdin takes no value: credentials are never passed as arguments. "
+                f"Pipe them in on stdin (two lines), or set {ENV_APP_KEY} and {ENV_SECRET}."
+            )
+        if SECRET_FLAG.match(name):
+            # Fixed text: the matched argument may have a credential glued to it (--secretXYZ).
+            raise CredentialError(
+                "Credential options are not supported: credentials are never passed as arguments. "
+                f"Set {ENV_APP_KEY} and {ENV_SECRET}, or use --credentials-stdin."
+            )
+
+
+class ArgumentValueError(Exception):
+    """A value failed its shape check. The message names only the option, never the value."""
+
+
+ID_SHAPE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+SUBDOMAIN_SHAPE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+WORD_SHAPE = re.compile(r"[A-Za-z0-9 _-]{1,50}")  # status, priority
+DATE_SHAPE = re.compile(r"\d{4}-\d{2}-\d{2}")
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def validate_args(args, subdomain):
+    """Check every value that goes into a request against a strict shape (exit 2 on failure)."""
+    def bad(option):
+        raise ArgumentValueError(f"Invalid value for {option}. Run with --help.")
+
+    if subdomain is not None and not SUBDOMAIN_SHAPE.fullmatch(subdomain):
+        bad(f"--subdomain / {ENV_SUBDOMAIN}")
+    for attr, option in (("project_id", "--project-id"), ("task_id", "--task-id"), ("board_id", "--board-id"),
+                         ("group_id", "--group-id"), ("assignee_id", "--assignee-id")):
+        value = getattr(args, attr, None)
+        if value is not None and not ID_SHAPE.fullmatch(value):
+            bad(option)
+    label_ids = getattr(args, "label_ids", None)
+    if label_ids is not None and not all(ID_SHAPE.fullmatch(x) for x in label_ids.split(",")):
+        bad("--label-ids")
+    for attr, option, high in (("skip", "--skip", 1_000_000), ("limit", "--limit", 1000)):
+        value = getattr(args, attr, None)
+        if value is not None and not 0 <= value <= high:
+            bad(option)
+    for attr, option in (("status", "--status"), ("priority", "--priority")):
+        value = getattr(args, attr, None)
+        if value is not None and not WORD_SHAPE.fullmatch(value):
+            bad(option)
+    due = getattr(args, "due_date", None)
+    if due is not None:
+        try:
+            if not DATE_SHAPE.fullmatch(due):
+                raise ValueError
+            datetime.strptime(due, "%Y-%m-%d")
+        except ValueError:
+            bad("--due-date")
+    title = getattr(args, "title", None)
+    if title is not None and (not title.strip() or len(title) > 500 or CONTROL_CHARS.search(title) or "\n" in title):
+        bad("--title")
+    description = getattr(args, "description", None)
+    if description is not None and (len(description) > 10000 or CONTROL_CHARS.search(description)):
+        bad("--description")
+    custom = getattr(args, "custom_fields", None)
+    if custom is not None:
+        try:
+            if len(custom) > 10000 or not isinstance(json.loads(custom), dict):
+                raise ValueError
+        except ValueError:
+            bad("--custom-fields")
+
+
+def stdin_is_interactive(stream):
+    """True only for a real terminal. On Windows the NUL device also reports isatty(), and getpass
+    would then wait on the console forever, so check for an actual console there."""
+    try:
+        if not stream.isatty():
+            return False
+    except (AttributeError, ValueError):
+        return False
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        import msvcrt
+        handle = msvcrt.get_osfhandle(stream.fileno())
+        mode = ctypes.c_uint32()
+        return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def resolve_credentials(use_stdin, env=None, stdin=None):
+    """Return (app_key, secret): environment > --credentials-stdin > hidden prompt (terminal only)."""
+    env = os.environ if env is None else env
+    stdin = sys.stdin if stdin is None else stdin
+    app_key, secret = env.get(ENV_APP_KEY) or "", env.get(ENV_SECRET) or ""
+    if app_key and secret:
+        return app_key, secret
+    if use_stdin:
+        # A terminal would echo what is typed; the hidden prompt is the way to type secrets.
+        if stdin_is_interactive(stdin):
+            raise CredentialError(
+                "--credentials-stdin expects piped input, not a terminal. "
+                "Run the command without it to get a hidden prompt."
+            )
+        # Exactly two lines, read one at a time, so a writer that keeps its pipe open does not
+        # deadlock waiting for EOF. Raw bytes: text mode would turn a stray "\r" into an extra
+        # line. Then strip only the line ending (Windows pipes can add more than one "\r").
+        source = stdin.buffer if hasattr(stdin, "buffer") else stdin
+
+        def read_line():
+            raw = source.readline()
+            if isinstance(raw, bytes):
+                raw = raw.decode("utf-8")
+            return raw.rstrip("\n").rstrip("\r")
+
+        app_key, secret = read_line(), read_line()
+        if not app_key.strip() or not secret.strip():
+            raise CredentialError("--credentials-stdin expects two lines on stdin: the app key, then the secret.")
+        return app_key, secret
+    if stdin_is_interactive(stdin):
+        # getpass falls back to an echoing read when there is no terminal; this check rules that out.
+        app_key = app_key or hidden_prompt("Plutio app key / client ID (input hidden): ")
+        secret = secret or hidden_prompt("Plutio secret (input hidden): ")
+        if app_key and secret:
+            return app_key, secret
+    raise CredentialError(CREDENTIALS_HELP)
+
+
+def hidden_prompt(prompt):
+    """getpass.getpass, but never its echoing fallback. When echo cannot be turned off, getpass
+    issues GetPassWarning and then reads with echo; the warning is turned into an error, so the
+    fallback read never happens."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            return getpass.getpass(prompt)
+        except getpass.GetPassWarning:
+            raise CredentialError(
+                "Could not hide the input in this terminal, so nothing was read. "
+                f"Set {ENV_APP_KEY} and {ENV_SECRET}, or use --credentials-stdin."
+            ) from None
+
+
 def main():
-    parser = argparse.ArgumentParser(
+    parser = SafeArgumentParser(
         description="Plutio API CLI - Manage projects and tasks",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
+        epilog=f"""
+Credentials come from {ENV_APP_KEY} and {ENV_SECRET}, from stdin with --credentials-stdin,
+or from a hidden prompt in a terminal. They are never passed as arguments.
+
 Examples:
-  plutio-cli.py list-projects --subdomain grewing --app-key KEY --secret SECRET
-  plutio-cli.py list-tasks --project-id ID --subdomain grewing --app-key KEY --secret SECRET
-  plutio-cli.py create-task --project-id ID --title "Task" --subdomain grewing --app-key KEY --secret SECRET
-  plutio-cli.py update-task --task-id ID --status closed --subdomain grewing --app-key KEY --secret SECRET
+  plutio-cli.py list-projects
+  plutio-cli.py list-tasks --project-id ID
+  plutio-cli.py create-task --title "Task" --board-id BOARD --group-id GROUP
+  plutio-cli.py update-task --task-id ID --status closed
         """
     )
-    
+
     # Global arguments
-    parser.add_argument("--subdomain", required=True, help="Plutio subdomain (e.g., 'grewing')")
-    parser.add_argument("--app-key", required=True, help="Plutio App Key")
-    parser.add_argument("--secret", required=True, help="Plutio Secret Code")
+    parser.add_argument("--subdomain", help=f"Plutio subdomain (default: ${ENV_SUBDOMAIN})")
+    parser.add_argument("--credentials-stdin", action="store_true",
+                        help="Read the app key and the secret from stdin, one per line")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
     
     subparsers = parser.add_subparsers(dest="command", help="Command to run")
@@ -411,20 +633,40 @@ Examples:
     sp.add_argument("--limit", type=int, default=50, help="Limit to N items")
     sp.set_defaults(func=cmd_list_people)
     
+    try:
+        reject_secret_flags(sys.argv[1:])
+    except CredentialError as e:
+        print(f"❌ {e}", file=sys.stderr)
+        sys.exit(2)
+
     args = parser.parse_args()
-    
+
     if not args.command:
         parser.print_help()
         sys.exit(1)
-    
+
+    subdomain = args.subdomain or os.environ.get(ENV_SUBDOMAIN)
+    try:
+        if not subdomain:
+            raise CredentialError(f"No Plutio subdomain. Pass --subdomain or set {ENV_SUBDOMAIN}.")
+        validate_args(args, subdomain)  # before any credential is read or request is built
+        app_key, secret = resolve_credentials(args.credentials_stdin)
+    except (CredentialError, ArgumentValueError) as e:
+        print(f"❌ {e}", file=sys.stderr)
+        sys.exit(2)
+    except (KeyboardInterrupt, EOFError):
+        print("\n❌ Cancelled.", file=sys.stderr)
+        sys.exit(2)
+    args.api = PlutioAPI(subdomain, app_key, secret)
+
     try:
         args.func(args)
-    except requests.exceptions.HTTPError as e:
-        print(f"❌ API Error: {e.response.status_code}", file=sys.stderr)
+    except PlutioHTTPError as e:
+        print(f"❌ API Error: {e.status}", file=sys.stderr)
         try:
-            error_data = e.response.json()
+            error_data = json.loads(e.body)
             print(f"   {error_data.get('error', 'Unknown error')}", file=sys.stderr)
-        except:
+        except (ValueError, AttributeError):
             print(f"   {e}", file=sys.stderr)
         sys.exit(1)
     except Exception as e:

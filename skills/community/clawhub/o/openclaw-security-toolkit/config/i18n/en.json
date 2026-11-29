@@ -1,6 +1,6 @@
 {
   "title": "OpenClaw Security Guard",
-  "version": "v1.0.0",
+  "version": "v1.2.1",
   "description": "Security tool for OpenClaw users",
 
   "commands": {

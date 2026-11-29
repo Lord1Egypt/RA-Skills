@@ -23,7 +23,7 @@ ignored_dirs, renderer_config, findings[], summary }`. On a blocker it prints a 
 ## The four actions
 
 - **mechanical** — the renderer flip (app-level) and every page json pinned to a
-  renderer other than `webview`. The migration applies these automatically.
+  renderer other than `webview`. Apply only in the authorized isolated checkout after reviewing the map.
 - **keep** — a Skyline-era workaround that still renders under WebView. Default
   for every workaround; consistency-first means leaving it alone.
 - **verify** — behavior may differ under WebView; confirm before/after with

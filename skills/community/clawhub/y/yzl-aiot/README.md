@@ -3,7 +3,7 @@
 > 云智联 AIoT 平台 `aiot.yzlkj.com` 的**总入口**技能：判断方向、装对技能、说清平台边界。
 > 它本身不提供接入代码；北向见 `yzl-aiot-north`，南向见 `yzl-aiot-south`，开放平台见 `yzl-open-api`。
 
-**当前版本：v2.0.0**（由 1.x 拆分而来）
+**当前版本：v2.0.1**（补充安装来源；由 1.x 拆分而来）
 
 ## 平台边界
 
@@ -16,12 +16,13 @@
 
 ## 安装
 
-```bash
-clawhub install yzl-aiot          # 本入口
-clawhub install yzl-aiot-north    # 北向
-clawhub install yzl-aiot-south    # 南向
-clawhub install yzl-open-api      # 开放平台（按需）
-```
+| 来源 | 命令 |
+|---|---|
+| ClawHub（推荐） | `clawhub install yzl-aiot` + `yzl-aiot-north` + `yzl-aiot-south` |
+| Gitee（国内稳定） | 克隆 `gitee.com/yzl-aiot/{yzl-aiot,yzl-aiot-north,yzl-aiot-south}` 到 `~/.dsh/skills/` |
+| GitHub | 克隆 `github.com/yzlkj/{...}` 同名三个仓库（国内可能不稳定） |
+
+> 只装入口不够，三个仓库要一起取；开放平台按需另装 `yzl-open-api`。
 
 ## 加载规则
 

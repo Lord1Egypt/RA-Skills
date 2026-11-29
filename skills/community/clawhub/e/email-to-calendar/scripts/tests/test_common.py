@@ -19,6 +19,7 @@ from utils.common import (
 )
 
 
+# Validates: E2C-052
 class TestGetDayOfWeek(unittest.TestCase):
     """Tests for get_day_of_week function."""
 
@@ -51,6 +52,7 @@ class TestGetDayOfWeek(unittest.TestCase):
         self.assertEqual(get_day_of_week(None), "")
 
 
+# Validates: E2C-052
 class TestFormatTimestamp(unittest.TestCase):
     """Tests for format_timestamp function."""
 
@@ -82,6 +84,7 @@ class TestFormatTimestamp(unittest.TestCase):
         self.assertEqual(format_timestamp(None), None)
 
 
+# Validates: E2C-052
 class TestGenerateId(unittest.TestCase):
     """Tests for generate_id function."""
 
@@ -107,6 +110,7 @@ class TestGenerateId(unittest.TestCase):
             self.assertTrue(result.startswith(f"{prefix}_"))
 
 
+# Validates: E2C-052
 class TestGenerateIndexedId(unittest.TestCase):
     """Tests for generate_indexed_id function."""
 
@@ -135,6 +139,7 @@ class TestGenerateIndexedId(unittest.TestCase):
         self.assertEqual(parts[3], "005")
 
 
+# Validates: E2C-052
 class TestTimeAgo(unittest.TestCase):
     """Tests for time_ago function."""
 

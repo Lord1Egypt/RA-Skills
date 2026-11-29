@@ -287,3 +287,60 @@ class TestTripWeatherHasNoHomeFallback:
              patch("urllib.request.urlopen", side_effect=OSError("down")) as fetch:
             assert td.fetch_trip_weather("Seattle", "2026-10-23", "2026-10-25") is None
         assert fetch.call_count == 1  # destination only — no home retry
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+def _allday(eid, title, start, end):
+    return {"id": eid, "summary": title, "start": {"date": start}, "end": {"date": end}}
+
+
+class TestDocumentedTripMark:
+    """T1: the documented title-plus-date call wrote `manual::<date>`, which
+    the candidate list never looked up, so the trip still read
+    already_sent=false right after it was marked."""
+
+    def test_title_and_date_mark_suppresses_the_repeat(self):
+        import tools
+        ev = _allday("ev1", "🏔️ Tahoe Trip", "2026-12-18", "2026-12-21")
+        assert td.list_candidate_events([ev])[0]["already_sent"] is False
+        tools.mark_trip_prep_sent(trip_title="Tahoe trip", trip_date="2026-12-18")
+        assert td.list_candidate_events([ev])[0]["already_sent"] is True
+
+    def test_sent_key_mark_still_works(self):
+        import tools
+        ev = _allday("ev1", "Tahoe Trip", "2026-12-18", "2026-12-21")
+        key = td.list_candidate_events([ev])[0]["sent_key"]
+        tools.mark_trip_prep_sent(trip_title="x", trip_date="2026-12-18", sent_key=key)
+        assert td.list_candidate_events([ev])[0]["already_sent"] is True
+
+    def test_two_trips_on_one_date_stay_separate(self):
+        import tools
+        a = _allday("a", "Tahoe Trip", "2026-12-18", "2026-12-21")
+        b = _allday("b", "Grandma visit", "2026-12-18", "2026-12-20")
+        tools.mark_trip_prep_sent(trip_title="Tahoe Trip", trip_date="2026-12-18")
+        out = {c["event_id"]: c["already_sent"] for c in td.list_candidate_events([a, b])}
+        assert out == {"a": True, "b": False}
+        tools.mark_trip_prep_sent(trip_title="Grandma visit", trip_date="2026-12-18")
+        assert len(td.load_sent_log()) == 2
+
+    def test_a_legacy_manual_entry_matches_by_its_title(self):
+        td.save_sent_log({"manual::2026-12-18": {
+            "title": "Tahoe Trip", "sent_at": "x", "start_date": "2026-12-18"}})
+        a = _allday("a", "Tahoe Trip", "2026-12-18", "2026-12-21")
+        b = _allday("b", "Grandma visit", "2026-12-18", "2026-12-20")
+        out = {c["event_id"]: c["already_sent"] for c in td.list_candidate_events([a, b])}
+        assert out == {"a": True, "b": False}
+
+
+class TestOneAllDayEvent:
+    """T2: Google's all-day end date is exclusive; a one-day event read as
+    multi-day."""
+
+    def test_one_day(self):
+        c = td.list_candidate_events([_allday("e", "Party", "2026-11-28", "2026-11-29")])[0]
+        assert c["multiday"] is False
+
+    def test_two_days(self):
+        c = td.list_candidate_events([_allday("e", "Cabin", "2026-11-28", "2026-11-30")])[0]
+        assert c["multiday"] is True

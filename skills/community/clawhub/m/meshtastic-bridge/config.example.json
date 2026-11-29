@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "connection": {"type": "serial", "device": "/dev/meshtastic"},
+  "contacts": {
+    "ANNA": {"node": "!aabbccdd", "send": true, "notify": true},
+    "BEN": {"node": "!11223344", "send": true, "notify": false}
+  },
+  "groups": {
+    "Family": {"send": true, "notify": true, "members_only": true}
+  },
+  "watch_nodes": {"ROOF": "!55667788"},
+  "limits": {"max_text_bytes": 200, "max_per_hour": 6, "max_per_day": 30, "max_queue_age_s": 600},
+  "inbox_max_bytes": 5000000,
+  "log_ignored": false,
+  "notify": {
+    "enabled": false,
+    "url": "http://127.0.0.1:18789/hooks/agent",
+    "token_file": "hook.token",
+    "agent_id": "main",
+    "max_per_hour": 10,
+    "deliver_channel": "",
+    "deliver_to": ""
+  }
+}

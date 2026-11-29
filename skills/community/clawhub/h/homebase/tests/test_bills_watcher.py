@@ -434,13 +434,35 @@ class TestBodyExtraction:
         assert " " not in text
         assert "Account XXXX13578 | Due Soon" in text
 
-    def test_fetch_gmail_list_error_returns_empty(self, tmp_path):
+    def test_fetch_search_error_raises(self, tmp_path):
+        """A failed search must not look like an empty mailbox.
+
+        It used to return [], which the wrapper reported as `no_new_emails` —
+        so a revoked token never produced the `auth_failed` bills/run.sh
+        alarms on. (The old version of this test faked a Gmail service object
+        that nothing has called since 2026-09-07, and passed by accident.)
+        """
         w = _make_watcher(tmp_path)
-        service = MagicMock()
-        service.users.return_value.messages.return_value.list.return_value.execute.side_effect = \
-            Exception("Gmail API down")
-        emails = w.fetch_emails()
-        assert emails == []
+        with patch("core.gmail.search", side_effect=Exception("invalid_grant")):
+            with pytest.raises(Exception, match="invalid_grant"):
+                w.fetch_emails()
+
+    def test_fetch_reads_every_search_page(self, tmp_path):
+        """Three bills, newest two already processed: the third must come
+        back. With a fixed two-id first page it never did."""
+        w = _make_watcher(tmp_path)
+        w.mark_processed("m3")
+        w.mark_processed("m2")
+        _install_gmail([
+            _fake_bill_msg("m3", "Bill 3"),
+            _fake_bill_msg("m2", "Bill 2"),
+            _fake_bill_msg("m1", "Bill 1"),
+        ])
+        with patch("features.bills.watcher.extract_pdf_attachments", return_value=["t"]):
+            emails = w.fetch_emails(take=1)
+        assert [e["id"] for e in emails] == ["m1"]
+        from core import gmail
+        assert gmail.search.call_args.kwargs.get("all_pages") is True
 
     def test_fetch_gmail_get_error_skips_that_message(self, tmp_path):
         """One bad message shouldn't kill the whole batch.
@@ -530,6 +552,16 @@ class TestCliEntryPoint:
 
 
 class TestToolsWrapper:
+    def test_wrapper_reports_search_failure_as_auth_failed(self, tmp_path):
+        _write_config(tmp_path)
+        with patch("tools.SKILL_DIR", str(tmp_path)), \
+             patch("core.gmail.search", side_effect=Exception("invalid_grant")):
+            import tools
+            out = json.loads(tools.fetch_bill_emails())
+        assert out["status"] == "auth_failed"
+        assert "invalid_grant" in out["error"]
+        assert out["emails"] == []
+
     def test_wrapper_shape_disabled(self, tmp_path, monkeypatch):
         _write_config(tmp_path, bills={"enabled": False, "billers": []})
         with patch("tools.SKILL_DIR", str(tmp_path)):
@@ -750,3 +782,47 @@ class TestUnreadablePdf:
                 {"mimeType": "application/pdf"}]}]}
         assert _has_pdf_part(nested) is True
         assert _has_pdf_part({"mimeType": "text/html", "body": {}}) is False
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestUnreadableBillIsNotAQuietDay:
+    """E1: search found an unprocessed bill, reading it timed out, and the
+    tool reported `no_new_emails`, count 0."""
+
+    def _tool(self, tmp_path, get):
+        import json as _json
+        import tools
+        _make_watcher(tmp_path)
+        with patch.object(tools, "SKILL_DIR", str(tmp_path)), \
+             patch("core.gmail.search", return_value=["m1", "m2"]), \
+             patch("core.gmail.get_message", side_effect=get), \
+             patch("features.bills.watcher.extract_pdf_attachments", return_value=["t"]):
+            return _json.loads(tools.fetch_bill_emails())
+
+    def test_every_read_failing_is_a_failure(self, tmp_path):
+        def get(mid, fmt="full"):
+            raise Exception("gog timed out after 120s")
+        out = self._tool(tmp_path, get)
+        assert out["status"] == "auth_failed"
+        assert "could not read 2 unprocessed bill" in out["error"]
+        assert "timed out" in out["error"]
+
+    def test_partial_failure_returns_the_readable_one_and_names_the_rest(self, tmp_path):
+        def get(mid, fmt="full"):
+            if mid == "m1":
+                raise Exception("boom")
+            return _fake_bill_msg("m2", "Bill 2", sender="billing@electricco.example.com")
+        out = self._tool(tmp_path, get)
+        assert out["status"] == "emails_found"
+        assert [e["id"] for e in out["emails"]] == ["m2"]
+        assert out["unread_ids"] == ["m1"]
+
+    def test_quiet_day_is_still_quiet(self, tmp_path):
+        import json as _json
+        import tools
+        _make_watcher(tmp_path)
+        with patch.object(tools, "SKILL_DIR", str(tmp_path)), \
+             patch("core.gmail.search", return_value=[]):
+            out = _json.loads(tools.fetch_bill_emails())
+        assert out["status"] == "no_new_emails" and out["unread_ids"] == []

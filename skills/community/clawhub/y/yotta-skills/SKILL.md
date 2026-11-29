@@ -1,7 +1,7 @@
 ---
 name: yotta-skills
 slug: yotta-skills
-version: 0.30.16
+version: 0.30.20
 displayName: 元阁 yotta-skills
 summary: YuanGe (yotta-skills) is the YottaMeta skill family orchestration router, inventory and one-command installer: route which skills to combine for a task, then install the published yotta-* skills into any agent or directory with a single npx line.
 description: 'YuanGe (yotta-skills) is the orchestration and installation layer for the YottaMeta skill family - a router, an inventory and a one-command installer. Given a task summary, `--route` suggests which skills to combine, in what order and why; `install` / `update` place the published yotta-* skills into any agent or directory (idempotent, `--dry-run`, `--pin`); `hub` keeps one local source of truth and links it into every verified host; `--inventory` / `--reindex` scan what is installed; `doctor` / `rollback` keep it healthy. Zero dependencies, Node.js 18+. This package contains no skill bodies - only a manifest, a downloader, a placer and a summary. 中文：元阁 / 技能编排 / 路由建议 / 一键安装 / 技能盘点 / 技能 Hub / 装前门禁。'

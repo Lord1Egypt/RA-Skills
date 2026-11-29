@@ -236,7 +236,7 @@ cat > "$STATE" <<EOF
   "tagCount": $TAG_COUNT,
   "latestTag": "$LOCAL_LATEST",
   "latestTagDate": "$LOCAL_LATEST_DATE",
-  "skillBaseline": "9c2670d3bc / dsh-v0.2.2-rc.5",
+  "skillBaseline": "841f76d3c5 / dsh-v0.2.3-alpha.3",
   "note": "引用源，非依赖。禁止在此执行 pnpm/npm install。"
 }
 EOF

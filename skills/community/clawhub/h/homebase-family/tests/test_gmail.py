@@ -104,9 +104,28 @@ class TestGetAttachment:
         assert data == b"%PDF-1.4 statement"
         assert not os.path.exists(seen["out_dir"])
 
-    def test_over_inline_limit_returns_none_and_still_deletes(self):
+    def test_over_inline_limit_reads_the_file_and_still_deletes(self):
+        """Audit 2026-11-28 (E3): over gog's 3 MB inline limit there is no
+        base64, and returning None dropped a large school flyer without a
+        trace. The file gog wrote into our temp dir is read before cleanup."""
         import os
-        run, seen = self._fake_gog(b"big", inline=False)
+        run, seen = self._fake_gog(b"big flyer", inline=False)
         with patch("subprocess.run", side_effect=run):
+            assert gmail.get_attachment("m1", "a1") == b"big flyer"
+        assert not os.path.exists(seen["out_dir"])
+
+    def test_over_the_size_cap_returns_none_and_still_deletes(self):
+        import os
+        run, seen = self._fake_gog(b"x" * 64, inline=False)
+        with patch("subprocess.run", side_effect=run), \
+             patch.object(gmail, "MAX_ATTACHMENT_BYTES", 16):
             assert gmail.get_attachment("m1", "a1") is None
         assert not os.path.exists(seen["out_dir"])
+
+    def test_a_path_outside_the_temp_dir_is_not_read(self, tmp_path):
+        outside = tmp_path / "secret.txt"
+        outside.write_bytes(b"not an attachment")
+        body = {"bytes": 17, "path": str(outside)}
+        with patch("subprocess.run",
+                   return_value=MagicMock(stdout=json.dumps(body), stderr="", returncode=0)):
+            assert gmail.get_attachment("m1", "a1") is None

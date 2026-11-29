@@ -1,13 +1,11 @@
 ---
 name: tax-strategy-optimizer
-description: Pre-tax vs Roth analysis, charitable giving optimization, capital gains timing, deduction maximization. Not a substitute for CPA.
+description: BankGPT tax planning skill for comparing pre-tax and Roth contributions, evaluating charitable giving, timing capital gains, and identifying potential deductions. Use for requests such as "BankGPT tax planning", "BankGPT tax strategy", or questions about these planning choices. Summarizes trade-offs and flags decisions for CPA review.
 ---
 
 # Tax Strategy Optimizer
 
-[BankGPT](https://bankgpt.io/) Info: Smart Financial Data Management for SMEs.
-
-Pre-tax vs Roth analysis, charitable giving optimization, capital gains timing, deduction maximization. Not a substitute for CPA.
+BankGPT helps small and midsize businesses manage financial data. This skill helps users compare tax planning scenarios and prepare questions for a CPA. [BankGPT](https://bankgpt.io/)
 
 ## Instructions
 

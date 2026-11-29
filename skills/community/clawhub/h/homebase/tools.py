@@ -32,10 +32,10 @@ sys.path.insert(0, SKILL_DIR)
 # skill's dependencies. Re-exec under the homebase venv so a tool behaves the
 # same however it was launched.
 #
-# The canary was `keyring` until 2026-09-07, because the failure it caught was
+# The canary was the credential-store library until 2026-09-07, because the failure it caught was
 # core/keychain_secrets.py silently returning empty GOOGLE_* values and callers
 # then reporting "credentials missing" — a false alarm DMed to the owner.
-# Credentials moved to gog and keyring went with them, so the canary is now
+# Credentials moved to gog and the credential-store library went with them, so the canary is now
 # pypdf: still venv-only, and still something a bill fetch genuinely needs.
 _VENV_PY = os.path.join(SKILL_DIR, ".venv", "bin", "python")
 if os.path.realpath(sys.executable) != os.path.realpath(_VENV_PY) and os.path.exists(_VENV_PY):
@@ -160,8 +160,10 @@ def add_to_grocery_list(items: list, store: str = "general",
     sl    = ShoppingList(SKILL_DIR)
     added = []
     for item in items:
-        sl.add(item, quantity, store)
-        added.append(item.title())
+        if sl.add(item, quantity, store):   # {} for a blank name
+            added.append(item.strip().title())
+    if not added:
+        return "🤔 Nothing to add."
     store_label = STORE_LABELS.get(store, store.title())
     if len(added) == 1:
         return f"✅ Added *{added[0]}* → {store_label}"
@@ -175,6 +177,8 @@ def remove_from_grocery_list(items: list) -> str:
     removed = []
     missing = []
     for item in items:
+        if not str(item).strip():
+            continue
         if sl.remove(item):
             removed.append(item.title())
         else:
@@ -347,12 +351,14 @@ def get_message_targets() -> str:
 
     raw = getattr(config, "_data", None) or {}
     app = raw.get("app") or {}
-    wa = raw.get("whatsapp") or {}
 
     return _json.dumps({
         "owner":         as_jid(app.get("owner_phone"), "s.whatsapp.net"),
-        "group":         as_jid(wa.get("group_id"), "g.us"),
-        "group_name":    wa.get("group_name"),
+        # Through the accessor, which knows the `groups: [...]` shape too.
+        # Reading `group_id` here directly returned group:null for a config
+        # that every other reader accepted.
+        "group":         as_jid(config.whatsapp_group, "g.us"),
+        "group_name":    config.whatsapp_group_name or None,
         "alert_webhook": (raw.get("alerts") or {}).get("ntfy_url"),
         "calendar_id":   (raw.get("calendar") or {}).get("id"),
     })
@@ -408,7 +414,7 @@ def get_evening_prep() -> str:
     # The "evening calendar sync" SKILL.md refers to: this is where a dinner on
     # the calendar gets auto-logged, so a receipt photographed later that night
     # merges into it rather than creating a second visit.
-    agg.sync_with_google_calendar(detect_restaurants=True, force=True)
+    calendar_fresh = agg.sync_with_google_calendar(detect_restaurants=True, force=True)
 
     from features.trips.travel_window import get_travel_window
     travel = get_travel_window(date_iso, list(agg.calendar.values()))
@@ -465,6 +471,8 @@ def get_evening_prep() -> str:
         "kids_meals":       kids_meals,
         "early_start_hour": early_start_hour,
         "travel":           travel,
+        # Same meaning as the morning brief's: events came from the cache.
+        "calendar_stale":   not calendar_fresh,
     }, separators=(",", ":"))
 
 
@@ -493,11 +501,17 @@ def get_school_roster() -> str:
     }, separators=(",", ":"))
 
 
+ATTACHMENT_TEXT_LIMIT = 20000
+
+
 def fetch_school_emails(count: int = 5) -> str:
     """
     Fetch the most recent school emails including extracted PDF text and image paths.
     Returns JSON list of {id, subject, date, sender, body, pdf_text, image_paths}.
     The agent uses this to identify and add calendar events.
+
+    Side effect: deletes files in attachments/ older than 7 days first. They
+    are this tool's own downloads from earlier runs, not the user's files.
     """
     import json as _json
     from features.school.school_email_monitor import SchoolEmailMonitor
@@ -505,6 +519,7 @@ def fetch_school_emails(count: int = 5) -> str:
         download_image_attachments, cleanup_old_attachments,
     )
     from core.pdf_attachments import extract_pdf_attachments
+    from core.docx_attachments import extract_docx_attachments
 
     attachments_dir = os.path.join(SKILL_DIR, "attachments")
     cleanup_old_attachments(attachments_dir)
@@ -538,19 +553,37 @@ def fetch_school_emails(count: int = 5) -> str:
         if e.get("has_pdf_attachment"):
             pdf_texts = extract_pdf_attachments(e["id"], e.get("_payload", {}))
 
+        unread_images: list = []
         if e.get("has_inline_image"):
             image_paths = download_image_attachments(
-                e["id"], e.get("_payload", {}), attachments_dir
+                e["id"], e.get("_payload", {}), attachments_dir,
+                unread=unread_images,
             )
+
+        # No has_* gate: the Word walk is cheap and a flag that is wrong is
+        # precisely what a silent drop looks like. Folded into pdf_text
+        # because that is the field extract.md already tells the model to
+        # read — see core/docx_attachments.py for the 2026-09-23 incident.
+        doc_texts = extract_docx_attachments(e["id"], e.get("_payload", {}))
+        attachment_text = "\n\n".join(pdf_texts + doc_texts)
 
         results.append({
             "id":          e.get("id"),
             "subject":     e.get("subject"),
             "date":        e.get("date"),
             "sender":      e.get("sender"),
-            "body":        e.get("body", "")[:4000],
-            "pdf_text":    "\n\n".join(pdf_texts)[:4000],
+            "body":        e.get("body", ""),
+            "body_truncated": e.get("body_truncated", False),
+            # 20,000 like the bills PDF cap. At 4,000 an early PDF could
+            # spend the whole budget before the Word text was reached, and
+            # nothing told the reader it had seen only a prefix.
+            "pdf_text":    attachment_text[:ATTACHMENT_TEXT_LIMIT],
+            "pdf_truncated": len(attachment_text) > ATTACHMENT_TEXT_LIMIT,
             "image_paths": image_paths,
+            # Images on this email that could not be read. Present only when
+            # non-empty: an email whose flyer is listed here has content the
+            # caller has not seen, and must not be treated as fully read.
+            **({"images_unread": unread_images} if unread_images else {}),
         })
 
     return _json.dumps(results, indent=2)
@@ -586,6 +619,11 @@ def fetch_bill_emails(count: int = 1) -> str:
     payment receipt — also comes back here now, and it is the caller's job to
     recognize and drop it.
 
+    `status` is `auth_failed` for any Gmail failure, with gog's reason in
+    `error`: a failed search, or unprocessed bills of which not one could be
+    read. `unread_ids` lists bills found but not readable on a run that
+    still returned others; nothing marks them, so they come back next run.
+
     Hard-capped to one email per call, matching the school-email-monitor
     pattern that works around gemma4:26b's silent-stop-after-first-item
     failure mode.
@@ -611,7 +649,7 @@ def fetch_bill_emails(count: int = 1) -> str:
         return _json.dumps({"status": "disabled", "emails": [], "target": None})
 
     try:
-        emails = watcher.fetch_emails(max_results=count * 2, take=count)
+        emails = watcher.fetch_emails(take=count)
     except Exception as e:
         # `auth_failed` stays the status the runner keys on — bills/run.sh
         # treats it as fatal and alerts the owner, because a broken token that
@@ -619,7 +657,7 @@ def fetch_bill_emails(count: int = 1) -> str:
         #
         # The three-way vocabulary that used to live here (env_broken /
         # no_creds / auth_failed) went with the credential probe it described.
-        # It distinguished "this interpreter has no keyring" from "the secrets
+        # It distinguished "this interpreter has no credential-store library" from "the secrets
         # are empty" from "Google said no" — questions about homebase's own
         # credentials, which homebase no longer has. `gog auth status` answers
         # the equivalent about gog, and gog's stderr comes through here.
@@ -632,6 +670,9 @@ def fetch_bill_emails(count: int = 1) -> str:
             "count": len(emails),
             "emails": emails,
             "target": watcher.family_group,
+            # Bills found but not readable this run. They are not marked, so
+            # they come back next run; this says they exist.
+            "unread_ids": getattr(watcher, "unread_ids", []),
         },
         indent=2,
     )
@@ -650,167 +691,17 @@ def mark_bill_processed(email_id: str) -> str:
     return f"✅ Bill {email_id} marked as processed."
 
 
-# ─── School-event dedup + pending confirmation queue ─────────────────────────
-#
-# Flow: for each candidate event extracted from a school email, the caller
-# lists existing events on that date and judges similarity, dropping
-# duplicates. Since 2026-09-07 that lookup is a direct `gog calendar events`
-# call in claude-runners/school/run.sh, not a homebase tool. Remaining events go into pending_school_events.json via
-# save_pending_school_events(), and a proposal is posted to the family group.
-# Nothing is written to Google Calendar until the family replies "yes",
-# which triggers confirm_pending_school_events() — the only path that
-# actually writes to the calendar, via calendar_manager.create_event().
-
-_PENDING_SCHOOL_EVENTS_FILE = os.path.join(
-    SKILL_DIR, "calendar_data", "pending_school_events.json"
-)
-_PENDING_MAX_AGE_DAYS = 3
-
-
-def _load_pending_school_events() -> dict:
-    import json as _json
-    if not os.path.exists(_PENDING_SCHOOL_EVENTS_FILE):
-        return {}
-    try:
-        with open(_PENDING_SCHOOL_EVENTS_FILE) as f:
-            return _json.load(f)
-    except Exception:
-        return {}
-
-
-def _save_pending_school_events(data: dict) -> None:
-    from utils import write_json_atomic
-    write_json_atomic(_PENDING_SCHOOL_EVENTS_FILE, data)
-
-
-def _purge_stale_pending(data: dict) -> dict:
-    """Drop entries older than _PENDING_MAX_AGE_DAYS. Mutates and returns data."""
-    from datetime import datetime, timedelta
-    cutoff = datetime.now() - timedelta(days=_PENDING_MAX_AGE_DAYS)
-    stale = []
-    for eid, entry in data.items():
-        try:
-            proposed_at = datetime.fromisoformat(entry.get("proposed_at", ""))
-            if proposed_at < cutoff:
-                stale.append(eid)
-        except Exception:
-            stale.append(eid)
-    for eid in stale:
-        del data[eid]
-    return data
-
-
-def save_pending_school_events(email_id: str, events: list) -> str:
-    """
-    Save proposed school events for family confirmation. `events` is a list
-    of dicts with keys: title, date, time (optional). Overwrites any existing
-    pending entry for the same email_id. Returns a short status string.
-    """
-    from datetime import datetime
-    if not email_id:
-        return "❌ save_pending_school_events: email_id required"
-    if not isinstance(events, list) or not events:
-        return "❌ save_pending_school_events: events must be a non-empty list"
-    for ev in events:
-        if not ev.get("title") or not ev.get("date"):
-            return "❌ save_pending_school_events: each event needs title + date"
-
-    data = _load_pending_school_events()
-    data = _purge_stale_pending(data)
-    data[email_id] = {
-        "proposed_at": datetime.now().isoformat(),
-        "events": events,
-    }
-    _save_pending_school_events(data)
-    return f"✅ {len(events)} event(s) pending confirmation for email {email_id}"
-
-
-def get_pending_school_events() -> str:
-    """Return JSON of all pending school events, auto-purging stale entries."""
-    import json as _json
-    data = _load_pending_school_events()
-    before = len(data)
-    data = _purge_stale_pending(data)
-    if len(data) != before:
-        _save_pending_school_events(data)
-    return _json.dumps(data, indent=2)
-
-
-def confirm_pending_school_events(email_id: str = "") -> str:
-    """
-    Create calendar events for a pending entry and clear it.
-    If email_id is empty, confirms ALL pending entries (for "add all" replies).
-    Returns a summary string with per-event results.
-    """
-    from features.calendar.calendar_manager import create_event
-    data = _load_pending_school_events()
-    data = _purge_stale_pending(data)
-    if not data:
-        return "🤔 No pending school events to confirm."
-
-    targets = [email_id] if email_id else list(data.keys())
-    if email_id and email_id not in data:
-        return f"🤔 No pending events for email {email_id}."
-
-    created = []
-    failed = []
-    for eid in targets:
-        entry = data.get(eid)
-        if not entry:
-            continue
-        for ev in entry.get("events", []):
-            title = ev["title"]
-            date = ev["date"]
-            time_str = ev.get("time") or None
-            try:
-                create_event(
-                    title=title,
-                    date_str=date,
-                    time_str=time_str,
-                    duration_minutes=60,
-                    is_all_day=(time_str is None),
-                )
-                created.append(f"{title} ({date})")
-            except Exception as e:
-                failed.append(f"{title} ({date}): {str(e)[:80]}")
-        del data[eid]
-
-    _save_pending_school_events(data)
-
-    lines = []
-    if created:
-        lines.append(f"✅ Added {len(created)} event(s):")
-        lines.extend(f"  • {c}" for c in created)
-    if failed:
-        lines.append(f"⚠️ {len(failed)} failed:")
-        lines.extend(f"  • {f}" for f in failed)
-    return "\n".join(lines) if lines else "🤔 Nothing to add."
-
-
-def reject_pending_school_events(email_id: str = "") -> str:
-    """Drop a pending entry (or all pending entries) without creating events."""
-    data = _load_pending_school_events()
-    if not data:
-        return "🤔 No pending school events."
-    if email_id:
-        if email_id not in data:
-            return f"🤔 No pending events for email {email_id}."
-        count = len(data[email_id].get("events", []))
-        del data[email_id]
-        _save_pending_school_events(data)
-        return f"🗑️ Dropped {count} pending event(s) for email {email_id}."
-    total = sum(len(v.get("events", [])) for v in data.values())
-    _save_pending_school_events({})
-    return f"🗑️ Dropped {total} pending event(s) across {len(data)} email(s)."
-
-
 def log_medication(child: str, medication: str,
                    dose_mg: float = None, dose_ml: float = None,
-                   timestamp: str = None) -> str:
+                   timestamp: str = None, correct_assumed: bool = False,
+                   second_dose: bool = False,
+                   replace_same_time: bool = False) -> str:
     from features.health.health_tracker import log_medication as _log_medication
     return _log_medication(child=child, medication=medication,
                            dose_mg=dose_mg, dose_ml=dose_ml,
-                           timestamp=timestamp)
+                           timestamp=timestamp, correct_assumed=correct_assumed,
+                           second_dose=second_dose,
+                           replace_same_time=replace_same_time)
 
 
 def log_fever(child: str, temp_f: float = None,
@@ -837,9 +728,24 @@ def update_child_weight(child: str, weight_kg: float) -> str:
 
 def schedule_medication_reminder(child: str, medication: str,
                                   remind_at: str) -> str:
+    """
+    The tracker's payload plus `deliver_to`, the family group's jid.
+
+    A dose reminder is for whoever is with the child, so it goes to the
+    family group however it was asked for. Left to the agent, the target
+    varied by turn: on 2026-11-03 a reminder asked for in the group was
+    delivered to the owner's DM instead.
+    """
+    import json as _json
     from features.health.health_tracker import schedule_medication_reminder as _schedule_reminder
-    return _schedule_reminder(child=child, medication=medication,
-                              remind_at=remind_at)
+    out = _schedule_reminder(child=child, medication=medication,
+                             remind_at=remind_at)
+    try:
+        payload = _json.loads(out)
+    except ValueError:
+        return out  # a ❓ refusal, already worded for the user
+    payload["deliver_to"] = _json.loads(get_message_targets())["group"]
+    return _json.dumps(payload)
 
 
 def log_kid_observation(child: str, text: str, category: str = "general",
@@ -916,10 +822,6 @@ def execute_tool(name: str, args: Dict[str, Any],
             "fetch_school_emails":          lambda: fetch_school_emails(**args),
             "fetch_bill_emails":             lambda: fetch_bill_emails(**args),
             "mark_email_synced":            lambda: mark_email_synced(**args),
-            "save_pending_school_events":    lambda: save_pending_school_events(**args),
-            "get_pending_school_events":     lambda: get_pending_school_events(),
-            "confirm_pending_school_events": lambda: confirm_pending_school_events(**args),
-            "reject_pending_school_events":  lambda: reject_pending_school_events(**args),
             # Kid profiles & trip prep
             "log_kid_observation":          lambda: log_kid_observation(**args),
             "get_kid_profile":              lambda: get_kid_profile(**args),
@@ -988,6 +890,7 @@ def save_snack_schedule(month: int, year: int, type: str, days: list,
     """
     from features.school.snack_manager import SnackManager
     from datetime import datetime as _dt
+    from utils import locked_file
 
     if type not in ("morning", "afternoon"):
         return ("❌ save_snack_schedule: type must be exactly 'morning' or "
@@ -997,64 +900,78 @@ def save_snack_schedule(month: int, year: int, type: str, days: list,
     other = "afternoon" if type == "morning" else "morning"
     mgr   = SnackManager(SKILL_DIR)
 
-    # Build the whole result first. Nothing is written until the collision
-    # guard below has had a look at it.
-    staged     = {}
-    count      = 0
-    closed     = 0
-    comparable = 0
-    identical  = []
-    for entry in days:
-        try:
-            day      = int(entry["day"])
-            date_str = f"{int(year)}-{int(month):02d}-{int(day):02d}"
-            existing = dict(mgr.schedule.get(date_str, {
-                "morning": "", "afternoon": "", "school_closed": False
-            }))
-            incoming = entry.get(type, "")
-            existing[type] = incoming
-            is_closed = bool(entry.get("school_closed")) or bool(
-                existing.get("school_closed"))
-            if entry.get("school_closed"):
-                existing["school_closed"] = True
-                closed += 1
-            existing["updated_at"] = _dt.now().isoformat()
-            staged[date_str] = existing
-            count += 1
-            # A closed day legitimately carries the same "No School" text in
-            # both columns, so it proves nothing either way.
-            prior_other = _normalize_snack(
-                mgr.schedule.get(date_str, {}).get(other, ""))
-            if not is_closed and prior_other and _normalize_snack(incoming):
-                comparable += 1
-                if _normalize_snack(incoming) == prior_other:
-                    identical.append(date_str)
-        except (ValueError, KeyError):
-            continue
+    # One lock from reload to save. Two overlapping imports (the morning and
+    # afternoon photos sent together) each loaded the file, merged their own
+    # column, and saved: the last save erased the other column, and both
+    # reported success. The collision guard has to read the same state the
+    # write lands on, so it sits inside the lock too.
+    with locked_file(mgr.snack_file):
+        mgr.schedule = mgr._load()
+        # Build the whole result first. Nothing is written until the collision
+        # guard below has had a look at it.
+        staged     = {}
+        count      = 0
+        closed     = 0
+        comparable = 0
+        identical  = []
+        for entry in days:
+            try:
+                day      = int(entry["day"])
+                date_str = f"{int(year)}-{int(month):02d}-{int(day):02d}"
+                existing = dict(mgr.schedule.get(date_str, {
+                    "morning": "", "afternoon": "", "school_closed": False
+                }))
+                incoming = entry.get(type, "")
+                existing[type] = incoming
+                # A closure is sticky across the two photos: the afternoon
+                # calendar may not repeat what the morning one marked, and an
+                # agent sends `"school_closed": false` for every ordinary day, so
+                # plain false must not erase it. Clearing one takes an explicit
+                # false WITH force — before, nothing could, and a misread photo
+                # kept a school day closed for good.
+                if entry.get("school_closed"):
+                    existing["school_closed"] = True
+                    closed += 1
+                elif force and entry.get("school_closed") is False:
+                    existing["school_closed"] = False
+                is_closed = bool(existing.get("school_closed"))
+                existing["updated_at"] = _dt.now().isoformat()
+                staged[date_str] = existing
+                count += 1
+                # A closed day legitimately carries the same "No School" text in
+                # both columns, so it proves nothing either way.
+                prior_other = _normalize_snack(
+                    mgr.schedule.get(date_str, {}).get(other, ""))
+                if not is_closed and prior_other and _normalize_snack(incoming):
+                    comparable += 1
+                    if _normalize_snack(incoming) == prior_other:
+                        identical.append(date_str)
+            except (ValueError, KeyError):
+                continue
 
-    # ─── Collision guard ─────────────────────────────────────────────────
-    # A school does not print a month where every morning snack equals that
-    # day's afternoon snack; two reads of the SAME photo do. On 2026-09-08 the
-    # agent re-ran `view_image` against the afternoon calendar's path while
-    # asking for "the morning snack schedule", got the afternoon items back
-    # under a "Morning" heading, and saved them over a correct morning column
-    # it had already stored 9 minutes earlier. The duplicate was visible in
-    # this function's own success message and was waved off twice, so the
-    # check has to fail the write rather than warn about it.
-    if identical and not force and len(identical) >= 3 \
-            and len(identical) >= 0.6 * comparable:
-        sample = ", ".join(identical[:3])
-        return ("❌ *Refused — this looks like the same photo read twice.*\n"
-                f"{len(identical)} of {comparable} days would end up with "
-                f"identical {type} and {other} snacks (e.g. {sample}).\n"
-                f"Check that the image path you passed to `view_image` is the "
-                f"{type.upper()} calendar and not the {other} one — they are "
-                "separate photos with separate staged paths. Re-read the right "
-                "file, or pass \"force\": true if the menu really is identical.")
+        # ─── Collision guard ─────────────────────────────────────────────────
+        # A school does not print a month where every morning snack equals that
+        # day's afternoon snack; two reads of the SAME photo do. On 2026-09-08 the
+        # agent re-ran `view_image` against the afternoon calendar's path while
+        # asking for "the morning snack schedule", got the afternoon items back
+        # under a "Morning" heading, and saved them over a correct morning column
+        # it had already stored 9 minutes earlier. The duplicate was visible in
+        # this function's own success message and was waved off twice, so the
+        # check has to fail the write rather than warn about it.
+        if identical and not force and len(identical) >= 3 \
+                and len(identical) >= 0.6 * comparable:
+            sample = ", ".join(identical[:3])
+            return ("❌ *Refused — this looks like the same photo read twice.*\n"
+                    f"{len(identical)} of {comparable} days would end up with "
+                    f"identical {type} and {other} snacks (e.g. {sample}).\n"
+                    f"Check that the image path you passed to `view_image` is the "
+                    f"{type.upper()} calendar and not the {other} one — they are "
+                    "separate photos with separate staged paths. Re-read the right "
+                    "file, or pass \"force\": true if the menu really is identical.")
 
-    for date_str, entry in staged.items():
-        mgr.schedule[date_str] = entry
-    mgr._save()
+        for date_str, entry in staged.items():
+            mgr.schedule[date_str] = entry
+        mgr._save()
 
     lines = ["✅ *Snack schedule saved!*",
              f"📅 {type.title()} snacks for {year}-{month:02d}",
@@ -1104,8 +1021,8 @@ def save_meal_plan(plan: dict, revision: int = 0) -> str:
         # Cap the error string so it stays WhatsApp-readable
         return "❌ Plan rejected:\n" + "\n".join(f"  • {e}" for e in errs[:6])
 
-    save_pending(plan, revision=revision)
-    formatted = format_plan_for_whatsapp(plan, revision=revision)
+    week_of   = save_pending(plan, revision=revision)
+    formatted = format_plan_for_whatsapp(plan, revision=revision, week_of=week_of)
     corrections = result.get("corrections") or []
     if corrections:
         lines = ["", "_Auto-corrections:_"]
@@ -1175,7 +1092,14 @@ def get_meal_history(days: int = 14) -> str:
     from datetime import datetime as _dt, timedelta as _td
     tracker = MealTracker(SKILL_DIR)
     cutoff  = (_dt.now() - _td(days=days)).strftime("%Y-%m-%d")
-    recent  = {d: v for d, v in tracker.history.items() if d >= cutoff}
+    # history is {child: [entries]}. This used to compare the CHILD NAME to
+    # the cutoff date, and "ana" >= "2026-…" is always true, so `days` was
+    # ignored and every retained entry came back.
+    recent  = {}
+    for child, entries in tracker.history.items():
+        kept = [e for e in entries if e.get("date", "") >= cutoff]
+        if kept:
+            recent[child] = kept
     return _json.dumps(recent, indent=2) if recent else "{}"
 
 
@@ -1205,9 +1129,14 @@ def get_trip_data(event_title: str, location: str) -> str:
 
 
 def mark_trip_prep_sent(trip_title: str, trip_date: str, sent_key: str = "") -> str:
-    """Mark a trip prep message as sent so it won't be re-sent by the cron job."""
-    from features.trips.trip_detector import mark_sent
-    key = sent_key or f"manual::{trip_date}"
+    """Mark a trip prep message as sent so the same trip is not prepped twice.
+
+    Pass the candidate's `sent_key` when you have one. Without it the trip is
+    recorded by title and date, and a calendar candidate with the same date
+    and title (case, spaces and emoji ignored) reads `already_sent: true`.
+    """
+    from features.trips.trip_detector import mark_sent, manual_sent_key
+    key = sent_key or manual_sent_key(trip_title, trip_date)
     mark_sent(key, trip_title, trip_date)
     return f"✅ Trip prep marked as sent for {trip_title} ({trip_date})"
 
@@ -1242,8 +1171,9 @@ def get_morning_meal_checkin_text() -> str:
 
 def draft_meal_plan() -> str:
     """
-    Generate a new weekly meal plan draft.
-    Returns the formatted plan text. The agent delivers it via OpenClaw.
+    Today's per-kid meal suggestions as JSON, a starting point only. Not a
+    weekly plan and saves nothing; build one with get_weekly_meal_pool +
+    save_meal_plan.
     """
     from features.meals.meal_tracker import MealTracker
     tracker = MealTracker(SKILL_DIR)
@@ -1266,7 +1196,7 @@ if __name__ == "__main__":
     _warnings.filterwarnings("ignore")
 
     # No credential bootstrap here any more (2026-09-07). This used to load
-    # GOOGLE_* from Keychain before any tool imported them, because a plain
+    # GOOGLE_* from the OS credential store before any tool imported them, because a plain
     # `python3 tools.py <action>` shell session had no credentials while the
     # daemon-spawned context did — so CLI debugging failed with "missing
     # credentials" against a production path that was fine. gog resolves its

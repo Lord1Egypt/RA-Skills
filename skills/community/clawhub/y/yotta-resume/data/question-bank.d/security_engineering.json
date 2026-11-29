@@ -1,0 +1,812 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "security_engineering",
+  "questions": [
+    {
+      "question_id": "sec-seceng-knowledge-001",
+      "role_family": "security_engineering",
+      "level": "junior",
+      "dimension": "主机基线",
+      "kind": "knowledge",
+      "prompt": "请解释“主机安全基线的控制目标和验证”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1c626e3699db9fd089608c315b231b2d3602b16418c9da897ac762028119c3f7"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-002",
+      "role_family": "security_engineering",
+      "level": "junior",
+      "dimension": "云 IAM",
+      "kind": "knowledge",
+      "prompt": "请解释“云 IAM 最小权限和权限边界”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "842c3090141c407b86213f18a68d7f0d1b986f506c57c3f08247e93eb3ad1967"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-003",
+      "role_family": "security_engineering",
+      "level": "junior",
+      "dimension": "网络分段",
+      "kind": "knowledge",
+      "prompt": "请解释“网络分段、访问控制和业务依赖”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "589594b53110b5e8453d1c5d677f3e28ef93161c55abaf24ed5567e6f9c48e35"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-004",
+      "role_family": "security_engineering",
+      "level": "junior",
+      "dimension": "日志采集",
+      "kind": "knowledge",
+      "prompt": "请解释“日志采集、时间同步和完整覆盖”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "bacdbf15653ff5493b233271cb76978cfa2ed67dffa0d202726975aefb4d61eb"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-005",
+      "role_family": "security_engineering",
+      "level": "junior",
+      "dimension": "端点部署",
+      "kind": "knowledge",
+      "prompt": "请解释“端点检测的部署范围、策略和例外”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "add6d9ee3ff45aa8620a61d9400831430b3f7bd448b9739db91fc3ce24120205"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-006",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "备份恢复",
+      "kind": "knowledge",
+      "prompt": "请围绕“备份、隔离和恢复演练”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9bf77706448b55e8392f883dfcd8e5b49fea3528da742919076042d7cbe34c2f"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-007",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "补丁管理",
+      "kind": "knowledge",
+      "prompt": "请围绕“补丁分级、维护窗口和回滚”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ad12a63c9926f0a22b14ac1878d6c1d93f92e5cd56423bb02dc99b1f8a0efad8"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-008",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "密钥轮换",
+      "kind": "knowledge",
+      "prompt": "请围绕“密钥轮换、依赖方和失效顺序”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a7c44000594a51876d4daa734f53a2acbfb0bedc9696be59b09d98ff1e3ec975"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-009",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "镜像安全",
+      "kind": "knowledge",
+      "prompt": "请围绕“容器镜像的构建、扫描和准入”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "149a7fbf339f266e1f6404dd43be291d549f80a87f5b65932e0ae7e28bc58b83"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-010",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "Kubernetes",
+      "kind": "knowledge",
+      "prompt": "请围绕“Kubernetes 基线、RBAC 和网络策略”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "612ef438c06a680b9a10f1958ec893eca9c4f8292ec082775e4dd233728c10f6"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-011",
+      "role_family": "security_engineering",
+      "level": "senior",
+      "dimension": "IaC 治理",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“Terraform 变更、审查和漂移检测”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8e79de86983713b25a76f715c5bb5d6eea2f0f72b61b53534e0e566c076eba13"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-012",
+      "role_family": "security_engineering",
+      "level": "senior",
+      "dimension": "资产清单",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“资产清单、归属和覆盖缺口”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "49f074bcabf6b1662ad246a3438a37645d36d87a136d4d00ffaaba6fa477ad68"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-013",
+      "role_family": "security_engineering",
+      "level": "senior",
+      "dimension": "暴露治理",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“高危端口和暴露面治理”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "bdc3c3701d15bca15fb3cd1f0fa00d7d35ee2d62abce9bcbba93e6d9b6bdac2f"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-014",
+      "role_family": "security_engineering",
+      "level": "senior",
+      "dimension": "配置漂移",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“配置漂移检测、告警和修复”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1dd66aa7d3599156d184940d0ecc43ae783679d957f406aaf71047b0eb212d6f"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-015",
+      "role_family": "security_engineering",
+      "level": "senior",
+      "dimension": "灰度变更",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“灰度变更、监控和回滚条件”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9e2f56d6147e08e6fbc7a11bf491dfc185079865de19aaeec45f2e4799e1bbdf"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-016",
+      "role_family": "security_engineering",
+      "level": "lead",
+      "dimension": "故障边界",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“生产故障与安全事件的交接边界”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "15be00ab72ca6118656e932ea3defb1479f5e2bc5f58b5966301fd6c73d9e4a0"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-017",
+      "role_family": "security_engineering",
+      "level": "lead",
+      "dimension": "自动化脚本",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“自动化脚本权限和误操作保护”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "6d8283ddf2d0026fdae75f7fc52eade97faa44189bef026f5ec81106062b8573"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-018",
+      "role_family": "security_engineering",
+      "level": "lead",
+      "dimension": "构建安全",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“构建流水线和供应链控制”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "37f835f76a7da34900765164fb7de33276948dc3f718e34588880fca426575e2"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-019",
+      "role_family": "security_engineering",
+      "level": "lead",
+      "dimension": "监控有效性",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“监控告警的有效性和盲区评估”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "891adec466fee3a69b9e9cb651bd9784369b1b0969c93c00988a01691624db7e"
+    },
+    {
+      "question_id": "sec-seceng-knowledge-020",
+      "role_family": "security_engineering",
+      "level": "lead",
+      "dimension": "工程治理",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“安全工程指标、SLO 和治理节奏”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "38190c4cb5029b80a7bf6c48029b18b76930b7489b16c44a361966930c577fe6"
+    },
+    {
+      "question_id": "sec-seceng-resume-001",
+      "role_family": "security_engineering",
+      "level": "junior",
+      "dimension": "环境规模",
+      "kind": "resume_followup",
+      "prompt": "请说明一次安全加固项目的环境、资产规模、覆盖范围和例外项。",
+      "expected_evidence": [
+        "环境",
+        "资产规模",
+        "覆盖范围",
+        "例外项"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "13e8862537ed4bfe0bc9c9b353ee980806cfadea416ae2c2a2e2286ffb19187c"
+    },
+    {
+      "question_id": "sec-seceng-resume-002",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "控制目标",
+      "kind": "resume_followup",
+      "prompt": "请说明加固对应的控制目标、技术措施和业务约束，避免只列工具名称。",
+      "expected_evidence": [
+        "控制目标",
+        "技术措施",
+        "业务约束"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "c20449fb19a9c44dfbabf2051ae52cf1ecff0e226289a7b6a555b055c48ce078"
+    },
+    {
+      "question_id": "sec-seceng-resume-003",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "变更回滚",
+      "kind": "resume_followup",
+      "prompt": "请说明一次安全变更的灰度范围、监控指标、回滚条件和实际操作结果。",
+      "expected_evidence": [
+        "灰度范围",
+        "监控指标",
+        "回滚条件",
+        "结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "c9d3031a47cd673aeba7e528ce3da46f9151c239076ab22b1c1e6aea18ec6308"
+    },
+    {
+      "question_id": "sec-seceng-resume-004",
+      "role_family": "security_engineering",
+      "level": "senior",
+      "dimension": "自动化",
+      "kind": "resume_followup",
+      "prompt": "请说明你编写的自动化脚本解决了什么风险、权限边界是什么、失败时如何保护环境。",
+      "expected_evidence": [
+        "风险",
+        "脚本动作",
+        "权限边界",
+        "失败保护"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "3aed7187729a38e86d48ba6ce7b3847386dd8a0d2af7727a0296d0b77139096d"
+    },
+    {
+      "question_id": "sec-seceng-resume-005",
+      "role_family": "security_engineering",
+      "level": "lead",
+      "dimension": "验证证据",
+      "kind": "resume_followup",
+      "prompt": "请说明基线或加固结果如何验证，有哪些报告、看板或抽样结果可以佐证。",
+      "expected_evidence": [
+        "验证方法",
+        "抽样结果",
+        "报告或看板"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "861e2d61a23ff43f30bd30d0d32cd40382a3ae05427b194eb957f27586a7e23f"
+    },
+    {
+      "question_id": "sec-seceng-scenario-001",
+      "role_family": "security_engineering",
+      "level": "mid",
+      "dimension": "IAM 收紧",
+      "kind": "scenario",
+      "prompt": "多租户云环境的 IAM 权限过宽。请设计灰度收紧、业务监控、异常场景和回滚条件。",
+      "expected_evidence": [
+        "权限差异",
+        "灰度范围",
+        "业务监控",
+        "异常场景",
+        "回滚条件"
+      ],
+      "followups": [
+        "怎样证明收紧后没有产生新的越权路径？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "06c1595f24ef9816d8eff3fbb037b65f2ee3e09ba7b5772f2b56b66eacda700f"
+    },
+    {
+      "question_id": "sec-seceng-scenario-002",
+      "role_family": "security_engineering",
+      "level": "senior",
+      "dimension": "基线推广",
+      "kind": "scenario",
+      "prompt": "要在大量主机上推广新安全基线，同时存在遗留系统和业务例外。请设计分批、例外、验证和审计方案。",
+      "expected_evidence": [
+        "资产分层",
+        "分批策略",
+        "例外审批",
+        "验证结果",
+        "审计留痕"
+      ],
+      "followups": [
+        "你如何防止例外项永久化？"
+      ],
+      "answer_boundary": "只讨论获授权环境的防御加固、变更和验证。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0",
+        "cisa-kev",
+        "mitre-attack-v18"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "ca57ae86bee74cf8bf40b90ff06da96d6d6d8b0158bd3d9bcc44f8e841e6df9b"
+    }
+  ]
+}

@@ -17,5 +17,10 @@ They are not relicensed by this package.
 - `numpy` — BSD-3-Clause License, https://numpy.org/ ; required by beam geometry estimation.
 
 The SkillHub build does not bundle `vendor/` (the platform rejects binaries and compiled
-files); `scripts/install_vendor.sh` downloads the same vendored dependencies from the
-GitHub Release.
+files). It is installed automatically on first run. To install manually:
+
+- any platform: `python3 scripts/run_cad.py install_vendor`
+- Windows: `scripts\install_vendor.cmd`
+
+Both fetch the same vendored dependencies from the GitHub Release (SHA-256 verified) or
+public PyPI. Set `CAD_AUTO_SETUP=0` to disable the automatic step.

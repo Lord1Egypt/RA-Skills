@@ -6,6 +6,182 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.35.0] — 2026-11-27
+
+Five intent tools arrive as an early preview, in a new `intents` group that is off by default:
+`outlook_find`, `outlook_agenda`, `outlook_open_loops`, `outlook_catch_up` and `outlook_brief`.
+Each answers a whole question in one call and only reads. Nothing changes for an install that
+doesn't turn them on. Turn them on with `outlook-mcp toolsets classic,intents`, with
+`"toolsets": "classic,intents"` in config.json, or with `OUTLOOK_MCP_TOOLSETS=classic,intents`,
+then restart the MCP client; `outlook-mcp toolsets classic` turns them off again. Until they are
+on, one result per server run carries a one-line tip saying how; `"show_tips": false` or
+`OUTLOOK_MCP_SHOW_TIPS=0` turns it off. The tool groups can now be chosen in config.json, and
+`classic` names the default set.
+
+What they change, from the project's eval of 80 requests (Sonnet, each request run once on 1.34
+and once with the intent group, writes intercepted): the 73 read questions passed 73
+of 73 with the intent tools against 71 of 73 without, with 12% fewer tool calls. "Who haven't I
+replied to?" took 2 calls and 77k tokens, against 18 calls and 479k. The cost: about 2.4 times
+the Graph requests per question, and about the same tokens overall. On a real mailbox of about
+22,000 messages, every read tool answered in under 9 seconds, typically in 1 to 4.
+
+83 tools, 71 by default.
+
+### Added
+
+- **`outlook_find`, the first intent tool, as an opt-in early preview.** One call turns a name,
+  search words, an exact id, an address or a Message-ID into ranked people, messages, threads,
+  files, events, tasks, drafts, rules or folders, with the reasons each matched and warnings for
+  lookalike names and addresses, failed sender checks and invitations from strangers. People are
+  ranked only from mail you sent and contacts you saved; a match is `single` only for an exact
+  reference or someone you have sent mail to, and otherwise comes back as `candidates`. It only
+  reads. It is in the new `intents` group, off by default: `outlook-mcp toolsets classic,intents`
+  (or `OUTLOOK_MCP_TOOLSETS=classic,intents`) adds it to the default set. Nothing changes for an
+  install that doesn't name `intents`; one that already named it, which loaded nothing before,
+  now gets `outlook_find`. With `intents` loaded, every request asks Graph for immutable ids,
+  which are meant to stay the same when a message moves; whether a personal account grants them
+  is read from each reply, and is checked against a live test mailbox before release. A search
+  answers with regular ids regardless, so `outlook_find`, `outlook_search_mail` and
+  `outlook_search_contacts` convert their results' ids, one extra request per search. No tip
+  points to it yet.
+
+- **`outlook_agenda`, an intent tool, as an opt-in early preview.** Your days in a window
+  (`today` unless you say otherwise, at most 31 days), in one call: each day's meetings, the free
+  blocks between `day_start` and `day_end` of at least `min_free` minutes, and the minutes busy;
+  meetings that overlap; invitations you haven't answered; and To Do tasks due, with overdue ones
+  when the window includes today. A meeting is busy unless it is cancelled, declined or shown as
+  free, and an all-day event blocks its day only when it shows you busy or away. It reads up to
+  five of your calendars, the default first, keeps a meeting that is on two of them once, and
+  says when it left calendars, events or task lists unread. Free blocks come from your own
+  calendars only. `zone` shows the times in another place. It only reads, and is in the opt-in
+  `intents` group with `outlook_find`; nothing changes for an install that doesn't name
+  `intents`. An answer that ran out of requests or time, or lost a section to an error, says
+  `incomplete` rather than showing empty days. A calendar is read in start order, and if it
+  holds more events than are read, nothing after the last one read is called free and the
+  answer says `incomplete`. A long window keeps every day, dropping the last days' event lists
+  first when the answer would be too long.
+
+- **`outlook_open_loops`, an intent tool, as an opt-in early preview.** Conversations waiting on
+  you, whose latest message is someone else's sent to you, and conversations waiting on someone
+  else, whose latest message is your own letter, over a look-back window (14 days unless you say
+  otherwise, at most 90); plus flagged letters from before the window that no reply settled: a
+  reply counts only when it is from someone the letter went to, outside Junk and Deleted Items,
+  with a verified sender, and not an automatic reply, a bounce or bulk mail.
+  Mailing-list and automatic mail, what Focused Inbox puts in Other, meeting messages and letters
+  only to yourself are left out. Your mail is what is in Sent Items: a message elsewhere that only
+  claims your address can't end or start a wait. `older_than`, `person` and `words` narrow the
+  answer; a name that several people match comes back as `candidates`. The results are
+  candidates to judge, not verdicts. It only reads, and is in the opt-in `intents` group.
+
+- **`outlook_catch_up`, an intent tool, as an opt-in early preview.** What arrived and what needs
+  you. The first call reads a look-back window (`24h` unless you say otherwise); each answer
+  returns a `cursor` to pass back next time, replacing the old one, so the next answer holds only
+  what arrived since. New Inbox mail goes to the first section it fits: a checked reply on a
+  flagged conversation (from someone it waits on, outside Junk and Deleted Items, with a verified
+  sender, not an automatic reply or a bounce), a reply where you had written, mail to you that you
+  haven't answered, or other mail (counted, with its top senders). Mail that was only read,
+  flagged, categorized or moved in is not new, and a meeting message is told by its type, never
+  its subject. Alongside: flags due, invitations you haven't answered, today's meetings, To Do
+  tasks due, and, with a cursor, what changed on your calendar. A cursor Graph no longer accepts
+  starts again from your last call, and says so. The cursor holds Graph links and times only;
+  a link in it that isn't Graph's own delta link for the Inbox or the calendar, or a time in the
+  future, is refused. Inbox and primary calendar only.
+  It only reads, and is in the opt-in `intents` group. `outlook_changes_since` is unchanged.
+
+- **`outlook_brief`, an intent tool, as an opt-in early preview.** What's going on with one
+  person, meeting or topic. A person (a name or an address, resolved as `outlook_find` resolves
+  one): who they are, mail both ways within the window (30 days unless you say otherwise),
+  conversations waiting on either side, meetings with them in the next 30 days, files they
+  sent, and tasks linked to that mail or naming them. A meeting (an event id, or words matched
+  against your events 30 days either side): the event, who was invited and how each answered,
+  related mail among those people, and its files. A topic: matching mail, events, files and
+  tasks. Several people or meetings matching come back as `candidates`, with nothing else read.
+  A saved contact's details are shown as someone else's words. A person's mail in Junk or
+  Deleted Items is left out, and a message it suggests opening or answering is sender-checked
+  first. It only reads, and is in the opt-in `intents` group.
+
+- **Under `intents`, the agent is told only about tools that are loaded.** `intents` on its own
+  now also loads the seven classic tools the intent tools' suggestions lead to (read a message,
+  read several, list a thread, download an attachment, update or complete a task, list drafts),
+  so a suggestion never names a tool the session lacks. With `intents` loaded, the server's
+  instructions leave out working rules about tools that aren't loaded and add rules for the intent
+  tools (other people's words under `others_wrote`, the typed time forms, `candidates` (call
+  again only with a candidate offered under `next`, else ask) and `incomplete`, keeping only the
+  latest `catch_up` cursor), within 4,000 characters; `morning_brief` and `catch_up` use
+  the intent tools, and a prompt whose tools aren't loaded is not offered. A selection without
+  `intents` loads, is told and is offered exactly what it was.
+
+- **The tool groups can be chosen in config.json, and `outlook-mcp toolsets` shows or sets
+  them.** `"toolsets": "mail,calendar"` in config.json works like `OUTLOOK_MCP_TOOLSETS`, which
+  still wins when it is set and not blank. `classic` names the default set (with `rules` when
+  `mailbox_settings_write` is on), so `outlook-mcp toolsets classic` is the way back.
+  `outlook-mcp toolsets <groups>` writes that one key and keeps every other key and value,
+  rewriting the file as indented JSON; on its own, it and `outlook-mcp status` show the groups
+  that load, where the choice came from and the tool count. A name that is not a group still
+  loads nothing, and the server now says so at start, naming where it came from.
+
+- **A one-time tip points a classic install to the intent tools.** While `intents` is not
+  loaded, the first result of a classic tool that an intent tool answers carries a top-level
+  `server_tip`, once per server run: `outlook_search_mail`, `outlook_search_contacts` and
+  `outlook_find_event_by_key` name `outlook_find`; `outlook_list_events` and
+  `outlook_list_events_delta` name `outlook_agenda`; `outlook_list_inbox`,
+  `outlook_list_inbox_delta` and `outlook_changes_since` name `outlook_catch_up`. The line says
+  to run `outlook-mcp toolsets classic,intents` and restart the client, and tells an agent to
+  leave the setting to the user. A new `show_tips` setting, on by default, controls it:
+  `"show_tips": false` in config.json or `OUTLOOK_MCP_SHOW_TIPS=false` turns it off, and that
+  variable also takes `1` and `0`. A process with `intents` loaded never shows it. No tool
+  schema and no instruction text changed for it.
+
+### Changed
+
+- **A `toolsets` key already in config.json now takes effect.** Earlier releases never read it:
+  they warned that it was an unknown key and loaded the default set. A string there now chooses
+  the tool groups, so an install whose config.json already has one loads only those groups. The
+  server says so on every start ("Tool groups from config.json toolsets: ..."), and
+  `outlook-mcp status` names config.json as the source. To keep the default set, remove the key
+  or run `outlook-mcp toolsets classic`. A value that is not a string (a list, a number, an
+  object) is still ignored, with a warning, and the config loads as before.
+- **`classic` in `OUTLOOK_MCP_TOOLSETS` now means the default set, alone or in a list.** It was
+  not a group name, so `classic` loaded only the two account tools and `classic,mail` only the
+  mail tools. Every other value of the variable loads what it did.
+
+### Fixed
+
+- **`outlook_search_mail`'s note on a search that stopped early says to join the new bound
+  with AND.** It told you to add `received<=` and a date to reach older mail. Outlook's search
+  matches either of two bounds on the same field when only a space separates them, so a query
+  that already had `received>=` would have reached everything; the note now says
+  `AND received<=`.
+
+- **Ending a repeating event and moving it in the same call is no longer refused (#97).**
+  `outlook_update_event` with `remove_recurrence=True` and a new `start` and `end` (with or
+  without `timezone`) refused a series that had edited or deleted occurrences, saying they would
+  be lost. Ending the series is what loses them, and `remove_recurrence=True` on its own was
+  always allowed, so the check no longer applies to it. Microsoft accepts both changes at once and
+  leaves a single event at the new time, in the new zone when one is given. Any other change to
+  the times or repeat rule of such a series is still refused.
+
+- **An account Microsoft has locked is reported as locked, not as a sign-in to redo.** Microsoft
+  refuses a locked account's sign-ins with the same code, `AADSTS70000`, as a session that can
+  never be granted its permissions, and the server read every `AADSTS70000` as the latter: it said
+  to log in again, which fails the same way until the account is unlocked. When Microsoft's text
+  says the account is "in service abuse mode", `outlook-mcp status`, `outlook-mcp auth`,
+  `outlook_auth_status` and a tool call whose token refresh fails now say that Microsoft has locked
+  the account, to sign in at outlook.com in a browser to unlock it, and then to run
+  `outlook-mcp auth` again.
+
+### Documentation
+
+- **`timezone` on one occurrence of a series is described as it behaves (#97).** The time given
+  is booked, but Microsoft keeps the series' time zone for that occurrence, so reading it back
+  shows the series' zone rather than the one passed. Nothing about the call changed; the README,
+  SKILL.md and the code's own notes now say so.
+
+- **`outlook_create_draft` says that a reply or forward draft marks the original as read.**
+  Exchange marks the message read when the draft is created, so drafting a reply for review takes
+  away an unread message's unread state. Nothing about the call changed; the tool's description,
+  the README and SKILL.md now say so, and `outlook_mark_read` with `is_read=False` puts it back.
+
 ## [1.34.0] — 2026-11-25
 
 An event time given in UTC or with an offset keeps the event's time zone, including zones Outlook

@@ -14,19 +14,19 @@
 
 ```bash
 # 先做识图
-scripts/cad_scan.sh 图纸.dwg --with-mtext --with-insert --with-geom --with-geom-layer \
+python3 scripts/run_cad.py cad_scan 图纸.dwg --with-mtext --with-insert --with-geom --with-geom-layer \
   --detail-json 图纸详情.json --format json -o 图纸扫描
-scripts/cad_descriptive_geometry.sh 图纸详情.json --out-dir 描述几何
+python3 scripts/run_cad.py cad_descriptive_geometry 图纸详情.json --out-dir 描述几何
 
 # 再生成测量候选；比例/单位默认读取 scale_unit_audit
-scripts/cad_measure.sh 描述几何/图纸详情.descriptive.json --out-dir 测量候选
+python3 scripts/run_cad.py cad_measure 描述几何/图纸详情.descriptive.json --out-dir 测量候选
 
 # 也可显式覆盖比例/单位；缺比例或单位时只保留图面数值并转 review
-scripts/cad_measure.sh 描述几何/图纸详情.descriptive.json \
+python3 scripts/run_cad.py cad_measure 描述几何/图纸详情.descriptive.json \
   --scale 1:100 --unit mm --coordinate-space model --out-dir 测量候选
 
 # 只有在已有面积候选且设计明确厚度/高度时，才生成待复核体积候选
-scripts/cad_measure.sh 描述几何/图纸详情.descriptive.json \
+python3 scripts/run_cad.py cad_measure 描述几何/图纸详情.descriptive.json \
   --thickness-m 0.10 --out-dir 测量候选
 ```
 

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Gallery Style Pan</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-200: #C9DAFF; --blue-glow: #8FB2FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.11), transparent 70%),
+                    radial-gradient(900px 600px at 105% 110%, rgba(47,107,255,0.06), transparent 70%); }
+#world { left: 0; top: 0; width: 10px; height: 10px; transform-origin: 0 0; }
+#wallgrid { left: -600px; top: -1400px; width: 5600px; height: 2800px;
+  background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px; }
+#vig { background: radial-gradient(1200px 760px at 50% 50%, rgba(244,246,250,0) 62%, rgba(244,246,250,0.55) 100%); pointer-events: none; }
+
+.plate { position: absolute; top: 180px; width: 620px; height: 620px; overflow: hidden; border-radius: 6px; background: #DDE3EC;
+  box-shadow: 0 0 0 14px #FFFFFF, 0 0 0 15px #E3E8F0, 0 40px 80px -30px rgba(16,24,40,0.45); }
+.plate > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pl { position: absolute; left: 0; top: 0; width: 300px; height: 180px; transform-origin: 150px 90px; }
+.pl canvas, .pl svg { position: absolute; inset: 0; width: 300px; height: 180px; }
+.pl canvas { image-rendering: pixelated; }
+.lab { position: absolute; top: 840px; width: 620px; display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }
+.lab .n { font-size: 34px; font-weight: 600; color: var(--blue); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.lab .t { font-size: 26px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.lab .c { font-size: 22px; color: var(--muted); font-style: italic; margin-left: 4px; }
+
+/* emblem */
+#emb { left: 3380px; top: -660px; width: 440px; height: 440px; clip-path: circle(0px at 50% 50%); }
+#emb-disc { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #8FB2FF 0%, #4D8DFF 30%, #2F6BFF 60%, #1D4ED8 100%);
+  box-shadow: inset 0 -20px 50px rgba(22,56,168,0.5), inset 0 10px 30px rgba(255,255,255,0.25); }
+#emb svg.st { position: absolute; inset: 0; }
+#emb-plane { position: absolute; left: 70px; top: 130px; width: 300px; height: 180px; }
+#emb-shadow { left: 3380px; top: -660px; width: 440px; height: 440px; border-radius: 50%; box-shadow: 0 50px 100px -30px rgba(29,78,216,0.55); opacity: 0; }
+#title { left: 2600px; top: -170px; width: 2000px; text-align: center; font-size: 104px; line-height: 116px; font-weight: 600; letter-spacing: -0.045em; white-space: nowrap; }
+#title .w, #tagline .w { display: inline-block; opacity: 0; }
+#tagline { left: 2600px; top: -40px; width: 2000px; text-align: center; font-size: 40px; line-height: 50px; color: var(--muted); letter-spacing: -0.02em; white-space: nowrap; }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, var(--blue-glow) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="9" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="world" class="abs">
+    <div id="wallgrid" class="abs"></div>
+    <div id="sketch" class="pl"></div>
+
+    <div class="plate" style="left:650px" data-style="pixel"><img src="assets/plate-pixel.webp" alt="" /></div>
+    <div class="plate" style="left:1530px" data-style="poly"><img src="assets/plate-peak.webp" alt="" /></div>
+    <div class="plate" style="left:2410px" data-style="neon"><img src="assets/plate-coast.webp" alt="" /></div>
+    <div class="plate" style="left:3290px" data-style="ink"><img src="assets/plate-shore.webp" alt="" /></div>
+
+    <div class="lab" style="left:650px"><span class="n">01</span><span class="t" data-slot="style-1">Pixel</span><span class="c" data-slot="caption-1">8-bit handheld</span></div>
+    <div class="lab" style="left:1530px"><span class="n">02</span><span class="t" data-slot="style-2">Low poly</span><span class="c" data-slot="caption-2">Early 3D games</span></div>
+    <div class="lab" style="left:2410px"><span class="n">03</span><span class="t" data-slot="style-3">Neon</span><span class="c" data-slot="caption-3">Night signage</span></div>
+    <div class="lab" style="left:3290px"><span class="n">04</span><span class="t" data-slot="style-4">Ink</span><span class="c" data-slot="caption-4">Brush silhouette</span></div>
+
+    <div id="emb-shadow" class="abs"></div>
+    <div id="emb" class="abs">
+      <div id="emb-disc"></div>
+      <svg class="st" viewBox="0 0 440 440"><circle cx="220" cy="220" r="196" fill="none" stroke="#EAF1FF" stroke-width="4" stroke-dasharray="12 9" stroke-linecap="round"/><circle cx="220" cy="220" r="214" fill="none" stroke="#1638A8" stroke-width="6"/></svg>
+      <svg id="emb-plane" viewBox="0 0 300 180"><polygon points="290,70 10,22 104,96" fill="#FFFFFF"/><polygon points="290,70 104,96 64,164" fill="#DCE7FF"/><polygon points="104,96 290,70 128,126" fill="#C9DAFF"/></svg>
+    </div>
+    <div id="title" class="abs" data-slot="title">Arc <span class="grad">Studio</span></div>
+    <div id="tagline" class="abs" data-slot="tagline">One idea, drawn in every style.</div>
+  </div>
+  <div id="vig" class="layer"></div>
+</div>
+
+<script>
+const DUR = 9;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+const NS = 'http://www.w3.org/2000/svg';
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { el.insertBefore(document.createTextNode(' '), node); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; el.insertBefore(s, node); out.push(s);
+    });
+    el.removeChild(node);
+  });
+  return out;
+}
+
+// ── the one paper plane, drawn five ways
+const TOP = [[290, 70], [10, 22], [104, 96]], BOT = [[290, 70], [104, 96], [64, 164]], KEEL = [[104, 96], [290, 70], [128, 126]];
+const pts = a => a.map(p => p.join(',')).join(' ');
+const STYLES = {
+  sketch: `<svg viewBox="0 0 300 180"><g fill="none" stroke="#667085" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="96" x2="300" y2="62" stroke-dasharray="4 7" opacity="0.6"/><circle cx="150" cy="90" r="84" stroke-dasharray="3 8" opacity="0.5"/>
+    <polygon points="${pts(TOP)}"/><polygon points="${pts(BOT)}"/><polyline points="${pts(KEEL)}"/><line x1="10" y1="22" x2="64" y2="164" stroke-dasharray="5 6" opacity="0.6"/></g></svg>`,
+  poly: `<svg viewBox="0 0 300 180"><polygon points="${pts(TOP)}" fill="#FFFFFF"/><polygon points="290,70 150,62 104,96" fill="#EEF3FF"/><polygon points="${pts(BOT)}" fill="#C9DAFF"/><polygon points="104,96 290,70 160,108" fill="#A9C3FF"/><polygon points="${pts(KEEL)}" fill="#8FB2FF"/>
+    <g fill="none" stroke="rgba(22,56,168,0.35)" stroke-width="1.2"><polygon points="${pts(TOP)}"/><polygon points="${pts(BOT)}"/><line x1="150" y1="62" x2="104" y2="96"/><line x1="160" y1="108" x2="290" y2="70"/></g></svg>`,
+  neon: `<svg viewBox="0 0 300 180" style="overflow:visible"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#4D8DFF" stroke-width="12" opacity="0.35"><polygon points="${pts(TOP)}"/><polygon points="${pts(BOT)}"/><polyline points="${pts(KEEL)}"/></g>
+    <g stroke="#8FB2FF" stroke-width="6"><polygon points="${pts(TOP)}"/><polygon points="${pts(BOT)}"/><polyline points="${pts(KEEL)}"/></g>
+    <g stroke="#FFFFFF" stroke-width="2.2"><polygon points="${pts(TOP)}"/><polygon points="${pts(BOT)}"/><polyline points="${pts(KEEL)}"/></g></g></svg>`,
+  ink: `<svg viewBox="0 0 300 180"><polygon points="${pts(TOP)}" fill="#0B1220"/><polygon points="${pts(BOT)}" fill="#0B1220"/><polygon points="${pts(KEEL)}" fill="#1B2533"/><line x1="104" y1="96" x2="290" y2="70" stroke="#2B3546" stroke-width="2"/></svg>`,
+};
+function pixelPlane() {
+  const c = document.createElement('canvas'); c.width = 50; c.height = 30;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const k = 50 / 300;
+  const poly = (a, col) => { g.fillStyle = col; g.beginPath(); a.forEach(([x, y], i) => i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)); g.closePath(); g.fill(); };
+  poly(TOP, '#FFFFFF'); poly(BOT, '#C9DAFF'); poly(KEEL, '#8FB2FF');
+  // hard-edge the anti-aliasing so it reads as true pixels
+  const d = g.getImageData(0, 0, 50, 30); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; g.putImageData(d, 0, 0);
+  return c;
+}
+$('#sketch').innerHTML = STYLES.sketch;
+const copies = [{ el: $('#sketch'), ox: 0, oy: 0 }];
+$$('.plate').forEach(p => {
+  const d = document.createElement('div'); d.className = 'pl';
+  const st = p.dataset.style;
+  if (st === 'pixel') d.append(pixelPlane()); else d.innerHTML = STYLES[st];
+  p.append(d);
+  copies.push({ el: d, ox: parseFloat(p.style.left), oy: 180 });
+});
+
+// ── camera (focus point fx,fy at screen centre, scale s) and plane offset from its screen anchor
+const CAM = { fx: 520, fy: 520, s: 1.38 };
+const PL = { dx: 0, dy: 0, r: -4, bob: 0 };
+function render() {
+  gsap.set('#world', { x: 960 - CAM.fx * CAM.s, y: 540 - CAM.fy * CAM.s, scale: CAM.s });
+  const wx = CAM.fx + PL.dx / CAM.s, wy = CAM.fy + (-60 + PL.dy + Math.sin(PL.bob) * 10) / CAM.s;
+  copies.forEach(c => gsap.set(c.el, { x: wx - c.ox - 150, y: wy - c.oy - 90, rotation: PL.r + Math.sin(PL.bob * 0.7) * 2 }));
+}
+render();
+
+// ── S1 · 0–5.4 · steady pan left along the plates; the plane holds centre and changes style plate by plate
+tl.fromTo('#world', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 0);
+tl.to(CAM, { fx: 3600, duration: 5.3, ease: 'sine.inOut', onUpdate: render }, 0.05);
+tl.to(PL, { bob: 14, duration: 5.4, ease: 'none', onUpdate: render }, 0);
+tl.fromTo('.lab', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 1.25 }, 0.6);
+
+// ── S2 · 5.35–6.4 · on the last plate the plane pitches up and shoots out the top; camera tilts after it
+tl.to(PL, { r: -62, duration: 0.35, ease: 'power2.inOut', onUpdate: render }, 5.3);
+tl.to(PL, { dy: -1150, dx: 40, duration: 0.6, ease: 'power3.in', onUpdate: render }, 5.5);
+tl.to(CAM, { fy: -300, s: 1.6, duration: 1.0, ease: 'expo.inOut', onUpdate: render }, 5.75);
+
+// ── S3 · 6.4–9.0 · a stitched circle opens on the wall, camera pulls back, the plane sits in the badge, name settles
+tl.fromTo('#emb', { clipPath: 'circle(0px at 50% 50%)' }, { clipPath: 'circle(230px at 50% 50%)', duration: 0.8, ease: 'expo.out' }, 6.45);
+tl.to('#emb-shadow', { opacity: 1, duration: 0.6 }, 6.6);
+tl.fromTo('#emb-plane', { opacity: 0, x: -60, y: 70, rotation: -40, scale: 0.6 }, { opacity: 1, x: 0, y: 0, rotation: 0, scale: 1, duration: 0.8, ease: 'expo.out' }, 6.6);
+tl.fromTo('#emb .st', { rotation: -30 }, { rotation: 0, duration: 1.6, ease: 'expo.out', transformOrigin: '50% 50%' }, 6.45);
+tl.to(CAM, { s: 1.25, duration: 1.6, ease: 'expo.out', onUpdate: render }, 6.8);
+const tw = splitWords($('#title')), gw = splitWords($('#tagline'));
+tl.fromTo(tw, { opacity: 0, y: 30, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 7.05);
+tl.fromTo(gw, { opacity: 0, y: 18, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', stagger: 0.05 }, 7.35);
+tl.fromTo('#emb-plane', { y: 0 }, { y: -8, duration: 0.8, yoyo: true, repeat: 1, ease: 'sine.inOut', immediateRender: false }, 7.5);
+</script>
+</body>
+</html>

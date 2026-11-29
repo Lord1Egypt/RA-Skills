@@ -9,7 +9,8 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 from utils import (
-    Colors, get_score_rating, load_i18n
+    VERSION, Colors, get_score_rating, load_i18n,
+    load_skill_config_ex, calculate_score, has_incomplete,
 )
 from audit import run_audit
 from scanner import scan_secrets
@@ -31,41 +32,47 @@ def generate_report(
     Returns:
         Dict with report data
     """
-    # Run audits
     audit_results = run_audit(deep=deep)
+    skill_config, _ = load_skill_config_ex()
+    weights = skill_config.get("scoring", {}).get("weights", {
+        "critical": 25, "high": 15, "medium": 8, "low": 3, "info": 0,
+    })
 
-    report = {
-        "version": "1.0.0",
-        "timestamp": datetime.now().isoformat(),
-        "score": audit_results["score"],
-        "rating": audit_results["rating"],
-        "summary": audit_results["summary"],
-        "audit_findings": audit_results["findings"],
-    }
-
-    # Include secrets scan
+    all_findings = list(audit_results["findings"])
+    secrets_results = None
     if include_secrets:
         secrets_results = scan_secrets(deep=deep)
+        all_findings.extend(secrets_results["findings"])
+
+    # 统一评分入口：按规则 ID 去重，避免频道数量影响分数
+    score = calculate_score(all_findings, weights)
+    rating, emoji = get_score_rating(score)
+
+    summary = dict(audit_results["summary"])
+    if secrets_results:
+        for severity in ("critical", "high", "medium", "low"):
+            summary[severity] = (
+                summary.get(severity, 0)
+                + secrets_results["summary"].get(severity, 0)
+            )
+        summary["incomplete"] = (
+            summary.get("incomplete", 0)
+            + secrets_results["summary"].get("incomplete", 0)
+        )
+
+    report = {
+        "version": VERSION,
+        "timestamp": datetime.now().isoformat(),
+        "score": score,
+        "rating": rating,
+        "emoji": emoji,
+        "summary": summary,
+        "incomplete": has_incomplete(all_findings),
+        "audit_findings": audit_results["findings"],
+    }
+    if secrets_results:
         report["secrets_findings"] = secrets_results["findings"]
         report["secrets_summary"] = secrets_results["summary"]
-
-        # Adjust score based on secrets
-        for finding in secrets_results["findings"]:
-            severity = finding["severity"]
-            if severity == "critical":
-                report["score"] -= 25
-            elif severity == "high":
-                report["score"] -= 15
-            elif severity == "medium":
-                report["score"] -= 8
-            elif severity == "low":
-                report["score"] -= 3
-
-        report["score"] = max(0, min(100, report["score"]))
-        rating, emoji = get_score_rating(report["score"])
-        report["rating"] = rating
-        report["emoji"] = emoji
-
     return report
 
 
@@ -81,8 +88,12 @@ def format_markdown(report: Dict) -> str:
     lines.append("# OpenClaw Security Report")
     lines.append("")
     lines.append(f"**Generated**: {report['timestamp']}")
+    lines.append(f"**Version**: v{report.get('version', VERSION)}")
     lines.append(f"**Score**: {report['score']}/100 {report.get('emoji', '')}")
     lines.append("")
+    if report.get("incomplete"):
+        lines.append("> ⚠️ 本次报告包含未完成的检查，不能据此判定为安全。")
+        lines.append("")
 
     # Summary
     lines.append("## Summary")
@@ -134,7 +145,14 @@ def format_markdown(report: Dict) -> str:
         lines.append("")
 
         for finding in report["secrets_findings"]:
-            lines.append(f"- `{finding['file']}:{finding['line']}` - {finding['name']}")
+            if finding.get("incomplete"):
+                lines.append(f"- ⚠️ 检查未完成: {finding['description']}")
+            else:
+                lines.append(
+                    f"- `{finding['file']}:{finding['line']}` - {finding['name']} "
+                    f"[{finding['severity']}] 掩码: {finding['matched']} "
+                    f"指纹: sha256:{finding['fingerprint']}"
+                )
             lines.append("")
 
     # Footer
@@ -147,7 +165,7 @@ def format_markdown(report: Dict) -> str:
 def print_table_report(report: Dict, i18n: Dict):
     """Print report in table format."""
     print()
-    print(f"{Colors.BOLD}{Colors.CYAN}🔐 OpenClaw Security Guard v1.0.0{Colors.RESET}")
+    print(f"{Colors.BOLD}{Colors.CYAN}🔐 OpenClaw Security Guard v{VERSION}{Colors.RESET}")
     print(f"{Colors.WHITE}{'━' * 50}{Colors.RESET}")
     print()
 

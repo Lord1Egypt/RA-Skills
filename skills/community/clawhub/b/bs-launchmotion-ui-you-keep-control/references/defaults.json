@@ -1,0 +1,66 @@
+{
+  "slug": "bs-launchmotion-ui-you-keep-control",
+  "title": "Autopilot Switch",
+  "mode": "dark",
+  "durationSeconds": 11,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "intro": "Your agent clears the busywork.",
+    "done-1": "Inbox sorted",
+    "done-2": "Invoices filed",
+    "done-3": "Meetings booked",
+    "claim": "You still make the final call.",
+    "claim-sub": "Nothing goes out without your rules.",
+    "switch-title": "You choose how much it does.",
+    "mode-1": "Ask first",
+    "mode-2": "Co-pilot",
+    "mode-3": "Autopilot",
+    "headline": "Always your rules.",
+    "orb-label": "Autopilot on",
+    "task-1": "Reply to routine emails",
+    "task-2": "Book meetings",
+    "task-3": "File receipts",
+    "task-4": "Pay invoices over $500"
+  },
+  "limits": {
+    "intro": 34,
+    "done-1": 18,
+    "done-2": 18,
+    "done-3": 18,
+    "claim": 32,
+    "claim-sub": 44,
+    "switch-title": 32,
+    "mode-1": 10,
+    "mode-2": 10,
+    "mode-3": 10,
+    "headline": 24,
+    "orb-label": 16,
+    "task-1": 26,
+    "task-2": 26,
+    "task-3": 26,
+    "task-4": 26
+  },
+  "notes": {
+    "claim": "second phrase wrapped in span.blue; breaks after 'make'",
+    "headline": "last phrase wrapped in span.blue"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "chips, shield tile, mode switch and task toggles are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

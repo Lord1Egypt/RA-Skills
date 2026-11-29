@@ -391,3 +391,76 @@ class TestTrackedNames:
         with patch.object(ht, "_load_cfg", return_value={"children": {}}):
             names = ht._tracked_names()
             assert names == "no children configured"
+
+
+# ── get_meal_history ─────────────────────────────────────────────────────────
+
+class TestGetMealHistory:
+    """history is {child: [entries]}; the filter used to compare the child's
+    NAME to the cutoff date, which is always true, so `days` was ignored."""
+
+    def test_days_filters_entries_and_keeps_child_grouping(self, tmp_skill_dir):
+        import json
+        from datetime import datetime, timedelta
+        today = datetime.now().strftime("%Y-%m-%d")
+        old = (datetime.now() - timedelta(days=10)).strftime("%Y-%m-%d")
+        (tmp_skill_dir / "household" / "meal_history.json").write_text(json.dumps({
+            "ana": [{"date": old, "food": "old"}, {"date": today, "food": "new"}],
+            "ben": [{"date": old, "food": "old"}],
+        }))
+        import tools
+        with patch("tools.SKILL_DIR", str(tmp_skill_dir)):
+            out = json.loads(tools.get_meal_history(days=1))
+        assert out == {"ana": [{"date": today, "food": "new"}]}
+
+
+# ── get_message_targets: the family group ───────────────────────────────────
+
+class TestMessageTargetsGroup:
+    """The tool read only the scalar `group_id`, so a config with just the
+    `groups: [...]` shape — accepted everywhere else — returned group:null."""
+
+    def _targets(self, whatsapp):
+        import json
+        import tools
+        from core.config_loader import Config
+        with patch("core.config_loader.config",
+                   Config({**MINIMAL_CONFIG, "whatsapp": whatsapp})):
+            return json.loads(tools.get_message_targets())
+
+    def test_list_only(self, tmp_skill_dir):
+        out = self._targets({"groups": [{"id": "111@g.us", "name": "Family"}]})
+        assert (out["group"], out["group_name"]) == ("111@g.us", "Family")
+
+    def test_scalar_only(self, tmp_skill_dir):
+        out = self._targets({"group_id": "222@g.us", "group_name": "Fam"})
+        assert (out["group"], out["group_name"]) == ("222@g.us", "Fam")
+
+    def test_scalar_wins_with_its_own_name(self, tmp_skill_dir):
+        out = self._targets({"group_id": "222@g.us", "group_name": "Fam",
+                             "groups": [{"id": "111@g.us", "name": "Other"}]})
+        assert (out["group"], out["group_name"]) == ("222@g.us", "Fam")
+
+    def test_none_configured(self, tmp_skill_dir):
+        out = self._targets({})
+        assert (out["group"], out["group_name"]) == (None, None)
+
+
+class TestMedicationReminderTarget:
+    """The agent picked the target itself and sent a group-requested dose
+    reminder to the owner's DM; the payload now names the family group."""
+
+    def _remind(self, whatsapp, child="Ana"):
+        import tools
+        from core.config_loader import Config
+        with patch("core.config_loader.config",
+                   Config({**MINIMAL_CONFIG, "whatsapp": whatsapp})):
+            return tools.schedule_medication_reminder(child, "tylenol", "4:00 PM")
+
+    def test_delivers_to_family_group(self, tmp_skill_dir):
+        import json
+        out = json.loads(self._remind({"group_id": "222@g.us"}))
+        assert out["deliver_to"] == "222@g.us"
+
+    def test_refusal_passes_through(self, tmp_skill_dir):
+        assert self._remind({"group_id": "222@g.us"}, child="Nobody").startswith("❓")

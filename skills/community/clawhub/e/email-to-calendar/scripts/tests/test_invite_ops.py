@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils import invite_ops
 
 
+# Validates: E2C-023
 class TestUpdateInviteStatus(unittest.TestCase):
     """Tests for update_invite_status function."""
 

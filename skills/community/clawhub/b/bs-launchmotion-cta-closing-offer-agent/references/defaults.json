@@ -1,0 +1,62 @@
+{
+  "slug": "bs-launchmotion-cta-closing-offer-agent",
+  "title": "Agent Sign-off",
+  "mode": "dark",
+  "durationSeconds": 9,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "card-tag": "Posting now",
+    "agent-name": "Nova",
+    "task-1": "Wrote three hooks",
+    "task-2": "Cut the vertical edit",
+    "task-3": "Posted to four channels",
+    "line-1": "Let Nova run your marketing",
+    "line-2": "even while you sleep.",
+    "product-name": "Nova",
+    "tagline": "Plans, posts and reports while you rest",
+    "cta": "Try Nova free"
+  },
+  "limits": {
+    "card-tag": 16,
+    "agent-name": 12,
+    "task-1": 24,
+    "task-2": 24,
+    "task-3": 24,
+    "line-1": 28,
+    "line-2": 24,
+    "product-name": 8,
+    "tagline": 44,
+    "cta": 18
+  },
+  "notes": {
+    "line-1": "last word is wrapped in a blue gradient span",
+    "line-2": "last word is wrapped in a blue gradient span",
+    "product-name": "wordmark; the solid copy is synced by script"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "agent-clip",
+      "selector": "#vclip, #card img",
+      "kind": "footage",
+      "aspect": "400:712",
+      "note": "vertical clip the agent is posting (summit-poster.webp is its still)"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "agent mascot tile, task rows and wordmark are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

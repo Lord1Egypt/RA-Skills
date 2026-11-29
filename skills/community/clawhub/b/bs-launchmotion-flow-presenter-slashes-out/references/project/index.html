@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Presenter Shift</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #050506; --surface: #0E0F12; --raised: #16171B; --hair: rgba(255,255,255,0.09);
+  --ink: #F5F7FA; --muted: #8B93A1; --blue: #2F6BFF; --blue-2: #4D8DFF; --blue-3: #8FB2FF; --blue-deep: #1D4ED8;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+
+/* ── background */
+#grid { background-image: linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1200px 720px at 50% 46%, black, transparent 78%); mask-image: radial-gradient(1200px 720px at 50% 46%, black, transparent 78%); }
+#bloom { left: 390px; top: -60px; width: 1200px; height: 1000px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(47,107,255,0.24), rgba(47,107,255,0.08) 55%, transparent); }
+#floor { background: linear-gradient(180deg, transparent 72%, rgba(5,5,6,0.65)); }
+
+/* ── back layer: big words pass behind the presenter */
+.big { position: absolute; left: 0; top: 214px; width: 1920px; text-align: center; white-space: nowrap;
+  font-size: 330px; line-height: 330px; font-weight: 600; letter-spacing: -0.055em; }
+.big .c { display: inline-block; }
+#w-changed { color: var(--ink); }
+#w-editing { color: var(--ink); }
+#slash { left: 180px; top: 200px; width: 1560px; height: 360px; overflow: visible; }
+#band { left: 0; top: 232px; width: 1920px; height: 320px; background: linear-gradient(100deg, #1D4ED8, #2F6BFF 50%, #4D8DFF);
+  box-shadow: 0 40px 90px -30px rgba(47,107,255,0.8); }
+#w-direct { color: #fff; }
+
+#payB { left: 0; top: 0; width: 1920px; height: 1080px; }
+#brand { left: 170px; top: 252px; width: 1500px; white-space: nowrap; font-size: 276px; line-height: 290px; font-weight: 600; letter-spacing: -0.055em; }
+#brand .c { display: inline-block; }
+#ring { left: 100px; top: 196px; width: 1600px; height: 410px; overflow: visible; }
+
+/* ── presenter (alpha cutout) */
+#pres { left: 0; top: 0; width: 1920px; height: 1080px; }
+#pres video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+
+/* ── front layer: small linking words */
+.pill { position: absolute; height: 108px; padding: 0 44px; border-radius: 999px; white-space: nowrap;
+  background: rgba(22,23,27,0.86); border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 30px 60px -24px rgba(0,0,0,0.9);
+  display: flex; align-items: center; gap: 18px; font-size: 60px; font-weight: 600; letter-spacing: -0.035em; opacity: 0; }
+.pill .w { display: inline-block; opacity: 0; }
+.pill.blue { background: rgba(14,24,56,0.88); border-color: rgba(77,141,255,0.55); }
+#p-here { left: 200px; top: 96px; }
+#p-age { left: 200px; top: 96px; }
+#p-over { left: 1150px; top: 650px; }
+#p-now { left: 200px; top: 96px; }
+
+#chips { left: 150px; top: 640px; width: 1100px; height: 260px; }
+.chip { position: absolute; left: 0; top: 0; height: 100px; padding: 0 40px 0 30px; border-radius: 999px; background: var(--raised); border: 1px solid var(--hair);
+  display: flex; align-items: center; gap: 16px; font-size: 42px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; opacity: 0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 44px -22px rgba(0,0,0,0.95); }
+.chip svg { width: 40px; height: 40px; flex: none; }
+#tagline { left: 0; top: 930px; width: 1920px; text-align: center; font-size: 54px; line-height: 66px; font-weight: 500; letter-spacing: -0.03em; color: var(--muted); }
+#tagline .w { display: inline-block; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="12.8" data-width="1920" data-height="1080">
+  <!-- background -->
+  <div id="grid" class="layer"></div>
+  <div id="bloom" class="abs"></div>
+
+  <!-- back layer (behind the presenter) -->
+  <div id="back" class="layer">
+    <div id="w-changed" class="big" data-slot="shift-word">changed.</div>
+    <div id="w-editing" class="big" data-slot="old-way">editing</div>
+    <svg id="slash" class="abs" viewBox="0 0 1560 360"><path id="slash-p" d="M40 300 C 420 250, 1000 150, 1520 50" fill="none" stroke="#4D8DFF" stroke-width="34" stroke-linecap="round"/></svg>
+    <div id="band" class="abs"></div>
+    <div id="w-direct" class="big" data-slot="new-way">direct.</div>
+    <div id="payB" class="abs">
+      <svg id="ring" class="abs" viewBox="0 0 1520 400" preserveAspectRatio="none"><path id="ring-p" d="M260 40 C 640 -4, 1300 4, 1450 150 C 1540 250, 1260 380, 760 384 C 330 388, 40 320, 50 200 C 60 110, 240 50, 500 30" fill="none" stroke="#2F6BFF" stroke-width="14" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      <div id="brand" class="abs" data-slot="brand">Arc Studio</div>
+    </div>
+  </div>
+
+  <!-- presenter: background-removed footage, frame-locked with the voice -->
+  <div id="pres" class="abs">
+    <video id="cut" class="clip" src="assets/presenter-cutout.webm" data-start="0.25" data-duration="10.64" data-track-index="0" muted playsinline></video>
+  </div>
+  <audio id="voice" class="clip" src="assets/presenter-voice.m4a" data-start="0.25" data-duration="10.64" data-track-index="1" data-volume="1"></audio>
+  <div id="floor" class="layer"></div>
+
+  <!-- front layer (over the presenter) -->
+  <div id="front" class="layer">
+    <div id="p-here" class="pill" data-slot="kicker">Here's what</div>
+    <div id="p-age" class="pill" data-slot="old-lead">The age of</div>
+    <div id="p-over" class="pill blue" data-slot="old-end">is over.</div>
+    <div id="p-now" class="pill" data-slot="new-lead">Now you just</div>
+    <div id="chips" class="abs">
+      <div class="chip" id="k0"><svg viewBox="0 0 24 24" fill="none" stroke="#4D8DFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg><span data-slot="feature-1">Script</span></div>
+      <div class="chip" id="k1"><svg viewBox="0 0 24 24" fill="none" stroke="#4D8DFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/></svg><span data-slot="feature-2">Shots</span></div>
+      <div class="chip" id="k2"><svg viewBox="0 0 24 24" fill="none" stroke="#4D8DFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><span data-slot="feature-3">Voice</span></div>
+      <div class="chip" id="k3"><svg viewBox="0 0 24 24" fill="none" stroke="#4D8DFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span data-slot="feature-4">Music</span></div>
+      <div class="chip" id="k4"><svg viewBox="0 0 24 24" fill="none" stroke="#4D8DFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg><span data-slot="feature-5">Captions</span></div>
+    </div>
+    <div id="tagline" class="abs" data-slot="tagline">You direct. It does the rest.</div>
+  </div>
+</div>
+
+<script>
+const DUR = 12.8;
+const T0 = 0.25;              // cutout video + voice start here (lip-sync anchor)
+const at = t => T0 + t;       // speech time -> composition time
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+const splitWords = el => { const w = el.textContent.trim().split(/\s+/); el.innerHTML = w.map(x => `<span class="w">${x}</span>`).join(' '); return [...el.querySelectorAll('.w')]; };
+const splitChars = el => { const t = el.textContent; el.innerHTML = [...t].map(c => `<span class="c">${c === ' ' ? '&nbsp;' : c}</span>`).join(''); return [...el.querySelectorAll('.c')]; };
+// a front pill opens on its first spoken word, then each word lands as it is said
+const pill = (sel, times) => {
+  const el = $(sel), W = splitWords(el);
+  tl.fromTo(el, { opacity: 0, scale: 0.7, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'back.out(2.2)' }, at(times[0]) - 0.12);
+  W.forEach((w, i) => tl.fromTo(w, { opacity: 0, y: 24, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.4, ease: 'expo.out' }, at(times[i]) - 0.06));
+};
+const pillOut = (sel, t) => tl.to(sel, { opacity: 0, scale: 0.85, y: -16, filter: 'blur(8px)', duration: 0.26, ease: 'power3.in' }, t);
+// big back-layer word: letters rise from below, staggered
+const bigIn = (C, t, from = { yPercent: 70 }) => tl.fromTo(C, { ...from, opacity: 0, filter: 'blur(14px)' },
+  { yPercent: 0, xPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.55, ease: 'expo.out', stagger: 0.035 }, t);
+
+gsap.set(['#w-editing', '#w-direct', '#band'], { opacity: 0 });
+
+// ── intro · background lights up, presenter resolves in
+tl.fromTo('#bloom', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 1.2, ease: 'expo.out' }, 0);
+tl.fromTo('#grid', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0);
+tl.fromTo('#pres', { opacity: 0, scale: 1.06, filter: 'blur(14px)', transformOrigin: '50% 100%' },
+  { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out' }, T0);
+// slow push-in for the whole talk
+tl.fromTo('#cut', { scale: 1 }, { scale: 1.035, duration: 5.2, ease: 'power1.inOut', transformOrigin: '50% 100%' }, T0);
+
+// ── A · "Here's what changed."  (0.35 – 1.35)
+pill('#p-here', [0.35, 0.52]);
+const CH = splitChars($('#w-changed'));
+bigIn(CH, at(0.78));
+tl.to(CH, { color: '#8FB2FF', duration: 0.4, ease: 'power2.out', stagger: 0.02 }, at(1.15));
+pillOut('#p-here', at(1.55));
+tl.to(CH, { yPercent: -60, opacity: 0, filter: 'blur(12px)', duration: 0.3, ease: 'power3.in', stagger: 0.015 }, at(1.55));
+
+// ── B · "The age of editing is over."  (1.90 – 3.47)
+pill('#p-age', [1.90, 1.94, 2.16]);
+const ED = splitChars($('#w-editing'));
+tl.set('#w-editing', { opacity: 1 }, at(2.2));
+bigIn(ED, at(2.22), { xPercent: 30 });
+pill('#p-over', [2.83, 3.00]);
+tl.fromTo('#slash-p', { strokeDasharray: 1700, strokeDashoffset: 1700 }, { strokeDashoffset: 0, duration: 0.32, ease: 'power3.out' }, at(2.95));
+tl.to(ED, { opacity: 0.32, duration: 0.3, ease: 'power2.out' }, at(3.12));
+pillOut(['#p-age', '#p-over'], at(3.42));
+tl.to(ED, { yPercent: 60, opacity: 0, filter: 'blur(12px)', duration: 0.3, ease: 'power3.in', stagger: 0.012 }, at(3.42));
+tl.to('#slash-p', { opacity: 0, duration: 0.22 }, at(3.46));
+
+// ── C · "Now you just direct."  (3.80 – 5.10)
+pill('#p-now', [3.80, 3.95, 4.10]);
+tl.set('#band', { opacity: 1 }, at(4.2));
+tl.fromTo('#band', { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: 0.5, ease: 'expo.inOut' }, at(4.2));
+const DI = splitChars($('#w-direct'));
+tl.set('#w-direct', { opacity: 1 }, at(4.42));
+bigIn(DI, at(4.42), { yPercent: -80 });
+tl.fromTo('#w-direct', { scale: 1.08 }, { scale: 1, duration: 0.9, ease: 'expo.out', transformOrigin: '50% 50%' }, at(4.42));
+pillOut('#p-now', at(5.0));
+
+// ── D · "Arc Studio writes the script, picks the shots, and adds voice, music and captions."  (5.41 – 10.52)
+// he slides to the right; the band clears; the brand lands behind his head
+const MOVE = at(5.05);
+tl.to('#band', { scaleX: 0, transformOrigin: '100% 50%', duration: 0.4, ease: 'power3.in' }, MOVE);
+tl.to(DI, { yPercent: 70, opacity: 0, duration: 0.3, ease: 'power3.in', stagger: 0.012 }, MOVE);
+tl.to('#pres', { x: 430, scale: 0.92, transformOrigin: '50% 100%', duration: 0.85, ease: 'expo.inOut' }, MOVE + 0.05);
+tl.to('#bloom', { x: 320, duration: 0.85, ease: 'expo.inOut' }, MOVE + 0.05);
+const BR = splitChars($('#brand'));
+tl.fromTo(BR, { opacity: 0, y: 70, filter: 'blur(16px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', stagger: 0.03 }, at(5.38));
+tl.fromTo('#ring-p', { strokeDasharray: 3600, strokeDashoffset: 3600 }, { strokeDashoffset: 0, duration: 0.65, ease: 'power2.inOut' }, at(5.85));
+tl.fromTo('#ring', { rotation: -4, scale: 1.06 }, { rotation: 0, scale: 1, duration: 0.85, ease: 'expo.out', transformOrigin: '50% 50%' }, at(5.85));
+
+// chips: 3 on the first row, 2 on the second, each pops on its spoken word
+const K = $$('.chip');
+const rows = [[0, 1, 2], [3, 4]], GAP = 24, ROWH = 128;
+rows.forEach((r, ri) => { let x = 0; r.forEach(i => { gsap.set(K[i], { x, y: ri * ROWH }); x += K[i].offsetWidth + GAP; }); });
+[6.68, 7.75, 8.55, 9.30, 9.74].forEach((t, i) => {
+  tl.fromTo(K[i], { opacity: 0, scale: 0.6, yPercent: 40 }, { opacity: 1, scale: 1, yPercent: 0, duration: 0.55, ease: 'back.out(2.4)' }, at(t) - 0.05);
+  tl.fromTo(K[i], { borderColor: 'rgba(77,141,255,0.9)', backgroundColor: '#1A2550' }, { borderColor: 'rgba(255,255,255,0.09)', backgroundColor: '#16171B', duration: 0.7, ease: 'power2.out' }, at(t) + 0.35);
+});
+tl.fromTo('#payB', { y: 16 }, { y: -8, duration: 5.3, ease: 'power1.inOut' }, at(5.4));
+tl.fromTo('#chips', { y: 10 }, { y: -6, duration: 5.3, ease: 'power1.inOut' }, at(5.6));
+
+// ── outro · he steps out (clip ends at 10.89), brand + features take the centre
+const OUT = at(10.5);
+tl.to('#pres', { x: 1300, opacity: 0, filter: 'blur(10px)', duration: 0.38, ease: 'power3.in' }, OUT);
+tl.to('#bloom', { x: 0, duration: 0.9, ease: 'expo.inOut' }, OUT + 0.1);
+const brandW = BR.reduce((a, c) => a + c.offsetWidth, 0);
+const rowW = Math.max(...rows.map(r => r.reduce((a, i) => a + K[i].offsetWidth, 0) + GAP * (r.length - 1)));
+tl.to('#payB', { x: 960 - (170 + brandW / 2), duration: 0.9, ease: 'expo.inOut' }, OUT + 0.15);
+tl.to('#chips', { x: 960 - rowW / 2 - 150, duration: 0.9, ease: 'expo.inOut' }, OUT + 0.15);
+tl.to('#ring-p', { strokeWidth: 18, duration: 0.6 }, OUT + 0.4);
+// tighten the ring around the brand once it is centred
+tl.to('#ring', { x: (170 + brandW / 2) - 900, scaleX: (brandW + 380) / 1600, transformOrigin: '50% 50%', duration: 0.9, ease: 'expo.inOut' }, OUT + 0.15);
+const TG = splitWords($('#tagline'));
+tl.fromTo(TG, { opacity: 0, y: 26, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', stagger: 0.06 }, OUT + 0.5);
+tl.fromTo('#brand', { scale: 1 }, { scale: 1.03, duration: DUR - OUT, ease: 'power1.inOut', transformOrigin: '50% 50%' }, OUT);
+</script>
+</body>
+</html>

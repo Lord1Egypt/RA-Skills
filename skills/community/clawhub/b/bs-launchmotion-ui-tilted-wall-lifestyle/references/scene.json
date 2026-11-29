@@ -1,0 +1,65 @@
+{
+  "glass": [
+    "#card",
+    "#toast > div"
+  ],
+  "material": [
+    "#panel"
+  ],
+  "relative": [
+    "#toast > div"
+  ],
+  "hide": [
+    "#card-eyebrow",
+    ".meta .row:nth-child(3)"
+  ],
+  "ambient": {
+    "blobs": [
+      [
+        1500,
+        240,
+        620
+      ],
+      [
+        380,
+        860,
+        560
+      ],
+      [
+        1200,
+        960,
+        420
+      ]
+    ]
+  },
+  "css": "#card { top: 350px; height: 380px; border-radius: 40px; }\n#card-title { top: 66px; }\n#chips { top: 230px; }\n#side { top: 330px; }",
+  "dropSlots": [
+    "library-name",
+    "meta-3-k",
+    "meta-3-v"
+  ],
+  "media": [
+    {
+      "name": "wall-photos",
+      "selector": ".wt img",
+      "kind": "photo",
+      "aspect": "360:240",
+      "count": 35,
+      "note": "tilted photo wall; 14 distinct photos repeated, tiles with class coast light up when the filter is picked"
+    },
+    {
+      "name": "wall-clip",
+      "selector": "#vclip",
+      "kind": "footage",
+      "aspect": "360:240",
+      "note": "one video tile on the wall (poster mountain-poster.jpg)"
+    },
+    {
+      "name": "hero-photo",
+      "selector": "#hero img, #hero-tile img",
+      "kind": "photo",
+      "aspect": "1040:760",
+      "note": "match-cut photo: fills the frame, then settles to 1040x760 in the detail panel; same file as the hero wall tile"
+    }
+  ]
+}

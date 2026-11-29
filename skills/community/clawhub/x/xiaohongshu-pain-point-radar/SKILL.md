@@ -1,7 +1,7 @@
 ---
 name: xiaohongshu-pain-point-radar
 description: "痛点雷达 / Pain-point radar for Xiaohongshu + Douyin. 给一个产品、品类或品牌：先看百度、淘宝、Bing 的搜索联想（大家在搜什么），再读小红书和抖音上排在前面的内容和热门评论，把相同的痛点、需求、购买顾虑归到一起，由代码数出每一条出现在几篇里（N/M 篇），每条附逐字核对过的原话；有人在搜、读到的内容都没讲的列成「机会」；同一个话题再跑会告诉你变了什么。用于选品、新品立项、写卖点、看竞品口碑、找内容选题。速查 12 篇约 47 积分（每篇最多 5 积分，读过的 0 积分）。不登录小红书、不要 Cookie。需要 LinkDigest API Key（注册送 10 积分，¥9.9 支付宝 50 积分）。"
-version: 1.0.0
+version: 1.0.1
 homepage: https://linkdigest.dev/zh/tongdian-leida?ref=skill-xiaohongshu-pain-point-radar
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-xiaohongshu-pain-point-radar&next=/app/keys 创建，注册送 10 积分"}],"homepage":"https://linkdigest.dev/zh/tongdian-leida?ref=skill-xiaohongshu-pain-point-radar"}}
 required_environment_variables:
@@ -62,4 +62,4 @@ python3 {baseDir}/scripts/radar.py "扫地机器人"
 
 ## 隐私
 
-只把你给的品类词发给 linkdigest.dev，不要也不读任何小红书、抖音账号或 Cookie。https://linkdigest.dev/privacy · 品类库（每周更新的公开样例）：https://linkdigest.dev/zh/tongdian-leida · support@linkdigest.dev
+只把你给的品类词发给 linkdigest.dev，不要也不读任何小红书、抖音账号或 Cookie。https://linkdigest.dev/privacy · 品类库（公开样例，写明读取日期）：https://linkdigest.dev/zh/tongdian-leida · support@linkdigest.dev

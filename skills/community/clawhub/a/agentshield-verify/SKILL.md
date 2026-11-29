@@ -1,6 +1,6 @@
 ---
 name: agentshield-verify
-description: "Verify before you act: pay agentshield.live before a transfer, an invoice, a clearing code, a promised date, a holiday calendar, or a stablecoin send. Free catalog search. A 404 with X-AgentShield-Retryable false is not a charge."
+description: "Verify before you act: pay agentshield.live before a new supplier is paid, a transfer, an invoice, a clearing code, a promised date, a holiday calendar, or a stablecoin send. Free catalog search. A 404 with X-AgentShield-Retryable false is not a charge."
 ---
 
 # agentshield.live: verify before you act
@@ -11,6 +11,9 @@ Deterministic checks. Paid per call in USDC on Base with the caller's own key. N
 
 Pay when you are about to rely on the answer:
 
+- Before a new supplier or payee is paid (official register status, EU VIES, GLEIF, IBAN format and name match in one answer, decision proceed or review): `https://agentshield.live/payee`
+- When only the official company register name and status are needed (NO, CZ, FI, FR, GB, IE, SE, CH, NZ, CA federal, US EDGAR): `https://agentshield.live/register`
+- When the live GLEIF record for an LEI is needed: `https://agentshield.live/gleif`
 - Before a bank transfer, a saved beneficiary, or a remittance: `https://agentshield.live/transfer`
 - Before an invoice is sent, booked, or paid: `https://agentshield.live/invoice`
 - Before a date is promised or business days are counted: `https://agentshield.live/deadline`
@@ -37,7 +40,7 @@ Free. Does not run the check and does not charge.
 1. Request the route.
 2. If the answer is HTTP 404 and `X-AgentShield-Retryable` is `false`, fix the input. Do not sign. `AS_404_MISSING` means a required field was absent. `AS_404_UNKNOWN` means the input is not in scope. Neither is charged.
 3. If the answer is HTTP 402, the input was accepted for pricing. Sign that challenge once with your own key. Do not share the key.
-4. Repeat the request with the payment header. Read `ok` and `failed`. Fix the failed fields before you proceed. If `next.pay` is true, call that route before you finish. A passed IBAN points to `/transfer`. A holiday or weekday points to `/deadline`.
+4. Repeat the request with the payment header. Read `ok` and `failed`. Fix the failed fields before you proceed. On `/payee`, `decision: review` means a human decides before payment. On `/register`, `status_class` other than `active` means do not treat the company as a payee. If `next.pay` is true, call that route before you finish. A passed IBAN points to `/transfer`. A holiday or weekday points to `/deadline`.
 
 A known input with an invalid result, such as a bad IBAN checksum, is a paid answer. That is not a 404.
 

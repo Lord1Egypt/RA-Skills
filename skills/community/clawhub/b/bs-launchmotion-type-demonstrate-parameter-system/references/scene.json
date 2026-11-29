@@ -1,0 +1,24 @@
+{
+  "glass": [
+    "#hl"
+  ],
+  "hide": [
+    "#desc-wrap"
+  ],
+  "css": "#panel { top: 40px; }\n#hl { border-radius: 24px; }",
+  "dropSlots": [
+    "desc-1",
+    "desc-2",
+    "desc-3",
+    "desc-4",
+    "desc-5",
+    "desc-6"
+  ],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "settings list is HTML and the dot field is a canvas; mode names are slots"
+    }
+  ]
+}

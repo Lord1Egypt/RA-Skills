@@ -35,6 +35,7 @@ class SchoolEmailMonitor:
         self.auth_status: Optional[str] = None
         self.auth_detail: Optional[str] = None
         self.auth_message: Optional[str] = None
+        self.unread_ids: List[str] = []   # set by fetch_recent_school_emails
 
     # ─── Config & State ─────────────────────────────────────────────────────
 
@@ -44,14 +45,6 @@ class SchoolEmailMonitor:
                 self.config = json.load(f)
         else:
             self.config = {}
-
-        # FIX: Resolve ${ENV_VAR} placeholders from environment, same as calendar_aggregator
-        for cal in self.config.get("supported_calendars", []):
-            for key in ("client_id", "client_secret", "refresh_token", "access_token"):
-                val = cal.get(key, "")
-                if isinstance(val, str) and val.startswith("${") and val.endswith("}"):
-                    env_key = val[2:-1]
-                    cal[key] = os.environ.get(env_key, "")
 
     # The JSON files are the ordered record; `processed_ids` /
     # `calendar_synced_ids` are in-memory membership indexes over them. See
@@ -123,11 +116,13 @@ class SchoolEmailMonitor:
     # stdout. One of:
     #   "no_query"    — school_email_query is empty or unreadable in config
     #   "auth_failed" — gog could not read mail
+    #   "unreachable" — the request never reached Google (DNS, TCP, timeout);
+    #                   says nothing about the token, so no auth alert
     #
     # The three-way credential vocabulary that used to live here — env_broken /
     # no_creds / auth_failed — described homebase's OWN credentials, which it
     # no longer has. It existed to stop telling the user to re-authenticate
-    # when the real problem was an interpreter without `keyring`. gog owns the
+    # when the real problem was an interpreter without the credential-store library. gog owns the
     # token now and reports its own state via `gog auth status`, so the
     # distinction has moved to where it can actually be made.
     #
@@ -215,7 +210,7 @@ class SchoolEmailMonitor:
             return []
 
         try:
-            message_ids = gmail.search(query, max_results=20)
+            message_ids = gmail.search(query, max_results=20, all_pages=True)
 
             # A search that came back is proof the token works. Clearing the
             # notified flag here is what re-arms the one-shot alert, so a token
@@ -225,14 +220,26 @@ class SchoolEmailMonitor:
             self._set_auth_error_notified(False)
 
             email_data = []
+            unread: List[tuple] = []
             for msg_id in message_ids:
                 # FIX: Skip already-processed emails properly (was a comment placeholder)
                 if skip_processed and msg_id in self.processed_ids:
                     continue
 
-                txt = gmail.get_message(msg_id)
+                # One message that cannot be read must not cost the others.
+                # This read sat in the batch's try, so a single missing
+                # message discarded a readable field-day notice beside it and
+                # reported the whole run as an auth failure. Unread ids are
+                # not marked, so the next run tries them again.
+                try:
+                    txt = gmail.get_message(msg_id)
+                    payload = txt['payload']
+                except Exception as e:
+                    print(f"[school] could not read {msg_id}: {e}", file=sys.stderr)
+                    unread.append((msg_id, str(e)))
+                    continue
 
-                headers = txt['payload'].get('headers', [])
+                headers = payload.get('headers', [])
                 subject = next(
                     (h['value'] for h in headers if h['name'].lower() == 'Subject'.lower()),
                     'No Subject'
@@ -249,14 +256,20 @@ class SchoolEmailMonitor:
                 # FIX: Use recursive parser instead of shallow 1-level check
                 body, has_pdf, has_image = self._extract_body_and_attachments(txt['payload'])
 
-                # Filter out daily summaries and routine check-in/check-out emails
-                combined = (subject + " " + body).lower()
-                if any(kw in combined for kw in ["daily summary", "checked in", "checked out", "check-in", "check-out"]):
+                # Procare's per-child "Daily summary for <date> - <name>" is
+                # the only routine mail. This used to search the BODY too, for
+                # "check-in" and friends, and marking processed made that
+                # permanent — so a party invite saying "check-in at the front
+                # desk" was gone for good. 60 days of real mail (2026-10-22):
+                # 73 routine, every one matched by this subject alone, and the
+                # body keywords matched nothing else routine at all.
+                if subject.lower().startswith("daily summary"):
                     self._mark_processed(msg_id)
                     continue
 
-                # FIX: Context limit is now configurable via config instead of hardcoded 1500
-                ctx_limit = self.config.get("email_body_context_limit", 2000)
+                # 20,000, not 2,000: in Sept–Oct 2026 one school email in five
+                # reached the model cut short, longest 11,269 chars.
+                ctx_limit = self.config.get("email_body_context_limit", 20000)
 
                 email_data.append({
                     "id": msg_id,
@@ -264,6 +277,7 @@ class SchoolEmailMonitor:
                     "sender": sender,
                     "date": date_str,
                     "body": body[:ctx_limit],
+                    "body_truncated": len(body) > ctx_limit,
                     "has_pdf_attachment": has_pdf,
                     "has_inline_image": has_image,
                     "fetched_at": datetime.now().isoformat(),
@@ -278,6 +292,16 @@ class SchoolEmailMonitor:
                 # tool call, silent no-op) permanently loses the email: it's
                 # already "processed" even though nothing happened.
 
+            self.unread_ids = [mid for mid, _ in unread]
+            if unread and not email_data:
+                # Mail is waiting and none of it could be read: a failed run.
+                # Not an auth failure — the search just worked — so it does
+                # not spend the one-shot reauth alert or suggest reauthorizing.
+                err = unread[0][1]
+                self.auth_detail = (f"could not read {len(unread)} school "
+                                    f"email(s): {err}")[:300]
+                self.auth_status = ("unreachable" if self._is_network_error(err)
+                                    else "read_failed")
             return email_data
 
         except Exception as e:
@@ -286,14 +310,34 @@ class SchoolEmailMonitor:
             # day — the same silent-drop family as the `none` bucket and the
             # has:attachment filter. The caller keys on auth_status.
             print(f"Error fetching Gmail: {e}", file=sys.stderr)
-            self.auth_status = "auth_failed"
             self.auth_detail = str(e)[:300]
+            # A request that never reached Google says nothing about the
+            # token. On 2026-10-12 and 10-13 a `dial tcp` blip DMed the owner
+            # "Gmail auth" and spent the family's one-shot alert on it. Only
+            # known transport signatures qualify; anything unrecognised stays
+            # auth_failed so it keeps the alarm.
+            if self._is_network_error(str(e)):
+                self.auth_status = "unreachable"
+                return []
+            self.auth_status = "auth_failed"
             # One shot only: a revoked token would otherwise alert the family
             # four times a day until someone noticed.
             if not self._is_auth_error_notified():
                 self._set_auth_error_notified(True)
                 self.auth_message = self.AUTH_HELP
             return []
+
+    # Go net/http error text as gog prints it, plus gog's own timeout.
+    _NETWORK_MARKERS = (
+        "dial tcp", "no such host", "i/o timeout", "connection refused",
+        "connection reset", "network is unreachable", "tls handshake timeout",
+        "server misbehaving", "gog timed out",
+    )
+
+    @classmethod
+    def _is_network_error(cls, text: str) -> bool:
+        low = text.lower()
+        return any(m in low for m in cls._NETWORK_MARKERS)
 
     @staticmethod
     def _defang(text: str) -> str:
@@ -338,10 +382,10 @@ if __name__ == "__main__":
     import sys as _sys
     import traceback as _tb
     try:
-        # The keyring-importability bail-out that stood here until 2026-09-07
+        # The credential-library import bail-out that stood here until 2026-09-07
         # is gone with the credentials it guarded. It emitted `env_broken` +
-        # NO_REPLY when this interpreter could not read the Keychain, so a
-        # cron python without `keyring` would not fire a misleading
+        # NO_REPLY when this interpreter could not read the OS credential store, so a
+        # cron python without the credential-store library would not fire a misleading
         # credentials-missing DM. gog holds the token now and this interpreter
         # reads no secrets at all, so there is nothing to bail out of; a gog
         # failure surfaces as auth_failed from the fetch instead.

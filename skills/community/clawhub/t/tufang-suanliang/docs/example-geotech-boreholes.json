@@ -1,0 +1,483 @@
+{
+  "spec": "geotech-boreholes/v1",
+  "source": {
+    "files": [
+      {
+        "path": "tests/fixtures/geotech_holes.csv",
+        "sha256": "27dab87ce143c0f822d7607e4edd703c0502ae7cfcf5068bae8322db3deed2e4",
+        "kind": "csv",
+        "tables": 1,
+        "text_lines": 9,
+        "encoding": "utf-8-sig",
+        "pdf": null
+      },
+      {
+        "path": "tests/fixtures/geotech_strata.csv",
+        "sha256": "c71d23c8cad51b917481ea6b7a2f62b5f29c78f4d90c8704b702437bf797ad6f",
+        "kind": "csv",
+        "tables": 1,
+        "text_lines": 33,
+        "encoding": "utf-8-sig",
+        "pdf": null
+      }
+    ],
+    "tables": [
+      {
+        "table": "geotech_holes.csv:文本表",
+        "status": "孔口表",
+        "rows": 8,
+        "columns": {
+          "collar_z": 3,
+          "depth_m": 4,
+          "id": 0,
+          "water_depth": 5,
+          "x": 1,
+          "y": 2
+        },
+        "header_rows": 1
+      },
+      {
+        "table": "geotech_strata.csv:文本表",
+        "status": "分层表",
+        "rows": 32,
+        "columns": {
+          "id": 0,
+          "layer_bottom_depth": 3,
+          "layer_no": 1,
+          "soil": 2,
+          "thickness": 4
+        },
+        "header_rows": 1
+      }
+    ],
+    "parser": "geotech_parse.py"
+  },
+  "summary": {
+    "holes": 8,
+    "holes_with_collar": 8,
+    "holes_with_coords": 8,
+    "holes_with_water": 8,
+    "layers": 32,
+    "collar_z_range": [
+      49.65,
+      51.14
+    ],
+    "collar_z_spread_m": 1.49,
+    "water_z_range": [
+      48.45,
+      49.94
+    ],
+    "max_depth_m": 9.5,
+    "soil_classes": [
+      {
+        "name": "杂填土",
+        "holes": 8,
+        "mean_thickness_m": 1.6,
+        "bottom_z_range": [
+          48.05,
+          49.54
+        ]
+      },
+      {
+        "name": "黏性土",
+        "holes": 8,
+        "mean_thickness_m": 3.6,
+        "bottom_z_range": [
+          44.45,
+          45.94
+        ]
+      },
+      {
+        "name": "砂土",
+        "holes": 8,
+        "mean_thickness_m": 2.8,
+        "bottom_z_range": [
+          41.65,
+          43.14
+        ]
+      },
+      {
+        "name": "岩石",
+        "holes": 8,
+        "mean_thickness_m": 1.5,
+        "bottom_z_range": [
+          40.15,
+          41.64
+        ]
+      }
+    ],
+    "groundwater": {
+      "level_z": 49.94,
+      "observed_date": null,
+      "type": "未说明",
+      "note": "逐孔稳定水位 8 孔，标高 48.45~49.94 m；此处取最高值作分档基准（偏保守），逐孔值见 boreholes[].water_z"
+    }
+  },
+  "boreholes": [
+    {
+      "id": "ZK1",
+      "x": 39499952.911,
+      "y": 3999998.665,
+      "collar_z": 49.65,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 49.65,
+          "bottom_z": 48.05,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 48.05,
+          "bottom_z": 44.45,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 44.45,
+          "bottom_z": 41.65,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 41.65,
+          "bottom_z": 40.15,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 40.15,
+      "water_z": 48.45,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    },
+    {
+      "id": "ZK2",
+      "x": 39500012.927,
+      "y": 4000002.891,
+      "collar_z": 50.08,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 50.08,
+          "bottom_z": 48.48,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 48.48,
+          "bottom_z": 44.88,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 44.88,
+          "bottom_z": 42.08,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 42.08,
+          "bottom_z": 40.58,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 40.58,
+      "water_z": 48.88,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    },
+    {
+      "id": "ZK3",
+      "x": 39500070.939,
+      "y": 4000001.032,
+      "collar_z": 50.64,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 50.64,
+          "bottom_z": 49.04,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 49.04,
+          "bottom_z": 45.44,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 45.44,
+          "bottom_z": 42.64,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 42.64,
+          "bottom_z": 41.14,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 41.14,
+      "water_z": 49.44,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    },
+    {
+      "id": "ZK4",
+      "x": 39500131.656,
+      "y": 4000002.884,
+      "collar_z": 51.13,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 51.13,
+          "bottom_z": 49.53,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 49.53,
+          "bottom_z": 45.93,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 45.93,
+          "bottom_z": 43.13,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 43.13,
+          "bottom_z": 41.63,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 41.63,
+      "water_z": 49.93,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    },
+    {
+      "id": "ZK5",
+      "x": 39499948.086,
+      "y": 4000030.113,
+      "collar_z": 49.73,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 49.73,
+          "bottom_z": 48.13,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 48.13,
+          "bottom_z": 44.53,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 44.53,
+          "bottom_z": 41.73,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 41.73,
+          "bottom_z": 40.23,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 40.23,
+      "water_z": 48.53,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    },
+    {
+      "id": "ZK6",
+      "x": 39500011.055,
+      "y": 4000031.195,
+      "collar_z": 50.22,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 50.22,
+          "bottom_z": 48.62,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 48.62,
+          "bottom_z": 45.02,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 45.02,
+          "bottom_z": 42.22,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 42.22,
+          "bottom_z": 40.72,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 40.72,
+      "water_z": 49.02,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    },
+    {
+      "id": "ZK7",
+      "x": 39500072.779,
+      "y": 4000029.644,
+      "collar_z": 50.64,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 50.64,
+          "bottom_z": 49.04,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 49.04,
+          "bottom_z": 45.44,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 45.44,
+          "bottom_z": 42.64,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 42.64,
+          "bottom_z": 41.14,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 41.14,
+      "water_z": 49.44,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    },
+    {
+      "id": "ZK8",
+      "x": 39500130.972,
+      "y": 4000031.817,
+      "collar_z": 51.14,
+      "depth_m": 9.5,
+      "water_depth_m": 1.2,
+      "strata": [
+        {
+          "no": "1",
+          "soil_class": "素填土",
+          "top_z": 51.14,
+          "bottom_z": 49.54,
+          "thickness_m": 1.6
+        },
+        {
+          "no": "2",
+          "soil_class": "黏性土",
+          "top_z": 49.54,
+          "bottom_z": 45.94,
+          "thickness_m": 3.6
+        },
+        {
+          "no": "3",
+          "soil_class": "砂土",
+          "top_z": 45.94,
+          "bottom_z": 43.14,
+          "thickness_m": 2.8
+        },
+        {
+          "no": "4",
+          "soil_class": "软石",
+          "top_z": 43.14,
+          "bottom_z": 41.64,
+          "thickness_m": 1.5
+        }
+      ],
+      "strata_bottom_z": 41.64,
+      "water_z": 49.94,
+      "has_coords": true,
+      "sources": [
+        "geotech_holes.csv:文本表",
+        "geotech_strata.csv:文本表"
+      ]
+    }
+  ],
+  "checks": [],
+  "warnings": [],
+  "blockers": [],
+  "hint": "8 个带坐标孔可建 TIN 或拟合趋势面；孔距远大于地形起伏尺度时只能作趋势面（D 档）",
+  "ok": true
+}

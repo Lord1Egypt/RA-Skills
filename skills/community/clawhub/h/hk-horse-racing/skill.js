@@ -552,7 +552,8 @@ async function fetchRaceCard(params = {}) {
       meeting,
       races: [],
       source: 'hkjc-public-racecard-page',
-      oddsSource: 'hkjc-api',
+      oddsSource: 'unavailable',
+      oddsErrors: [],
       timestamp: new Date().toISOString()
     };
 
@@ -569,7 +570,6 @@ async function fetchRaceCard(params = {}) {
       }
 
       const oddsMap = {};
-      let apiOddsAvailable = true;
       try {
         const oddsResult = await oddsAPI.getRaceOdds(race.raceNo, ['WIN', 'PLA']);
         for (const oddsNode of oddsResult || []) {
@@ -580,16 +580,20 @@ async function fetchRaceCard(params = {}) {
           }
         }
       } catch (error) {
-        apiOddsAvailable = false;
+        const message = error instanceof Error ? error.message : String(error);
+        result.oddsErrors.push({ raceNo: race.raceNo, message });
+        console.warn(`HKJC odds API failed for race ${race.raceNo}: ${message}`);
       }
 
-      let usedPublicOdds = !apiOddsAvailable || Object.keys(oddsMap).length === 0;
       let usedApiOdds = false;
+      let usedPublicOdds = false;
       let horses = race.horses.map(horse => {
         const oddsKey = horse.horseNo ? padNumber(horse.horseNo) : null;
         const oddsEntry = oddsKey && oddsMap[oddsKey] ? oddsMap[oddsKey] : {};
-        const winOdds = oddsEntry.WIN ? parseFloat(oddsEntry.WIN) : null;
-        const placeOdds = oddsEntry.PLA ? parseFloat(oddsEntry.PLA) : null;
+        const apiWinOdds = oddsEntry.WIN ? parseFloat(oddsEntry.WIN) : null;
+        const apiPlaceOdds = oddsEntry.PLA ? parseFloat(oddsEntry.PLA) : null;
+        const winOdds = Number.isFinite(apiWinOdds) ? apiWinOdds : null;
+        const placeOdds = Number.isFinite(apiPlaceOdds) ? apiPlaceOdds : null;
         if (winOdds != null || placeOdds != null) usedApiOdds = true;
         if ((winOdds == null && horse.winOdds != null) || (placeOdds == null && horse.placeOdds != null)) {
           usedPublicOdds = true;
@@ -632,7 +636,7 @@ async function fetchRaceCard(params = {}) {
 
     result.oddsSource = oddsSources.size > 1
       ? 'mixed'
-      : oddsSources.values().next().value || 'hkjc-api';
+      : oddsSources.values().next().value || 'unavailable';
     cache.set(`card:${cacheKey}`, { data: result, timestamp: Date.now() });
     return result;
   } catch (error) {

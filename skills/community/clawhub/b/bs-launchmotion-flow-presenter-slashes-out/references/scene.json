@@ -1,0 +1,18 @@
+{
+  "glass": [
+    "#band",
+    ".pill",
+    ".chip"
+  ],
+  "css": "#w-direct { color: var(--lm-accent-text); }\n#band { border-radius: 0; }",
+  "dropSlots": [],
+  "media": [
+    {
+      "name": "presenter-cutout",
+      "selector": "#cut",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "background-removed presenter clip (alpha webm), lip-synced with presenter-voice.m4a; all pills and chips are timed to the speech"
+    }
+  ]
+}

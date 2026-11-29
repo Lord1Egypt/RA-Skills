@@ -27,10 +27,37 @@ KNOWN_DWG_VERSIONS = {
 SUPPORTED_DWG_VERSIONS = {
     "1009", "1012", "1014", "1015", "1018", "1021", "1024", "1027",
 }
+# 版本号 → 对应的 AutoCAD 年份。换算年份是为了让用户一眼知道该另存为哪一版，
+# 光说「AC1032 不支持」等于让人去查表。
+DWG_VERSION_YEARS = {
+    "1009": "R12", "1012": "R13", "1014": "R14", "1015": "AutoCAD 2000",
+    "1018": "AutoCAD 2004", "1021": "AutoCAD 2007", "1024": "AutoCAD 2010",
+    "1027": "AutoCAD 2013", "1032": "AutoCAD 2018",
+}
 _DWG_VER_RE = re.compile(rb"\AAC(\d{4,5})")
 
+_ODA_CACHE: list = []
 
-def preflight_file(path) -> dict:
+
+def _oda_present() -> bool:
+    """本机有没有 ODA File Converter。有它就能读新版本 DWG，预检不必拦。"""
+    if _ODA_CACHE:
+        return _ODA_CACHE[0]
+    found = False
+    try:
+        import sys as _sys
+        _here = str(Path(__file__).resolve().parent)
+        if _here not in _sys.path:
+            _sys.path.insert(0, _here)
+        from platform_paths import find_tool
+        found = bool(find_tool("ODAFileConverter"))
+    except Exception:
+        found = False
+    _ODA_CACHE.append(found)
+    return found
+
+
+def preflight_file(path, oda_available=None) -> dict:
     """对单个文件做快速预检。
 
     返回：
@@ -38,6 +65,10 @@ def preflight_file(path) -> dict:
       {"ok": False, "kind": str, "reason": str, ...}
     kind ∈ not_found | not_file | not_readable | empty | tiny
            | bad_magic | unsupported_version
+
+    本机装了 ODA File Converter 时，新版本 DWG（AC1028 以上，如 AC1032/2018）
+    不再判不支持，而是放行并置 ``needs_convert=True``：解析器读不了，但能先转
+    DXF 再读。预检的职责是「别让解析器空跑」，不是「永远拒绝新版本」。
     """
     p = Path(path)
     if not p.exists():
@@ -70,8 +101,19 @@ def preflight_file(path) -> dict:
                     "reason": f"DWG 版本 AC{ver} 无法识别（不支持的 DWG 版本）",
                     "head": head, "size": size}
         if ver not in SUPPORTED_DWG_VERSIONS:
+            years = DWG_VERSION_YEARS.get(ver, "")
+            have_oda = _oda_present() if oda_available is None else bool(oda_available)
+            if have_oda:
+                return {"ok": True, "format": "DWG", "version": ver, "head": head, "size": size,
+                        "needs_convert": True,
+                        "convert_reason": (f"DWG 版本 AC{ver}（{years or '较新版本'}）本机解析器"
+                                           f"读不了，已自动用 ODA 转 DXF 再读")}
+            # 说清楚「怎么办」：实测一批 2554 张图里 AC1032 占 4.7%（120 张），
+            # 全是近年新出的图；不给出降存版本，用户只能反复换文件试。
             return {"ok": False, "kind": "unsupported_version", "format": "DWG", "version": ver,
-                    "reason": f"DWG 版本 AC{ver} 不在本机 ezdwg 支持列表内（不支持的 DWG 版本）",
+                    "reason": (f"DWG 版本 AC{ver}（{years or '较新版本'} 格式）本机解析器读不了；"
+                               f"在 CAD 里「另存为」AutoCAD 2013 或更早版本（AC1027 及以下）后可读，"
+                               f"或安装 ODA File Converter 后本技能会自动转换"),
                     "head": head, "size": size}
         return {"ok": True, "format": "DWG", "version": ver, "head": head, "size": size}
     lhead = head.lstrip()

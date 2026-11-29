@@ -32,14 +32,22 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
      r"register\(route: WebRoute \| WebResourceRoute\): \(\) => void", "has"),
     ("H02", "S", "WebRoute 结构 = {kind, path, handler(req,res)}",
      "packages/host/webserver/src/index.ts", r"type WebRouteKind = 'exact' \| 'prefix'", "has"),
-    ("H03", "S", "WebRoute.handler 拥有 ServerResponse（无 JSON 便捷层）",
+    # 0.2.3-alpha.1 复检：WebRoute.handler 新增可选第三参 `peer?: PeerScope`
+    # （源码 packages/host/webserver/src/index.ts:122），旧锚 `(req, res)` 因此 STALE。
+    # 锚点改为**含 peer 的完整签名**：哪天再去掉或改名都会再次 STALE。
+    ("H03", "S", "WebRoute.handler 拥有 ServerResponse，并接收可选的准入 Peer",
      "packages/host/webserver/src/index.ts",
-     r"handler: \(req: IncomingMessage, res: ServerResponse\) => void \| Promise<void>", "has"),
+     r"handler: \(req: IncomingMessage, res: ServerResponse, peer\?: PeerScope\) => void \| Promise<void>", "has"),
     ("H04", "M", "webServer 由 Web 组合的一行补丁提供（不是核心服务）",
      "packages/bundle/web-app/cordis.patch.yml",
      r"- id: webserver[\s\S]{0,80}@deepseek-ai/dsh-host-webserver", "has"),
+    # 0.2.3-alpha.1 复检：上游把 docs/subsystems/web-server.zh.md 里那句
+    # 「席位只有一个所有者，第二次注册会抛出异常」改写掉了（文档侧不再有该句），
+    # 但**行为没变**。判据从文档改回**源码本体**（比文档更硬）：
+    # packages/host/webserver/src/index.ts:553-554 的守卫 + 抛错文案。
     ("H05", "M", "回退席位只有一个所有者，第二次注册抛异常",
-     "docs/subsystems/web-server.zh.md", r"席位只有一个所有者，第二次注册会抛出异常", "has"),
+     "packages/host/webserver/src/index.ts",
+     r"if \(this\.fallback !== undefined\) \{\s*throw new Error\('webserver: fallback already registered'\)", "has"),
 
     # ── 17.2 定时器 ───────────────────────────────────────────────────────
     ("T01", "S", "ctx.interval(cb, delay) 返回 disposer（不是 Node Timeout）",
@@ -58,24 +66,40 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
     # 拆到新增的 `postBanner` 钩子。旧锚 `banner: \(chunk\) => \{` 因此 STALE。
     # 新锚点只取**语义 token**（箭头式 banner → factory 串 → postBanner 存在），不锚缩进与
     # 引号形态；两棵树实测：rc.1 不命中 / rc.2 命中 `tsdown.client.ts:941`（区分度已证）。
+    # 0.2.3-alpha.3 重写：banner 由「箭头直接返回模板串」改成「块体箭头 + return」，
+    # 并把 `chunk:` 字段的拼接落进同一个模板串（源码 :1340-1344）。语义不变
+    # （非入口分块仍带 chunk 字段、仍产出 factory），故锚点改为 token 序列：
+    # banner 块 → load({id}) → chunk: 字段 → factory → postBanner。
     ("B01", "S", "客户端 bundle 是 lazy-CJS factory：banner 按 chunk 生成，非入口分块多带 chunk 字段",
      "packages/client/tsdown.client.ts",
-     r"banner: chunk => `window\.__ModuleLoader__\.load\(\{ id: \$\{JSON\.stringify\(id\)\},"
-     r"[\s\S]{0,200}?factory: \(require\) => \{`[\s\S]{0,300}?postBanner:", "has"),
+     r"banner: \(chunk\) => \{[\s\S]{0,200}?window\.__ModuleLoader__\.load\(\{ id: \$\{JSON\.stringify\(id\)\},"
+     r"[\s\S]{0,300}?chunk: \$\{JSON\.stringify\(chunk\.fileName\)\}"
+     r"[\s\S]{0,300}?factory: \(require\) => \{", "has"),
     ("B02", "S", "intro 建立 CJS 的 module/exports 外壳",
      "packages/client/tsdown.client.ts",
      r"intro: 'var module = \{ exports: \{\} \}; var exports = module\.exports;'", "has"),
+    # 0.2.3-alpha.1 复检：footer 里插入了 styleMarker 占位（源码 :1153），
+    # 旧锚 `return module.exports; } });` 因此 STALE。锚点含 styleMarker。
     ("B03", "S", "footer 返回 module.exports 并收口",
-     "packages/client/tsdown.client.ts", r"footer: 'return module\.exports; \} \}\);'", "has"),
+     "packages/client/tsdown.client.ts",
+     r"footer: `return module\.exports; \}\$\{styleMarker\} \}\);`", "has"),
     # 0.2.1-alpha.3 重写：入口产物名不再是常量 —— 新增 `dualClient` 通道后变成三元式
     # （默认 `client.js`，开 `dualClient` 走 `client.browser.js`）。旧断言锚 `entryFileNames: 'client\.js'`
     # 因此 STALE。锚点改为**整条三元式**：只改默认名或只改 dualClient 名都会再次 STALE。
+    # 0.2.3-alpha.3 重写：三元式从 `entryFileNames:` 行内提成局部常量 `entryFileName`（源码 :1181），
+    # `entryFileNames: entryFileName` 只剩引用（:1327）。语义不变，锚点改为常量赋值那一行。
     ("B04", "M", "class 产物路径：默认 lib/client.js；开 dualClient 时入口改名 client.browser.js",
      "packages/client/tsdown.client.ts",
-     r"entryFileNames: dualClient \? 'client\.browser\.js' : 'client\.js'", "has"),
-    ("B05", "M", "platform 模块种子表 = 9 个 specifier（react 四件套 + cordis + store + ui-slots + ui-primitives + ui-dockkit）",
+     r"const entryFileName = dualClient \? 'client\.browser\.js' : 'client\.js'", "has"),
+    # 0.2.3-alpha.3 强化：旧锚只验「PLATFORM_MODULES 数组存在」，成员从 9 涨到 11
+    # （新增 `zod` / `@tanstack/react-virtual`，源码 :15-19）时**照样 PASS** —— 属断言太弱。
+    # 现按**逐项点名 + 顺序**锚定，任何增删改名都会 STALE；已用 alpha.2 树（9 项）验证能失败。
+    ("B05", "M", "platform 模块种子表 = 11 个 specifier（react 四件套 + cordis + zod + @tanstack/react-virtual + store + ui-slots + ui-primitives + ui-dockkit）",
      "packages/client/web/src/platform.ts",
-     r"export const PLATFORM_MODULES = \[[\s\S]{0,400}?\] as const", "has"),
+     r"PLATFORM_MODULES = \[\s*'react',\s*'react/jsx-runtime',\s*'react-dom',\s*'react-dom/client',\s*"
+     r"'@deepseek-ai/cordis',\s*'zod',\s*'@tanstack/react-virtual',\s*"
+     r"'(?:@deepseek-ai/)dsh-client-store',\s*'@deepseek-ai/dsh-client-ui-slots',\s*"
+     r"'@deepseek-ai/dsh-client-ui-primitives',\s*'@deepseek-ai/dsh-client-ui-dockkit',?\s*\]", "has"),
     ("B06", "M", "PRELOADED_CLIENT_EXTERNALS 当前为空数组",
      "packages/client/web/src/platform.ts",
      r"export const PRELOADED_CLIENT_EXTERNALS = \[\s*\] as const", "has"),
@@ -112,11 +136,14 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
      "has"),
 
     # ── 17.4 插槽真实签名 ────────────────────────────────────────────────
+    # 0.2.3-alpha.3 迁移：ui-slots 改为 `immediately: true` 动态插件包，包根 `src/index.ts`
+    # 变成只导出空 `apply()` 的 Host 入口 `src/index.js`（源码 :1-12 自述）；register 的
+    # 实现与报错文案整体移到 `src/client/index.ts`（:1268 签名、:1271 报错）。文案与签名未变。
     ("U01", "M", "slots.register(options, component) —— 组件是第二个参数",
-     "packages/client/ui-slots/src/index.ts",
+     "packages/client/ui-slots/src/client/index.ts",
      r"register\(options: ErasedOptions, component: unknown\): \(\) => void", "has"),
     ("U02", "M", "向未声明 slot 注册会抛具体错误",
-     "packages/client/ui-slots/src/index.ts",
+     "packages/client/ui-slots/src/client/index.ts",
      r'is not declared \(a parent entry\'s children table must declare it\)', "has"),
     ("U03", "M", "slots.inject(key, callback) 由 ui-renderer 提供",
      "packages/client/ui-renderer/src/client/registry.ts",

@@ -45,7 +45,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `appstore_reviews`
 
 - **HTTP:** `GET /appstore/reviews`
-- **What:** Retrieve App Store reviews. Returns one page of customer reviews for an App Store app, identified by `id` (numeric track ID) or `app_id` (bundle ID). `page` runs 1 to 10 and `sort` is `mostRecent` (default) or `mostHelpful`. Reviews carry `score`, `title`, `text`, `version`, `user_name` and `updated`. Returns 503 when reviews cannot be retrieved, and 404 when the app is not in that `country` storefront.
+- **What:** Retrieve App Store reviews. Returns one page of customer reviews for an App Store app, identified by `id` (numeric track ID) or `app_id` (bundle ID). `page` runs 1 to 10 and `sort` is `mostRecent` (default) or `mostHelpful`. Reviews carry `id`, `score`, `title`, `text`, `user_name`, `user_url`, `url` and `updated`; `version` is empty unless Apple's legacy review feed served the page. Returns 503 when reviews cannot be retrieved, and 404 when the app is not in that `country` storefront.
 - **Params:** `app_id` (string, optional) — App Store bundle ID; `country` (string, optional) — Two-letter storefront country code; `id` (string, optional) — App Store numeric track ID (digits only); `lang` (string, optional) — Result language tag; `page` (integer, optional) — Review page number (1-10); `sort` (string, optional) — Sort order
 
 ### `appstore_search`

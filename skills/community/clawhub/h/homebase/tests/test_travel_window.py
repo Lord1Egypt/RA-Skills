@@ -24,6 +24,7 @@ from features.trips.travel_window import (  # noqa: E402
     get_travel_window,
     _match_travel_event,
     _clean_destination,
+    _geocodable,
 )
 
 
@@ -109,10 +110,14 @@ def test_destinationless_pattern_still_reports_away():
 
 
 @pytest.mark.parametrize("title,expected", [
-    ("Trip to Seattle",     "Seattle"),
-    ("Seattle trip",        "Seattle"),
-    ("Travel to Vancouver", "Vancouver"),
-    ("Vacation in Kauai",   "Kauai"),
+    ("Trip to Seattle",                 "Seattle"),
+    ("Seattle trip",                    "Seattle"),
+    ("Travel to Vancouver",             "Vancouver"),
+    ("Vacation in Kauai",               "Kauai"),
+    ("✈️ Trip to Seattle",               "Seattle"),
+    ("🏡 Sonoma gBnB Stay (2BR ADU)",  "Sonoma"),
+    ("Napa Airbnb stay",                "Napa"),
+    ("Hotel stay in Monterey",          "Monterey"),
 ])
 def test_accepted_title_shapes(title, expected):
     assert _match_travel_event(ev(title, "2026-09-01")) == expected
@@ -140,6 +145,9 @@ def test_a_timed_event_titled_like_a_trip_is_still_not_a_trip():
     "Visit from Dadi",
     "Ana's field trip permission slip due",
     "Low-fiber diet starts (Sam, 3 days pre-procedure)",
+    "Nani's stay",
+    "🏠 Dadi stay with us",
+    "Stay home - sick day",
 ])
 def test_ordinary_all_day_events_do_not_trigger_travel_mode(title):
     """
@@ -187,7 +195,7 @@ def test_inclusive_end_date_falls_back_to_start_when_end_is_missing():
 
 def test_departure_day_keeps_home_weather():
     """
-    Day 1 they wake up in Irvine and fly out at midday. A 6:05 AM briefing that
+    Day 1 they wake up at home and fly out at midday. A 6:05 AM briefing that
     morning is read in their own kitchen, so the forecast must stay home's —
     the trip window is already open, which is why `away` alone cannot decide
     this.
@@ -235,3 +243,69 @@ def test_event_id_is_surfaced_for_timeline_filtering():
 def test_event_id_is_empty_string_when_the_event_has_no_id():
     """A hand-built event still yields a filterable (falsy) value, not a crash."""
     assert get_travel_window("2026-09-01", [ev("Trip to Ojai", "2026-09-01")])["event_id"] == ""
+
+
+# ─── Booked stays carry street addresses ─────────────────────────────────────
+
+@pytest.mark.parametrize("location,expected", [
+    ("100 Main St, Sonoma, CA 95476",            "Sonoma, CA"),
+    ("Hotel Example, 1 Market St, San Francisco, CA 94105, USA", "San Francisco, CA"),
+    ("Seattle, WA",                                "Seattle, WA"),
+    ("Kauai",                                      "Kauai"),
+    ("Banff, Alberta, Canada",                     "Banff, Alberta, Canada"),
+])
+def test_geocodable_reduces_a_us_address_to_its_city(location, expected):
+    """Open-Meteo's geocoder returns nothing for a street address."""
+    assert _geocodable(location) == expected
+
+
+def test_stay_with_a_street_address_yields_a_geocodable_destination():
+    stay = ev("🏡 Sonoma gBnB Stay (2BR ADU)", "2026-11-13", "2026-11-16",
+              location="100 Main St, Sonoma, CA 95476")
+    out = get_travel_window("2026-11-14", [stay])
+    assert out["weather_location"] == "Sonoma, CA"
+
+
+# ─── An early flight makes day 1 a destination day ───────────────────────────
+
+SF = ev("Trip to San Francisco", "2026-11-13", "2026-11-16", location="Sonoma, CA")
+
+
+def test_morning_flight_moves_day_one_to_destination_weather():
+    """2026-11-13: a 07:00 flight, and the 06:05 briefing gave the home weather."""
+    flight = ev("✈️ UA1766 SNA → SFO", "2026-11-13", time="07:00")
+    out = get_travel_window("2026-11-13", [SF, flight])
+    assert out["departure_day"] is True
+    assert out["at_destination"] is True
+    assert out["weather_location"] == "Sonoma, CA"
+
+
+@pytest.mark.parametrize("title", ["Flight to SFO", "UA1766 SNA to SFO"])
+def test_flight_shapes_recognised(title):
+    out = get_travel_window("2026-11-13", [SF, ev(title, "2026-11-13", time="09:30")])
+    assert out["at_destination"] is True
+
+
+def test_afternoon_flight_keeps_day_one_at_home():
+    flight = ev("✈️ UA1766 SNA → SFO", "2026-11-13", time="12:00")
+    out = get_travel_window("2026-11-13", [SF, flight])
+    assert out["at_destination"] is False
+    assert out["weather_location"] == ""
+
+
+def test_morning_non_flight_keeps_day_one_at_home():
+    """A 07:00 school drop-off is not a departure."""
+    drop = ev("School drop-off", "2026-11-13", time="07:00")
+    assert get_travel_window("2026-11-13", [SF, drop])["at_destination"] is False
+
+
+def test_flight_on_another_day_does_not_move_day_one():
+    flight = ev("✈️ UA1766 SNA → SFO", "2026-11-12", time="07:00")
+    assert get_travel_window("2026-11-13", [SF, flight])["at_destination"] is False
+
+
+def test_morning_flight_on_a_day_trip_still_keeps_home_weather():
+    """No night away — the single-day rule wins."""
+    trip = ev("Trip to San Jose", "2026-11-13", location="San Jose, CA")
+    flight = ev("✈️ UA1 SNA → SJC", "2026-11-13", time="07:00")
+    assert get_travel_window("2026-11-13", [trip, flight])["at_destination"] is False

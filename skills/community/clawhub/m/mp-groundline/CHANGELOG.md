@@ -1,5 +1,17 @@
 # Changelog — mp-groundline
 
+## 0.2.5 — 2026-11-29
+
+- Work from an isolated checkout for authorized migrations and record a migration-only diff. Rollback is a reviewed inverse proposal, never a whole-file restore or an automatic change.
+- Apply the same rollback policy to generated maps, scanner hints, verification rules, and release metadata.
+- Clarify which tools are read-only and which optional actions need permission. Keep source files visible and executable references intact.
+
+## 0.2.4 — 2026-11-29
+
+- Confine the read-only scan to the selected project and mini-program subtree. Config, declared pages, links and special source files cannot expand the scan; blockers return no findings, and both CLI entry points signal failure.
+- Document pinned manual installation and opt-in, synthetic-data-only local runtime verification. No change to classification for regular in-scope projects.
+- Local release checks: 55 existing cases, 10 path-boundary cases and four pre/post scan comparisons. Live DevTools verification was not run.
+
 ## 0.2.3 — 2026-09-25 (R20 wave, round-3 release record; no behavior change)
 
 Patch bump: this entry records the independent audit and the release check of the

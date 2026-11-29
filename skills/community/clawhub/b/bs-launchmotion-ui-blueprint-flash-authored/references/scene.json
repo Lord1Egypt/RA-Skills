@@ -1,0 +1,53 @@
+{
+  "hide": [
+    "#readout-sub"
+  ],
+  "edits": [
+    [
+      "<stop offset=\"0\" stop-color=\"#8FB2FF\"/><stop offset=\"0.3\" stop-color=\"#4D8DFF\"/><stop offset=\"0.62\" stop-color=\"#2F6BFF\"/><stop offset=\"1\" stop-color=\"#1D4ED8\"/>",
+      "<stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.45\" stop-color=\"#EAF1FF\"/><stop offset=\"0.85\" stop-color=\"#C9DAFF\"/><stop offset=\"1\" stop-color=\"#8FB2FF\"/>"
+    ],
+    [
+      "<div id=\"dot\" class=\"abs\"></div>",
+      "<div id=\"dot\" class=\"abs\"><i id=\"dot-pale\"></i></div>"
+    ],
+    [
+      "tl.to('#dot', { scale: 520 / 56, duration: 0.75, ease: 'expo.inOut' }, 2.8);",
+      "tl.to('#dot', { scale: 520 / 56, duration: 0.75, ease: 'expo.inOut' }, 2.8);\ntl.fromTo('#dot-pale', { opacity: 0 }, { opacity: 1, duration: 0.55, ease: 'power2.inOut', immediateRender: false }, 2.95);"
+    ],
+    [
+      "tl.set('#dot', { opacity: 1, scale: 0, x: 0, y: 0 }, 8.05);",
+      "tl.set('#dot', { opacity: 1, scale: 0, x: 0, y: 0 }, 8.05);\ntl.set('#dot-pale', { opacity: 0 }, 8.05);"
+    ]
+  ],
+  "css": "#dot { box-shadow: 0 8px 20px -8px rgba(20,20,30,0.30); }\n#dot-pale { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: radial-gradient(circle at 34% 30%, #FFFFFF 0%, var(--blue-soft) 45%, var(--blue-2) 85%, var(--blue-3) 100%); box-shadow: inset 0 0 0 0.33px var(--blue); }",
+  "ambient": {
+    "blobs": [
+      [
+        1450,
+        300,
+        620
+      ],
+      [
+        420,
+        820,
+        560
+      ],
+      [
+        1150,
+        960,
+        420
+      ]
+    ]
+  },
+  "dropSlots": [
+    "readout-label"
+  ],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "vector construction drawing is inline SVG; wordmark, steps and labels are slots"
+    }
+  ]
+}

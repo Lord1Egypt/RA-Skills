@@ -1,0 +1,40 @@
+{
+  "glass": [
+    "#readout",
+    "#chipA",
+    "#chipB"
+  ],
+  "material": [
+    ".cell.ui"
+  ],
+  "tinted": [
+    "#btnB"
+  ],
+  "hide": [
+    ".ui .sub"
+  ],
+  "css": "#readout { border-radius: 30px; }\n.cell { border-radius: 22px; }\n#btnB svg { stroke: var(--lm-on-accent) !important; }\n.tog i { box-shadow: 0 0 0 1.5px rgba(11,12,15,0.45), 0 2px 6px rgba(0,0,0,0.4); }\n#cells img[src$=\"crystal.webp\"], #cells img[src$=\"compass.webp\"], #cells img[src$=\"shield.webp\"] { filter: grayscale(1) contrast(1.06) brightness(1.04); }",
+  "dropSlots": [
+    "card-1-sub",
+    "card-5-sub",
+    "card-7-sub"
+  ],
+  "media": [
+    {
+      "name": "hero-photos",
+      "selector": "#photos img",
+      "kind": "photo",
+      "aspect": "1280:720",
+      "count": 3,
+      "note": "three photos that swap inside the hero card (lake, peak, sail)"
+    },
+    {
+      "name": "grid-images",
+      "selector": ".cell img",
+      "kind": "photo",
+      "aspect": "520:292",
+      "count": 4,
+      "note": "image cells around the hero; crystal, compass and shield are blue illustrations shown grayscale in every theme (together they cover about a fifth of the frame), peak is a photo"
+    }
+  ]
+}

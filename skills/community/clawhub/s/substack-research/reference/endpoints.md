@@ -85,8 +85,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `substack_publication_posts`
 
 - **HTTP:** `GET /substack/publication/posts`
-- **What:** List a Substack publication's public post archive. Returns one page of a publication's public post archive with title, subtitle, canonical URL, publish date, engagement counts, and whether each post is paywalled. search filters the publication's own posts full-text; a query with no matches returns an empty list rather than the unfiltered archive.
-- **Params:** `limit` (integer, optional) — Rows per page, 1-50; `offset` (integer, optional) — Zero-based row offset; `publication` (string, **required**) — Publication subdomain or custom domain; `search` (string, optional) — Full-text filter over the publication's own posts; `sort` (string, optional) — Archive ordering
+- **What:** List a Substack publication's public post archive. Returns one page of a publication's public post archive with title, subtitle, canonical URL, publish date, engagement counts, and whether each post is paywalled. search filters the publication's own posts full-text; a query with no matches returns an empty list rather than the unfiltered archive. The requested offset/limit window is bounded to at most 160 rows.
+- **Params:** `limit` (integer, optional) — Rows per page, 1-50. The requested offset-plus-limit window is capped at 160 rows.; `offset` (integer, optional) — Zero-based row offset. offset plus limit must not exceed 160 rows.; `publication` (string, **required**) — Publication subdomain or custom domain; `search` (string, optional) — Full-text filter over the publication's own posts; `sort` (string, optional) — Archive ordering
 
 ### `substack_publication_recommendations`
 

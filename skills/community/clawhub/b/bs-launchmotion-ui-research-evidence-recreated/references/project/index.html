@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Ad Remake</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #050506;
+  --surface: #0E0F12;
+  --raised: #16171B;
+  --hair: rgba(255,255,255,0.09);
+  --ink: #F5F7FA;
+  --muted: #8B93A1;
+  --blue: #2F6BFF;
+  --blue-1: #EAF1FF;
+  --blue-3: #8FB2FF;
+  --blue-4: #4D8DFF;
+  --blue-deep: #1D4ED8;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ground */
+#grid { background-image: linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1000px 620px at 50% 48%, black, transparent 78%); mask-image: radial-gradient(1000px 620px at 50% 48%, black, transparent 78%); }
+#bloom { background: radial-gradient(760px 420px at 50% 56%, rgba(47,107,255,0.18), transparent 72%); opacity: 0; }
+
+.pill { display: inline-flex; align-items: center; gap: 18px; height: 96px; padding: 0 36px 0 18px; border-radius: 999px;
+  background: var(--raised); border: 1px solid var(--hair); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 30px 60px -30px rgba(0,0,0,0.8);
+  font-size: 38px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; }
+.avatar { width: 62px; height: 62px; border-radius: 50%; background: #0B0C10; border: 1px solid var(--hair); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.avatar img { width: 50px; height: 50px; }
+
+/* S1 intro */
+#intro { left: 0; top: 432px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#intro .count { color: var(--blue-3); font-weight: 600; }
+#intro-ico { position: relative; width: 42px; height: 42px; }
+#intro-ico svg, #intro-ico .ok { position: absolute; inset: 0; }
+.ok { border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px rgba(47,107,255,0.18); }
+#intro-sub { left: 0; top: 566px; width: 1920px; text-align: center; font-size: 26px; color: var(--muted); letter-spacing: -0.01em; opacity: 0; }
+
+/* S2 board */
+#status { left: 122px; top: 112px; display: flex; align-items: center; gap: 14px; font-size: 24px; color: var(--muted); opacity: 0; }
+#status .ok { width: 30px; height: 30px; box-shadow: none; }
+#board-title { left: 122px; top: 152px; font-size: 64px; line-height: 76px; font-weight: 600; letter-spacing: -0.04em; opacity: 0; }
+#range { right: 122px; top: 176px; height: 52px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--hair); background: var(--surface);
+  display: flex; align-items: center; gap: 10px; font-size: 22px; color: #C7CDD8; opacity: 0; }
+.card { width: 300px; height: 533px; border-radius: 22px; overflow: hidden; background: #111; opacity: 0;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 30px 60px -30px rgba(0,0,0,0.9); }
+.media { position: absolute; inset: 0; overflow: hidden; }
+.media img, .media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ring { position: absolute; inset: 0; border-radius: 22px; box-shadow: inset 0 0 0 4px var(--blue); opacity: 0; }
+.rank { position: absolute; left: 16px; top: 16px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--blue); color: #fff;
+  font-size: 20px; font-weight: 600; line-height: 40px; letter-spacing: -0.01em; box-shadow: 0 8px 20px -6px rgba(29,78,216,0.9); }
+.views { top: 874px; display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; opacity: 0; }
+.views svg { flex: none; }
+#scan { left: 0; top: 300px; width: 6px; height: 576px; border-radius: 3px; background: linear-gradient(180deg, transparent, #8FB2FF 20%, #fff 50%, #8FB2FF 80%, transparent);
+  box-shadow: 0 0 24px 4px rgba(47,107,255,0.75); opacity: 0; }
+#scan-trail { left: 0; top: 300px; width: 220px; height: 576px; background: linear-gradient(90deg, transparent, rgba(47,107,255,0.22));
+  -webkit-mask-image: linear-gradient(180deg, transparent, black 20%, black 80%, transparent); mask-image: linear-gradient(180deg, transparent, black 20%, black 80%, transparent); opacity: 0; }
+
+/* S3 why they win */
+#why { left: 0; top: 104px; width: 1920px; text-align: center; font-size: 76px; line-height: 88px; font-weight: 600; letter-spacing: -0.04em; }
+#why .w { display: inline-block; opacity: 0; }
+.insight { width: 380px; padding: 26px 28px; border-radius: 24px; background: var(--raised); border: 1px solid var(--hair);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 30px 60px -30px rgba(0,0,0,0.9); opacity: 0; }
+.insight .ic { width: 52px; height: 52px; border-radius: 16px; background: rgba(47,107,255,0.16); border: 1px solid rgba(143,178,255,0.25);
+  display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+.insight .t { font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: -0.025em; }
+.insight .s { margin-top: 8px; font-size: 22px; color: var(--muted); }
+.link { height: 2px; background: linear-gradient(90deg, rgba(143,178,255,0), #4D8DFF); transform-origin: 0 50%; }
+
+/* S4 remake */
+#eyebrow { left: 140px; top: 318px; opacity: 0; }
+#eyebrow .pill { height: 60px; font-size: 24px; padding: 0 24px 0 8px; gap: 12px; }
+#eyebrow .avatar { width: 44px; height: 44px; }
+#eyebrow .avatar img { width: 34px; height: 34px; }
+#final-head { left: 140px; top: 404px; width: 640px; font-size: 104px; line-height: 112px; font-weight: 600; letter-spacing: -0.045em; }
+#final-head .w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, #EAF1FF 0%, #8FB2FF 40%, #4D8DFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#final-sub { left: 140px; top: 650px; width: 760px; font-size: 30px; line-height: 42px; color: var(--muted); letter-spacing: -0.015em; opacity: 0; }
+#cta { left: 140px; top: 744px; opacity: 0; }
+#cta div { height: 68px; padding: 0 30px 0 22px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 26px; font-weight: 500;
+  display: flex; align-items: center; gap: 14px; letter-spacing: -0.015em; box-shadow: 0 18px 40px -16px rgba(47,107,255,0.9), inset 0 1px 0 rgba(255,255,255,0.25); }
+.brand { width: 340px; height: 604px; border-radius: 26px; overflow: hidden; background: #111; opacity: 0;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 0 0 1px rgba(255,255,255,0.1), 0 50px 90px -40px rgba(0,0,0,1), 0 0 80px -20px rgba(47,107,255,0.35); }
+.brand .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: linear-gradient(180deg, transparent, rgba(5,5,6,0.85)); }
+.brand .tag { position: absolute; left: 18px; top: 18px; height: 40px; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #0B1220;
+  font-size: 20px; font-weight: 600; line-height: 40px; letter-spacing: -0.01em; }
+.brand .est { position: absolute; left: 22px; bottom: 22px; display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+.brand .est small { font-size: 20px; font-weight: 500; color: rgba(255,255,255,0.72); }
+.based { display: flex; align-items: center; gap: 10px; font-size: 22px; color: var(--muted); opacity: 0; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="9.4" data-width="1920" data-height="1080">
+  <div id="grid" class="layer"></div>
+  <div id="bloom" class="layer"></div>
+
+  <!-- S4 · remade ads for your brand (sits under the board so source cards stay on top) -->
+  <div id="final" class="layer">
+    <div id="eyebrow" class="abs"><div class="pill"><div class="avatar"><img src="assets/agent.webp" alt="" /></div><span data-slot="product">Kite Ad Studio</span></div></div>
+    <div id="final-head" class="abs" data-slot="final-headline">Remade for <span class="grad">your brand.</span></div>
+    <div id="final-sub" class="abs" data-slot="final-sub">Same winning hooks. Your product, your voice.</div>
+    <div id="cta" class="abs"><div><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-slot="cta">2 new ads ready to launch</span></div></div>
+
+    <div id="bA" class="brand abs" style="left:980px;top:190px">
+      <div class="media" id="bA-media"><img src="assets/brand-skyline.webp" alt="" /></div>
+      <div class="shade"></div>
+      <div class="tag" data-slot="brand-tag-1">Your version</div>
+      <div class="est"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span class="num" data-slot="brand-est-1">140K</span><small data-slot="brand-est-label-1">est. views</small></div>
+    </div>
+    <div id="bB" class="brand abs" style="left:1400px;top:236px">
+      <div class="media" id="bB-media"><img src="assets/brand-city-end.jpg" alt="" /><video id="vB" class="clip" src="assets/brand-city.mp4" data-start="6.0" data-duration="1.5" data-track-index="5" muted playsinline></video></div>
+      <div class="shade"></div>
+      <div class="tag" data-slot="brand-tag-2">Your version</div>
+      <div class="est"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span class="num" data-slot="brand-est-2">265K</span><small data-slot="brand-est-label-2">est. views</small></div>
+    </div>
+    <div id="basedA" class="based abs" style="left:984px;top:818px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B93A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span data-slot="based-1">Based on top ad #1</span></div>
+    <div id="basedB" class="based abs" style="left:1404px;top:864px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B93A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span data-slot="based-2">Based on top ad #2</span></div>
+  </div>
+
+  <!-- S3 · why these two win -->
+  <div id="why" class="abs" data-slot="why-headline">Why these <span class="grad">two win</span></div>
+  <div id="linkA" class="link abs" style="left:500px;top:560px;width:40px"></div>
+  <div id="linkB" class="link abs" style="left:1380px;top:560px;width:40px"></div>
+  <div id="insA" class="insight abs" style="left:120px;top:440px">
+    <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+    <div class="t" data-slot="insight-1">Hooks in one second</div><div class="s" data-slot="insight-1-sub">Motion before any text</div>
+  </div>
+  <div id="insB" class="insight abs" style="left:1420px;top:440px">
+    <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+    <div class="t" data-slot="insight-2">Shows the offer by 3 s</div><div class="s" data-slot="insight-2-sub">One clear message</div>
+  </div>
+
+  <!-- S2 · research board -->
+  <div id="board" class="layer">
+    <div id="status" class="abs"><div class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="status">1,240 ads scanned</span></div>
+    <div id="board-title" class="abs" data-slot="board-title">The ads winning your category</div>
+    <div id="range" class="abs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C7CDD8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-slot="range">Last 30 days</span></div>
+
+    <div id="scan-trail" class="abs"></div>
+    <div id="c0" class="card abs" style="left:122px;top:320px"><div class="media"><img src="assets/ad-coast-end.jpg" alt="" /><video id="v0" class="clip" src="assets/ad-coast.mp4" data-start="1.3" data-duration="2.04" data-track-index="0" muted playsinline></video></div></div>
+    <div id="c1" class="card abs" style="left:466px;top:320px"><div class="media"><img src="assets/ad-room-end.jpg" alt="" /><video id="v1" class="clip" src="assets/ad-room.mp4" data-start="1.3" data-duration="2.04" data-track-index="1" muted playsinline></video></div><div class="ring"></div><div class="rank" data-slot="rank-1">Top 1</div></div>
+    <div id="c2" class="card abs" style="left:810px;top:320px"><div class="media"><img src="assets/ad-palms.webp" alt="" /></div></div>
+    <div id="c3" class="card abs" style="left:1154px;top:320px"><div class="media"><img src="assets/ad-sea-end.jpg" alt="" /><video id="v3" class="clip" src="assets/ad-sea.mp4" data-start="1.3" data-duration="2.04" data-track-index="2" muted playsinline></video></div></div>
+    <div id="c4" class="card abs" style="left:1498px;top:320px"><div class="media"><img src="assets/ad-waves.webp" alt="" /></div><div class="ring"></div><div class="rank" data-slot="rank-2">Top 2</div></div>
+    <div id="scan" class="abs"></div>
+    <div class="views abs" id="w0" style="left:126px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span class="num" data-slot="views-1">68K</span></div>
+    <div class="views abs" id="w1" style="left:470px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span class="num" data-slot="views-2">312K</span></div>
+    <div class="views abs" id="w2" style="left:814px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span class="num" data-slot="views-3">126K</span></div>
+    <div class="views abs" id="w3" style="left:1158px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span class="num" data-slot="views-4">84K</span></div>
+    <div class="views abs" id="w4" style="left:1502px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg><span class="num" data-slot="views-5">287K</span></div>
+  </div>
+
+  <!-- S1 · scanning pill -->
+  <div id="intro" class="abs"><div class="pill">
+    <div class="avatar"><img src="assets/agent.webp" alt="" /></div>
+    <span data-slot="intro">Scanning competitor ads</span><span class="count num" id="intro-count">0</span>
+    <div id="intro-ico"><svg id="spin" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.5"/><path d="M18 4 A14 14 0 0 1 32 18" fill="none" stroke="#4D8DFF" stroke-width="3.5" stroke-linecap="round"/></svg>
+      <div class="ok" id="intro-ok"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+  </div></div>
+  <div id="intro-sub" class="abs" data-slot="intro-sub">Every ad in your category, last 30 days</div>
+</div>
+
+<script>
+const PARAMS = { scanned: 1240 };
+const DUR = 9.4;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+const wordsIn = (el, t, step = 0.07) => tl.fromTo(splitWords(el), { opacity: 0, y: 28, filter: 'blur(14px)' },
+  { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out', stagger: step }, t);
+// count a "312K" / "1,240" style label up from zero
+function countUp(el, t, dur) {
+  const raw = el.textContent.trim(), m = raw.match(/^([\d,.]+)(.*)$/);
+  if (!m) return;
+  const target = parseFloat(m[1].replace(/,/g, '')), suffix = m[2], comma = m[1].includes(',');
+  const o = { v: 0 };
+  const draw = () => { const v = Math.round(o.v); el.textContent = (comma ? v.toLocaleString('en-US') : v) + suffix; };
+  tl.fromTo(o, { v: 0 }, { v: target, duration: dur, ease: 'power2.out', onUpdate: draw, immediateRender: false }, t);
+}
+
+gsap.set(['#intro-ok', '.rank'], { scale: 0 });
+gsap.set(['#bA', '#bB'], { transformOrigin: '50% 60%' });
+$('#intro-count').textContent = PARAMS.scanned.toLocaleString('en-US');
+
+// ── S1 · 0.0–1.35 · agent scans the category
+tl.fromTo('#intro', { opacity: 0, y: 24, scale: 0.94, filter: 'blur(10px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out' }, 0.05);
+tl.fromTo('#intro-sub', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 0.25);
+tl.fromTo('#spin', { rotation: 0 }, { rotation: 720, duration: 1.1, ease: 'none', transformOrigin: '50% 50%' }, 0);
+countUp($('#intro-count'), 0.15, 0.85);
+tl.to('#spin', { opacity: 0, scale: 0.5, duration: 0.12, transformOrigin: '50% 50%' }, 1.0);
+tl.to('#intro-ok', { scale: 1, duration: 0.4, ease: 'back.out(2.6)' }, 1.02);
+tl.to(['#intro', '#intro-sub'], { opacity: 0, y: -36, filter: 'blur(10px)', duration: 0.45, ease: 'power3.in', stagger: 0.03 }, 1.22);
+
+// ── S2 · 1.35–3.9 · the research board: five ads, a scan reads each one, two rise to the top
+tl.fromTo('#board', { scale: 0.985 }, { scale: 1.025, duration: 2.6, ease: 'none', transformOrigin: '50% 50%' }, 1.3);
+tl.fromTo(['#status', '#board-title', '#range'], { opacity: 0, y: 20, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.06 }, 1.35);
+tl.fromTo('.card', { opacity: 0, y: 90, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'expo.out', stagger: 0.06 }, 1.42);
+
+const SCAN0 = 2.2, SCAN_D = 1.05, X0 = 90, X1 = 1830;
+tl.set(['#scan', '#scan-trail'], { opacity: 1 }, SCAN0);
+tl.fromTo('#scan', { x: X0 }, { x: X1, duration: SCAN_D, ease: 'power1.inOut' }, SCAN0);
+tl.fromTo('#scan-trail', { x: X0 - 220 }, { x: X1 - 220, duration: SCAN_D, ease: 'power1.inOut' }, SCAN0);
+tl.to(['#scan', '#scan-trail'], { opacity: 0, duration: 0.2 }, SCAN0 + SCAN_D - 0.1);
+[0, 1, 2, 3, 4].forEach(i => {
+  const cx = 122 + i * 344 + 150, frac = (cx - X0) / (X1 - X0), t = SCAN0 + frac * SCAN_D;
+  tl.fromTo(`#w${i}`, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: 'expo.out' }, t);
+  countUp($(`#w${i} .num`), t, 0.6);
+  tl.fromTo(`#c${i}`, { filter: 'brightness(1)' }, { filter: 'brightness(1.25)', duration: 0.12, yoyo: true, repeat: 1, ease: 'power1.out' }, t - 0.06);
+});
+// top two get picked
+tl.to(['#c0', '#c2', '#c3'], { opacity: 0.32, filter: 'saturate(0.3) brightness(0.8)', duration: 0.5, ease: 'power2.out' }, 3.3);
+tl.to(['#w0', '#w2', '#w3'], { opacity: 0.35, duration: 0.5 }, 3.3);
+['#c1', '#c4'].forEach((id, i) => {
+  const t = 3.32 + i * 0.12;
+  tl.to(`${id} .ring`, { opacity: 1, duration: 0.25, ease: 'power2.out' }, t);
+  tl.to(`${id} .rank`, { scale: 1, duration: 0.45, ease: 'back.out(2.6)', transformOrigin: '0% 50%' }, t + 0.04);
+  tl.to(id, { scale: 1.04, duration: 0.2, ease: 'power2.out' }, t);
+  tl.to(id, { scale: 1, duration: 0.5, ease: 'expo.out' }, t + 0.2);
+});
+
+// ── S3 · 3.9–5.6 · picks come forward, insights explain why they win
+tl.to('#board', { scale: 1, duration: 0.7, ease: 'expo.inOut' }, 3.9);
+tl.to(['#status', '#board-title', '#range', '.views'], { opacity: 0, y: -20, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in', stagger: 0.02 }, 3.9);
+tl.to(['#c0', '#c2', '#c3'], { opacity: 0, y: 40, scale: 0.92, duration: 0.45, ease: 'power3.in' }, 3.92);
+gsap.set(['#c1', '#c4'], { transformOrigin: '0px 0px' });
+const S = 340 / 300;
+tl.to('#c1', { x: 540 - 466, y: 250 - 320, scale: S, duration: 0.9, ease: 'expo.inOut' }, 3.95);
+tl.to('#c4', { x: 1040 - 1498, y: 250 - 320, scale: S, duration: 0.9, ease: 'expo.inOut' }, 3.99);
+tl.fromTo('#bloom', { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'power2.out' }, 4.2);
+wordsIn($('#why'), 4.35, 0.08);
+tl.fromTo('#insA', { opacity: 0, x: -40, filter: 'blur(10px)' }, { opacity: 1, x: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out' }, 4.65);
+tl.fromTo('#insB', { opacity: 0, x: 40, filter: 'blur(10px)' }, { opacity: 1, x: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out' }, 4.8);
+tl.fromTo('#linkA', { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.5, ease: 'expo.out' }, 4.85);
+gsap.set('#linkB', { transformOrigin: '100% 50%', rotation: 180 });
+tl.fromTo('#linkB', { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.5, ease: 'expo.out' }, 5.0);
+tl.to('#c1', { y: 250 - 320 - 10, duration: 0.4, ease: 'power1.inOut', yoyo: true, repeat: 1 }, 4.85);
+tl.to('#c4', { y: 250 - 320 + 10, duration: 0.4, ease: 'power1.inOut', yoyo: true, repeat: 1 }, 4.85);
+
+// ── S4 · 5.6–9.4 · picks shrink into source thumbnails, your brand's versions take over
+tl.to(['#why .w', '#insA', '#insB', '#linkA', '#linkB'], { opacity: 0, y: -20, filter: 'blur(10px)', duration: 0.42, ease: 'power3.in', stagger: 0.02 }, 5.55);
+tl.set(['#why .w', '#insA', '#insB', '#linkA', '#linkB'], { opacity: 0 }, 6.0);
+tl.to('.rank', { opacity: 0, duration: 0.2 }, 5.6);
+const T = 0.34;
+tl.to('#c1', { x: 1258 - 466, y: 150 - 320, scale: T, rotation: 6, duration: 1.0, ease: 'expo.inOut' }, 5.7);
+tl.to('#c4', { x: 1676 - 1498, y: 196 - 320, scale: T, rotation: 6, duration: 1.0, ease: 'expo.inOut' }, 5.76);
+tl.fromTo('#bA', { opacity: 0, scale: 0.86, y: 40, filter: 'blur(16px)' }, { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 1.0, ease: 'expo.out' }, 5.95);
+tl.fromTo('#bB', { opacity: 0, scale: 0.86, y: 40, filter: 'blur(16px)' }, { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 1.0, ease: 'expo.out' }, 6.05);
+tl.fromTo('#bA-media', { scale: 1.12 }, { scale: 1, duration: 3.4, ease: 'power1.out' }, 5.95);
+tl.fromTo('#bB-media', { scale: 1.12 }, { scale: 1, duration: 3.4, ease: 'power1.out' }, 6.05);
+tl.fromTo('#eyebrow', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 6.0);
+wordsIn($('#final-head'), 6.1, 0.08);
+tl.fromTo('#final-sub', { opacity: 0, y: 16, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out' }, 6.55);
+countUp($('[data-slot="brand-est-1"]'), 6.5, 1.1);
+countUp($('[data-slot="brand-est-2"]'), 6.6, 1.1);
+tl.fromTo(['#basedA', '#basedB'], { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.1 }, 6.8);
+tl.fromTo('#cta', { opacity: 0, y: 18, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'expo.out', transformOrigin: '0% 50%' }, 7.05);
+tl.fromTo('#final', { scale: 1 }, { scale: 1.02, duration: 3.4, ease: 'power1.inOut', transformOrigin: '50% 50%' }, 6.0);
+tl.to('#board', { scale: 1.02, duration: 3.4, ease: 'power1.inOut', transformOrigin: '50% 50%' }, 6.0);
+</script>
+</body>
+</html>

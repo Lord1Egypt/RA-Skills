@@ -9,10 +9,9 @@
 - 需要给安装算量/物资计划提供带坐标、图层、图框和原文证据的深化识图输入。
 
 ## 快速审计
-```bash
-scripts/cad_scan.sh 给排水图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 给排水图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer --detail-json 给排水详情.json --format json -o 给排水扫描
-scripts/cad_hvac_plumbing_geometry.sh 给排水详情.json --out-dir 给排水深化识图
+python3 scripts/run_cad.py cad_hvac_plumbing_geometry 给排水详情.json --out-dir 给排水深化识图
 ```
 
 输入必须是 `cad_scan --with-mtext --with-insert --with-geom --with-geom-layer` 的详情 JSON。

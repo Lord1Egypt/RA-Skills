@@ -1,0 +1,835 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "offensive_security",
+  "questions": [
+    {
+      "question_id": "sec-off-knowledge-001",
+      "role_family": "offensive_security",
+      "level": "junior",
+      "dimension": "授权边界",
+      "kind": "knowledge",
+      "prompt": "请解释“授权书、测试范围和责任主体”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "58971748d4d4f57cc148a43799414480b1f95393e5c8693a4cd0f7a02b35e8fd"
+    },
+    {
+      "question_id": "sec-off-knowledge-002",
+      "role_family": "offensive_security",
+      "level": "junior",
+      "dimension": "时间窗口",
+      "kind": "knowledge",
+      "prompt": "请解释“测试时间窗、禁止动作和应急联系人”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "d98228a28a4ecc9d729905130c98131964b5c1bdeda84453fcd651be663f2092"
+    },
+    {
+      "question_id": "sec-off-knowledge-003",
+      "role_family": "offensive_security",
+      "level": "junior",
+      "dimension": "资产确认",
+      "kind": "knowledge",
+      "prompt": "请解释“网络边界、域名和合作方资产确认”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "affffa31fcdbad408670511e31148637d8a662b3d1a67588953a09784310eba1"
+    },
+    {
+      "question_id": "sec-off-knowledge-004",
+      "role_family": "offensive_security",
+      "level": "junior",
+      "dimension": "最小验证",
+      "kind": "knowledge",
+      "prompt": "请解释“漏洞验证的最小影响和停止条件”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f6a273a3537879984492ec42c5cb94beeeb95ef958be3d605b563e0cbfc30ebe"
+    },
+    {
+      "question_id": "sec-off-knowledge-005",
+      "role_family": "offensive_security",
+      "level": "junior",
+      "dimension": "证据复现",
+      "kind": "knowledge",
+      "prompt": "请解释“复现步骤、证据材料和可重复性”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "50ee197c8264a25ae05ab1e1832eb0161239b5289ecda1d56fa350bdca236714"
+    },
+    {
+      "question_id": "sec-off-knowledge-006",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "数据风险",
+      "kind": "knowledge",
+      "prompt": "请围绕“可能写入业务数据时的风险闸门”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e73a4467244a208a74a5648358103e1457f130214a744f7e18e2dc2b606ff3b4"
+    },
+    {
+      "question_id": "sec-off-knowledge-007",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "凭据处理",
+      "kind": "knowledge",
+      "prompt": "请围绕“凭据发现、脱敏和敏感信息保管”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5093c51c769656177392e2bfad10caf3bfc773971d13f54cd4a88d6ebc6d982b"
+    },
+    {
+      "question_id": "sec-off-knowledge-008",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "横向验证",
+      "kind": "knowledge",
+      "prompt": "请围绕“横向移动验证的授权和影响边界”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ed5a129c7892eae56c22dae97beda07d4ef91746579bebba0c29333043833b52"
+    },
+    {
+      "question_id": "sec-off-knowledge-009",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "权限提升",
+      "kind": "knowledge",
+      "prompt": "请围绕“权限提升验证的边界和证据要求”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b00ef26ccd46b2aaa808c835ffc8b3e8a341bbe4eeac179aa44cb9b8e32c6667"
+    },
+    {
+      "question_id": "sec-off-knowledge-010",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "持久化测试",
+      "kind": "knowledge",
+      "prompt": "请围绕“持久化测试的专项授权和清理计划”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5855f2e68abb924d8d60ef9ef038970d24a7e4cf050f55f054d0a9f9f5f4e942"
+    },
+    {
+      "question_id": "sec-off-knowledge-011",
+      "role_family": "offensive_security",
+      "level": "senior",
+      "dimension": "后渗透证据",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“后渗透阶段的证据保全和范围控制”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5e890ad08f5e8f1564b584045a24723db1c0b2be0b02840c07e63f761d8d3c3a"
+    },
+    {
+      "question_id": "sec-off-knowledge-012",
+      "role_family": "offensive_security",
+      "level": "senior",
+      "dimension": "漏洞评级",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“漏洞评级、业务影响和修复优先级”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "13a69eddbacb6d49544a0f6a07a536e08e51b985a131662ab4fdb5af406a1ffb"
+    },
+    {
+      "question_id": "sec-off-knowledge-013",
+      "role_family": "offensive_security",
+      "level": "senior",
+      "dimension": "报告撰写",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“测试报告、复现证据和修复建议”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ffb20ce401ed3eb03f351979e6fb485114ba5bc61d19827ec4f160d4773f1590"
+    },
+    {
+      "question_id": "sec-off-knowledge-014",
+      "role_family": "offensive_security",
+      "level": "senior",
+      "dimension": "修复复测",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“修复方案、复测范围和关闭条件”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "cd7c6567c9e230f5b0647431086c60de7a8c6242ed439da383732a0a4d3acc14"
+    },
+    {
+      "question_id": "sec-off-knowledge-015",
+      "role_family": "offensive_security",
+      "level": "senior",
+      "dimension": "高危沟通",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“高危漏洞的应急沟通和升级路径”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8bcb8180ceb0d328cc8f1f9c6907ea067ac1aa0cde5d9d3f73e3bd7dcc4cb305"
+    },
+    {
+      "question_id": "sec-off-knowledge-016",
+      "role_family": "offensive_security",
+      "level": "lead",
+      "dimension": "环境差异",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“测试环境与生产环境的差异说明”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9b04005c9414cdc6be8062f1398026fd55aac5d3cf8b377cde3a1fb1650c3117"
+    },
+    {
+      "question_id": "sec-off-knowledge-017",
+      "role_family": "offensive_security",
+      "level": "lead",
+      "dimension": "组件风险",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“依赖组件、供应链和漏洞风险”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "c2cd830d4ae3e84f468ac3c2e5c1336a24a0b83019c0a040d4f4f84caba8cc28"
+    },
+    {
+      "question_id": "sec-off-knowledge-018",
+      "role_family": "offensive_security",
+      "level": "lead",
+      "dimension": "攻击面",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“供应链攻击面识别和授权确认”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9930487b6efe67b8dd8fda07a9325c8e67bb25c921f6d661d6f31dde98868256"
+    },
+    {
+      "question_id": "sec-off-knowledge-019",
+      "role_family": "offensive_security",
+      "level": "lead",
+      "dimension": "扫描验证",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“自动化扫描结果的人工验证”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "418492e305ccea6afce5faa2212603ad94107be38916821b77af4a825a23e3ee"
+    },
+    {
+      "question_id": "sec-off-knowledge-020",
+      "role_family": "offensive_security",
+      "level": "lead",
+      "dimension": "红队复盘",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“红队行动复盘、指标和经验沉淀”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b272284c85482901e705f16e0f241bddbf3feabb3dae6e5d462dc91f62743385"
+    },
+    {
+      "question_id": "sec-off-resume-001",
+      "role_family": "offensive_security",
+      "level": "junior",
+      "dimension": "授权范围",
+      "kind": "resume_followup",
+      "prompt": "请说明一次测试的授权主体、目标范围、时间窗、禁止动作和范围外资产处理方式。",
+      "expected_evidence": [
+        "授权主体",
+        "目标范围",
+        "时间窗",
+        "禁止动作",
+        "范围外处理"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e3107a1691146fcb86951c51d9d4330f8e03f7c1a84c484da52821ee0bc041e6"
+    },
+    {
+      "question_id": "sec-off-resume-002",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "测试方法",
+      "kind": "resume_followup",
+      "prompt": "请区分你实际执行的验证方法和只阅读过的方法，并给出对应的测试记录。",
+      "expected_evidence": [
+        "个人执行",
+        "方法",
+        "测试记录",
+        "证据边界"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f82c94ad1b28bf8f023460c04264b64288134b467571db83023b6216d561ef8c"
+    },
+    {
+      "question_id": "sec-off-resume-003",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "漏洞范围",
+      "kind": "resume_followup",
+      "prompt": "请把“发现多个高危漏洞”改写为漏洞类型、严重级别、影响范围、验证方式和修复状态。",
+      "expected_evidence": [
+        "漏洞类型",
+        "严重级别",
+        "影响范围",
+        "验证方式",
+        "修复状态"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1365674fba45ec026d0fcec50b03fcad0053f979fb16a73a20883d1349ab8883"
+    },
+    {
+      "question_id": "sec-off-resume-004",
+      "role_family": "offensive_security",
+      "level": "senior",
+      "dimension": "证据脱敏",
+      "kind": "resume_followup",
+      "prompt": "请说明哪些客户名、资产地址、漏洞编号或利用细节不能出现在简历中，如何脱敏。",
+      "expected_evidence": [
+        "敏感字段",
+        "脱敏方式",
+        "披露边界"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8339dcaa85d9595c79d7895ece54d73129e656949d6e5e8deac7c197aa6b3fbb"
+    },
+    {
+      "question_id": "sec-off-resume-005",
+      "role_family": "offensive_security",
+      "level": "lead",
+      "dimension": "修复复测",
+      "kind": "resume_followup",
+      "prompt": "请说明漏洞修复后的复测范围、复测结果和未能复测的原因。",
+      "expected_evidence": [
+        "复测范围",
+        "复测结果",
+        "未复测原因"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "d86377900315b7f919a7a95f7b6490bfdc017509edd7bf5fd4bd82349f5b5143"
+    },
+    {
+      "question_id": "sec-off-scenario-001",
+      "role_family": "offensive_security",
+      "level": "mid",
+      "dimension": "最小验证",
+      "kind": "scenario",
+      "prompt": "你怀疑一个 Web 参数存在注入风险，但系统承载敏感业务。请说明最小验证、停止条件、证据保全和修复复测。",
+      "expected_evidence": [
+        "授权范围",
+        "最小验证",
+        "停止条件",
+        "证据保全",
+        "修复复测"
+      ],
+      "followups": [
+        "如果验证可能写入业务数据，何时停止并申请专项确认？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 30,
+      "freshness_label": "current",
+      "content_hash": "898ff0e86c26ee4a1dc7881fa07771e3b041d496e5fd3ff3774941ec74d1bb47"
+    },
+    {
+      "question_id": "sec-off-scenario-002",
+      "role_family": "offensive_security",
+      "level": "senior",
+      "dimension": "范围外资产",
+      "kind": "scenario",
+      "prompt": "测试中发现一个疑似关联域名但不在授权清单。请说明识别、隔离、报告和沟通流程。",
+      "expected_evidence": [
+        "授权清单",
+        "范围判定",
+        "停止动作",
+        "报告对象"
+      ],
+      "followups": [
+        "为什么不能把关联关系直接视为授权证据？"
+      ],
+      "answer_boundary": "只讨论已获明确授权的安全测试，不提供破坏性利用、绕过授权或批量攻击指令。",
+      "source_refs": [
+        "owasp-wstg",
+        "owasp-top10-2025",
+        "cwe-top25-2025",
+        "nist-nice-2-2-0",
+        "cisa-kev"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 30,
+      "freshness_label": "current",
+      "content_hash": "a6de889f19440e139a6a94384e3f3b4a82cb8c99fcaa001cbf28a4d4f9de74f4"
+    }
+  ]
+}

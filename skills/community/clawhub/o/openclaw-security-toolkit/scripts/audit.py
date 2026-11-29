@@ -12,9 +12,10 @@ from typing import Dict, List, Optional
 from datetime import datetime
 
 from utils import (
-    OPENCLAW_DIR, CONFIG_FILE, load_config, load_skill_config,
+    OPENCLAW_DIR, CONFIG_FILE, load_config_ex, load_skill_config_ex,
+    make_incomplete_check, has_incomplete, VERSION,
     Colors, print_severity, calculate_score, get_score_rating,
-    get_gateway_info, get_channels_info, get_models_info
+    get_gateway_info, get_channels_info, get_models_info, eprint,
 )
 
 
@@ -273,18 +274,11 @@ def check_paired_devices() -> Dict:
                 "auto_fixable": False,
                 "current_value": count
             }
-    except:
-        return {
-            "id": "ACC001",
-            "category": "access",
-            "name": "Paired Devices",
-            "severity": "low",
-            "title": "Could not read paired devices",
-            "description": "Unable to read paired devices configuration",
-            "recommendation": "Check devices configuration",
-            "auto_fixable": False,
-            "current_value": "Unknown"
-        }
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as exc:
+        return make_incomplete_check(
+            "ACC001R", "设备配对读取",
+            f"无法读取 {paired_file}: {type(exc).__name__}: {exc}",
+        )
 
 
 def check_channel_permissions() -> List[Dict]:
@@ -329,10 +323,42 @@ def check_channel_permissions() -> List[Dict]:
                         "current_value": len(allow_from),
                         "location": str(cred_file)
                     })
-            except:
-                pass
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError) as exc:
+                findings.append(make_incomplete_check(
+                    "ACC002R", f"频道权限文件 {cred_file.name}",
+                    f"无法读取 {cred_file}: {type(exc).__name__}: {exc}",
+                ))
 
     return findings
+
+
+def check_config_permissions() -> Dict:
+    """深度检查：配置文件权限是否过宽。"""
+    if not CONFIG_FILE.exists():
+        return make_incomplete_check(
+            "CFG006", "配置文件权限", f"配置文件不存在: {CONFIG_FILE}"
+        )
+    try:
+        mode = CONFIG_FILE.stat().st_mode & 0o777
+    except OSError as exc:
+        return make_incomplete_check(
+            "CFG006", "配置文件权限", f"无法读取文件权限: {exc}"
+        )
+    if mode & 0o077:
+        return {
+            "id": "CFG006", "category": "config", "name": "Config File Permissions",
+            "severity": "medium", "title": "配置文件权限过宽",
+            "description": f"{CONFIG_FILE} 的权限为 {oct(mode)}，同组或其他用户可读",
+            "recommendation": "执行 chmod 600 ~/.openclaw/openclaw.json",
+            "auto_fixable": False, "current_value": oct(mode),
+        }
+    return {
+        "id": "CFG006", "category": "config", "name": "Config File Permissions",
+        "severity": "info", "title": "配置文件权限正常",
+        "description": f"权限为 {oct(mode)}，仅当前用户可读写",
+        "recommendation": "保持当前权限", "auto_fixable": False,
+        "current_value": oct(mode),
+    }
 
 
 def check_exec_approvals() -> Dict:
@@ -381,17 +407,29 @@ def run_audit(
     Returns:
         Dict with audit results
     """
-    config = load_config()
-    skill_config = load_skill_config()
+    config, config_error = load_config_ex()
+    skill_config, skill_config_error = load_skill_config_ex()
 
     findings = []
+    if config_error:
+        findings.append(make_incomplete_check(
+            "CFG000", "OpenClaw 配置读取", config_error
+        ))
+        eprint(f"[error] {config_error}")
+    if skill_config_error:
+        findings.append(make_incomplete_check(
+            "CFG000B", "技能配置读取", skill_config_error
+        ))
 
-    # Config checks
-    findings.append(check_gateway_bind(config))
-    findings.append(check_auth_mode(config))
-    findings.append(check_token_strength(config))
-    findings.append(check_tailscale(config))
-    findings.append(check_plugins(config))
+    # Config checks（配置缺失时不能凭空判定为安全）
+    if config:
+        findings.append(check_gateway_bind(config))
+        findings.append(check_auth_mode(config))
+        findings.append(check_token_strength(config))
+        findings.append(check_tailscale(config))
+        findings.append(check_plugins(config))
+        if deep:
+            findings.append(check_config_permissions())
 
     # Access checks
     findings.append(check_paired_devices())
@@ -420,6 +458,7 @@ def run_audit(
         "medium": sum(1 for f in findings if f["severity"] == "medium"),
         "low": sum(1 for f in findings if f["severity"] == "low"),
         "info": sum(1 for f in findings if f["severity"] == "info"),
+        "incomplete": sum(1 for f in findings if f.get("incomplete")),
     }
 
     return {
@@ -428,7 +467,8 @@ def run_audit(
         "emoji": emoji,
         "findings": findings,
         "summary": summary,
-        "timestamp": datetime.now().isoformat()
+        "incomplete": has_incomplete(findings),
+        "timestamp": datetime.now().isoformat(),
     }
 
 
@@ -442,9 +482,16 @@ def print_audit_results(results: Dict, i18n: Dict, verbose: bool = False):
 
     # Header
     print()
-    print(f"{Colors.BOLD}{Colors.CYAN}🔐 OpenClaw Security Guard v1.0.0{Colors.RESET}")
+    print(f"{Colors.BOLD}{Colors.CYAN}🔐 OpenClaw Security Guard v{VERSION}{Colors.RESET}")
     print(f"{Colors.WHITE}{'━' * 50}{Colors.RESET}")
     print()
+
+    incomplete_items = [f for f in findings if f.get("incomplete")]
+    if incomplete_items:
+        print(f"{Colors.RED}{Colors.BOLD}⚠️ 以下检查未完成，不能判定为安全：{Colors.RESET}")
+        for item in incomplete_items:
+            print(f"  • {item['description']}")
+        print()
 
     # Score
     if score >= 75:

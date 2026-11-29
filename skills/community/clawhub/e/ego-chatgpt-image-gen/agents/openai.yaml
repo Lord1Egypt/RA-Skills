@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChatGPT image"
+  short_description: "Expand a prompt by domain, then save one image from chatgpt.com in Ego. No Codex CLI."
+  default_prompt: "Use chatgpt-image-gen. Pass the user's raw idea to enrich.mjs or generate.mjs. Do not pre-expand it. Show the English prompt and do not pass --yes until the user confirms the prompt and --out path. If check-login exits 2, stop and show how_to_login. Diagrams are SVG, not images. Never type a password, paste cookies, or call codex exec."

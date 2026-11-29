@@ -56,7 +56,17 @@ def _load_primary_email_id() -> str:
         return ""
 
 
-def validate_briefing_data(data: dict) -> list:
+def _feature(name: str) -> bool:
+    try:
+        from core.config_loader import config as _cfg
+        return _cfg.briefing_feature(name)
+    except Exception:
+        return True
+
+
+def validate_briefing_data(data: dict, weather_expected: bool = True) -> list:
+    """`weather_expected` is False when weather is switched off in config: no
+    weather is then intended, not a sign the API is down."""
     warnings = []
 
     if not isinstance(data.get("events"), list):
@@ -64,7 +74,9 @@ def validate_briefing_data(data: dict) -> list:
     if data.get("calendar_stale"):
         warnings.append("calendar sync failed — events are from the cache and may be stale")
 
-    if data.get("weather") is None:
+    if not weather_expected:
+        pass
+    elif data.get("weather") is None:
         warnings.append("weather data unavailable (API may be down)")
     elif isinstance(data["weather"], str) and "°F" not in data["weather"] and "°" not in data["weather"]:
         warnings.append("weather data missing temperature")
@@ -201,7 +213,13 @@ def get_briefing_data() -> dict:
     # `weather_location` is empty on departure day — they wake up at home that
     # morning and this briefing is read in their own kitchen — unless a flight
     # leaves before noon, in which case it is already the destination's.
-    weather_raw = get_weather_briefing(travel.get("weather_location") or None)
+    #
+    # Off when `briefing.weather` is false: the call sends the home or trip
+    # location to Open-Meteo, and a household that opted out must not have it
+    # sent. The flag used to be documented and never read.
+    weather_on  = _feature("weather")
+    weather_raw = (get_weather_briefing(travel.get("weather_location") or None)
+                   if weather_on else None)
 
     # Away means the kids are not at their school, whatever the school calendar
     # says, so the daily snack menu is noise. This is a data question — there is
@@ -235,16 +253,20 @@ def get_briefing_data() -> dict:
         "snack_warning":    snack_warning,
         "school_day":       at_school,
         "travel":           travel,
-        "daily_thought":    get_daily_thought(),
+        "daily_thought":    get_daily_thought() if _feature("positive_message") else None,
         # The events above came from the cache, not Google — possibly
         # yesterday's, possibly none at all. Not something to tell the family
         # (silence-or-substance); something the caller must not present as
         # today's full calendar without knowing.
         "calendar_stale":   not calendar_fresh,
     }
+    if not weather_on:
+        # Switched off in config, so `weather: null` is intended, not an
+        # outage. Present only when off, so the normal payload is unchanged.
+        data["weather_disabled"] = True
 
     # ── Output validation ─────────────────────────────────────────────────
-    warnings = validate_briefing_data(data)
+    warnings = validate_briefing_data(data, weather_expected=weather_on)
     if warnings:
         data["warnings"] = warnings
 

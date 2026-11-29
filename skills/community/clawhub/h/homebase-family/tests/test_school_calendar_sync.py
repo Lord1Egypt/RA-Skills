@@ -118,3 +118,54 @@ class TestMimeToExt:
 
     def test_unknown_defaults_to_jpg(self):
         assert scs._mime_to_ext("image/tiff") == ".jpg"
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+def _image_payload():
+    return {"mimeType": "multipart/mixed", "parts": [
+        {"mimeType": "image/jpeg", "filename": "flyer.jpg",
+         "body": {"attachmentId": "att-1"}}]}
+
+
+def test_saved_images_are_private_whatever_the_umask(tmp_path):
+    import os
+    import stat
+    from features.school.school_calendar_sync import download_image_attachments
+    save_dir = tmp_path / "attachments"
+    old = os.umask(0o022)
+    try:
+        with patch("core.gmail.get_attachment", return_value=b"\xff\xd8jpeg"):
+            paths = download_image_attachments("m1", _image_payload(), str(save_dir))
+    finally:
+        os.umask(old)
+    assert len(paths) == 1
+    assert stat.S_IMODE(os.stat(paths[0]).st_mode) == 0o600
+    assert stat.S_IMODE(os.stat(save_dir).st_mode) == 0o700
+
+
+def test_an_unreadable_image_is_reported(tmp_path):
+    from features.school.school_calendar_sync import download_image_attachments
+    unread = []
+    with patch("core.gmail.get_attachment", return_value=None):
+        paths = download_image_attachments("m1", _image_payload(), str(tmp_path), unread=unread)
+    assert paths == [] and unread == ["flyer.jpg"]
+
+
+def test_school_response_names_an_unread_flyer(tmp_path):
+    """E3 at the public tool: a bodyless notice whose flyer could not be read
+    came back with image_paths=[] and nothing else."""
+    import json
+    import tools
+    email = {"id": "m1", "subject": "Picture day", "date": "", "sender": "s",
+             "body": "", "has_pdf_attachment": False, "has_inline_image": True,
+             "_payload": _image_payload()}
+    monitor = MagicMock(auth_status=None)
+    monitor.fetch_recent_school_emails.return_value = [email]
+    with patch.object(tools, "SKILL_DIR", str(tmp_path)), \
+         patch("features.school.school_email_monitor.SchoolEmailMonitor", return_value=monitor), \
+         patch("core.gmail.get_attachment", return_value=None), \
+         patch("core.docx_attachments.extract_docx_attachments", return_value=[]):
+        out = json.loads(tools.fetch_school_emails())
+    assert out[0]["image_paths"] == []
+    assert out[0]["images_unread"] == ["flyer.jpg"]

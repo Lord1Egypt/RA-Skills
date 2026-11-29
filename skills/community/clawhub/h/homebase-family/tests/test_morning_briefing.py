@@ -269,3 +269,47 @@ class TestStaleCalendarIsWarned:
         warnings = morning_briefing.validate_briefing_data(
             {"events": [], "weather": "72°F", "calendar_stale": False})
         assert not any("calendar" in w for w in warnings)
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestBriefingRespectsDisabledFeatures:
+    """B1: with briefing.weather and briefing.positive_message both false,
+    each provider was still called — weather with the home or trip location."""
+
+    def _run(self, tmp_skill_dir, flags):
+        from core.config_loader import Config
+        from conftest import MINIMAL_CONFIG
+        import copy
+        cfg_data = copy.deepcopy(MINIMAL_CONFIG)
+        cfg_data["briefing"] = flags
+        calendar_mock = MagicMock()
+        calendar_mock.get_events_for_today.return_value = []
+        calendar_mock.sync_with_google_calendar.return_value = True
+        calendar_mock.calendar = {}
+        meals_mock = MagicMock()
+        meals_mock.get_meal_suggestions.return_value = SAMPLE_MEAL_SUGGESTIONS
+        with patch("features.briefing.morning_briefing.SKILL_DIR", str(tmp_skill_dir)), \
+             patch("features.briefing.morning_briefing.FamilyCalendarAggregator", return_value=calendar_mock), \
+             patch("features.briefing.morning_briefing.MealTracker", return_value=meals_mock), \
+             patch("features.briefing.morning_briefing.SnackManager", return_value=MockSnackManager()), \
+             patch("core.config_loader.config", Config(cfg_data)), \
+             patch("features.briefing.morning_briefing.get_weather_briefing", return_value="72°F sunny") as wx, \
+             patch("features.briefing.morning_briefing.get_daily_thought", return_value="Be kind") as dt:
+            from features.briefing.morning_briefing import get_briefing_data
+            return get_briefing_data(), wx, dt
+
+    def test_disabled_providers_are_not_called(self, tmp_skill_dir):
+        data, wx, dt = self._run(tmp_skill_dir, {"weather": False, "positive_message": False})
+        wx.assert_not_called()
+        dt.assert_not_called()
+        assert data["weather"] is None and data["daily_thought"] is None
+        assert data["weather_disabled"] is True
+        assert not any("weather" in w for w in data.get("warnings", []))
+
+    def test_enabled_by_default(self, tmp_skill_dir):
+        data, wx, dt = self._run(tmp_skill_dir, {})
+        wx.assert_called_once()
+        dt.assert_called_once()
+        assert data["weather"] == "72°F sunny"
+        assert "weather_disabled" not in data

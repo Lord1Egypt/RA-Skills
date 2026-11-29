@@ -1,0 +1,25 @@
+{
+  "material": [
+    "#card"
+  ],
+  "glass": [
+    "#done > div"
+  ],
+  "relative": [
+    "#done > div"
+  ],
+  "hide": [
+    "#listed"
+  ],
+  "css": "#card { border-radius: 36px; }\n#erase .g { color: var(--lm-accent-text) !important; }",
+  "dropSlots": [
+    "listed"
+  ],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "listing card with initials avatar and facts is HTML; texts are slots"
+    }
+  ]
+}

@@ -9,6 +9,19 @@ metadata: { "openclaw": { "requires": { "bins": ["python"] } } }
 > 北向应用接入 → `yzl-aiot-north`；南向设备端固件 → `yzl-aiot-south`。
 > 开放平台 `open.yzlkj.com`（API Key 取数 / 开关水阀）→ `yzl-open-api`，与本平台不是同一套系统。
 
+## 📥 安装来源
+
+| 来源 | 命令 | 说明 |
+|---|---|---|
+| ClawHub（推荐） | `clawhub install yzl-aiot` | 带版本号，可用 `clawhub update yzl-aiot` 升级 |
+| Gitee（国内稳定） | `git clone https://gitee.com/yzl-aiot/yzl-aiot.git` | 克隆后复制到 `~/.dsh/skills/yzl-aiot/` |
+| GitHub | `git clone https://github.com/yzlkj/yzl-aiot.git` | 国内网络可能不稳定，仅作备选 |
+
+> 国内网络建议优先 ClawHub 或 Gitee；从 Gitee/GitHub 安装后，同样可用 `python tool.py check-update` 检查新版本。
+
+> 安装 `yzl-aiot` 时需同时安装 `yzl-aiot-north` 与 `yzl-aiot-south`（三个仓库都要取）。
+
+
 ## 🚦 加载规则（先执行，再回答）
 
 | 用户说 | 你必须做的 |
@@ -21,6 +34,7 @@ metadata: { "openclaw": { "requires": { "bins": ["python"] } } }
 - 用户只说「加载 yzl-aiot」而子技能未安装：先给安装命令（`clawhub install yzl-aiot-north`、`yzl-aiot-south`），不要编造接口细节。
 - 已安装的子技能按名字加载即可（技能名来自 SKILL.md 的 `name`，与目录名无关）。
 - 三个技能的分工见下表，**不要跨平台套用**。
+- 用户指定「从 Gitee / GitHub 加载」时：从对应源取 **三个仓库**（`yzl-aiot`、`yzl-aiot-north`、`yzl-aiot-south`），按上面的规则一起加载。
 
 ## ⚙️ 运行时要求
 
@@ -93,6 +107,11 @@ python tool.py send ...      # 兼容层：开放平台下发指令
 - 官网：www.yzlkj.com
 
 ## 版本历史
+
+### v2.0.1 (2026-11-29) — 补充安装来源与多源加载规则
+- 📥 新增「安装来源」：ClawHub / Gitee / GitHub
+- 🧭 加载规则补充：指定 Gitee/GitHub 时同时取 yzl-aiot、yzl-aiot-north、yzl-aiot-south 三个仓库
+- ℹ️ 路由与兼容层行为不变
 
 ### v2.0.0 (2026-11-27) — 拆分为平台入口
 - 🧭 **改为平台总入口**：不再承载开放平台接入细节，改为 `aiot.yzlkj.com` 的入口与分流

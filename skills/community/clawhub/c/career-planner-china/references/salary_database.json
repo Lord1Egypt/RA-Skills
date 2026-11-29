@@ -1,7 +1,7 @@
 {
  "meta": {
-  "version": "2.3.31",
-  "updated_at": "2026-11-27T16:01:12.802393+00:00",
+  "version": "2.3.32",
+  "updated_at": "2026-11-28T16:01:10.042816+00:00",
   "source": "综合整理：国家统计局2024年度数据、智联招聘2024年度薪酬报告、前程无忧2024薪酬指南、猎聘2024年度薪酬报告、BOSS直聘2024薪酬数据",
   "total_records": 5389,
   "description": "中国各城市、各行业、各职业层级的薪资数据库，覆盖一线至三线城市，供职业规划参考使用",
@@ -43,8 +43,8 @@
     "scraped_at": "2026-05-04T04:00:56.457826"
    }
   ],
-  "last_refreshed_at": "2026-11-27T16:10:37.638529+00:00",
-  "refresh_count": 174,
+  "last_refreshed_at": "2026-11-28T16:09:34.107835+00:00",
+  "refresh_count": 175,
   "duplicates": [],
   "duplicate_count": 0,
   "last_validated": "2026-07-26T03:40:56+00:00",
@@ -65476,6 +65476,19 @@
    "scraped_at": "2026-11-27T16:00:41.553043+00:00",
    "data_source_id": "s005",
    "source_id": "s005"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "制造业/供应链",
+   "occupation": "运营专员",
+   "level": "mid",
+   "salary_min": 6000,
+   "salary_max": 8000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-28T16:01:05.867996+00:00",
+   "data_source_id": "s006",
+   "source_id": "s006"
   }
  ],
  "source_catalog": [
@@ -65511,6 +65524,13 @@
     "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
    ],
    "data_source": "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
+  },
+  {
+   "id": "s006",
+   "urls": [
+    "https://zhuanlan.zhihu.com/p/2012854105568196495"
+   ],
+   "data_source": "https://zhuanlan.zhihu.com/p/2012854105568196495"
   }
  ]
 }

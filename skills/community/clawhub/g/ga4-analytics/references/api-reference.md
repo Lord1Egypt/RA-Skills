@@ -40,7 +40,7 @@ Run a custom GA4 report with arbitrary dimensions and metrics.
 | `options.filters` | `Record<string, string>` | `undefined` | Dimension filters |
 | `options.orderBy` | `string[]` | `undefined` | Sort order |
 | `options.limit` | `number` | `undefined` | Row limit |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<ReportResponse>` — Rows with dimension and metric values.
 
@@ -122,7 +122,7 @@ Get current active users by screen/page name.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `save` | `boolean` | `true` | Save results to JSON |
+| `save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<RealtimeResponse>` — Active users by `unifiedScreenName`.
 
@@ -132,7 +132,7 @@ Get currently firing events.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `save` | `boolean` | `true` | Save results to JSON |
+| `save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<RealtimeResponse>` — Event counts by `eventName`.
 
@@ -142,7 +142,7 @@ Get currently viewed pages.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `save` | `boolean` | `true` | Save results to JSON |
+| `save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<RealtimeResponse>` — Page views by `unifiedScreenName`.
 
@@ -152,7 +152,7 @@ Get current traffic sources.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `save` | `boolean` | `true` | Save results to JSON |
+| `save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<RealtimeResponse>` — Active users by `firstUserSource` and `firstUserMedium`.
 
@@ -168,7 +168,7 @@ Get all available dimensions for the GA4 property.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `save` | `boolean` | `true` | Save results to JSON |
+| `save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<MetadataResponse>` — Array of `{apiName, uiName, description}`.
 
@@ -178,7 +178,7 @@ Get all available metrics for the GA4 property.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `save` | `boolean` | `true` | Save results to JSON |
+| `save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<MetadataResponse>` — Array of `{apiName, uiName, description}`.
 
@@ -188,7 +188,7 @@ Get full property metadata (dimensions + metrics combined).
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `save` | `boolean` | `true` | Save results to JSON |
+| `save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<MetadataResponse>` — Full metadata response.
 
@@ -208,7 +208,7 @@ Run a custom Search Console analytics query.
 | `options.dateRange` | `string \| SearchConsoleDateRange` | `"30d"` | Date range |
 | `options.rowLimit` | `number` | `1000` | Max rows |
 | `options.startRow` | `number` | `0` | Pagination offset |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<SearchAnalyticsResponse>` — Rows with `{keys, clicks, impressions, ctr, position}`.
 
@@ -275,7 +275,7 @@ Request Google to re-crawl a single URL.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `url` | `string` | required | Full URL to request indexing for |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<UrlNotificationResult>` — `{url, type: 'URL_UPDATED', notifyTime}`.
 
@@ -286,18 +286,19 @@ Request re-crawling for multiple URLs (processed sequentially to avoid rate limi
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `urls` | `string[]` | required | Array of URLs |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<UrlNotificationResult[]>`
 
-### `removeFromIndex(url, options?)`
+### `removeFromIndex(url, { confirm: true })` (destructive)
 
-Request URL removal from Google's index.
+Asks Google to **drop the URL from its index** (Indexing API `URL_DELETED`). This is not a re-index: the page can disappear from Google Search. Call it only when the site owner has asked to remove that exact URL. Without `confirm: true` it throws and calls nothing.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `url` | `string` | required | URL to remove |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.confirm` | `true` | required | Confirms the owner asked for removal |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<UrlNotificationResult>` — `{url, type: 'URL_DELETED', notifyTime}`.
 
@@ -308,7 +309,7 @@ Check a URL's index status, mobile usability, and rich results.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `url` | `string` | required | URL to inspect |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<UrlInspectionResult>` — Contains `indexStatus.verdict` ('PASS' | 'FAIL' | 'NEUTRAL'), `coverageState`, `lastCrawlTime`, `mobileUsability`, `richResults`.
 
@@ -347,7 +348,7 @@ Get GA4 metrics for specific page paths (bulk lookup).
 | `urls` | `string[]` | required | Page paths (e.g., `["/pricing", "/about"]`) |
 | `options.dateRange` | `string \| DateRange` | `"30d"` | Date range |
 | `options.metrics` | `string[]` | `["screenPageViews", "activeUsers", "averageSessionDuration", "bounceRate", "engagementRate"]` | Metrics to retrieve |
-| `options.save` | `boolean` | `true` | Save results to JSON |
+| `options.save` | `boolean` | — | `false` skips saving. Results are saved only when `SAVE_RESULTS=true` |
 
 **Returns:** `Promise<ReportResponse>` — Metrics for each URL.
 

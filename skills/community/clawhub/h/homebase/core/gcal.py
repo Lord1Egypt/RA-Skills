@@ -2,11 +2,11 @@
 gcal.py — the one place homebase talks to Google Calendar.
 
 Every call goes through the `gog` CLI (gogcli.sh, an OpenClaw project), which
-owns the OAuth refresh token in the macOS Keychain and mints access tokens per
+owns the OAuth refresh token in the macOS credential store and mints short-lived tokens per
 invocation. Nothing here imports googleapiclient, handles credentials, or reads
 a GOOGLE_* env var — that is the entire point of the module.
 
-Verified 2026-09-07 that a launchd-spawned process can read gog's Keychain
+Verified 2026-09-07 that a launchd-spawned process can read gog's OS credential store
 entries, which is what the runners depend on. Re-verify with
 `launchctl kickstart`, never a manual shell run: a manual run inherits your
 login session and proves nothing about launchd's.
@@ -17,20 +17,22 @@ Callers that already parsed Google's response (calendar_aggregator's event
 builder) keep working without a translation layer, which is what makes this
 swap small rather than a rewrite.
 
-Two flags here are load-bearing and must not be dropped:
+Read-only since 2026-10-22. The pending school-event queue was homebase's last
+calendar write and nothing used it — the school runner creates events with
+`gog` itself. A write here again is a conversation first (CLAUDE.md #11).
+
+One flag here is load-bearing and must not be dropped:
 
   --all-pages  `gog calendar events` defaults to --max=10. Without this, a
                busy fortnight silently returns the first 10 events and every
                consumer concludes the rest do not exist. Silent truncation is
                the failure shape that has already cost this workspace real
                school mail; it must not be reachable from a default.
-  --force      `gog calendar delete` refuses to act non-interactively without
-               it, and reports the refusal on a SUCCESSFUL exit. A caller
-               would read that as "deleted" and move on.
 """
 
 import json
 import os
+import re
 import subprocess
 from typing import Dict, List, Optional
 
@@ -56,6 +58,16 @@ _EVENT_FIELDS = (
     "items(id,summary,start,end,location,description,status,"
     "recurringEventId),nextPageToken"
 )
+
+
+# Go's url.Error puts the quoted request URL ahead of the reason, and a capped
+# stderr then keeps the URL and loses the reason. See core/gmail.py, where it
+# hid a token refresh failure on 2026-10-28.
+_REQUEST_URL = re.compile(r'"https?://[^"]*"')
+
+
+def _reason(text: str) -> str:
+    return _REQUEST_URL.sub('"<url>"', text.strip())[:300]
 
 
 class GogError(RuntimeError):
@@ -84,7 +96,7 @@ def _gog(*args: str) -> Dict:
     if proc.returncode != 0:
         raise GogError(
             f"gog {' '.join(args[:3])} failed (rc={proc.returncode}): "
-            f"{(proc.stderr or proc.stdout or '').strip()[:300]}"
+            f"{_reason(proc.stderr or proc.stdout or '')}"
         )
     try:
         return json.loads(proc.stdout or "{}")
@@ -121,75 +133,11 @@ def list_events(calendar_id: str, time_min: str, time_max: str,
     return payload.get("events") or []
 
 
-# ─── Writes ──────────────────────────────────────────────────────────────────
-
-def create_event(calendar_id: str, summary: str, start: str, end: str,
-                 all_day: bool = False, description: str = "",
-                 location: str = "", timezone: str = "") -> Dict:
-    """Create one event. `start`/`end` are RFC3339 for timed events, or
-    YYYY-MM-DD when `all_day`.
-
-    For all-day events gog is given the dates as-is: the caller owns the
-    inclusive/exclusive question, because Google's all-day `end.date` is
-    EXCLUSIVE and homebase deliberately speaks in inclusive end dates
-    everywhere else (see calendar_manager's `end_date` argument).
-    """
-    args = ["calendar", "create", calendar_id, "--summary", summary,
-            "--from", start, "--to", end]
-    if all_day:
-        args.append("--all-day")
-    elif timezone:
-        args += ["--timezone", timezone]
-    if description:
-        args += ["--description", description]
-    if location:
-        args += ["--location", location]
-    return _gog(*args)
-
-
-def delete_event(calendar_id: str, event_id: str) -> None:
-    """Delete one event by Google's own id. Idempotent: an event that is
-    already gone is the desired end state, not an error."""
-    try:
-        _gog("calendar", "delete", calendar_id, event_id, "--force")
-    except GogError as e:
-        if any(code in str(e) for code in ("404", "410", "notFound", "deleted")):
-            return
-        raise
-
-
-def update_event(calendar_id: str, event_id: str, summary: str = None,
-                 start: str = None, end: str = None, all_day: bool = False,
-                 timezone: str = "") -> Dict:
-    """Patch one event by id. Only the fields passed are changed.
-
-    A PATCH, unlike the full-body PUT this replaced. That matters: the old
-    code round-tripped the whole event, so any field it did not understand was
-    rewritten from whatever the read returned. Sending only what changed can't
-    clobber a field it never looked at.
-
-    `all_day` must be set when start/end are date-only, or gog sends them as
-    timestamps and Google converts an all-day event into a timed one.
-    """
-    args = ["calendar", "update", calendar_id, event_id]
-    if summary:
-        args += ["--summary", summary]
-    if start:
-        args += ["--from", start]
-    if end:
-        args += ["--to", end]
-    if all_day:
-        args.append("--all-day")
-    elif timezone and (start or end):
-        args += ["--timezone", timezone]
-    return _gog(*args)
-
-
 # ─── Health ──────────────────────────────────────────────────────────────────
 
 def auth_status() -> Dict:
     """What gog thinks of its own credentials. Replaces the GOOGLE_* env-var
     probe that used to stand in for a health check — that probe could not tell
-    a missing secret from an interpreter with no keyring, and it never asked
+    a missing secret from an interpreter with no credential-store library, and it never asked
     Google anything."""
     return _gog("auth", "status")

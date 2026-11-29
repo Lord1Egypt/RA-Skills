@@ -1,7 +1,7 @@
 ---
 name: make
 description: |
-  Make (formerly Integromat) API integration with managed authentication. Manage scenarios, organizations, teams, connections, data stores, hooks, and templates.
+  Make (formerly Integromat) API integration with managed authentication. Manage scenarios, organizations, teams, users (including updating a user's profile), connections, data stores, hooks, and templates.
   Use this skill when users want to automate workflows, manage scenarios, or integrate apps using Make.
   All write operations (create, update, start, stop, delete) require explicit user approval before executing. Starting or creating scenarios, hooks, and data stores creates persistent resources that continue operating after the conversation ends.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).

@@ -27,8 +27,8 @@ macOS：
 
 ```bash
 cd "$CODEX_HOME/skills/cad-file-reader"
-bash scripts/setup.sh --dry-run   # 先看平台/依赖清单
-bash scripts/setup.sh             # 缺 vendor 时用公共 PyPI 补齐到 vendor/
+python3 scripts/run_cad.py setup --dry-run   # 先看平台/依赖清单
+python3 scripts/run_cad.py setup             # 缺 vendor 时用公共 PyPI 补齐到 vendor/
 ```
 
 Windows（PowerShell 或 CMD 均可，内部统一转发 Python）：
@@ -38,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1 -DryRun   # �
 powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1           # 安装+doctor 摘要
 ```
 
-Windows SkillHub 轻量包（无 .cmd / .ps1，用纯 Python 安装入口）：
+Windows SkillHub 轻量包（万一 `.cmd` 缺失，可直接用纯 Python 入口）：
 
 ```bat
 python scripts\setup_win.py --dry-run   # 只检测
@@ -49,9 +49,9 @@ Linux (Debian/Ubuntu 优先，fedora/dnf 已备注等价包)：
 
 ```bash
 cd "$CODEX_HOME/skills/cad-file-reader"
-bash scripts/setup_linux.sh --dry-run   # 只打印，不安装系统包
-bash scripts/setup_linux.sh             # 缺系统依赖时用 apt 安装后补齐 vendor
-# 已有系统依赖时可跳过 apt：SKIP_APT=1 bash scripts/setup_linux.sh
+python3 scripts/run_cad.py setup_linux --dry-run   # 只打印，不安装系统包
+python3 scripts/run_cad.py setup_linux             # 缺系统依赖时用 apt 安装后补齐 vendor
+# 已有系统依赖时可跳过 apt：SKIP_APT=1 python3 scripts/run_cad.py setup_linux
 ```
 
 完整包（已内置 vendor，macOS/Linux 通常无需执行安装器）：
@@ -68,7 +68,7 @@ SkillHub 轻量包（纯文本合规包，不含二进制 vendor）：
 
 ```bash
 cd "$CODEX_HOME/skills/cad-file-reader"
-bash scripts/setup.sh   # 等价旧路径；内部转发 scripts/setup.py，缺依赖用公共 PyPI 补齐
+python3 scripts/run_cad.py setup   # 等价旧路径；内部转发 scripts/setup.py，缺依赖用公共 PyPI 补齐
 ```
 
 
@@ -102,22 +102,36 @@ scripts\cad_batch.cmd   图纸目录 --out 台账 --recursive
 scripts\demo.cmd        # 简明演示（扫描内置样例）
 ```
 
-已提供的 .cmd：`setup / deps_check / doctor / cad_scan / read_cad / convert_dwg /
-cad_validate / demo / cad_batch`，以及 18 个专业识图入口
-（`cad_descriptive_geometry / cad_structural_geometry / cad_crane_geometry / cad_site_geometry /
-cad_mep_geometry / cad_electrical_geometry / cad_steel_geometry /
-cad_municipal_geometry / cad_hvac_plumbing_geometry /
-cad_interior_finish_geometry / cad_curtain_wall_geometry /
-cad_civil_defense_geometry / cad_precast_geometry /
-cad_bridge_tunnel_road_traffic / cad_pile_foundation_slope /
-cad_doors_windows_stairs_insulation_waterproof /
-cad_fire_prevention_accessibility_green_energy / cad_landscape_geometry`）。
+全部 **63 个命令**都有 `.cmd`，与 `scripts/*.sh` 一一对应；覆盖率由 lint 强制——任一 `.sh`
+没有同名 `.cmd` 即报 ERROR（`NO_WIN_LAUNCHER`），发布前不可能漏。
 
-这些 .cmd 只做薄转发、不替换现有 `*.sh`；macOS/Linux 继续用 `.sh`。
+`.cmd` 由 `.sh` **生成**，不手写：新增命令只加 `.sh`，然后重跑生成器，
+
+```bat
+py -3 tools\gen_windows_launchers.py           :: 生成/更新全部 .cmd
+py -3 tools\gen_windows_launchers.py --check   :: 只校验有没有漏（发布前跑一次）
+```
+
+生成物是纯 ASCII + CRLF、无 BOM——Windows 控制台默认 cp936，混进 UTF-8 中文注释或 BOM
+会让首行被吞。
+
+**首次运行会自动装本平台的 vendor，不用先手工准备**。轻量包不带 `vendor/`：`vendor\ezdwg\_core`
+是按平台编译的原生扩展（macOS 是 `.so`，Windows 要 `.pyd`），沿用别的平台那份会报 `ImportError: DLL load failed`。
+所以第一次执行任意命令会自动 `pip install --target vendor`，之后不联网。
+
+需要手动装或要离线部署时：
+
+```bat
+scripts\install_vendor.cmd        :: 重装本平台 vendor（macOS/Linux 用 python3 scripts/run_cad.py install_vendor）
+scripts\deps_check.cmd            :: 确认两个 vendor 包都能 import
+set CAD_AUTO_SETUP=0              :: 关掉自动安装（想自己管控依赖时）
+```
 
 ## 平台支持矩阵
 
 支持 macOS / Windows 10 及 11 / Linux x86_64，功能一致由统一 Python 入口承接；差异仅在启动脚本后缀（macOS/Linux 用 `scripts/*.sh`，Windows 用 `scripts/*.cmd`）与可选后端安装命令。
+
+> **SkillHub 轻量包不含 `.cmd`**：该平台按扩展名拒收批处理文件。Windows 直接用 `py -3 scripts\run_cad.py <名>`，或跑一次 `py -3 tools\gen_windows_launchers.py` 在本地生成（认 `.py` 来源，无需 `.sh`）。见 `docs/windows-quickstart.md`。
 
 | 能力 | macOS | Windows 10/11 | Linux x86_64 |
 |---|---|---|---|
@@ -138,9 +152,9 @@ cad_fire_prevention_accessibility_green_energy / cad_landscape_geometry`）。
 
 ### 安装步骤对比
 
-1. **macOS**：`bash scripts/setup.sh`（缺 vendor 时自动补齐）；默认后端 LibreDWG/ODA 可选装。
+1. **macOS**：`python3 scripts/run_cad.py setup`（缺 vendor 时自动补齐）；默认后端 LibreDWG/ODA 可选装。
 2. **Windows 10/11**：PowerShell 执行 `powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1`，或 SkillHub 轻量包用 `python scripts/setup_win.py`；日常入口用 `.cmd`。
-3. **Linux x86_64**：`bash scripts/setup_linux.sh`（apt/dnf/yum 自动适配；已有系统依赖可用 `SKIP_APT=1`）。
+3. **Linux x86_64**：`python3 scripts/run_cad.py setup_linux`（apt/dnf/yum 自动适配；已有系统依赖可用 `SKIP_APT=1`）。
 
 ### 常见问题（FAQ）
 
@@ -155,7 +169,7 @@ cad_fire_prevention_accessibility_green_energy / cad_landscape_geometry`）。
 - **Q：装不上 psutil 会坏吗？**
   A：不会。内存看门狗自动降级为协作式超时，并在 doctor 中提示。
 - **Q：完整包自带 vendor 吗？**
-  A：GitHub 完整包与轻量包都**不含** vendor 二进制以规避平台差异；首次使用运行 `scripts/setup.sh`（macOS/Linux）或 `scripts\setup.cmd`（Windows）即可补齐到本包 `vendor/`，可离线校验 SHA-256。
+  A：GitHub 完整包与轻量包都**不含** vendor 二进制以规避平台差异；首次使用运行 `python3 scripts/run_cad.py setup`（macOS/Linux）或 `scripts\setup.cmd`（Windows）即可补齐到本包 `vendor/`，可离线校验 SHA-256。
 
 ## 环境体检（doctor，只读）
 
@@ -164,13 +178,13 @@ cad_fire_prevention_accessibility_green_energy / cad_landscape_geometry`）。
 DWG 转换后端说明一并给出。**只读，不自动安装、不联网。**
 
 ```bash
-bash scripts/doctor.sh --out-dir .      # 写 doctor-report.json + doctor-report.md 并打印摘要
-bash scripts/doctor.sh --json-only       # 机器可读 JSON 打到 stdout
-bash scripts/doctor.sh --md-only         # 人类可读 Markdown 打到 stdout
+python3 scripts/run_cad.py doctor --out-dir .      # 写 doctor-report.json + doctor-report.md 并打印摘要
+python3 scripts/run_cad.py doctor --json-only       # 机器可读 JSON 打到 stdout
+python3 scripts/run_cad.py doctor --md-only         # 人类可读 Markdown 打到 stdout
 ```
 
 - 档 0：当前机器可用/缺失能力分档。
-- 档 1：每项缺失的最小修复命令（优先本技能自带 `scripts/setup.sh`、`install_vendor.sh`、`ensure_runtime.sh`）。
+- 档 1：每项缺失的最小修复命令（优先本技能自带 `python3 scripts/run_cad.py setup`、`install_vendor.sh`、`ensure_runtime.sh`）。
 - 档 2：DWG 缺少 LibreDWG(dwg2dxf)/ODAFileConverter 转换后端时的下一步（可用 `cad_scan.sh --dwg-dxf-fallback` 先试）。
 
 ## 契约流固化与结构 2/3 ODA 兜底（2026-10-31 实测）
@@ -200,17 +214,17 @@ python3 scripts/run_cad.py cad_scan work/oda-out/<名>.dxf \
 - 回放产物（scan/detail JSON）与验收记录另存于本项目线程 `work/oda-out/` 与 `outputs/`。
 
 
-## 统一自测/回归闭环（scripts/self_test.sh）
+## 统一自测/回归闭环（python3 scripts/run_cad.py self_test）
 
 一条命令把「环境体检 + 全量自测 + schema/契约校验 + 样例与坏文件回归」跑完，
 输出 doctor / self_test / 回归三合一报告（JSON + Markdown）；带 `--manifest` 时
 再串起真实 DWG 回归。
 
 ```bash
-bash scripts/self_test.sh                              # 三合一报告写到当前目录
-bash scripts/self_test.sh --manifest 真图清单.json      # 加真实 DWG 回归
-bash scripts/self_test.sh --out-dir /tmp/cad-selftest --report-json r.json
-bash scripts/self_test.sh --json-only --skip-unit      # 快速跑，JSON 打到 stdout
+python3 scripts/run_cad.py self_test                              # 三合一报告写到当前目录
+python3 scripts/run_cad.py self_test --manifest 真图清单.json      # 加真实 DWG 回归
+python3 scripts/run_cad.py self_test --out-dir /tmp/cad-selftest --report-json r.json
+python3 scripts/run_cad.py self_test --json-only --skip-unit      # 快速跑，JSON 打到 stdout
 ```
 
 - 第 1 段：`doctor.py` 环境体检（档 0/1/2 能力与最小修复命令）。
@@ -237,26 +251,26 @@ bash scripts/self_test.sh --json-only --skip-unit      # 快速跑，JSON 打到
   会被判 ERROR；跨平台 helper（pyboot/platform_paths/safe_timeout/mem_guard）命中为 WARN。
 - 改动边界：不改 `cad-file-reader/v0` / `qto-project/v1` 契约，不重写解析与算量逻辑。
 
-## 批量识图台账（scripts/cad_batch.sh）
+## 批量识图台账（python3 scripts/run_cad.py cad_batch）
 
 按目录批量扫图，输出候选级识图台账 Excel（黄底标出需人工复核行）+ `自检汇总.md`。
 复用现有 `cad_scan` 做单图解析，不新写整套引擎；每张图独立运行，单图失败/缺输入只记入台账，不中断整批。
 
 ```bash
 # 批量扫图：默认输出 outdir/识图台账.xlsx + outdir/自检汇总.md
-scripts/cad_batch.sh 图纸目录 --out 输出目录 --glob "*.dwg;*.dxf" --recursive
+python3 scripts/run_cad.py cad_batch 图纸目录 --out 输出目录 --glob "*.dwg;*.dxf" --recursive
 
 # 断点续跑：按源文件 SHA-256 跳过已成功图
-scripts/cad_batch.sh 图纸目录 --out 输出目录 --glob "*.dwg;*.dxf" --resume
+python3 scripts/run_cad.py cad_batch 图纸目录 --out 输出目录 --glob "*.dwg;*.dxf" --resume
 
 # 单目录/多文件混合、配缓存
-scripts/cad_batch.sh 图纸A.dwg 图纸目录/ --out 台账 --glob "*.dxf" --recursive --cache-dir /tmp/cad-cache
+python3 scripts/run_cad.py cad_batch 图纸A.dwg 图纸目录/ --out 台账 --glob "*.dxf" --recursive --cache-dir /tmp/cad-cache
 ```
 
 - Excel `识图台账` sheet：每候选一行，含 `复核原因 / 证据坐标 / 来源文件` 列；`review_required`、置信度<0.5、复核原因非空的行黄底。
 - 每张图一个 `汇总·图名` sheet 与一个 `图纸汇总` sheet：列出 候选人 / 复核人（需复核数）/ 缺口。
 - `自检汇总.md`：逐图列出 可交付 / 需人工复核 / 失败跳过 / 缺输入，并附 sha256 与契约文件路径。
-- 每图契约写入 `outdir/_contract/<图名>.json`（`cad-file-reader/v0`，逐候选 `final_quantity=false`），可继续用 `scripts/cad_validate.sh` 校验。
+- 每图契约写入 `outdir/_contract/<图名>.json`（`cad-file-reader/v0`，逐候选 `final_quantity=false`），可继续用 `python3 scripts/run_cad.py cad_validate` 校验。
 
 ## 可靠性策略
 
@@ -267,18 +281,18 @@ scripts/cad_batch.sh 图纸A.dwg 图纸目录/ --out 台账 --glob "*.dxf" --rec
   加密 DWG、不支持版本、超时、内存看门狗终止都会被明确翻译后记录。
 - **PDF 复核截图**：`cad_pdf_ocr.sh --out-dir 输出` 会把可疑 PDF 页/OCR 失败页/低置信区块截图
   输出到 `输出/_review/<图名>-p<页码>.png`，并生成 `_review/index.json`。可用 `--no-review` 关闭。
-- 保持 `cad-file-reader/v0` 契约不变，`scripts/cad_validate.sh` 校验继续通过。
+- 保持 `cad-file-reader/v0` 契约不变，`python3 scripts/run_cad.py cad_validate` 校验继续通过。
 
 ## 快速开始（30 秒见结果）
 
 ```bash
-bash scripts/demo.sh                       # 用内置样例 DXF 跑一次完整识图，展示首屏 JSON
-scripts/cad_scan.sh 图纸.dwg --only 梁,板,柱,墙 --cluster 1500 --format md -o 图纸扫描
-scripts/cad_scan.sh 图纸.dwg --with-mtext --with-geom --detail-json 详情.json --format all -o 图纸扫描
-scripts/cad_measure.sh 详情.json --out-dir 测量候选
+python3 scripts/run_cad.py demo                       # 用内置样例 DXF 跑一次完整识图，展示首屏 JSON
+python3 scripts/run_cad.py cad_scan 图纸.dwg --only 梁,板,柱,墙 --cluster 1500 --format md -o 图纸扫描
+python3 scripts/run_cad.py cad_scan 图纸.dwg --with-mtext --with-geom --detail-json 详情.json --format all -o 图纸扫描
+python3 scripts/run_cad.py cad_measure 详情.json --out-dir 测量候选
 ```
 
-SkillHub 轻量包不含 `.dxf` 样例，`scripts/demo.sh` 会用 `scripts/generate_sample.py` 现场还原内置样例后继续。
+SkillHub 轻量包不含 `.dxf` 样例，`python3 scripts/run_cad.py demo` 会用 `scripts/generate_sample.py` 现场还原内置样例后继续。
 
 ## 五件套联动端到端示例（qto-project/v1）
 
@@ -306,11 +320,11 @@ SKILL_DIR/cad-file-reader/scripts/qto_p1_link.py --project-dir 项目A \
 SKILL_DIR/cad-file-reader/scripts/qto_p1_link.py --project-dir 项目A --specialty anzhuang-suanliang
 
 # 4) P2 汇总 + P3 交叉核对
-SKILL_DIR/cad-file-reader/scripts/qto_p2_summarize.sh --project-dir 项目A
-SKILL_DIR/cad-file-reader/scripts/qto_p3_clash.sh --project-dir 项目A
+SKILL_DIR/cad-file-reader/python3 scripts/run_cad.py qto_p2_summarize --project-dir 项目A
+SKILL_DIR/cad-file-reader/python3 scripts/run_cad.py qto_p3_clash --project-dir 项目A
 
 # 5) 项目级校验：qto 契约 + 识别层完整性 + regression_pass/precision_note 分开统计
-SKILL_DIR/cad-file-reader/scripts/qto_validate.sh 项目A --report-json 项目A/validate-report.json
+SKILL_DIR/cad-file-reader/python3 scripts/run_cad.py qto_validate 项目A --report-json 项目A/validate-report.json
 ```
 
 产物落在：`.qto/project.yaml`、`识别/<专业slug>/`、`算量/<专业slug>/`、`汇总/<key>__汇总__<date>.json|csv`、`汇总/<key>__交叉核对__<date>.json|csv`。全链路只登记与汇总，不计算最终工程量。

@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cad-explode-contract-v1.schema.json",
+  "title": "cad-explode-contract/v1",
+  "description": "块炸开契约：只搬运 cad-file-reader 的块证据，不含识图结论，final_quantity=false。",
+  "type": "object",
+  "required": ["schema", "provenance", "contract_id", "reader", "source", "blocks", "boundary"],
+  "properties": {
+    "schema": {"const": "cad-explode-contract/v1"},
+    "provenance": {
+      "enum": ["reader", "bus", "cad-file-reader", "lis-skill-bus"],
+      "description": "块证据的出处；不是 reader/bus 的契约在入口闸门直接 22 拒收"
+    },
+    "contract_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "本次识图的契约标识（cadex:<源图 sha256 前 10 位>），台账靠它追溯"
+    },
+    "reader": {
+      "type": "object",
+      "required": ["skill", "artifact"],
+      "properties": {
+        "skill": {"const": "cad-file-reader"},
+        "version": {"type": ["string", "null"]},
+        "artifact": {"type": "string", "description": "cad_scan --with-block-expand 产出的详情 JSON 路径"},
+        "artifact_sha256": {"type": ["string", "null"]},
+        "block_geometry_entries": {"type": "integer", "minimum": 0}
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["file", "sha256"],
+      "properties": {
+        "file": {"type": "string"},
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{0,64}$",
+          "description": "源图指纹；null 或空时 explode 直接拒绝"
+        },
+        "sha256_source": {"enum": ["local_hash", "missing_file"]}
+      }
+    },
+    "units": {"type": ["object", "null"]},
+    "blocks": {
+      "type": "object",
+      "description": "块名 -> 定义与顶层实例；refs 为空表示只作为块定义存在",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["refs"],
+        "properties": {
+          "base_point": {
+            "type": ["array", "null"],
+            "items": {"type": "number"},
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["handle", "kind"],
+              "properties": {
+                "handle": {"type": ["integer", "string"], "description": "底座为十进制；DXF 里为十六进制"},
+                "at": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "layer": {"type": ["string", "null"]},
+                "rotation_deg": {"type": ["number", "null"]},
+                "scale": {"type": ["array", "null"], "items": {"type": "number"}},
+                "parent": {"type": ["string", "null"]},
+                "kind": {"enum": ["dxf_top_insert", "dxf_nested_insert"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "nested_blocks": {
+      "type": "object",
+      "description": "只作为块内子块出现的引用，不可直接炸开；需先炸父块"
+    },
+    "boundary": {"type": "string"},
+    "_id": {"type": "string", "description": "总线条目键 cadex:<project>:<sha10>"},
+    "_source_sha256": {"type": "string"}
+  }
+}

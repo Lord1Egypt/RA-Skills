@@ -2,10 +2,9 @@
 
 ## 第 0 步（最重要）：先确认仓库是否**已经存在**
 
-**别直接建仓。** 2026-09-19 实测踩坑：以为 `oracis/workbuddy-checkin` 是新建，
-结果它 **2026-09-02 就存在了**，而且内容比本地 staging 更完整
-（多出 `install.ps1` / `install.sh` / `.gitattributes`，skill 本体嵌在子目录里）。
-当时若按扁平结构强推，会**删掉两个安装脚本并改掉目录布局**——破坏性操作。
+**别直接建仓。** 2026-09-19 实测：`oracis/workbuddy-checkin` 早在 2026-09-02 就存在了，
+而且内容比本地 staging 更完整（多出 `install.ps1` / `install.sh` / `.gitattributes`，
+skill 本体嵌在子目录里）。按扁平结构强推会**删掉两个安装脚本并改掉目录布局**——破坏性操作。
 
 动手前一律先探活：
 
@@ -25,9 +24,8 @@ gh repo clone oracis/<repo> work && cd work
 git -c core.autocrlf=false commit -m "..." -- <相对路径>
 ```
 
-## 凭据：`gh auth login`（2026-09-19 起已登录，此前结论已废）
+## 凭据：`gh auth login`
 
-**旧结论作废**：本文档曾写「`gh` CLI 没登录，token 只在 `~/.git-credentials`」。
 2026-09-19 已完成 `gh auth login`（device flow），现状态：
 
 ```bash
@@ -39,7 +37,8 @@ gh auth status
 否则报 `net/http: TLS handshake timeout`：
 
 ```bash
-export HTTPS_PROXY=http://127.0.0.1:10808 HTTP_PROXY=http://127.0.0.1:10808
+# <PROXY_URL> 换成你本机的代理地址（形如 http://host:port）
+export HTTPS_PROXY=<PROXY_URL> HTTP_PROXY=<PROXY_URL>
 ```
 
 device flow 注意点：

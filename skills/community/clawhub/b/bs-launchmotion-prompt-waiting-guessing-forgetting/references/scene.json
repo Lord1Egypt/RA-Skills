@@ -1,0 +1,37 @@
+{
+  "grid": false,
+  "glass": [
+    "#composer",
+    "#reply"
+  ],
+  "tinted": [
+    "#send"
+  ],
+  "ambient": {
+    "blobs": [
+      [
+        1480,
+        260,
+        620
+      ],
+      [
+        420,
+        860,
+        560
+      ],
+      [
+        1180,
+        980,
+        420
+      ]
+    ]
+  },
+  "css": "#composer { padding: 0; }\n#composer-in { background: transparent; }",
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "prompt composer and reply card are HTML; texts are slots"
+    }
+  ]
+}

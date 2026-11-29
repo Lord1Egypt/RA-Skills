@@ -3,10 +3,11 @@
 setup_check.py — First-time setup validator for Homebase
 
 Run this after filling in config.json to verify everything works. There is no
-.env: Google credentials come from Keychain through the gog CLI.
+dotenv file: Google credentials come from the OS credential store through the gog CLI.
 Usage: python3 setup_check.py
 """
 
+import importlib
 import os
 from datetime import datetime, timedelta
 import subprocess
@@ -94,9 +95,9 @@ if os.path.exists(config_path):
 print("\n2. Credentials")
 
 # Credentials belong to the `gog` CLI since 2026-09-07. This section used to
-# load GOOGLE_* from Keychain and check each one, which was itself a fix for an
-# earlier version that read only .env and so reported three errors against a
-# perfectly working Keychain install. Both are moot: homebase holds no Google
+# load GOOGLE_* from the OS credential store and check each one, which was itself a fix for an
+# earlier version that read only the dotenv file and so reported three errors against a
+# perfectly working OS credential store install. Both are moot: homebase holds no Google
 # credentials, so the only honest check is to ask gog about its own.
 _gog = shutil.which(os.environ.get("GOG_BIN", "gog"))
 check("gog installed", bool(_gog),
@@ -112,7 +113,7 @@ if _gog:
         check("gog authenticated", bool(_acct),
               "Run: gog auth add <your-google-account> --services gmail,calendar")
         if _acct:
-            print(f"     ↳ {_acct} (keyring: {_backend})")
+            print(f"     ↳ {_acct} (credential store: {_backend})")
     except Exception as e:
         check("gog authenticated", False, f"gog auth status failed: {str(e)[:60]}")
 
@@ -127,13 +128,26 @@ deps = [
     ("pypdf", "pip install pypdf"),
 ]
 
+# bin/homebase.sh runs .venv/bin/python3 and nothing else, so dependencies
+# found in some other interpreter prove nothing about the tools starting.
+_venv_python = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            ".venv", "bin", "python3")
+check(".venv/bin/python3 exists (the interpreter bin/homebase.sh runs)",
+      os.access(_venv_python, os.X_OK),
+      "Run: python3.12 -m venv .venv && .venv/bin/pip install -e .")
+_in_venv = os.path.realpath(sys.prefix) == os.path.realpath(
+    os.path.dirname(os.path.dirname(_venv_python)))
+check("running under .venv", _in_venv,
+      "Re-run as: .venv/bin/python setup_check.py — the checks below are "
+      "about whichever Python runs this script", warn=True)
+
 for module, install_cmd in deps:
     try:
-        __import__(module.split(".")[0])
+        importlib.import_module(module.split(".")[0])
         check(f"{module.split('.')[0]} installed", True)
     except ImportError:
         check(f"{module.split('.')[0]} installed", False,
-              f"Run: {install_cmd}")
+              f"Run: .venv/bin/{install_cmd}")
 
 
 # Note: this skill does NOT call any LLM directly. The OpenClaw agent
@@ -165,21 +179,21 @@ else:
 # ─── 5. File permissions ─────────────────────────────────────────────────────
 print("\n5. Security")
 
-# .env is gone: it was the fallback for Google credentials homebase no longer
+# The dotenv file is gone: it was the fallback for Google credentials homebase no longer
 # holds. Nothing reads one, so there is nothing here to harden.
 
 # config.json holds the family group jid, phone numbers, kid names, the
 # calendar id and school addresses — principle 9 treats it as PII exactly like
-# .env, but only .env was ever checked. It shipped 0644.
+# the dotenv file, but only the dotenv file was ever checked. It shipped 0644.
 check("config.json permissions (600)",
       oct(os.stat(config_path).st_mode)[-3:] == "600" if os.path.exists(config_path) else False,
       "Run: chmod 600 config.json", warn=True)
 
 _gitignore_path = os.path.join(SKILL_DIR, ".gitignore")
 _gitignore_text = open(_gitignore_path).read() if os.path.exists(_gitignore_path) else ""
-# .env was removed on 2026-09-10: credentials come from Keychain via gog, and
-# nothing reads a .env any more (SKILL.md "Secrets handling"). Checking for it
-# here kept the concept alive next to a .env.example that named two deleted
+# The dotenv file was removed on 2026-09-10: credentials come from the OS credential store via gog, and
+# nothing reads a dotenv file any more (SKILL.md "Secrets handling"). Checking for it
+# here kept the concept alive next to a dotenv example file that named two deleted
 # scripts.
 check("config.json not in git",
       "config.json" in _gitignore_text,

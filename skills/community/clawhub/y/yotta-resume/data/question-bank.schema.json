@@ -8,8 +8,7 @@
     "schema_version",
     "contract_version",
     "bank_version",
-    "generated_at",
-    "questions"
+    "generated_at"
   ],
   "properties": {
     "schema_version": {
@@ -28,119 +27,108 @@
     },
     "questions": {
       "type": "array",
+      "items": {"$ref": "#/$defs/question"}
+    },
+    "total_questions": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "role_family_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "shards": {
+      "type": "array",
+      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "question_id",
-          "role_family",
-          "level",
-          "dimension",
-          "kind",
-          "prompt",
-          "expected_evidence",
-          "followups",
-          "answer_boundary",
-          "source_refs",
-          "status",
-          "last_verified_at",
-          "stale_after_days",
-          "content_hash"
-        ],
+        "required": ["role_family", "path", "question_count"],
         "properties": {
-          "question_id": {
-            "type": "string",
-            "pattern": "^sec-[a-z0-9-]+$"
-          },
-          "role_family": {
-            "enum": [
-              "soc",
-              "incident_response",
-              "offensive_security",
-              "appsec",
-              "security_engineering",
-              "grc_data_security",
-              "software_engineering",
-              "data_ai",
-              "business_operations",
-              "generic"
-            ]
-          },
-          "level": {
-            "enum": [
-              "junior",
-              "mid",
-              "senior",
-              "lead"
-            ]
-          },
-          "dimension": {
-            "type": "string",
-            "minLength": 1
-          },
-          "kind": {
-            "enum": [
-              "knowledge",
-              "scenario",
-              "resume_followup"
-            ]
-          },
-          "prompt": {
-            "type": "string",
-            "minLength": 1
-          },
-          "expected_evidence": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "followups": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "answer_boundary": {
-            "type": "string",
-            "minLength": 1
-          },
-          "source_refs": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string"
-            }
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "active",
-              "retired"
-            ]
-          },
-          "last_verified_at": {
-            "type": "string",
-            "format": "date"
-          },
-          "stale_after_days": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "freshness_label": {
-            "enum": [
-              "latest",
-              "current",
-              "historical"
-            ]
-          },
-          "content_hash": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
-          }
+          "role_family": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "question_count": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {"required": ["questions"]},
+    {"required": ["total_questions", "role_family_count", "shards"]}
+  ],
+  "$defs": {
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question_id",
+        "role_family",
+        "level",
+        "dimension",
+        "kind",
+        "prompt",
+        "expected_evidence",
+        "followups",
+        "answer_boundary",
+        "source_refs",
+        "status",
+        "last_verified_at",
+        "stale_after_days",
+        "content_hash"
+      ],
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "^sec-[a-z0-9-]+$"
+        },
+        "role_family": {
+          "enum": [
+            "soc",
+            "incident_response",
+            "offensive_security",
+            "appsec",
+            "security_engineering",
+            "grc_data_security",
+            "software_engineering",
+            "data_ai",
+            "business_operations",
+            "generic"
+          ]
+        },
+        "level": {
+          "enum": ["junior", "mid", "senior", "lead"]
+        },
+        "dimension": {"type": "string", "minLength": 1},
+        "kind": {
+          "enum": ["knowledge", "scenario", "resume_followup"]
+        },
+        "prompt": {"type": "string", "minLength": 1},
+        "expected_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "followups": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "answer_boundary": {"type": "string", "minLength": 1},
+        "source_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string"}
+        },
+        "status": {
+          "enum": ["draft", "active", "retired"]
+        },
+        "last_verified_at": {"type": "string", "format": "date"},
+        "stale_after_days": {"type": "integer", "minimum": 1},
+        "freshness_label": {
+          "enum": ["latest", "current", "historical"]
+        },
+        "content_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     }

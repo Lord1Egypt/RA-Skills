@@ -9,6 +9,17 @@ metadata: { "openclaw": { "requires": { "bins": ["python"], "env": ["YZLIOT_API_
 > `aiot.yzlkj.com`（AIoT 平台）的接入请用 `yzl-aiot`（北向 `yzl-aiot-north` / 南向 `yzl-aiot-south`）。
 > 2026-11 起本技能由原名 `yzl-aiot` 更名而来，接口与行为未变。
 
+## 📥 安装来源
+
+| 来源 | 命令 | 说明 |
+|---|---|---|
+| ClawHub（推荐） | `clawhub install yzl-open-api` | 带版本号，可用 `clawhub update yzl-open-api` 升级 |
+| Gitee（国内稳定） | `git clone https://gitee.com/yzl-aiot/yzl-open-api.git` | 克隆后复制到 `~/.dsh/skills/yzl-open-api/` |
+| GitHub | `git clone https://github.com/yzlkj/yzl-open-api.git` | 国内网络可能不稳定，仅作备选 |
+
+> 国内网络建议优先 ClawHub 或 Gitee；从 Gitee/GitHub 安装后，同样可用 `python tool.py check-update` 检查新版本。
+
+
 ## ⚙️ 运行时要求
 
 - **Python 3.6+**（仅使用 json, os, sys, http.client, time, collections 等标准库）
@@ -318,9 +329,14 @@ clawhub update yzl-open-api --version 1.3.0
 
 ## 版本历史
 
+### v1.3.1 (2026-11-29) — 补充安装来源
+- 📥 新增「安装来源」：ClawHub / Gitee / GitHub 三种方式与仓库坐标
+- 🩹 修正版本历史一处排版（“指向 AIoT 平台”）
+- ℹ️ 接口与行为不变
+
 ### v1.3.0 (2026-11-27) — 由 yzl-aiot 更名为 yzl-open-api
 - 🏷️ **技能更名**：`yzl-aiot` → `yzl-open-api`，名字与职责对齐——只服务 `open.yzlkj.com` 开放平台
-- 🧭 **平台边界**：首屏新增边界说明，指向AIoT 平台 `aiot.yzlkj.com`（`yzl-aiot` 北向/南向）
+- 🧭 **平台边界**：首屏新增边界说明，指向 AIoT 平台 `aiot.yzlkj.com`（`yzl-aiot` 北向/南向）
 - 🔧 **版本自检适配**：`tool.py` 改为查询 `yzl-open-api` 的版本，版本号 1.3.0
 - 📏 **限速范围**：本节按接口限速与「非 0 返回封 IP」只适用于 `open.yzlkj.com`，不适用于 `aiot.yzlkj.com`
 - ℹ️ **无行为变更**：接口、参数、限速与保护逻辑与 v1.2.1 完全一致

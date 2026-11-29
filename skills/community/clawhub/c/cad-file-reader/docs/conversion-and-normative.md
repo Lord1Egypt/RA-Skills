@@ -4,9 +4,8 @@
 
 ## DWG 转 DXF
 
-```bash
-scripts/convert_dwg.sh 图纸.dwg --out 图纸.dxf
-scripts/convert_dwg.sh 图纸目录 --recursive --out 输出目录
+```python3 scripts/run_cad.py convert_dwg 图纸.dwg --out 图纸.dxf
+python3 scripts/run_cad.py convert_dwg 图纸目录 --recursive --out 输出目录
 ```
 
 默认输出已存在不覆盖；大文件有 200MB 入口闸和内存看门狗，必要时才显式放开。
@@ -15,15 +14,15 @@ scripts/convert_dwg.sh 图纸目录 --recursive --out 输出目录
 
 ```bash
 # 1. 抽取说明文字、标注和图纸参数
-scripts/cad_scan.sh 图纸.dwg --with-mtext --with-geom \
+python3 scripts/run_cad.py cad_scan 图纸.dwg --with-mtext --with-geom \
   --detail-json 图纸详情.json --format json -o 图纸扫描
 
 # 2. 解读构件规则、引用目录和缺失输入
-scripts/cad_interpret.sh --scan 图纸扫描.json --detail 图纸详情.json \
+python3 scripts/run_cad.py cad_interpret --scan 图纸扫描.json --detail 图纸详情.json \
   --rules rules --format all -o 图纸解读
 
 # 3. 定位规范/图集元数据、版本风险、参数冲突和资料入口
-scripts/cad_normative.sh --scan 图纸扫描.json --detail 图纸详情.json \
+python3 scripts/run_cad.py cad_normative --scan 图纸扫描.json --detail 图纸详情.json \
   --rules rules --format all -o 规范辅助
 ```
 

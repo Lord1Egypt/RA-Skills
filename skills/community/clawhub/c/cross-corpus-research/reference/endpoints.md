@@ -131,6 +131,6 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `web_search`
 
 - **HTTP:** `POST /web/search`
-- **What:** Search the public web. Search Brave's public web results. limit (1-50, default 10) is honoured by reading up to 3 result pages; each successful result page read costs 3 credits, and optional page reads (5 credits each) remain scoped to each result host. country and language select the result locale (defaults us and en-us).
+- **What:** Search the public web. Search the public web through Brave (its cloaked result links are resolved to their destinations), falling back to DuckDuckGo and then Yahoo when Brave yields no usable links; each hit names its provider. limit (1-50, default 10) is honoured by reading up to 3 result pages; each successful result page read costs 3 credits, and optional page reads (5 credits each) remain scoped to each result host. country and language select the result locale (defaults us and en-us).
 - **Params:** `request` (object, **required**) — Search request
 - **REST body:** Send the value of the MCP argument `request` directly as the JSON body; do not wrap it in a `request` property.

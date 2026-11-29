@@ -1,28 +1,26 @@
 ---
 name: proxq
-description: Go, Redis-backed async HTTP proxy queue (built on asynq). POST any HTTP request (any method, any path, any body) to a configured upstream, get a job ID back instantly (202), a worker forwards it later, you poll GET /__jobs/{id} for status (queued/running/completed/failed) and GET /__jobs/{id}/content for the replayed upstream response (status/headers/body). DELETE /__jobs/{id} cancels. Path-prefix routing to multiple upstreams, per-upstream timeout/retries/pathFilter, optional response caching (memory or Redis LRU), automatic direct-proxy bypass for WebSocket/chunked/large-body requests. No built-in auth. Use when the user wants to turn a slow/unreliable backend into a fire-and-forget async API, decouple a client from upstream latency, relay webhooks with retries, or queue heavy uploads/processing jobs behind short-timeout reverse proxies.
+description: Go, Redis-backed async HTTP proxy queue (built on asynq). POST any HTTP request (any method, any path, any body) to a configured upstream, get a job ID back instantly (202), a worker forwards it later, you poll GET /__jobs/{id} for status (queued/running/completed/failed) and GET /__jobs/{id}/content for the replayed upstream response (status/headers/body). Cancelling a job is a DELETE on its job URL. Path-prefix routing to multiple upstreams, per-upstream timeout/retries/pathFilter, optional response caching (memory or Redis LRU), automatic direct-proxy bypass for WebSocket/chunked/large-body requests. No built-in auth. Use when the user wants to turn a slow/unreliable backend into a fire-and-forget async API, decouple a client from upstream latency, relay webhooks with retries, or queue heavy uploads/processing jobs behind short-timeout reverse proxies.
 homepage: https://github.com/psyb0t/docker-proxq
 user-invocable: true
 metadata:
-  { "openclaw": { "emoji": "🦡", "primaryEnv": "PROXQ_URL", "requires": { "bins": ["curl", "docker"] } } }
+  { "openclaw": { "emoji": "🦡", "primaryEnv": "PROXQ_URL", "requires": { "bins": ["curl", "jq"] } } }
 permissions:
-  network: "outbound HTTP to the configured PROXQ_URL (submit/poll/cancel job calls), AND proxq itself makes arbitrary outbound HTTP requests to whatever upstream/URL you submit through it, on your behalf. That's an SSRF surface: only submit requests you intend proxq's configured upstreams to receive."
-  shell: "curl + docker/docker-compose invocations shown in setup.md and this file (container lifecycle, request examples); no other host access"
+  network: "outbound HTTP to the PROXQ_URL instance you run (submit, poll and cancel job calls). That instance forwards each submitted request, with its headers and body, to the upstreams in its own config, so only submit requests you intend those upstreams to receive."
+  shell: "curl for the job API calls in this file, plus jq and sleep for the polling loop example. No other commands."
 ---
 
 # proxq
 
 The honey badger of HTTP proxies. POST a request, get a job ID back instantly, come back later for the goods. "I'll get back to you" as a service: every HTTP request becomes an async job in a Redis-backed queue (via [asynq](https://github.com/hibiken/asynq)).
 
-For installation, configuration, and container setup, see [references/setup.md](references/setup.md).
-
 ## Security & safety
 
 - **This is an SSRF surface by design.** proxq's whole job is to make outbound HTTP requests to an upstream on your behalf. That's not a bug, it's the feature. Anyone who can submit a job through proxq gets proxq's network position to reach whatever `upstreams[].url` is configured (and, via `directProxyMode`/prefix stripping, whatever path/query you tack onto it). Never point an upstream at internal/admin services you wouldn't otherwise expose, and never let untrusted callers choose the upstream prefix or URL.
-- **No built-in authentication or authorization.** proxq ships with zero auth: no API key, no bearer token, no allowlist. Anyone who can reach `PROXQ_URL` can submit jobs, poll any job ID, and cancel any job ID (job IDs are UUIDv4 but there is no ownership check). Front it with a reverse proxy doing auth (basic auth, mTLS, an API gateway) or bind it to loopback/an internal network only. Do not expose a bare proxq instance to the open internet.
+- **No built-in authentication or authorization.** proxq ships with zero auth: no API key, no bearer token, no allowlist. Anyone who can reach `PROXQ_URL` can submit jobs, poll any job ID, and cancel any job ID (job IDs are UUIDv4 but there is no ownership check). Do not expose a bare proxq instance to the open internet.
 - **Trusted upstreams only.** Configure `upstreams[].url` to point only at backends you control or explicitly trust. proxq forwards the full original request (method, headers, body) plus `X-Forwarded-For`/`X-Real-IP`/`X-Forwarded-Proto`, so treat the upstream config the same way you'd treat a reverse-proxy target list.
-- **Consumer-only.** This skill talks to an instance you (or your operator) already run and trust. It never provisions, hardens, or reconfigures the server; that's covered in setup.md as an explicit operator step.
-- **Cancelling a job.** `DELETE /__jobs/{id}` best-effort stops an in-flight job and deletes its record (no undo). Per the no-auth point above there's no ownership check, so only cancel a job you submitted or one the user explicitly named. Don't guess IDs or bulk-cancel.
+- **Consumer-only.** This skill talks to an instance you (or your operator) already run and trust. It never provisions, hardens, or reconfigures the server.
+- **Cancelling a job.** `DELETE /__jobs/{id}` best-effort stops an in-flight job and deletes its record (no undo). There is no ownership check, so only cancel a job you submitted or one the user explicitly named when they asked for the cancel. Don't guess IDs or bulk-cancel.
 
 ## When To Use
 
@@ -37,23 +35,21 @@ For installation, configuration, and container setup, see [references/setup.md](
 ## When NOT To Use
 
 - True real-time / streaming responses: the whole model is submit-then-poll; there's no push/webhook-back-to-caller notification built in.
-- WebSocket or chunked-transfer traffic that needs the queue semantics: those bypass the queue automatically and just get reverse-proxied straight through (see `directProxyMode` in setup.md), so don't expect a job ID for them.
+- WebSocket or chunked-transfer traffic that needs the queue semantics: those bypass the queue automatically and just get reverse-proxied straight through (see "Direct-proxy bypass" below), so don't expect a job ID for them.
 - As a public-facing endpoint without your own auth layer in front. proxq has none.
 - Pointing an upstream at anything you don't fully trust: proxq will happily forward arbitrary methods/bodies/headers to it.
 
 ## Usage
 
-Point at a running instance:
+### Setup
 
-```bash
-export PROXQ_URL=http://localhost:8080
-```
+proxq must already be installed and running, with its upstreams configured; for that, see the docs at https://psyb0t.github.io/docker-proxq/. This skill reads the instance address from `PROXQ_URL` in the environment the user set (for example `http://localhost:8080`). If the upstream needs a token, it arrives as `UPSTREAM_TOKEN` in that environment and goes in the request headers you submit.
 
 All job-management endpoints live under `jobsPath` (default `/__jobs`). Every response proxq itself generates (not proxied from upstream) carries `X-Proxq-Source: proxq`, except the `200` answers from the status and cancel endpoints and the `500` answers those endpoints give when Redis fails. That's how you distinguish a proxq-origin response (job not ready, no upstream match, proxq error) from a real upstream response replayed verbatim.
 
 ### Submit a job
 
-Any request that doesn't hit a job endpoint gets routed by longest-prefix match to a configured upstream and queued (unless it qualifies for direct-proxy bypass, see setup.md).
+Any request that doesn't hit a job endpoint gets routed by longest-prefix match to a configured upstream and queued (unless it qualifies for direct-proxy bypass, see below). The matched prefix is stripped from the path before forwarding, and the original headers go through plus `X-Forwarded-For`, `X-Real-IP` and `X-Forwarded-Proto`.
 
 ```bash
 curl -s -X POST "$PROXQ_URL/api/heavy-computation" \
@@ -111,7 +107,7 @@ curl -s -X DELETE "$PROXQ_URL/__jobs/550e8400-e29b-41d4-a716-446655440000"
 # {"status": "cancelled"}
 ```
 
-Best-effort: attempts to stop in-flight processing, then deletes the task record. A job that is still `running` may return `500` because asynq cannot delete a job a worker holds; check the status and retry the DELETE once it is no longer running. Unknown job ID → `404 Not Found`, `X-Proxq-Source: proxq`. (See [Security & safety](#security--safety): no ownership check, so only cancel jobs you own.)
+Best-effort: attempts to stop in-flight processing, then deletes the task record. A job that is still `running` may return `500` because asynq cannot delete a job a worker holds; check the status and retry the DELETE once it is no longer running. Unknown job ID → `404 Not Found`, `X-Proxq-Source: proxq`.
 
 ### Poll loop example
 
@@ -128,4 +124,18 @@ while :; do
 done
 ```
 
-For upstream routing rules (prefix matching/stripping), direct-proxy bypass conditions, caching behavior, and the full config reference (env vars, docker run/compose), see [references/setup.md](references/setup.md).
+### Direct-proxy bypass
+
+Some requests skip the queue and are reverse-proxied straight to the upstream (or answered with a `307` redirect to it, depending on the upstream's `directProxyMode`). You get the upstream's response directly, not a job ID. Checked in this order:
+
+1. WebSocket upgrade (`Connection: upgrade` + `Upgrade: websocket`).
+2. Chunked transfer (`Transfer-Encoding: chunked`).
+3. Body larger than the upstream's `directProxyThreshold` (10 MB by default).
+4. A path that matches the upstream's `pathFilter`.
+
+### Caching and headers
+
+- When the instance has caching enabled, responses carry `X-Cache-Status: HIT` or `MISS`. Only 2xx upstream responses are cached; any method can be cached, and the cache key covers method, URL, headers and body.
+- `X-Proxq-Source: proxq` marks a response proxq itself produced: `202`, `400` (bad `X-Proxq-Timeout`), `502` (no upstream match), `500` on submit, `307` redirects and `404` from job endpoints. It is absent on replayed upstream responses.
+- A queued body longer than the upstream's `maxBodySize` is silently cut to that size.
+- Retries happen only on transport failures, as set per upstream.

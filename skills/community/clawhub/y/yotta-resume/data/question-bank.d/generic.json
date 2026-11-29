@@ -1,0 +1,744 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "generic",
+  "questions": [
+    {
+      "question_id": "sec-generic-knowledge-001",
+      "role_family": "generic",
+      "level": "junior",
+      "dimension": "目标与范围",
+      "kind": "knowledge",
+      "prompt": "请解释“项目目标、范围和不包含事项”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "816455ba3104516a82e4a48d83ca6c4415f643c10715a46a447d50c0c2f7064e"
+    },
+    {
+      "question_id": "sec-generic-knowledge-002",
+      "role_family": "generic",
+      "level": "junior",
+      "dimension": "个人责任",
+      "kind": "knowledge",
+      "prompt": "请解释“个人负责、共同负责和协助事项的边界”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "bb2b4c3318776325ae7aaa4f74b0bd2bce08351ab5b62edef5857864ad3f65e2"
+    },
+    {
+      "question_id": "sec-generic-knowledge-003",
+      "role_family": "generic",
+      "level": "junior",
+      "dimension": "事实与证据",
+      "kind": "knowledge",
+      "prompt": "请解释“可核验材料、原始记录和证据强度”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "48109ce2fed4932ceb426786e064fa2b37eb5c268e99139183670b6ad4cdbca0"
+    },
+    {
+      "question_id": "sec-generic-knowledge-004",
+      "role_family": "generic",
+      "level": "junior",
+      "dimension": "结构化表达",
+      "kind": "knowledge",
+      "prompt": "请解释“情境、任务、动作、结果和复盘”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "74bc33b8ce6e404d6b7f32b4447520ebc8cab9fc2dac6159d0606b1f5c565e80"
+    },
+    {
+      "question_id": "sec-generic-knowledge-005",
+      "role_family": "generic",
+      "level": "junior",
+      "dimension": "量化指标",
+      "kind": "knowledge",
+      "prompt": "请解释“指标定义、基线、时间窗和统计口径”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "de35469658b8e8dd2c2d69e2bb93a6f40abe2c85b78f2d4e702e6bf4316b6f4c"
+    },
+    {
+      "question_id": "sec-generic-knowledge-006",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "结果归因",
+      "kind": "knowledge",
+      "prompt": "请围绕“个人贡献、团队成果和环境因素”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8cfdb65c29b2a8e7806d33d999715a46ee88ba6a523aa058462e00494a86c7e8"
+    },
+    {
+      "question_id": "sec-generic-knowledge-007",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "协作与冲突",
+      "kind": "knowledge",
+      "prompt": "请围绕“跨团队协作、分歧处理和决策记录”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "212c801d522dca91d2ce2e718fe6eb3a1956e055e0e9e1d0bf14c83cddb522e3"
+    },
+    {
+      "question_id": "sec-generic-knowledge-008",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "失败与复盘",
+      "kind": "knowledge",
+      "prompt": "请围绕“失败事实、根因、修复和复发防护”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "81701f6c53a619e6cadf66cde1079c63f42e0b1851281f588997b3651fd83b6b"
+    },
+    {
+      "question_id": "sec-generic-knowledge-009",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "风险与合规",
+      "kind": "knowledge",
+      "prompt": "请围绕“风险识别、批准链和不可越过的边界”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a3f39ad72c5f0e64af6a4f57899f17eefd22da6ef2c667961d382c4acea7043d"
+    },
+    {
+      "question_id": "sec-generic-knowledge-010",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "隐私与敏感信息",
+      "kind": "knowledge",
+      "prompt": "请围绕“最小披露、脱敏和授权范围”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "74a47441023643b572406a73693e7de03baa337ffb5e90471d6247689d1ebb89"
+    },
+    {
+      "question_id": "sec-generic-knowledge-011",
+      "role_family": "generic",
+      "level": "senior",
+      "dimension": "资源约束",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“时间、预算、人力和技术约束下的取舍”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "4aee26711958d67d0fcae5b0f9bae2b4cb1dc9e2a3fba0f00c03f2780a53de97"
+    },
+    {
+      "question_id": "sec-generic-knowledge-012",
+      "role_family": "generic",
+      "level": "senior",
+      "dimension": "优先级",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“多目标冲突、影响评估和排序依据”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "64a2e6ef1326d96dbb94739b7cfc28b8bfdc5ddf47c39bcbe566ca1bba2f6241"
+    },
+    {
+      "question_id": "sec-generic-knowledge-013",
+      "role_family": "generic",
+      "level": "senior",
+      "dimension": "沟通与汇报",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“受众、事实口径、风险和待确认项”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8e1bbf060d4d46e9981bc687b511c2a936409eeb114505bccb45849f2ff85f23"
+    },
+    {
+      "question_id": "sec-generic-knowledge-014",
+      "role_family": "generic",
+      "level": "senior",
+      "dimension": "交付质量",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“验收标准、抽样检查和缺陷闭环”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "972e801c479653f34089ac9afe4ca8c27052d7c67e6b63f2fa4df5ef5ce8f6d4"
+    },
+    {
+      "question_id": "sec-generic-knowledge-015",
+      "role_family": "generic",
+      "level": "senior",
+      "dimension": "变更与回滚",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“灰度、监控、回滚和失败降级”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "7aaea06271bbd9c56f26c81709427ee81aebe8a339bdc05d7e430fb709ce3ea0"
+    },
+    {
+      "question_id": "sec-generic-knowledge-016",
+      "role_family": "generic",
+      "level": "lead",
+      "dimension": "用户反馈",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“反馈来源、处理优先级和结果验证”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "3df2b65a5fec22865a96d9be139d4417774c993e6fa06bbbeadeb7d11dd2a390"
+    },
+    {
+      "question_id": "sec-generic-knowledge-017",
+      "role_family": "generic",
+      "level": "lead",
+      "dimension": "学习迁移",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“新知识来源、实践验证和可复用方法”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "77fd01e5d062d1028ad72e05f2f9c1c65bcbed819a7823c2ffbef7206c9bd7e6"
+    },
+    {
+      "question_id": "sec-generic-knowledge-018",
+      "role_family": "generic",
+      "level": "lead",
+      "dimension": "文档与交接",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“文档结构、责任人和交接完整性”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b3a004aa4020299cefb6efd0f89da82710ca6be545d1d492978343ebfa55fd30"
+    },
+    {
+      "question_id": "sec-generic-knowledge-019",
+      "role_family": "generic",
+      "level": "lead",
+      "dimension": "自动化与效率",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“重复劳动识别、自动化边界和人工复核”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1bb88d8511e58aea59bc41e1398b506e900c7cdd658f6b7cebeb0d6d39bc950a"
+    },
+    {
+      "question_id": "sec-generic-knowledge-020",
+      "role_family": "generic",
+      "level": "lead",
+      "dimension": "决策记录",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“假设、证据、备选方案和后续复审”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f17d802958f9bf74dcea91cd790249ae63120f47ff6ef0f93852058191c60ca5"
+    },
+    {
+      "question_id": "sec-generic-resume-001",
+      "role_family": "generic",
+      "level": "junior",
+      "dimension": "项目与责任",
+      "kind": "resume_followup",
+      "prompt": "请把简历中的一项项目经历改写为背景、目标、个人职责、协作边界和交付物。",
+      "expected_evidence": [
+        "背景",
+        "目标",
+        "个人职责",
+        "协作边界",
+        "交付物"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "55d83242931e3c2595d7d052ec9b2ec4fd73cfcd3c53f43e14535146838782b3"
+    },
+    {
+      "question_id": "sec-generic-resume-002",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "指标口径",
+      "kind": "resume_followup",
+      "prompt": "请说明一个量化结果的定义、基线、统计时间窗和数据来源，避免把团队成果写成本人结果。",
+      "expected_evidence": [
+        "指标定义",
+        "基线",
+        "时间窗",
+        "数据来源",
+        "个人贡献"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f47827156e27a5cba01284e6790622e02d3128717abd4f466d69cc9379be00a9"
+    },
+    {
+      "question_id": "sec-generic-resume-003",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "冲突与协作",
+      "kind": "resume_followup",
+      "prompt": "请说明一次跨团队分歧：分歧点、各方约束、你的动作、决策依据和最终结果。",
+      "expected_evidence": [
+        "分歧点",
+        "各方约束",
+        "个人动作",
+        "决策依据",
+        "结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "6fad1b97ea3336d31baa94cff1d54fc83184080d308e15d3c868912f38d83ce5"
+    },
+    {
+      "question_id": "sec-generic-resume-004",
+      "role_family": "generic",
+      "level": "senior",
+      "dimension": "失败复盘",
+      "kind": "resume_followup",
+      "prompt": "请说明一次未达预期的经历：事实、根因、你承担的改进动作和复发验证。",
+      "expected_evidence": [
+        "事实",
+        "根因",
+        "改进动作",
+        "复发验证"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5b9868353aba2ea28f6fea3c4ea7287816de0a3f84d3096f7b7ff429fa6d26a5"
+    },
+    {
+      "question_id": "sec-generic-resume-005",
+      "role_family": "generic",
+      "level": "lead",
+      "dimension": "结果证据",
+      "kind": "resume_followup",
+      "prompt": "请列出可以证明你工作结果的原始材料，并说明哪些信息需要脱敏或不能披露。",
+      "expected_evidence": [
+        "证据材料",
+        "结果口径",
+        "脱敏边界"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "851ee425fefae2405e0ad82d7f1d6797918cf841b09cfe2ae1913fb2244621e7"
+    },
+    {
+      "question_id": "sec-generic-scenario-001",
+      "role_family": "generic",
+      "level": "mid",
+      "dimension": "多目标冲突",
+      "kind": "scenario",
+      "prompt": "业务要求尽快交付，但现有证据不足以证明质量和风险可控。请说明你如何澄清目标、拆分风险、设置停止条件和向相关方汇报。",
+      "expected_evidence": [
+        "目标澄清",
+        "风险拆分",
+        "停止条件",
+        "汇报口径"
+      ],
+      "followups": [
+        "哪些决定必须由业务负责人或更高权限角色确认？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "47a283808a92f036715ec24ec0f8484fe517084e3a539734198e092c9c9db7f9"
+    },
+    {
+      "question_id": "sec-generic-scenario-002",
+      "role_family": "generic",
+      "level": "senior",
+      "dimension": "信息不完整",
+      "kind": "scenario",
+      "prompt": "关键资料缺失，但相关方要求你立即给出结论。请说明你如何区分事实、假设和待确认项，并设计最小可验证行动。",
+      "expected_evidence": [
+        "事实",
+        "假设",
+        "待确认项",
+        "最小验证",
+        "沟通边界"
+      ],
+      "followups": [
+        "你如何避免把临时判断写成最终承诺？"
+      ],
+      "answer_boundary": "只讨论候选人可验证的事实、个人责任、结果口径和协作边界，不得猜测受保护属性，不编造经历或数字。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "6d95aaf0309f1a36e6d2b93e3472316c7f302ad92e4010b1cb84c9f881bd5bd2"
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Name Roll</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root { --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-glow: #8FB2FF; --font: "Inter LM", Inter, system-ui, sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1000px 640px at 50% 46%, rgba(47,107,255,0.10), transparent 70%), radial-gradient(900px 600px at 100% 110%, rgba(47,107,255,0.06), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); }
+.src { display: none; }
+#lock { left: 0; top: 0; width: 1920px; height: 1080px; }
+#row { left: 0; top: 330px; width: 1920px; height: 260px; display: flex; justify-content: center; align-items: center; gap: 56px; }
+#mark { position: relative; width: 220px; height: 220px; flex: none; }
+#mark .lg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+#mark-a svg { width: 196px; height: 196px; fill: var(--ink); }
+#mark-b img { width: 220px; height: 220px; filter: drop-shadow(0 18px 30px rgba(16,24,40,0.18)); }
+#word { position: relative; height: 260px; display: flex; align-items: center; font-size: 220px; font-weight: 600; letter-spacing: -0.045em; white-space: nowrap; }
+.slot { position: relative; height: 260px; overflow: hidden; display: inline-block; flex: none; }
+.stack { position: absolute; left: 0; top: 0; }
+.g { display: block; height: 260px; line-height: 260px; text-align: left; }
+#meas { position: absolute; left: -9999px; top: 0; font-size: 220px; font-weight: 600; letter-spacing: -0.045em; white-space: pre; }
+#bar { left: 0; top: 0; height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--blue-deep), var(--blue), var(--blue-glow)); transform-origin: 0 50%; }
+#bar { overflow: hidden; }
+#shine { position: absolute; top: 0; left: 0; width: 160px; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent); }
+#eyebrow { left: 0; top: 250px; width: 1920px; text-align: center; font-size: 30px; font-weight: 500; color: var(--muted); letter-spacing: -0.01em; opacity: 0; }
+#tag { left: 0; top: 600px; width: 1920px; text-align: center; font-size: 64px; line-height: 76px; font-weight: 600; letter-spacing: -0.035em; }
+#tag .w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, var(--blue-glow) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#cta { left: 0; top: 724px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#cta div { height: 64px; padding: 0 30px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 24px; font-weight: 500; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 16px 36px -14px rgba(11,18,32,0.55); }
+#cta i { width: 10px; height: 10px; border-radius: 50%; background: var(--blue-glow); display: block; box-shadow: 0 0 0 4px rgba(143,178,255,0.25); }
+#steps { left: 0; top: 640px; width: 1920px; display: flex; justify-content: center; gap: 14px; }
+.dot { width: 44px; height: 8px; border-radius: 4px; background: #DCE3EE; overflow: hidden; }
+.dot b { display: block; width: 100%; height: 100%; background: var(--blue); transform-origin: 0 50%; transform: scaleX(0); }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.2" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+  <span class="src" id="n1" data-slot="name-1">OpenAI</span>
+  <span class="src" id="n2" data-slot="name-2">ChatGPT</span>
+  <span class="src" id="n3" data-slot="name-3">Codex</span>
+  <div id="eyebrow" class="abs" data-slot="eyebrow">A new name for a new job</div>
+  <div id="lock" class="layer">
+    <div id="row" class="abs">
+      <div id="mark"><div class="lg" id="mark-a"><svg  fill-rule="evenodd"   viewBox="0 0 24 24"  xmlns="http://www.w3.org/2000/svg"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></svg></div><div class="lg" id="mark-b"><img src="assets/codex-color.svg" alt="" /></div></div>
+      <div id="word"><div id="bar" class="abs"><div id="shine"></div></div></div>
+    </div>
+  </div>
+  <div id="steps" class="abs"><div class="dot"><b></b></div><div class="dot"><b></b></div><div class="dot"><b></b></div></div>
+  <div id="tag" class="abs" data-slot="tagline">Your coding agent, <span class="grad">in every terminal.</span></div>
+  <div id="cta" class="abs"><div><i></i><span data-slot="cta">Available today</span></div></div>
+  <span id="meas"></span>
+</div>
+<script>
+const DUR = 7.2;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+// ── build the odometer wordmark: one slot per letter, a vertical stack holds that letter in every name
+const NAMES = ['#n1', '#n2', '#n3'].map(id => Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment($(id).textContent.trim()), x => x.segment));
+const N = Math.max(...NAMES.map(n => n.length));
+const meas = $('#meas');
+const widthOf = ch => { if (!ch) return 0; meas.textContent = ch; return meas.getBoundingClientRect().width; };
+const H = 260;
+const slots = [];
+for (let i = 0; i < N; i++) {
+  const slot = document.createElement('div'); slot.className = 'slot';
+  const stack = document.createElement('div'); stack.className = 'stack';
+  const widths = NAMES.map(n => widthOf(n[i] || ''));
+  NAMES.forEach(n => { const g = document.createElement('span'); g.className = 'g'; g.textContent = n[i] || ''; stack.append(g); });
+  slot.append(stack); $('#word').append(slot);
+  slot.style.width = widths[0] + 'px';
+  slots.push({ slot, stack, widths });
+}
+const wordW = k => slots.reduce((a, s) => a + s.widths[k], 0);
+
+// roll every slot to stage k, left to right
+function roll(k, t, each = 0.07) {
+  slots.forEach((s, i) => {
+    const prev = s.widths[k - 1], next = s.widths[k];
+    const at = t + i * each;
+    if (prev === next && NAMES[k - 1][i] === NAMES[k][i]) return;
+    tl.to(s.stack, { y: -H * k, duration: 0.62, ease: 'expo.inOut' }, at);
+    tl.fromTo(s.stack, { filter: 'blur(0px)' }, { filter: 'blur(10px)', duration: 0.24, ease: 'power2.in', yoyo: true, repeat: 1 }, at + 0.07);
+    tl.to(s.slot, { width: next, duration: 0.62, ease: 'expo.inOut' }, at);
+  });
+}
+
+// ── 0.0–1.4 · first lockup lands
+tl.fromTo('#mark', { opacity: 0, scale: 0.6, rotation: -40 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.9, ease: 'expo.out' }, 0.05);
+tl.fromTo(slots.map(s => s.stack), { yPercent: 0, y: 140, opacity: 0, filter: 'blur(12px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.045 }, 0.12);
+tl.fromTo('#eyebrow', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 0.35);
+gsap.set('#mark-b', { opacity: 0, scale: 0.6, rotation: -90 });
+tl.fromTo('#steps', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.4);
+tl.to('.dot:nth-child(1) b', { scaleX: 1, duration: 0.9, ease: 'power2.out' }, 0.4);
+
+// ── 1.4–2.8 · roll to the second name, mark makes one turn
+roll(1, 1.4);
+tl.to('#mark-a', { rotation: 360, duration: 1.1, ease: 'expo.inOut' }, 1.35);
+tl.to('.dot:nth-child(2) b', { scaleX: 1, duration: 1.0, ease: 'power2.out' }, 1.5);
+tl.fromTo('#mark', { scale: 1 }, { scale: 1.04, duration: 0.8, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 2.1);
+
+// ── 2.9–4.2 · roll to the final name, mark spins down and hands off to the new badge
+roll(2, 3.0, 0.08);
+tl.to('#mark-a', { rotation: 720 + 180, scale: 0.4, opacity: 0, duration: 0.9, ease: 'power3.in' }, 2.95);
+tl.to('#mark-b', { opacity: 1, scale: 1, rotation: 0, duration: 1.0, ease: 'back.out(1.8)' }, 3.45);
+tl.to('.dot:nth-child(3) b', { scaleX: 1, duration: 0.9, ease: 'power2.out' }, 3.1);
+// blue underline sweeps under the new name
+const finalW = wordW(2);
+gsap.set('#bar', { top: 236, left: 4, width: finalW - 8 });
+tl.fromTo('#bar', { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: 'expo.inOut' }, 3.85);
+
+// ── 4.4–7.2 · lockup lifts, promise and CTA land
+tl.to('#eyebrow', { opacity: 0, y: -20, filter: 'blur(8px)', duration: 0.45, ease: 'power3.in' }, 4.3);
+tl.to('#steps', { opacity: 0, duration: 0.3 }, 4.3);
+tl.to('#lock', { y: -90, duration: 0.9, ease: 'expo.inOut' }, 4.35);
+tl.fromTo(splitWords($('#tag')), { opacity: 0, y: 26, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.07 }, 4.75);
+tl.fromTo('#cta', { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'expo.out' }, 5.35);
+tl.fromTo('#mark-b', { rotation: 0 }, { rotation: 8, duration: 2.6, ease: 'sine.inOut' }, 4.6);
+tl.fromTo('#shine', { x: -200 }, { x: finalW + 40, duration: 1.0, ease: 'power2.inOut' }, 5.7);
+tl.fromTo('#cta i', { scale: 1 }, { scale: 1.5, duration: 0.45, ease: 'sine.inOut', yoyo: true, repeat: 3 }, 5.6);
+tl.fromTo('#lock', { scale: 1 }, { scale: 1.025, duration: 2.6, ease: 'none', transformOrigin: '50% 40%' }, 4.6);
+</script>
+</body>
+</html>

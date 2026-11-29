@@ -1,7 +1,7 @@
 ---
 name: verifyum-proofs
 description: Prove that exact file bytes existed at a point in time with Verifyum, anchored on Solana Mainnet without uploading the file, and check Verifyum proofs. No account or key. An anchor is a permanent public transaction, so anchor only when the user asks.
-version: 0.1.0
+version: 0.1.1
 metadata:
   openclaw:
     homepage: https://verifyum.com/agents
@@ -29,7 +29,7 @@ The probe lists three tools. If it lists none, the server is not reachable
 from this machine. Stop and tell the user.
 
 The file tool needs the local server as well. Add an MCP server named
-`verifyum-local` with command `npx`, arguments `-y verifyum-mcp@0.1.1`, and
+`verifyum-local` with command `npx`, arguments `-y verifyum-mcp@0.1.2`, and
 the environment variable `VERIFYUM_MCP_ALLOWED_DIRS` set to the folder that
 holds the files. It needs Node.js 20 or later.
 
@@ -38,6 +38,10 @@ holds the files. It needs Node.js 20 or later.
 `verifyum` is the hosted server with three tools. `verifyum-local` runs on
 this machine and has the same three plus the file tool. When both are
 connected, use `verifyum-local`.
+
+Pass only the arguments named below. Both servers refuse a call that carries
+any other argument, and `verifyum-local` names it in the error. Remove that
+argument and call again.
 
 - **Prove a local file**: `verifyum_create_proof_from_file` on
   `verifyum-local`, with `path` and a `private_draft_path` that does not exist
@@ -69,6 +73,9 @@ connected, use `verifyum-local`.
 - Every anchor is a real, public and permanent Solana Mainnet transaction. It
   cannot be withdrawn. Public use is currently free and AI SENSE AS pays the
   network fee. That is current policy, not a guarantee.
+- Both anchoring tools are marked destructive, so the client may ask the
+  user to confirm the call. If the user declines, stop. Do not anchor
+  through the other server or by any other route.
 - Never send the file, its name, its raw hash, the nonce or the private
   manifest to Verifyum, to a URL or into a message. The tools take only a
   commitment, an idempotency key, a public proof ID, or a local path on
@@ -77,7 +84,8 @@ connected, use `verifyum-local`.
   the user to keep it next to the original. Do not print its contents.
 - Retry with the same commitment and the same idempotency key. For the file
   tool, call again with the same `path` and `private_draft_path`, which
-  resumes the saved draft. Never retry in parallel. Honor HTTP 429 and
+  resumes the saved draft. The file tool takes no idempotency key and makes
+  its own from the commitment. Never retry in parallel. Honor HTTP 429 and
   `Retry-After`.
 - Public creation allows at most ten new anchors per rolling hour per IP
   address, with lower daily caps. For many records, keep a local hash chain

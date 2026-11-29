@@ -17,6 +17,7 @@ Covers:
 """
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -82,9 +83,18 @@ class TestGetConcentration:
         conc = ht._get_concentration("acetaminophen", "tylenol")
         assert conc["mg_per_ml"] == 32.0
 
-    def test_infants_tylenol_more_concentrated(self):
+    def test_infants_tylenol_is_childrens_strength(self):
+        # Was asserting 100 mg/mL — the 80 mg/0.8 mL drops the US withdrew in
+        # 2011. Current Infants' Tylenol is 160 mg/5 mL, same as Children's.
         conc = ht._get_concentration("acetaminophen", "infants tylenol")
-        assert conc["mg_per_ml"] == 100.0
+        assert conc["mg_per_ml"] == 32.0
+        assert conc["label"].startswith("Infants'")
+
+    def test_infant_motrin_is_twice_childrens_strength(self):
+        # 50 mg / 1.25 mL. Fell through to Children's 20 mg/mL before, so a
+        # 1.25 mL dose logged as 25 mg — half what was given.
+        for name in ("infant motrin", "infants advil"):
+            assert ht._get_concentration("ibuprofen", name)["mg_per_ml"] == 40.0
 
     def test_ibuprofen_concentration(self):
         conc = ht._get_concentration("ibuprofen", "motrin")
@@ -106,8 +116,12 @@ class TestUnitConversion:
 
     def test_ml_to_mg_infants_tylenol(self):
         conc = ht.MEDICATIONS["acetaminophen"]["concentrations"]["infants"]
-        # 0.8 mL × 100 mg/mL = 80 mg
-        assert ht._ml_to_mg(0.8, conc) == pytest.approx(80.0)
+        # 5 mL × 32 mg/mL = 160 mg (was 0.8 mL → 80 mg, the withdrawn drops)
+        assert ht._ml_to_mg(5.0, conc) == pytest.approx(160.0)
+
+    def test_ml_to_mg_infants_ibuprofen(self):
+        conc = ht.MEDICATIONS["ibuprofen"]["concentrations"]["infants"]
+        assert ht._ml_to_mg(1.25, conc) == pytest.approx(50.0)
 
     def test_fmt_ml_integer(self):
         assert ht._fmt_ml(5.0) == "5mL"
@@ -140,6 +154,14 @@ class TestLogMedication:
         result = ht.log_medication("Ana", "tylenol")
         assert "How much" in result
         assert "Ana" in result
+
+    def test_no_dose_says_nothing_was_logged_and_offers_no_number(self):
+        """Regression: "(e.g. 5mL or 160mg)" gave the model a number to answer
+        its own question with. It did, on 2026-11-02, and logged the dose."""
+        result = ht.log_medication("Ana", "tylenol")
+        assert "Not logged" in result
+        assert not any(ch.isdigit() for ch in result)
+        assert ht._child_events("ana") == []
 
     def test_dose_ml_logged_confirmed(self):
         result = ht.log_medication("Ana", "tylenol", dose_ml=5.0)
@@ -192,6 +214,117 @@ class TestLogMedication:
     def test_no_max_doses_warning_under_the_limit(self):
         result = ht.log_medication("Ana", "tylenol", dose_ml=5.0)
         assert "max recommended" not in result
+
+    def test_no_next_window_once_the_daily_max_is_reached(self):
+        from datetime import timedelta
+        now = ht._now()
+        for hours_ago in (20, 16, 12, 8):
+            ts = (now - timedelta(hours=hours_ago)).isoformat()
+            ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        result = ht.log_medication("Ana", "tylenol", dose_ml=5.0)  # 5th of 5
+        assert "Next Tylenol" not in result
+        assert "Want a reminder" not in result
+
+    def test_next_window_counts_from_the_newest_dose(self):
+        """A missed 8 AM dose entered after an 11 AM one: next is 3 PM, not
+        noon."""
+        day = ht._now().date().isoformat()
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=f"{day}T11:00")
+        result = ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=f"{day}T08:00")
+        assert "earliest at *3:00 PM*" in result
+        assert "only -" not in result  # was compared against the LATER dose
+
+    def test_contradictory_units_are_refused_not_logged(self):
+        result = ht.log_medication("Ana", "tylenol", dose_mg=160.0, dose_ml=50.0)
+        assert "don't match" in result
+        assert ht._child_events("ana") == []
+
+    def test_matching_units_are_accepted(self):
+        result = ht.log_medication("Ana", "tylenol", dose_mg=160.0, dose_ml=5.0)
+        assert "✅" in result
+
+    @pytest.mark.parametrize("bad", [0, -5.0, float("nan"), float("inf")])
+    def test_non_positive_or_non_finite_dose_is_refused(self, bad):
+        result = ht.log_medication("Ana", "tylenol", dose_ml=bad)
+        assert "❓" in result
+        assert ht._child_events("ana") == []
+
+
+class TestMedicationReminder:
+    def test_reminder_never_vouches_for_safety(self):
+        """The text is written when the reminder is set and read when it
+        fires; a dose given in between would make "safe now" false."""
+        out = json.loads(ht.schedule_medication_reminder("Ana", "tylenol", "4:00 PM"))
+        assert "safe" not in out["suggested_message"].lower()
+        assert "check" in out["suggested_message"].lower()
+
+
+# ─── _parse_ts ────────────────────────────────────────────────────────────────
+
+class TestParseTs:
+    """Used to accept four offset-free shapes and silently return NOW for
+    everything else — including datetime.isoformat()'s own output."""
+
+    @pytest.mark.parametrize("raw", [
+        "2026-10-22T08:00:00-07:00",
+        "2026-10-22T15:00:00Z",
+        "2026-10-22T08:00:00.123456-07:00",
+        "2026-10-22T08:00",
+        "2026-10-22 08:00:00",
+    ])
+    def test_iso_forms_keep_their_time(self, raw):
+        dt = ht._parse_ts(raw)
+        assert (dt.hour, dt.minute) == (8, 0)
+        assert dt.tzinfo is not None
+        assert dt.date().isoformat() == "2026-10-22"
+
+    @pytest.mark.parametrize("raw", ["yesterday-ish", "2026-10-22", "25:00"])
+    def test_unreadable_time_raises(self, raw):
+        with pytest.raises(ValueError):
+            ht._parse_ts(raw)
+
+    def test_missing_time_is_now(self):
+        assert abs((ht._parse_ts(None) - ht._now()).total_seconds()) < 5
+
+    @pytest.mark.parametrize("raw", ["11:45 PM", "11pm"])
+    def test_past_time_later_than_now_is_yesterday(self, raw):
+        now = ht._now().replace(hour=0, minute=23)
+        with patch.object(ht, "_now", return_value=now):
+            dt = ht._parse_ts(raw, past=True)
+        assert dt < now
+        assert dt.date() == (now - ht.timedelta(days=1)).date()
+        assert dt.hour == 23
+
+    def test_past_time_earlier_than_now_is_today(self):
+        now = ht._now().replace(hour=20, minute=0)
+        with patch.object(ht, "_now", return_value=now):
+            dt = ht._parse_ts("3:05 PM", past=True)
+        assert (dt.date(), dt.hour, dt.minute) == (now.date(), 15, 5)
+
+    def test_reminder_time_stays_ahead(self):
+        now = ht._now().replace(hour=0, minute=23)
+        with patch.object(ht, "_now", return_value=now):
+            dt = ht._parse_ts("6:23 AM")
+        assert dt > now
+
+    def test_dose_reported_after_midnight_logs_last_night(self):
+        now = ht._now().replace(hour=0, minute=23, second=0, microsecond=0)
+        with patch.object(ht, "_now", return_value=now):
+            result = ht.log_medication("Ana", "ibuprofen", dose_ml=5.0, timestamp="11:45 PM")
+        logged = ht._child_events("ana")[-1]["timestamp"]
+        assert ht._parse_ts(logged) < now
+        assert "11:45 PM" in result
+
+    def test_log_medication_refuses_an_unreadable_time(self):
+        result = ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp="sometime")
+        assert "Couldn't read the time" in result
+        assert ht._child_events("ana") == []
+
+    def test_stored_time_is_the_given_time(self):
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0,
+                          timestamp="2026-10-22T08:00:00-07:00")
+        stored = ht._child_events("ana")[0]["timestamp"]
+        assert stored.startswith("2026-10-22T08:00:00")
 
 
 # ─── log_fever ────────────────────────────────────────────────────────────────
@@ -260,6 +393,173 @@ class TestGetHealthSummary:
     def test_unknown_child_error(self):
         result = ht.get_health_summary("Bob")
         assert "Unknown child" in result or "❓" in result
+
+
+class TestAssumedDose:
+    """A parent saying "just gave him Tylenol" means the usual amount, and the
+    model was logging it as a stated fact (2026-11-02, 2026-11-03). The tool now
+    makes the same assumption out loud, and it can be corrected."""
+
+    T1 = "2026-11-03T08:00:00-08:00"
+    T2 = "2026-11-03T14:20:00-08:00"
+
+    def _meds(self, child="ana"):
+        return [e for e in ht._child_events(child) if e["type"] == "medication"]
+
+    def test_repeats_the_last_amount_and_says_so(self):
+        ht.log_medication("Ana", "tylenol", dose_ml=7.5, timestamp=self.T1)
+        result = ht.log_medication("Ana", "tylenol", timestamp=self.T2)
+
+        assert "7.5mL" in result
+        assert "assumed" in result.lower()
+        assert "Nov 3, 8:00 AM" in result
+        logged = self._meds()[-1]
+        assert logged["dose_ml"] == 7.5
+        assert logged["dose_assumed"] is True
+
+    def test_a_stated_dose_is_not_marked(self):
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self.T1)
+        result = ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self.T2)
+        assert "assumed" not in result.lower()
+        assert "dose_assumed" not in self._meds()[-1]
+
+    def test_a_dose_in_mg_repeats_without_contradicting_itself(self):
+        ht.log_medication("Ana", "tylenol", dose_mg=160, timestamp=self.T1)
+        result = ht.log_medication("Ana", "tylenol", timestamp=self.T2)
+        assert "✅" in result
+        assert self._meds()[-1]["dose_mg"] == 160
+
+    @pytest.mark.parametrize("given", [
+        pytest.param(("Ben", "tylenol", T1), id="another child's dose"),
+        pytest.param(("Ana", "ibuprofen", T1), id="another medicine's dose"),
+        pytest.param(("Ana", "tylenol", "2026-10-20T08:00:00-07:00"), id="too long ago"),
+        pytest.param(("Ana", "tylenol", "2026-11-03T20:00:00-08:00"), id="only a later dose"),
+    ])
+    def test_asks_when_there_is_nothing_fair_to_assume_from(self, given):
+        child, med, when = given
+        ht.log_medication(child, med, dose_ml=5.0, timestamp=when)
+        before = len(self._meds())
+        result = ht.log_medication("Ana", "tylenol", timestamp=self.T2)
+        assert "Not logged" in result
+        assert len(self._meds()) == before
+
+    @pytest.mark.parametrize("first,second", [
+        ("infant motrin", "ibuprofen"),
+        ("ibuprofen", "infant motrin"),
+    ])
+    def test_asks_when_the_bottle_changed(self, first, second):
+        """The same mL is twice the medicine in Infants' ibuprofen."""
+        ht.log_medication("Ana", first, dose_ml=1.25, timestamp=self.T1)
+        assert "Not logged" in ht.log_medication("Ana", second, timestamp=self.T2)
+
+    def test_summary_marks_the_assumed_amount(self):
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self.T1)
+        ht.log_medication("Ana", "tylenol", timestamp=self.T2)
+        result = ht.get_health_summary("Ana", days=9999)
+        assert result.count("amount assumed") == 1
+        assert "2:20 PM — Tylenol 5mL (160mg) given (amount assumed)" in result
+
+    def test_correction_replaces_the_entry_rather_than_adding_a_dose(self):
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self.T1)
+        ht.log_medication("Ana", "tylenol", timestamp=self.T2)
+
+        result = ht.log_medication("Ana", "tylenol", dose_ml=2.5, correct_assumed=True)
+
+        assert "Corrected" in result
+        assert "2.5mL" in result
+        assert "2:20 PM" in result
+        assert "Want a reminder" not in result
+        meds = self._meds()
+        assert len(meds) == 2
+        assert meds[-1]["timestamp"] == self.T2
+        assert meds[-1]["dose_ml"] == 2.5
+        assert "dose_assumed" not in meds[-1]
+
+    def test_correction_does_not_count_the_replaced_dose(self):
+        now = datetime(2026, 11, 3, 20, tzinfo=ht._tz())
+        with patch.object(ht, "_now", return_value=now):
+            for hour in (1, 7, 13):
+                ht.log_medication("Ana", "ibuprofen", dose_ml=5.0,
+                                  timestamp=now.replace(hour=hour).isoformat())
+            ht.log_medication("Ana", "ibuprofen",
+                              timestamp=now.replace(hour=19).isoformat())
+            result = ht.log_medication("Ana", "ibuprofen", dose_ml=4.0,
+                                       correct_assumed=True)
+        assert "dose #" not in result
+
+    def test_correction_with_nothing_assumed_changes_nothing(self):
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self.T1)
+        result = ht.log_medication("Ana", "tylenol", dose_ml=2.5, correct_assumed=True)
+        assert "❓" in result
+        assert self._meds()[-1]["dose_ml"] == 5.0
+
+    def test_correction_needs_an_amount(self):
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self.T1)
+        ht.log_medication("Ana", "tylenol", timestamp=self.T2)
+        result = ht.log_medication("Ana", "tylenol", correct_assumed=True)
+        assert "❓" in result
+        assert self._meds()[-1]["dose_assumed"] is True
+        assert len(self._meds()) == 2
+
+
+class TestSummaryDoseTiming:
+    """Regression: the summary listed doses and nothing else, so a parent asking
+    "how many meds?" got next-dose times from the model's own arithmetic. On
+    2026-11-03 at 12:19 PM it said ibuprofen's earliest was 5:45 PM, off an
+    11:45 PM dose whose window had opened at 5:45 AM."""
+
+    def _at(self, day, hour, minute=0):
+        return datetime(2026, 11, day, hour, minute, tzinfo=ht._tz())
+
+    def _summary_at(self, now):
+        with patch.object(ht, "_now", return_value=now):
+            return ht.get_health_summary("Ana", days=2)
+
+    def _log(self, med, when):
+        ht.log_medication("Ana", med, dose_ml=5.0, timestamp=when.isoformat())
+
+    def test_the_12_19_pm_question(self):
+        self._log("ibuprofen", self._at(2, 15, 5))
+        self._log("tylenol", self._at(2, 19, 46))
+        self._log("ibuprofen", self._at(2, 23, 45))
+        self._log("tylenol", self._at(3, 8))
+
+        result = self._summary_at(self._at(3, 12, 19))
+
+        assert "Ibuprofen: 2 of 4 in the past 24h. Earliest next: now." in result
+        assert "Tylenol: 2 of 5 in the past 24h. Earliest next: now." in result
+        assert "5:45 PM" not in result
+
+    def test_window_still_closed_gives_the_time(self):
+        self._log("tylenol", self._at(3, 8))
+        result = self._summary_at(self._at(3, 9))
+        assert "Tylenol: 1 of 5 in the past 24h. Earliest next: 12:00 PM." in result
+
+    def test_counts_from_the_newest_dose_not_the_last_logged(self):
+        self._log("tylenol", self._at(3, 11))
+        self._log("tylenol", self._at(3, 8))
+        result = self._summary_at(self._at(3, 12))
+        assert "Earliest next: 3:00 PM." in result
+
+    def test_at_the_daily_maximum_no_next_time_is_given(self):
+        for hour in (1, 7, 13, 19):
+            self._log("ibuprofen", self._at(3, hour))
+        result = self._summary_at(self._at(3, 20))
+        assert "Ibuprofen: 4 of 4 in the past 24h. At the maximum." in result
+        assert "Earliest next" not in result
+
+    def test_a_medicine_not_given_in_24h_is_not_mentioned(self):
+        """Listing it would read as a prompt to give it. Never suggest alternating."""
+        self._log("tylenol", self._at(1, 8))
+        self._log("ibuprofen", self._at(3, 8))
+        result = self._summary_at(self._at(3, 9))
+        assert "Tylenol:" not in result
+        assert "Ibuprofen: 1 of 4" in result
+
+    def test_nothing_recent_means_no_timing_section(self):
+        self._log("tylenol", self._at(1, 8))
+        result = self._summary_at(self._at(3, 9))
+        assert "Dose timing" not in result
 
 
 # ─── _load_cfg: config.json owns identity, health_config.json owns weights ───
@@ -342,3 +642,209 @@ class TestDoseLogIsCrossProcessSafe:
         events = json.loads(log_path.read_text())["ana"]
         assert len(events) == 8, f"a dose was lost: {len(events)} of 8 survived"
         assert sorted(e["n"] for e in events) == list(range(8))
+
+
+# ─── 2026-11-28 audit: recordkeeping and time arithmetic ─────────────────────
+
+from datetime import timedelta  # noqa: E402
+from zoneinfo import ZoneInfo  # noqa: E402
+
+LA = ZoneInfo("America/Los_Angeles")
+
+
+def _events(tmp_path, child="ana"):
+    p = tmp_path / "health_log.json"
+    return json.loads(p.read_text()).get(child, []) if p.exists() else []
+
+
+class TestMedicineMustBeNamed:
+    """H1: "infant" is a strength, not a drug. It matched "infant tylenol"
+    in reverse and was logged as Tylenol."""
+
+    @pytest.mark.parametrize("text", ["infant", "infants", "children's", "kids", "baby", "t", ""])
+    def test_no_drug_named_is_unknown(self, text):
+        assert ht._normalize_med(text) is None
+
+    def test_unspecified_medicine_logs_nothing(self, isolated_paths):
+        result = ht.log_medication("Ana", "infant", dose_ml=2.5)
+        assert "Unknown medication" in result
+        assert _events(isolated_paths) == []
+
+    def test_both_drugs_named_is_ambiguous(self):
+        assert ht._normalize_med("tylenol or motrin") is None
+
+    @pytest.mark.parametrize("text,key", [
+        ("Infants' Motrin", "ibuprofen"),
+        ("children's tylenol liquid", "acetaminophen"),
+        ("Advil", "ibuprofen"),
+    ])
+    def test_a_named_drug_still_resolves(self, text, key):
+        assert ht._normalize_med(text) == key
+
+
+class TestAmbiguousChild:
+    """H2: with Alex and Alexa, "Ale" logged to whichever came first."""
+
+    def _roster(self, *names):
+        return {"children": {n.lower(): {"name": n, "weight_kg": 12.0} for n in names}}
+
+    @pytest.mark.parametrize("order", [("Alex", "Alexa"), ("Alexa", "Alex")])
+    def test_shared_prefix_resolves_to_no_one(self, order, isolated_paths):
+        with patch.object(ht, "_load_cfg", return_value=self._roster(*order)):
+            assert ht._resolve_child("Ale") is None
+            result = ht.log_symptom("Ale", "rash")
+        assert "Alex" in result and "Alexa" in result and "Which child" in result
+        assert _events(isolated_paths, "alex") == []
+        assert _events(isolated_paths, "alexa") == []
+
+    @pytest.mark.parametrize("order", [("Alex", "Alexa"), ("Alexa", "Alex")])
+    def test_exact_names_still_win(self, order):
+        with patch.object(ht, "_load_cfg", return_value=self._roster(*order)):
+            assert ht._resolve_child("Alex") == "alex"
+            assert ht._resolve_child("alexa") == "alexa"
+
+    def test_a_longer_name_sharing_three_letters_is_not_a_match(self):
+        with patch.object(ht, "_load_cfg", return_value=self._roster("Alex")):
+            assert ht._resolve_child("Alexis") is None
+
+    def test_unique_abbreviation_and_possessive_still_resolve(self):
+        with patch.object(ht, "_load_cfg", return_value=self._roster("Theo", "Maya")):
+            assert ht._resolve_child("The") == "theo"
+            assert ht._resolve_child("Maya's") == "maya"
+
+    def test_weight_and_medication_share_the_refusal(self):
+        with patch.object(ht, "_load_cfg", return_value=self._roster("Alex", "Alexa")):
+            assert "Which child" in ht.update_child_weight("Ale", 12)
+            assert "Which child" in ht.log_medication("Ale", "tylenol", dose_ml=5)
+
+
+class TestDaylightSaving:
+    """H3: 00:30 PST on 2026-03-08 plus 4h is 05:30 PDT. The fixed -08:00
+    offset read back from the log printed 4:30 AM."""
+
+    def _logged_at_1230(self):
+        dose = datetime(2026, 3, 8, 0, 30, tzinfo=LA)
+        with patch.object(ht, "_tz", return_value=LA), \
+             patch.object(ht, "_now", return_value=dose + timedelta(minutes=5)):
+            return ht.log_medication("Ana", "tylenol", dose_ml=5.0,
+                                     timestamp=dose.isoformat())
+
+    def test_confirmation_gives_the_local_time(self):
+        result = self._logged_at_1230()
+        assert "earliest at *5:30 AM*" in result
+        assert "4:30 AM" not in result
+
+    def test_summary_gives_the_local_time(self):
+        self._logged_at_1230()
+        with patch.object(ht, "_tz", return_value=LA), \
+             patch.object(ht, "_now", return_value=datetime(2026, 3, 8, 3, 0, tzinfo=LA)):
+            result = ht.get_health_summary("Ana", days=1)
+        assert "Earliest next: 5:30 AM." in result
+
+    def test_early_dose_warning_gives_the_local_time(self):
+        self._logged_at_1230()
+        with patch.object(ht, "_tz", return_value=LA), \
+             patch.object(ht, "_now", return_value=datetime(2026, 3, 8, 4, 0, tzinfo=LA)):
+            result = ht.log_medication("Ana", "tylenol", dose_ml=5.0)
+        assert "safe window opens at *5:30 AM*" in result
+        assert "only 2h 30m ago" in result  # 00:30 PST → 04:00 PDT
+
+    def test_fall_back(self):
+        """00:30 PDT on 2026-11-01 plus 4h is 03:30 PST."""
+        dose = datetime(2026, 11, 1, 0, 30, tzinfo=LA)
+        with patch.object(ht, "_tz", return_value=LA), \
+             patch.object(ht, "_now", return_value=dose + timedelta(minutes=5)):
+            result = ht.log_medication("Ana", "tylenol", dose_ml=5.0,
+                                       timestamp=dose.isoformat())
+        assert "earliest at *3:30 AM*" in result
+
+
+class TestDoseCountIsRelativeToTheDose:
+    """H4: the 24h count ran back from now, whatever time the dose was."""
+
+    def _at(self, day, hour):
+        return datetime(2026, 11, day, hour, 0, tzinfo=ht._tz())
+
+    def test_old_dose_is_not_dose_six_of_today(self):
+        for hour in (0, 4, 8, 12, 16):
+            ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self._at(20, hour).isoformat())
+        with patch.object(ht, "_now", return_value=self._at(20, 17)):
+            result = ht.log_medication("Ana", "tylenol", dose_ml=5.0,
+                                       timestamp=self._at(16, 9).isoformat())
+        assert "dose #" not in result
+
+    def test_crowded_day_in_the_past_still_warns(self):
+        for hour in (0, 4, 8, 12, 16):
+            ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=self._at(16, hour).isoformat())
+        with patch.object(ht, "_now", return_value=self._at(20, 9)):
+            result = ht.log_medication("Ana", "tylenol", dose_ml=5.0,
+                                       timestamp=self._at(16, 20).isoformat())
+        assert "dose #6" in result
+
+    def test_old_dose_does_not_hide_the_next_time(self):
+        """at_daily_max is about now: a backdated dose outside today's window
+        must not suppress today's "next at"."""
+        with patch.object(ht, "_now", return_value=self._at(20, 9)):
+            result = ht.log_medication("Ana", "tylenol", dose_ml=5.0,
+                                       timestamp=self._at(16, 20).isoformat())
+        assert "Next Tylenol earliest" in result
+
+
+class TestSameTimeDose:
+    """H5: two reports of one 8:00 dose went in as two doses, both clean."""
+
+    def _eight(self):
+        return datetime.now(ht._tz()).replace(hour=8, minute=0, second=0, microsecond=0) - timedelta(days=1)
+
+    def test_identical_retry_adds_nothing(self, isolated_paths):
+        ts = self._eight().isoformat()
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        result = ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        assert "Already logged" in result
+        assert len(_events(isolated_paths)) == 1
+
+    def test_different_amount_asks(self, isolated_paths):
+        ts = self._eight().isoformat()
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        result = ht.log_medication("Ana", "tylenol", dose_ml=7.5, timestamp=ts)
+        assert "Not logged" in result
+        assert "replace_same_time" in result and "second_dose" in result
+        assert len(_events(isolated_paths)) == 1
+
+    def test_replace_same_time_corrects_in_place(self, isolated_paths):
+        ts = self._eight().isoformat()
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        result = ht.log_medication("Ana", "tylenol", dose_ml=7.5, timestamp=ts,
+                                   replace_same_time=True)
+        assert "Corrected" in result
+        events = _events(isolated_paths)
+        assert len(events) == 1 and events[0]["dose_ml"] == 7.5
+
+    def test_confirmed_second_dose_is_recorded_and_warned(self, isolated_paths):
+        ts = self._eight().isoformat()
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        result = ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts,
+                                   second_dose=True)
+        assert "only 0h ago" in result
+        assert len(_events(isolated_paths)) == 2
+
+    def test_other_medicine_at_the_same_time_is_fine(self, isolated_paths):
+        ts = self._eight().isoformat()
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        result = ht.log_medication("Ana", "motrin", dose_ml=5.0, timestamp=ts)
+        assert "Logged" in result
+        assert len(_events(isolated_paths)) == 2
+
+
+class TestWeightValidation:
+    """H6: a weight of -1 replaced 12 and inverted every dose range."""
+
+    @pytest.mark.parametrize("bad", [-1, 0, float("nan"), float("inf"), "heavy", None])
+    def test_bad_weight_keeps_the_old_one(self, bad, isolated_paths):
+        result = ht.update_child_weight("Ana", bad)
+        assert "Nothing changed" in result
+        cfg = json.loads((isolated_paths / "health_config.json").read_text())
+        assert cfg["children"]["ana"]["weight_kg"] == 14.0
+
+    def test_numeric_string_is_accepted(self, isolated_paths):
+        assert "15.5kg" in ht.update_child_weight("Ana", "15.5")

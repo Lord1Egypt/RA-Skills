@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Prompt Whip-Pan</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-mid: #8FB2FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1200px 700px at 50% 0%, rgba(47,107,255,0.12), transparent 70%),
+                    radial-gradient(900px 600px at 0% 110%, rgba(47,107,255,0.06), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(950px 580px at 50% 50%, black, transparent 75%); mask-image: radial-gradient(950px 580px at 50% 50%, black, transparent 75%); }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 50%, #6E9BFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w { display: inline-block; }
+
+/* S1 title */
+#t1 { left: 0; top: 404px; width: 1920px; text-align: center; font-size: 120px; line-height: 132px; font-weight: 600; letter-spacing: -0.045em; }
+#t2 { left: 0; top: 548px; width: 1920px; text-align: center; font-size: 120px; line-height: 132px; font-weight: 600; letter-spacing: -0.045em; }
+
+/* S2 prompt bar */
+#drop { transform-origin: 960px 540px; }
+#cam { transform-origin: 0 0; }
+#bar { left: 230px; bottom: 420px; width: 1460px; height: 210px; border-radius: 40px; background: var(--surface); opacity: 0;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 30px 70px -26px rgba(29,78,216,0.30), 0 60px 140px -50px rgba(16,24,40,0.28); }
+#prompt { left: 56px; top: 44px; width: 1180px; font-size: 50px; line-height: 66px; letter-spacing: -0.025em; color: var(--ink); }
+#caret { display: inline-block; width: 4px; height: 52px; margin-left: 3px; vertical-align: -9px; background: var(--blue); border-radius: 2px; }
+#placeholder { left: 56px; top: 44px; font-size: 50px; line-height: 66px; letter-spacing: -0.025em; color: var(--faint); }
+#tools { left: 40px; bottom: 30px; display: flex; align-items: center; gap: 16px; }
+.round { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; background: #fff; }
+.chip { display: inline-flex; align-items: center; gap: 12px; height: 64px; padding: 0 26px 0 18px; border-radius: 999px;
+  background: #F7F9FC; border: 1px solid var(--line); font-size: 26px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; }
+.chip img { width: 32px; height: 32px; }
+#mic { right: 140px; bottom: 30px; }
+#send { right: 30px; bottom: 26px; width: 88px; height: 88px; border-radius: 50%; background: var(--blue);
+  box-shadow: 0 12px 28px -8px rgba(47,107,255,0.75), inset 0 1px 0 rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; }
+#ripple { right: 30px; bottom: 26px; width: 88px; height: 88px; border-radius: 50%; border: 4px solid var(--blue); opacity: 0; }
+#arrow, #hand { left: 1760px; top: 900px; width: 56px; height: 66px; opacity: 0; transform-origin: 8px 6px; }
+#hand { width: 64px; height: 70px; transform-origin: 22px 6px; }
+
+/* S4 answer */
+#ans { visibility: hidden; }
+#from { left: 0; top: 150px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#from .chip { background: #fff; height: 60px; box-shadow: 0 8px 24px -12px rgba(16,24,40,0.2); }
+#ah { left: 0; top: 236px; width: 1920px; text-align: center; font-size: 96px; line-height: 108px; font-weight: 600; letter-spacing: -0.045em; }
+#card { left: 390px; top: 410px; width: 1140px; height: 500px; border-radius: 36px; background: var(--surface); border: 1px solid var(--line); opacity: 0;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 40px 90px -40px rgba(16,24,40,0.32); }
+.row { left: 70px; width: 1000px; height: 120px; display: flex; align-items: center; gap: 34px; opacity: 0; }
+.row + .row { }
+.num { width: 72px; height: 72px; flex: none; border-radius: 22px; background: var(--blue-soft); color: var(--blue-deep);
+  font-size: 32px; font-weight: 600; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; position: relative; }
+.num .ok { position: absolute; inset: 0; border-radius: 22px; background: var(--blue); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 22px -8px rgba(47,107,255,0.8); }
+.ok path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.rt { font-size: 42px; font-weight: 500; letter-spacing: -0.025em; }
+.rs { font-size: 26px; color: var(--muted); margin-top: 6px; letter-spacing: -0.01em; }
+.sep { left: 176px; width: 894px; height: 1px; background: var(--line); transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.4" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <!-- S1 · question -->
+  <div id="t1" class="abs" data-slot="headline">Something feels off?</div>
+  <div id="t2" class="abs grad" data-slot="headline-accent">Just ask.</div>
+
+  <!-- S2–S3 · prompt bar inside a drifting camera -->
+  <div id="drop" class="layer">
+    <div id="cam" class="layer">
+      <div id="bar" class="abs">
+        <div id="placeholder" class="abs" data-slot="placeholder">Ask anything</div>
+        <div id="prompt" class="abs"><span id="typed"></span><span id="caret"></span></div>
+        <div id="tools" class="abs">
+          <div class="round"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+          <div class="chip"><img src="assets/claude-color.svg" alt="" /><span data-slot="model">Claude</span></div>
+        </div>
+        <div id="mic" class="abs round" style="border:none"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg></div>
+        <div id="ripple" class="abs"></div>
+        <div id="send" class="abs"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+      </div>
+      <svg id="arrow" class="abs" viewBox="0 0 44 52"><path d="M4 3 L39 27 Q42 29.5 38.5 30.5 L25 33 L32 47 Q33 49.5 30.5 50.5 L27 52 Q24.5 53 23.5 50.5 L17 36.5 L7.5 45 Q4.5 47.5 4 43.5 Z" fill="#0B1220" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      <svg id="hand" class="abs" viewBox="0 0 48 52"><path d="M17 4.5a3.5 3.5 0 0 1 7 0V20l1-.5V16a3.5 3.5 0 0 1 7 0v5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1 7 0v11c0 8-6 14-14 14h-4c-5 0-8.5-2-11.5-6L4.5 33a3.6 3.6 0 0 1 5.6-4.5L17 34Z" fill="#0B1220" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+
+  <!-- S4 · the answer -->
+  <div id="ans" class="layer">
+    <div id="from" class="abs"><div class="chip"><img src="assets/claude-color.svg" alt="" /><span data-slot="answer-from">Claude</span></div></div>
+    <div id="ah" class="abs" data-slot="answer-title">Start with <span class="grad">these three</span></div>
+    <div id="card" class="abs">
+      <div class="row abs" style="top:40px"><div class="num"><span data-slot="n1">1</span><div class="ok"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div><div class="rt" data-slot="tip-1">Wake up at the same time</div><div class="rs" data-slot="tip-1-sub">Even on weekends, within 30 minutes</div></div></div>
+      <div class="sep abs" style="top:180px"></div>
+      <div class="row abs" style="top:190px"><div class="num"><span data-slot="n2">2</span><div class="ok"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div><div class="rt" data-slot="tip-2">No coffee after 2 pm</div><div class="rs" data-slot="tip-2-sub">Caffeine stays with you for hours</div></div></div>
+      <div class="sep abs" style="top:330px"></div>
+      <div class="row abs" style="top:340px"><div class="num"><span data-slot="n3">3</span><div class="ok"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div><div class="rt" data-slot="tip-3">Put the phone away at 10</div><div class="rs" data-slot="tip-3-sub">Read or stretch for the last half hour</div></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PARAMS = {
+  line1: 'My sleep has been off for two weeks.',
+  line2: 'What should I change first?',
+};
+const DUR = 7.4;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const parts = node.textContent.split(/(\s+)/);
+    const frag = document.createDocumentFragment();
+    parts.forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+const wordsIn = (el, t, step = 0.07) => tl.fromTo(splitWords(el), { opacity: 0, y: 30, filter: 'blur(14px)' },
+  { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: step }, t);
+
+gsap.set('.ok', { scale: 0 });
+
+// ── S1 · 0–1.25 · the question, then "Just ask."
+wordsIn($('#t1'), 0.1);
+tl.fromTo('#t2', { opacity: 0, y: 30, scale: 0.96, filter: 'blur(14px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out' }, 0.5);
+tl.to(['#t1', '#t2'], { opacity: 0, y: -60, filter: 'blur(12px)', duration: 0.5, ease: 'power3.in', stagger: 0.05 }, 1.2);
+
+// ── S2 · 1.4–3.4 · bar rises, drifts, two lines type in
+tl.fromTo('#bar', { opacity: 0, y: 120, scale: 0.94, filter: 'blur(14px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.9, ease: 'expo.out' }, 1.4);
+tl.fromTo('#cam', { x: 50, y: 10, scale: 1 }, { x: -40, y: -6, scale: 1.04, duration: 2.0, ease: 'none' }, 1.4);
+const text = PARAMS.line1 + '\n' + PARAMS.line2;
+const chars = Array.from(text);
+const typing = { n: 0 };
+const draw = () => {
+  const s = chars.slice(0, Math.round(typing.n)).join('');
+  $('#typed').innerHTML = '';
+  s.split('\n').forEach((ln, i) => { if (i) $('#typed').append(document.createElement('br')); $('#typed').append(document.createTextNode(ln)); });
+};
+draw();
+tl.set('#placeholder', { opacity: 0 }, 1.75);
+tl.fromTo(typing, { n: 0 }, { n: PARAMS.line1.length, duration: 0.85, ease: 'power1.inOut', onUpdate: draw, immediateRender: true }, 1.75);
+tl.to('#bar', { height: 300, duration: 0.45, ease: 'expo.out' }, 2.62);
+tl.to(typing, { n: chars.length, duration: 0.7, ease: 'power1.inOut', onUpdate: draw }, 2.7);
+[[1.4, 1], [1.75, 1], [3.45, 0]].forEach(([t, o]) => tl.set('#caret', { opacity: o }, t));
+
+// ── S3 · 3.1–4.2 · cursor arrives, whip-pan into send, hand clicks
+// send centre in cam space: bar right 1690-30-44, bar bottom 700-26-44
+const SX = 1616, SY = 590, S = 2.4;
+tl.set('#arrow', { opacity: 1 }, 2.9);
+tl.fromTo('#arrow', { x: 0, y: 0 }, { x: SX + 8 - 1760, y: SY + 10 - 900, duration: 0.85, ease: 'power3.inOut' }, 2.9);
+tl.to('#cam', { x: 960 - SX * S, y: 540 - SY * S, scale: S, duration: 0.55, ease: 'expo.inOut' }, 3.42);
+tl.to('#drop', { filter: 'blur(10px)', duration: 0.22, ease: 'power2.in' }, 3.42);
+tl.to('#drop', { filter: 'blur(0px)', duration: 0.3, ease: 'power2.out' }, 3.66);
+tl.set('#arrow', { opacity: 0 }, 3.92);
+tl.set('#hand', { opacity: 1, x: SX - 6 - 1760, y: SY + 8 - 900 }, 3.92);
+tl.to('#hand', { y: '+=10', scale: 0.86, duration: 0.08, ease: 'power2.out' }, 4.05);
+tl.to('#send', { scale: 0.8, duration: 0.08, ease: 'power2.out' }, 4.06);
+tl.to('#hand', { y: '-=10', scale: 1, duration: 0.18, ease: 'power2.out' }, 4.14);
+tl.to('#send', { scale: 1, duration: 0.22, ease: 'back.out(3)' }, 4.14);
+tl.fromTo('#ripple', { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 2.6, duration: 0.5, ease: 'expo.out' }, 4.08);
+
+// ── S3b · 4.3–4.65 · the UI drops away in a blue-fringed smear
+tl.to('#drop', { y: 820, scaleY: 1.7, opacity: 0.2,
+  filter: 'blur(16px) drop-shadow(0 -60px 0 rgba(47,107,255,0.45)) drop-shadow(0 70px 0 rgba(143,178,255,0.5))',
+  duration: 0.34, ease: 'power3.in' }, 4.3);
+tl.set('#drop', { visibility: 'hidden' }, 4.64);
+
+// ── S4 · 4.66–7.4 · answer lands, three tips tick in
+tl.set('#ans', { visibility: 'visible' }, 4.64);
+tl.fromTo('#from', { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 4.66);
+wordsIn($('#ah'), 4.7, 0.07);
+tl.fromTo('#card', { opacity: 0, y: 70, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'expo.out' }, 4.8);
+tl.fromTo('.sep', { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: 'expo.out', stagger: 0.25 }, 5.25);
+$$('.row').forEach((r, i) => {
+  const t = 5.05 + i * 0.32;
+  tl.fromTo(r, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' }, t);
+  tl.to(r.querySelector('.ok'), { scale: 1, duration: 0.45, ease: 'back.out(2.4)' }, t + 0.75);
+  tl.to(r.querySelector('.ok path'), { strokeDashoffset: 0, duration: 0.3, ease: 'power2.out' }, t + 0.82);
+});
+tl.fromTo('#card', { scale: 1 }, { scale: 1.015, duration: 1.6, ease: 'none', immediateRender: false }, 5.8);
+</script>
+</body>
+</html>

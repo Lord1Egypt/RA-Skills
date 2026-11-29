@@ -1,7 +1,7 @@
 ---
 name: overseas-pain-points
 description: "出海痛点雷达 / Overseas pain points for Chinese sellers. 给一个产品或品类（英文词，如 robot vacuum、portable power station）：先看 Bing 和 YouTube 的英文搜索联想（海外买家在搜什么），再读 YouTube 和 TikTok 上排在前面的评测视频（口播和画面文字），把相同的痛点、需求、购买顾虑归到一起，由代码数出每一条出现在几条视频里（N/M），英文原话逐字保留并附中文；有人在搜、视频都没讲的列成「机会」。用于出海选品、Listing 卖点、差评预判、新品立项。速查 12 条约 41 积分。不要账号、不要 Cookie。需要 LinkDigest API Key（注册送 10 积分，¥9.9 支付宝 50 积分）。"
-version: 1.0.0
+version: 1.0.1
 homepage: https://linkdigest.dev/zh/chuhai-tongdian?ref=skill-overseas-pain-points
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-overseas-pain-points&next=/app/keys 创建，注册送 10 积分"}],"homepage":"https://linkdigest.dev/zh/chuhai-tongdian?ref=skill-overseas-pain-points"}}
 required_environment_variables:
@@ -54,4 +54,4 @@ python3 {baseDir}/scripts/radar.py "robot vacuum"
 
 ## 隐私
 
-只把你给的品类词发给 linkdigest.dev，不读任何账号或 Cookie。https://linkdigest.dev/privacy · 出海品类库（每周更新）：https://linkdigest.dev/zh/chuhai-tongdian · support@linkdigest.dev
+只把你给的品类词发给 linkdigest.dev，不读任何账号或 Cookie。https://linkdigest.dev/privacy · 出海品类库（公开样例，写明读取日期）：https://linkdigest.dev/zh/chuhai-tongdian · support@linkdigest.dev

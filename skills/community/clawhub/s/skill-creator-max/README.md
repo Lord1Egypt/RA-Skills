@@ -23,7 +23,9 @@
 5. **编排摩擦 + 同作者相关性** —— 一个 skill 免去跨 skill 交接；每角色**全新上下文派发**从构造上就把构建者和评判者去相关。
 6. **description / 可移植性** —— 六厂交集 schema + description 长度纪律 + 硬 anti-trigger。
 
-**v1.3.4（第 3 轮修复的发布记录，行为不变）** —— 第 3 轮由 owner 2026-09-25 裁决授权（"这七个你都继续去做把他们做完"）。结论：有效等级 `candidate`，可以按 `candidate` 发布（不是 `industrial`），流水线 `stopped_unmet`。
+**v1.3.5（静态验证与测试分离）**：报告校验只读你指定的 JSON，不打开报告中的路径，也不运行生成的代码。静态通过不证明测试真的跑过或日志仍有效。行为测试须由人在独立选择、审阅确切入口及文件后，另行批准在无网络、无凭据、无法访问主目录、不可回写的临时沙箱进行；否则记「未运行」。决策门拒绝未知等级，零个有效评审不能是 clean。旧版兼容变化见 CHANGELOG。
+
+**历史 v1.3.4（第 3 轮修复的发布记录，行为不变）** —— 第 3 轮由 owner 2026-09-25 裁决授权（"这七个你都继续去做把他们做完"）。结论：有效等级 `candidate`，可以按 `candidate` 发布（不是 `industrial`），流水线 `stopped_unmet`。
 - **第 3 轮审计**（instance 档）：2 个 P2、1 个 P3，没有 P0/P1。
   - P2，未修：每一路攻击都没打中种子（整轮作废）时，battery 一条都不计数，按定义算 `clean`，门就放行 `industrial`。现在只靠指挥官的文字规则封顶。建议下一轮把「没有一路有效」定义成 `not_run`。
   - P2，1.2.0 就有：`battery_verdict` 或 `re_audit_verdict` 写成枚举以外的值（比如 `Clean`、`None`、带注释的字符串），门会跳过上限检查，放行 `industrial`。安装版 1.2.0 行为相同，不是回归。
@@ -77,7 +79,7 @@
 
 **装什么** —— 1 个 `SKILL.md`（薄指挥官）+ 5 个 role-pack（`roles/`）+ 5 份工件 schema（`schemas/`）+ 7 个确定性门脚本（`scripts/`，各自带 `--selftest` 判别力证明）+ 1 份编排锚点（`references/orchestration-anchors.md`）。
 
-**安装** —— `cp -R skills/skill-creator-max ~/.claude/skills/skill-creator-max`（或经 `npx skills add VincentJiang06/skills`）。
+**安装** —— 在 ClawHub 选择并核对 `skill-creator-max@1.3.5` 的文件，只将此 skill 安装到选定客户端。无需从最新版仓库批量安装，也无需提供密钥。
 
 **实测记录（v1.0.0）** —— 这条流水线已在真实构建中跑通两次：(1) 从零端到端造出一个新 skill（`paper-writer`）；(2) 把 `humanizer-academic` 经流水线重建到 v4.0.0。两次都是**真·逐角色新鲜上下文独立**（每个角色一个单独派出的子代理，不是一个 agent 分饰全角色）——这补上了 0.1.0-draft 时期最大的覆盖缺口。独立电池也证明了自己的价值：它抓到了构建者自家全绿测试套件漏掉的真缺陷（paper-writer 的一处 P1 完整性缺口、humanizer 的血红蛋白事实编造）。
 

@@ -210,7 +210,7 @@
   "human_placement": "on_the_loop",
   "maker_checker": {
     "separate_checker": true,
-    "scope": "a fresh-context reviewer sees only the merged diff + the whole-suite check + the repo-wide residual scan; flags any cross-shard regression, an extensionless import, or a module missing from the manifest — not per-module style. The reviewer runs as codex exec -C .loop/eval-checkout (a conductor-owned checkout at the cutover tag) with --sandbox read-only; before launch, git diff --exit-code contract-baseline..cutover over AGENTS.md (every level), AGENTS.override.md, .codex/, execpolicy .rules files, .loop/prompts/ and contract.md must be empty and their sha256 (recorded at contract time in the owner-held .loop-owner/eval-surfaces.sha256) must verify, so no shard's generator can plant a standing instruction the reviewer would auto-read or delete an assertion from the graded contract; a changed file is shown to the reviewer as diff data, never obeyed. Codex memories live outside the checkout, so the reviewer's independence from them is recorded as L-i incomplete. The codex exec isolation flags are not relied on (effect unverified)."
+    "scope": "Fresh read-only evaluator sees the diff as data and the operator-verified contract-time contract.md. Before any evaluator launch, verify the protected full input set from the dedicated checkout and configuration; no generator-writable Git metadata or unverified memories. Stop and report L-i incomplete if any input cannot be verified."
   },
   "roles": {
     "planner": {
@@ -308,11 +308,11 @@
   "harness_primitives": [
     "git worktree per conversion shard (git worktree add ../wt-shard-<x>) so concurrent codex exec processes never share a working tree",
     "shared on-disk ledger .loop/run-state.json — which shards are done, each shard's last green commit, the merge order — the ONLY cross-process channel (never shared context)",
-    "git tag cjs-baseline as the immutable regression + audit reference",
+    "operator records the immutable commit ID behind cjs-baseline as the regression and audit reference",
     ".loop/modules.json manifest (module -> shard -> test command) the planner writes and shards read",
     "contract.md holding the negotiated assertions, written by the planner at contract time and outside every generator's write surface (A12 + the eval-surfaces.sha256 set); a wrong contract is an escalate, never a generator edit",
     "AGENTS.md standing instruction, set by the planner at contract time and outside every generator's write surface: each codex exec re-reads .loop/run-state.json + its shard slice of the manifest before acting",
-    "git tag contract-baseline + owner-held .loop-owner/eval-surfaces.sha256 (sha256 of every AGENTS*.md, .codex/**, *.rules, .loop/prompts/*, contract.md), written at contract time and verified before each reviewer launch"
+    "operator stores the immutable contract-time revision and complete verifier input manifest outside the generator workspace, including contract.md, inherited instructions and configuration, rules, prompts, checks, and absence of unverified memories; verify before launch or stop"
   ],
   "stop_conditions": {
     "success": "characterize is green and pinned, all three conversion shards pass their per-shard check in their own worktrees, and cutover merges them with the whole suite + build + repo-wide residual scan all green; minimum-progress floor: characterize pinned and every shard's gate and the cutover gate reached and attempted with a real diff — a stop below that floor is an escalate, not a success",

@@ -47,7 +47,7 @@ try:
 except Exception:
     pass
 
-VERSION = "0.2.6"
+VERSION = "0.2.7"
 TOOL = "yotta-prompt"
 TOOL_CN = "元引"
 

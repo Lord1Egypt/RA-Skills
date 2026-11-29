@@ -1,205 +1,140 @@
-# Liber SpeechAPI 参数说明文档
+# Liber SpeechAPI 参数说明
 
-## 概述
+## 能力边界
 
-Liber SpeechAPI skill 提供三类能力：
+日常听写 / 朗读 / 频道语音条走 **OpenClaw 语音提供商插件**。本 Skill 负责：
 
-1. **Telegram/openclaw 语音工作流**：语音输入 → ASR → 回复压缩 → Telegram OGG/Opus TTS
-2. **通用文字转语音**：显式把文本合成为音频，默认输出 `wav`
-3. **通用语音转文字**：显式把音频转为结构化识别结果，默认输出 `json`
+1. 诊断与自发现（`health` / `models` / `help`）
+2. 高级 / 批量 ASR（含 `srt`/`vtt`、词级时间戳、VAD、热词）
+3. 精细 TTS 采样与响度控制
+4. VC 换音
 
-配置支持 `config.json` 中的 `default` 值，表示使用后端默认参数，不在请求中传递该字段。
+服务端优先使用 `/api/v2`；客户端自动探测并回退 `/api/v1`。v2 参数在 v1 服务上不会静默忽略，会直接报错。
 
----
-
-## 配置文件结构
-
-### config.json 格式
-
-```json
-{
-    "asr": {
-        "model": "openai/whisper-large-v3",
-        "language": "zh",
-        "task": "transcribe",
-        "timestamps": "chunk"
-    },
-    "tts": {
-        "model": "multilingual",
-        "language": "zh",
-        "format": "wav"
-    },
-    "global": {
-        "voice_summary_limit": 100,
-        "telegram_tts_format": "ogg_opus",
-        "asr_output": "json"
-    }
-}
-```
-
-### 默认值处理规则
-
-- 如果参数值为 `default` 或 `null`，请求时不传递该字段
-- 使用后端服务器默认值
-- `tts.format` 用于通用 TTS 默认输出格式
-- `global.telegram_tts_format` 用于 Telegram 场景语音格式
-- `global.asr_output` 用于通用 ASR 默认输出模式
+配置里的 `"default"` 或 `null` 表示不传该字段，使用服务端默认值。
 
 ---
 
-## ASR 参数详解 (Insanely Fast Whisper)
+## 配置文件
 
-### 核心参数
+见 `references/config.md`。默认 `tts.model=multilingual_v3`，`asr.model=default`，`global.api_version=auto`。
 
-| 参数名 | 类型 | 默认值 | 描述 |
-|--------|------|--------|------|
-| `model` | string | `openai/whisper-large-v3` | 预训练模型名称 |
-| `language` | string | `zh` | 输入音频语言 |
-| `task` | string | `transcribe` | 任务类型：`transcribe` 或 `translate` |
-| `timestamps` | string | `chunk` | 时间戳粒度：`chunk` 或 `word` |
-
-### 性能参数
-
-| 参数名 | 类型 | 默认值 | 描述 |
-|--------|------|--------|------|
-| `batch_size` | integer | 后端默认 | 并行计算批次大小 |
-| `flash` | boolean | 后端默认 | 是否使用 Flash Attention 2 加速 |
-
-### 高级功能参数
-
-| 参数名 | 类型 | 默认值 | 描述 |
-|--------|------|--------|------|
-| `hf_token` | string | `null` | Hugging Face 访问令牌 |
-| `diarization_model` | string | 后端默认 | 说话人分割模型 |
-| `num_speakers` | integer | `null` | 确切说话人数量 |
-| `min_speakers` | integer | `null` | 最小说话人数量 |
-| `max_speakers` | integer | `null` | 最大说话人数量 |
-| `transcript_path` | string | 后端默认 | 转录结果保存路径 |
-
-### 输出模式
-
-| 模式 | 默认值 | 描述 |
-|------|--------|------|
-| `json` | 是 | 返回完整 ASR JSON |
-| `text` | 否 | 仅返回识别文本 |
+`options` 里的字段会平铺到 v2 JSON 请求。CLI 的 `--params` 优先级最高。
 
 ---
 
-## TTS 参数详解 (Chatterbox)
+## TTS 通用参数
 
-### 模型配置
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `text` | string | 必填 | 要合成的文本 |
+| `model` | string | `multilingual_v3` | 11 个模型包之一 |
+| `language` | string | `zh` | 语言代码 |
+| `format` | string | `wav` | `wav` 或 `ogg_opus`（本地后缀 `.ogg`） |
+| `prompt_file_id` | string | 无 | v2 参考音频 file_id |
+| `speed` | number | 1.0 | 0.5–2.0；ffmpeg atempo，保持音高 |
+| `normalize_loudness` | bool | false | ffmpeg loudnorm |
+| `target_lufs` | number | -16 | -40 到 -5 |
+| `ref_start` | number | 0 | 参考音频起始秒 |
+| `ref_duration` | number | 0 | 参考音频时长；0 表示完整 |
 
-| 参数名 | 类型 | 默认值 | 描述 |
-|--------|------|--------|------|
-| `model` | string | `multilingual` | 模型类型：`multilingual`、`turbo`、`standard` |
-| `language` | string | `zh` | 输出语言 |
-| `format` | string | `wav` | 通用 TTS 默认输出格式 |
+## TTS 模型差异
 
-### 生成参数
+| 参数 | multilingual/standard/语言包 | turbo/nano |
+|---|---|---|
+| `exaggeration` | ✅ 0–2，默认 0.5 | ❌ |
+| `cfg_weight` | ✅ 0–1，默认 0.5 | ❌ |
+| `temperature` | ✅ 0.05–2，默认 0.8 | ✅ |
+| `repetition_penalty` | ✅ 1–2，默认 1.2 | ✅ |
+| `min_p` | ✅ 0–1，默认 0.05 | ❌ |
+| `top_p` | ✅ 默认 1.0 | ✅ 默认 0.95 |
+| `top_k` | ❌ | ✅ 默认 1000 |
+| `norm_loudness` | ❌ | ✅ 默认 true |
 
-| 参数名 | 类型 | 默认值 | 描述 |
-|--------|------|--------|------|
-| `repetition_penalty` | float | 后端默认 | 重复惩罚系数 |
-| `temperature` | float | 后端默认 | 采样温度 |
-| `top_p` | float | 后端默认 | 核采样概率阈值 |
-| `top_k` | integer | 后端默认 | Top-K 采样 |
-| `norm_loudness` | boolean | 后端默认 | 是否标准化音频响度 |
-| `exaggeration` | float | 后端默认 | 夸张度系数 |
-| `cfg_weight` | float | 后端默认 | 无分类器引导权重 |
+Chatterbox TTS 没有 `seed`、`pitch` 或离散情绪标签参数。`exaggeration` 是语气强度，不是“开心/悲伤”。
 
-### 输出格式规则
+11 个模型包：
 
-| 场景 | 默认输出 |
-|------|----------|
-| 直接文字转语音 | `wav` |
-| Telegram 语音回复 | `ogg_opus` |
-| 显式指定格式 | 使用用户指定格式 |
+`multilingual_v3`、`multilingual_v2`、`standard`、`turbo`、`nano`、`zh-cmn`、`es-mx`、`es-es`、`pt-br`、`pt-pt`、`hi`。
 
----
-
-## 全局参数
-
-| 参数名 | 类型 | 默认值 | 描述 |
-|--------|------|--------|------|
-| `voice_summary_limit` | integer | 100 | 语音回复文本长度限制 |
-| `default_clone_audio` | string | `tmp/clone.wav` | 默认声音克隆参考音频路径 |
-| `telegram_tts_format` | string | `ogg_opus` | Telegram 语音输出格式 |
-| `asr_output` | string | `json` | 通用 ASR 默认输出模式 |
+（`multilingual` 仅为 `multilingual_v2` 的服务端别名；客户端默认与旧配置迁移使用 `multilingual_v3`。）
 
 ---
 
-## 常见配置场景
+## ASR 通用参数
 
-### 场景 1: 通用文字转语音
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `file_id` | string | 必填（v2） | 输入音频/视频 |
+| `model` | string | 服务端默认 | `large-v3`、`large-v3-turbo`、`qwen3-asr-1.7b` |
+| `language` | string | 自动 | 语言代码 |
+| `task` | string | `transcribe` | `transcribe` 或 `translate` |
+| `timestamps` | string | `segment` | `none` / `segment` / `word` |
+| `response_format` | string | `json` | `json` / `verbose_json` / `text` / `srt` / `vtt` |
 
-```json
-{
-    "tts": {
-        "model": "multilingual",
-        "language": "zh",
-        "format": "wav"
-    }
-}
-```
+### faster-whisper 专属
 
-### 场景 2: Telegram/openclaw 语音回复
+`beam_size`、`best_of`、`patience`、`length_penalty`、`repetition_penalty`、`no_repeat_ngram_size`、`temperature`、`compression_ratio_threshold`、`log_prob_threshold`、`no_speech_threshold`、`condition_on_previous_text`、`prompt_reset_on_temperature`、`initial_prompt`、`prefix`、`hotwords`、`suppress_blank`、`suppress_tokens`、`max_initial_timestamp`、`prepend_punctuations`、`append_punctuations`、`multilingual`、`vad_filter`、`vad_parameters`、`chunk_length`、`clip_timestamps`、`hallucination_silence_threshold`、`language_detection_threshold`、`language_detection_segments`、`max_new_tokens`。
 
-```json
-{
-    "tts": {
-        "model": "multilingual",
-        "language": "zh",
-        "format": "wav"
-    },
-    "global": {
-        "telegram_tts_format": "ogg_opus",
-        "voice_summary_limit": 100
-    }
-}
-```
+### Qwen3-ASR 专属
 
-### 场景 3: 通用语音转文字
+`max_new_tokens`（默认 512）、`max_inference_batch_size`（默认 4）、`timestamps`。
 
-```json
-{
-    "asr": {
-        "language": "zh",
-        "task": "transcribe",
-        "timestamps": "word"
-    },
-    "global": {
-        "asr_output": "json"
-    }
-}
-```
+Qwen 不支持：`task=translate`、`vad_filter`、`beam_size`、`initial_prompt`、`hotwords`、`temperature`、各种 threshold、language detection、suppress/punctuation、clip/chunk。
 
-### 场景 4: 语音克隆
+已废弃（旧 `insanely-fast-whisper`，勿再使用）：`flash`、`batch_size`、`hf_token`、说话人分离相关字段、`timestamps=chunk`。
 
-```json
-{
-    "tts": {
-        "model": "multilingual",
-        "language": "zh",
-        "cfg_weight": 0.5
-    },
-    "global": {
-        "default_clone_audio": "tmp/clone.wav"
-    }
-}
-```
+`timestamps=word` 时返回顶层 `words`；`chunks` 仍是句子级。
 
 ---
 
-## 参数优化建议
+## VC 通用参数
 
-### 性能优化
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `file_id` | string | 必填 | 源音频/视频 |
+| `prompt_file_id` | string | 必填 | 目标音色参考音频 |
+| `model` | string | `chatterbox` | `chatterbox` 或 `seed-vc` |
+| `segments` | array | 无 | `[{start,end}]` |
+| `convert_all` | bool | true（配置） | 忽略 segments，整段替换 |
+| `segment_padding` | number | 0 | 段前后扩展秒数 |
+| `merge_gap` | number | 0.05 | 相邻段合并间隔 |
+| `min_segment` | number | 0.02 | 最短段 |
+| `ref_start` | number | 0 | 参考音频起始秒 |
+| `ref_duration` | number | 0 | 参考音频时长；0 表示完整 |
+| `denoise` | bool | false | ffmpeg afftdn 去底噪 |
+| `normalize_loudness` | bool | false | 输出响度归一 |
+| `target_lufs` | number | -16 | 响度目标 |
+| `output_sample_rate` | number | 0 | 0 跟随源；8000–192000 |
+| `max_window` | number | 20 | 外层分段窗口 5–30 秒 |
+| `context` | number | 0.15 | 接缝上下文 0–0.5 秒 |
+| `fade` | number | 0.02 | 接缝淡化 0–0.1 秒 |
 
-- GPU 设备建议使用 `flash=true`
-- 内存不足时减小 `batch_size`
-- 快速转录可使用更轻模型
+### Seed-VC 专属
 
-### 质量优化
+`seed`、`diffusion_steps`（默认 10）、`inference_cfg_rate`（默认 0.7）、`n_quantizers`（默认 3）、`temperature`（默认 1.0）、`ref_max_len`（默认 25）、`length_adjust`（默认 1.0）、`overlap_frame_len`（默认 16）。
 
-- 使用 `openai/whisper-large-v3` 获得更好的识别质量
-- TTS 使用 `standard` 模型获得更高音质
-- 调整 `cfg_weight` 控制克隆相似度
+### Chatterbox VC
+
+没有模型级采样参数。参考音频固定使用前 10 秒；用 `ref_start`/`ref_duration` 选择片段。
+
+### 不支持
+
+`dereverb`、`pitch`、`semi_tone_shift`、`auto_f0_adjust`、`f0_condition`、说话人分离。当前 Seed-VC V1 的 `f0_condition=false`，不能做变调。
+
+---
+
+## 服务限制
+
+服务端默认不限制音频时长、上传大小或文本长度：
+
+- `LIBER_SPEECH_MAX_UPLOAD_BYTES=0`
+- `LIBER_SPEECH_MAX_MEDIA_SECONDS=0`
+
+模型限制写在 `/api/v2/help` 的 `model_limits`：
+
+- Chatterbox VC 参考音频 10 秒
+- Seed-VC 参考音频 25 秒
+- Qwen3-ASR `max_new_tokens=512`、`max_inference_batch_size=4`
+
+长音频由 ASR 分块和 VC 窗口处理；资源不足时返回 `resource_exhausted` / `model_limit_exceeded`。

@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils import activity_ops
 
 
+# Validates: E2C-040
 class TestStartSession(unittest.TestCase):
     """Tests for start_session function."""
 
@@ -61,6 +62,7 @@ class TestStartSession(unittest.TestCase):
         self.assertIn("Session started", output)
 
 
+# Validates: E2C-040, E2C-041
 class TestLogSkip(unittest.TestCase):
     """Tests for log_skip function."""
 
@@ -117,6 +119,7 @@ class TestLogSkip(unittest.TestCase):
             )
 
 
+# Validates: E2C-040, E2C-041
 class TestLogEvent(unittest.TestCase):
     """Tests for log_event function."""
 
@@ -199,6 +202,7 @@ class TestLogEvent(unittest.TestCase):
             )
 
 
+# Validates: E2C-040
 class TestEndSession(unittest.TestCase):
     """Tests for end_session function."""
 
@@ -286,6 +290,7 @@ class TestEndSession(unittest.TestCase):
         self.assertEqual(len(activity["sessions"]), 50)  # MAX_SESSIONS
 
 
+# Validates: E2C-040
 class TestShowActivity(unittest.TestCase):
     """Tests for show_activity function."""
 

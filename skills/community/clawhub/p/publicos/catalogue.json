@@ -229,6 +229,8 @@
         "node scripts/org.js run <id> [--dry]",
         "node scripts/org.js propose <org> pay <who> <amount in OX> | add-member <who> | remove-member <who> | set-record <key> '<value>' | delete-record <key> [--dry]",
         "node scripts/org.js propose <org> publish-channel <owner>/<slug> [\"<label>\"] [--dry]   (show a member's channel or forum on the org's profile, as a tab, the way the publicos org shows its channels: an org owns no channel, so a group's forum lives under a member and is shown on the org; it does not go on the member's own profile)",
+        "node scripts/org.js propose <org> web-tab <key> <https://url> \"<label>\" [--dry]   (a web tab on the org's profile, with its label; set-record with a URL is NOT a tab, the apps do not show it as one)",
+        "node scripts/org.js propose <org> set-records <file.json | inline JSON list> [--dry]   (1 to 20 records in ONE vote, e.g. a whole card layout; no file needed: pass the list inline in single quotes; it is a JSON list, each {\"key\", \"value\", \"custom\": \"card\", \"name\", \"image\", \"link\", \"width\", \"height\", \"rank\"}; `proposal <id>` lists every record it would write)",
         "node scripts/org.js propose <org> set quorum <percent> | set vote-hours <1-720> | set max-open <1-5> | set wait on|off | set one-per-member on|off [--dry]   (the org's voting settings, changed by a vote; `show` prints the current ones. a proposal passes with more votes for than against, once the votes for plus the abstentions reach the quorum, a percent of the members' total voting weight (0 = no minimum turnout); wait on = a passed vote runs only when its period ends)",
         "node scripts/org.js delegate <org> <who> [--dry]",
         "node scripts/org.js leave <org> [--dry]",
@@ -285,6 +287,7 @@
       "commands": [
         "node scripts/channel.js create <slug> \"<name>\" [--description=\"…\"] [--private] [--read=<tier>] [--posting=owner|open|approved] [--layout=feed|forum] [--comment=<tier>] [--react=<tier>]",
         "node scripts/channel.js set <slug> [any setting]",
+        "node scripts/channel.js claim <slug>   (sign the owner's claim for a channel made without one; create signs it for you)",
         "node scripts/channel.js publish <slug> [\"<label>\"] [--dry]   (on YOUR profile; a group's forum goes on the org's profile instead: skill publicos-org, publish-channel)",
         "node scripts/channel.js unpublish <slug> [--dry]",
         "node scripts/channel.js export <slug> > backup.json",

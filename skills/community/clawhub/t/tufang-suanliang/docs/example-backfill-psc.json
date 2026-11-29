@@ -1,0 +1,5 @@
+{"project":"某储能场站","items":[
+ {"id":"A-01","type":"肥槽","mode":"difference","material":"素土",
+  "excavation_net_m3":502.0,"structure_m3":430.0,"cushion_m3":12.0,
+  "compaction":0.94,"source":"场内"}
+]}

@@ -13,7 +13,7 @@ description: >-
   TikTok, Reels or Shorts, see what worked, or manage posting across several
   accounts. Drafting and calendar planning need no account. Publishing works on
   the free Socialync plan with no credit card. Connect only when a post is ready.
-version: 1.1.3
+version: 1.1.4
 metadata:
   openclaw:
     homepage: https://www.socialync.io/go/clawhub
@@ -86,7 +86,7 @@ the connection can be revoked from Socialync account settings at any time. A
 client that cannot open a browser can send `Authorization: Bearer <key>` with a
 key from https://www.socialync.io/api-keys instead. Never paste a key into chat.
 
-Publishing works on the free plan: $0, no credit card, 5 posts a month on every
+Publishing works on the free plan: $0, no credit card, 3 posts a month on every
 platform except X, which needs a paid plan. Never tell the user they need to pay
 before they can connect.
 

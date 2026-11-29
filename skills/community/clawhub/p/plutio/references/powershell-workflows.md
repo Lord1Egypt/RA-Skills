@@ -4,16 +4,18 @@ Complete examples using PowerShell 7 for common Plutio task management workflows
 
 ## Setup & Environment Variables
 
-Store credentials securely. PowerShell 7 will cache the access token locally (~1 hour).
+Store credentials securely, and give them to the CLI through the environment, never as arguments. The CLI caches the access token locally (~1 hour). In OpenClaw, set them in the skill's settings; in a terminal:
 
 ```powershell
-# Set environment variables (for your session)
+# Set environment variables (for your session), read without echo so nothing lands in your history
 $env:PLUTIO_SUBDOMAIN = "grewing"
-$env:PLUTIO_APP_KEY = "your_app_key_here"
-$env:PLUTIO_SECRET = "your_secret_here"
+$env:PLUTIO_APP_KEY = Read-Host -MaskInput 'Plutio app key'
+$env:PLUTIO_SECRET = Read-Host -MaskInput 'Plutio secret'
 
-# Or use inline in each command - See examples below
+# Every example below then runs without credential flags
 ```
+
+Without the variables, the CLI asks for the credentials with a hidden prompt, or reads them from stdin with `--credentials-stdin` (two lines: app key, then secret).
 
 ## Workflow 1: Check Today's Tasks
 
@@ -27,8 +29,6 @@ $today = Get-Date -Format "yyyy-MM-dd"
 python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
   --project-id $projectId `
   --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET `
   --status open `
   --json | ConvertFrom-Json | Where-Object { $_.dueDate -like "$today*" }
 ```
@@ -49,9 +49,7 @@ python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py
   --due-date $dueDate `
   --priority "medium" `
   --status "open" `
-  --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET
+  --subdomain grewing
 ```
 
 ## Workflow 3: Batch Close Tasks
@@ -65,8 +63,6 @@ $projectId = "your_project_id"
 $tasks = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
   --project-id $projectId `
   --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET `
   --json | ConvertFrom-Json | Where-Object { $_.priority -eq "high" }
 
 # Close each task
@@ -75,9 +71,7 @@ foreach ($task in $tasks) {
   python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py update-task `
     --task-id $task._id `
     --status "closed" `
-    --subdomain grewing `
-    --app-key $env:PLUTIO_APP_KEY `
-    --secret $env:PLUTIO_SECRET
+    --subdomain grewing
 }
 ```
 
@@ -93,8 +87,6 @@ $searchName = "John"
 # List all people and find by name
 $person = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-people `
   --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET `
   --json | ConvertFrom-Json | Where-Object { $_.name.first -eq $searchName } | Select-Object -First 1
 
 if ($person) {
@@ -104,9 +96,7 @@ if ($person) {
   python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py update-task `
     --task-id $taskId `
     --assignee-id $person._id `
-    --subdomain grewing `
-    --app-key $env:PLUTIO_APP_KEY `
-    --secret $env:PLUTIO_SECRET
+    --subdomain grewing
 } else {
   Write-Host "Person not found: $searchName"
 }
@@ -125,8 +115,6 @@ $nextWeek = $today.AddDays(7)
 $tasks = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
   --project-id $projectId `
   --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET `
   --json | ConvertFrom-Json
 
 # Categorize
@@ -165,8 +153,6 @@ Get a summary of projects and how many tasks each has:
 # Get all projects
 $projects = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-projects `
   --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET `
   --json | ConvertFrom-Json
 
 Write-Host "📋 PROJECTS SUMMARY`n"
@@ -176,8 +162,6 @@ foreach ($project in $projects) {
   $tasks = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
     --project-id $project._id `
     --subdomain grewing `
-    --app-key $env:PLUTIO_APP_KEY `
-    --secret $env:PLUTIO_SECRET `
     --json | ConvertFrom-Json
   
   $taskCount = if ($tasks -is [array]) { $tasks.Count } else { 1 }
@@ -198,9 +182,7 @@ python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py
   --priority "high" `
   --due-date "2026-03-20" `
   --description "Updated description with more details" `
-  --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET
+  --subdomain grewing
 ```
 
 ## Workflow 8: Create Task with Custom Fields
@@ -222,9 +204,7 @@ python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py
   --description "Task containing custom field data" `
   --priority "medium" `
   --custom-fields $customFields `
-  --subdomain grewing `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET
+  --subdomain grewing
 ```
 
 ## Workflow 9: Scheduled Daily Check (Windows Task Scheduler)
@@ -235,8 +215,9 @@ Create a PowerShell script and schedule it with Windows Task Scheduler:
 ```powershell
 # Plutio Daily Check Script
 $env:PLUTIO_SUBDOMAIN = "grewing"
-$env:PLUTIO_APP_KEY = "your_app_key"
-$env:PLUTIO_SECRET = "your_secret"
+# Credentials come from a secret vault (Microsoft.PowerShell.SecretManagement), never from this file:
+$env:PLUTIO_APP_KEY = Get-Secret -Name PlutioAppKey -AsPlainText
+$env:PLUTIO_SECRET = Get-Secret -Name PlutioSecret -AsPlainText
 
 # Run the daily briefing workflow
 & "C:\Scripts\plutio-daily-briefing.ps1"

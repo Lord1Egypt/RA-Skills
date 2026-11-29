@@ -43,6 +43,17 @@ CONFIG_KV = re.compile(r'^\s*"[^"]+"\s*:\s*-?\d+(?:\.\d+)?\s*,?\s*$')
 DEPENDENCY_SPEC = re.compile(r'^\s*[A-Za-z0-9_.\-]+\s*(?:>=|==|~=|<=)\s*\d')
 PUBLIC_COMMIT = re.compile(r'(?i)commit')
 
+# 下列语境里的数字不是图纸实测值，属“非数据语境”，豁免“结果数值”：
+# 文件体积/设备容量（18.7 KB、1.25MW、5.0MWh）、建筑标高写法（±0.000）、图幅比例（1:0.707）。
+# 加这些不是因为吵，是因为它们把真问题埋了——0.53.0 之前一轮 41 处命中里，
+# 真正要处理的项目名/绝对路径只有 12 处，其余全是这类噪声。
+NON_DATA_UNIT = re.compile(r'\d+(?:\.\d+)?\s*(?:KB|MB|GB|kW|MW|MWh|kWh|kVA|MPa)\b')
+BUILDING_ZERO = re.compile(r'±\s*0\.0+')
+DRAWING_SCALE = re.compile(r'1\s*:\s*\d')
+# rules/*.json 里 *_comment / *_note 是设计说明（阈值来历、教学示例），不是数据。
+# 允许前导下划线：_surface_ratio_comment 这类内部注释键常以下划线开头。
+COMMENT_KEY = re.compile(r'^\s*"[A-Za-z0-9_]*(?:comment|note)"\s*:', re.I)
+
 
 REDACTIONS = [
     (re.compile(r'/Volumes/[^\s、，）)]*'), '<介质路径>'),
@@ -68,7 +79,11 @@ def scan(files):
             kinds = [name for name, pattern in PATTERNS if pattern.search(probe)]
             if "结果数值" in kinds and (any(k in line for k in TOLERATED_CONFIG_KEYS)
                                         or (path.suffix == ".json" and CONFIG_KV.match(line))
-                                        or DEPENDENCY_SPEC.match(line)):
+                                        or (path.suffix == ".json" and COMMENT_KEY.match(line))
+                                        or DEPENDENCY_SPEC.match(line)
+                                        or NON_DATA_UNIT.search(line)
+                                        or BUILDING_ZERO.search(line)
+                                        or DRAWING_SCALE.search(line)):
                 kinds.remove("结果数值")
             if "文件摘要" in kinds and PUBLIC_COMMIT.search(line):
                 kinds.remove("文件摘要")
@@ -89,9 +104,14 @@ def main() -> int:
                         help="跳过的目录名，逗号分隔")
     parser.add_argument("--apply", action="store_true", help="就地打码（默认只报告）")
     parser.add_argument("--allow", default="", help="豁免子串，逗号分隔")
+    parser.add_argument("--fail-kinds", default="绝对路径,文件摘要,阶段产物名",
+                        help="命中这些类才返回 1（阻断发布）；其余类只作提示，不阻断。"
+                             "默认：绝对路径,文件摘要,阶段产物名——因为孤立数值脱离图名后"
+                             "没有识别性，全当阻断会把真问题埋在噪声里")
     args = parser.parse_args()
     suffixes = tuple(item.strip() for item in args.ext.split(",") if item.strip())
     allow = [item.strip() for item in args.allow.split(",") if item.strip()]
+    fail_kinds = {item.strip() for item in args.fail_kinds.split(",") if item.strip()}
 
     files = []
     for raw in args.paths:
@@ -117,10 +137,15 @@ def main() -> int:
         print("已打码文件 %d 个" % changed)
 
     findings = scan(files)
+    blocking = [f for f in findings if fail_kinds & set(f[2])]
     for path, number, kinds, line in findings[:40]:
-        print("%s:%d [%s] %s" % (path, number, ",".join(kinds), line))
-    print("扫描 %d 个文件，命中 %d 处" % (len(files), len(findings)))
-    return 1 if findings else 0
+        tag = "阻断" if fail_kinds & set(kinds) else "提示"
+        print("[%s] %s:%d [%s] %s" % (tag, path, number, ",".join(kinds), line))
+    if len(findings) > 40:
+        print("… 另有 %d 处未列出" % (len(findings) - 40))
+    print("扫描 %d 个文件，命中 %d 处（阻断 %d 处 / 提示 %d 处）"
+          % (len(files), len(findings), len(blocking), len(findings) - len(blocking)))
+    return 1 if blocking else 0
 
 
 def allow_hit(path, allow):

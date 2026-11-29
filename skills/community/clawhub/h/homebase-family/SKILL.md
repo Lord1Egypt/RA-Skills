@@ -2,7 +2,7 @@
 name: homebase
 description: "Family household coordinator: calendar sync, morning and evening briefings with weather, kids' meal plans, school email and snack schedules, groceries, restaurant receipts, trip prep, a children's medication and symptom log, and optional utility-bill email monitoring. Reads Gmail and Calendar through the gog CLI; household data stays in local JSON files. Every tool goes through tools.py — read this before calling one."
 allowed-tools: "Bash(python3 {baseDir}/tools.py:*) Bash({baseDir}/bin/homebase.sh:*) Bash(gog:*) view_image"
-metadata: {"openclaw": {"requires": {"bins": ["gog"]}}}
+metadata: {"openclaw": {"requires": {"bins": ["gog"]}, "permissions": {"network": ["api.open-meteo.com", "geocoding-api.open-meteo.com", "air-quality-api.open-meteo.com", "zenquotes.io"], "exec": ["gog"], "env": ["HOMEBASE_CONFIG", "GOG_BIN"], "files": {"read": ["{baseDir}/config.json", "~/.openclaw/media/inbound/"], "write": ["{baseDir}/household/", "{baseDir}/calendar_data/", "{baseDir}/attachments/"]}}}}
 license: MIT
 ---
 
@@ -126,11 +126,11 @@ one are in `{baseDir}/references/agent.md`.
 
 | Tool | Does |
 |---|---|
-| `log_medication` **W** | Log a dose. Warns on weight-based range, minimum interval and the 24h count. With no amount, repeats a recent dose marked assumed, or asks. |
+| `log_medication` **W** | Log a dose. Warns on weight-based range, minimum interval and the 24h count before that dose. With no amount, repeats a recent dose marked assumed, or asks. Refuses an unnamed medicine, an ambiguous child, and a repeat of a dose already logged at that minute (`second_dose` / `replace_same_time` resolve it). |
 | `log_fever` **W** | Log a temperature, or a subjective fever. |
 | `log_symptom` **W** | Log symptoms. |
 | `get_health_summary` | A doctor-friendly summary over N days, plus where each recent medicine stands now (count, earliest next dose). |
-| `update_child_weight` **W** | Update a weight. A child with no weight gets **no** dose-range checking at all. |
+| `update_child_weight` **W** | Update a weight; zero, negative or non-numeric is refused. A child with no weight gets **no** dose-range checking at all. |
 | `schedule_medication_reminder` **W** | Note a follow-up dose time. |
 
 **Kid profiles and trips**
@@ -265,7 +265,7 @@ the only thing you both read.
 cp config.example.json config.json && chmod 600 config.json   # then fill it in
 gog auth add <your-google-account> --services gmail,calendar
 pip install -e .
-python -m pytest          # 657 tests
+python -m pytest          # 730 tests
 python setup_check.py     # config + gog auth + live calendar sanity check
 ```
 
@@ -307,7 +307,24 @@ Outbound network, the complete list:
 - **`zenquotes.io`** for the briefing's thought of the day. No key; on any
   failure it falls back to a local pool.
 
+`briefing.weather: false` and `briefing.positive_message: false` in
+`config.json` stop the Open-Meteo and zenquotes calls from the briefing.
 No telemetry, no analytics, no third-party tracking. Nothing else is contacted.
+
+## Permissions
+
+Declared in the frontmatter `metadata.openclaw.permissions`, and the complete
+list:
+
+- **Network:** the four hosts above. Google only through `gog`.
+- **Exec:** `gog`, with a fixed argument list and no shell.
+- **Environment:** `HOMEBASE_CONFIG` (path to `config.json`; the test suite
+  sets it) and `GOG_BIN` (path to the gog binary). Nothing else is read from
+  the environment, and no secret is.
+- **Files:** reads `config.json`, and images the WhatsApp bridge saved in
+  `~/.openclaw/media/inbound/` (receipt and snack-photo routing; read only,
+  never moved or deleted). Writes only under the skill's own `household/`,
+  `calendar_data/` and `attachments/`.
 
 ## What a security scanner will see, and why
 
@@ -330,7 +347,10 @@ No telemetry, no analytics, no third-party tracking. Nothing else is contacted.
   `gog auth status` reports which.
 - The calendar sync merges every `supported_calendars` entry with
   `enabled: true`. Disabling an entry also evicts its cached events.
-- Health warnings are advisory. Nothing refuses a dose.
+- Health warnings are advisory: a dose the tool can identify is logged
+  whatever they say. It refuses only what it cannot record correctly — an
+  unnamed medicine, a name that fits two children, an unconfirmed repeat of a
+  dose already logged at that minute.
 
 ## Troubleshooting
 

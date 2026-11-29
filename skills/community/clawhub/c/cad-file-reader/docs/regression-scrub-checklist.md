@@ -19,12 +19,10 @@
 
 ## 2. 回归执行方式
 
-```bash
-scripts/self_test.sh --manifest <本地真图清单>.json   # 三合一闭环：doctor + 自测 + 真图回归
+```python3 scripts/run_cad.py self_test --manifest <本地真图清单>.json   # 三合一闭环：doctor + 自测 + 真图回归
 ```
 真图回归单跑等价命令：
-```bash
-scripts/run_real_dwg_regression.sh --manifest <本地真图清单>.json --report-json <脱敏报告>.json
+```python3 scripts/run_cad.py run_real_dwg_regression --manifest <本地真图清单>.json --report-json <脱敏报告>.json
 ```
 
 - 清单结构：`{"cases":[{"id":"...","name":"...","path":"/本地/介质/...","kind":"electrical|structural|site|...","expect":{...}}]}`
@@ -35,9 +33,8 @@ scripts/run_real_dwg_regression.sh --manifest <本地真图清单>.json --report
 
 ## 2. 一键发布预检
 
-```bash
-scripts/run_preflight.sh                          # 全量自测 + 契约样例 + 脱敏扫描
-scripts/run_preflight.sh --manifest 真图清单.json  # 再加上真实图纸回归
+```python3 scripts/run_cad.py run_preflight                          # 全量自测 + 契约样例 + 脱敏扫描
+python3 scripts/run_cad.py run_preflight --manifest 真图清单.json  # 再加上真实图纸回归
 ```
 任一环节失败即视为未通过，禁止发布。
 

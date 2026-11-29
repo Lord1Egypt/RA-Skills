@@ -2,6 +2,16 @@
 # -*- coding: utf-8 -*-
 """几何轴网提取：从 LINE 实体还原轴网，供跨专业对照使用。
 
+与 `cad_axis_networks` 的分工
+----------------------------
+- **本模块（cad_axis_net）只认几何、不认文字**，输出轴网指纹 `axis_nets`，
+  是 `cad_structural_geometry` 与 `drawing_relation` 的底层库（`from cad_axis_net import axis_nets`）。
+  要回答「这栋楼轴网长什么样、两张图轴网一致不一致」用它。
+- **要按轴号出轴格区间的契约字段**（`axis_id` / `pos` / `grid.spans`）用 `cad_axis_networks.py`，
+  它走「轴号文字 + 线段佐证」路线、消费 cad_scan 详情 JSON，只作 CLI 与契约输出，不被当库引用。
+- 二者结论可能不一致，原因就是下面这段：天正导出的图形状可靠、轴号文字不可靠。
+  做跨图一致性判断以本模块为准；做「按轴号列表」以 cad_axis_networks 为准。
+
 为什么不用文字轴号
 ------------------
 轴号在天正导出的 DWG 里往往是「圆 + 线 + 文字」的组合对象，转 T3/导出后

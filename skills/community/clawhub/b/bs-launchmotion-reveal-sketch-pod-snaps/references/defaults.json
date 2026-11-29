@@ -1,0 +1,57 @@
+{
+  "slug": "bs-launchmotion-reveal-sketch-pod-snaps",
+  "title": "Sketch to Scene",
+  "mode": "light",
+  "durationSeconds": 7.4,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "sketch-name": "Sky Pod",
+    "width": "2.4 m",
+    "height": "2.4 m",
+    "headline": "From sketch to scene."
+  },
+  "limits": {
+    "sketch-name": 16,
+    "width": 8,
+    "height": 8,
+    "headline": 26
+  },
+  "notes": {
+    "headline": "last two words in blue gradient span"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "product-sketch",
+      "selector": "#pv-sketch video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "line sketch of the product turning; shown through a 520px circle with grayscale + multiply, so any clean line drawing works (poster/still frames in #pv-sketch img)"
+    },
+    {
+      "name": "product-render",
+      "selector": "#pv-color video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "finished colour render of the same product, framed to match the sketch inside the circle (poster/still frames in #pv-color img)"
+    },
+    {
+      "name": "world-photo",
+      "selector": "#world img",
+      "kind": "photo",
+      "aspect": "20:11",
+      "note": "landscape that blooms out behind the product"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

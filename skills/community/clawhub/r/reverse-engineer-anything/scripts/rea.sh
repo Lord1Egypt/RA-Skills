@@ -5,7 +5,7 @@
 # /work/app.apk.
 set -euo pipefail
 
-readonly default_image='psyb0t/reverse-engineer-anything:latest'
+readonly default_image='psyb0t/reverse-engineer-anything:v0.1.3@sha256:451e4f99c0c513ec65c05efe913ca546371f176709f93a54b0192d7aa620ff2c'
 
 log() {
 	local level="$1"
@@ -29,7 +29,7 @@ Examples:
   rea.sh --dir ./apks decode-android-resources /work/app.apk
   rea.sh --help
 
-REA_IMAGE overrides psyb0t/reverse-engineer-anything:latest.
+REA_IMAGE overrides the default image (psyb0t/reverse-engineer-anything:v0.1.3@sha256:451e4f99c0c513ec65c05efe913ca546371f176709f93a54b0192d7aa620ff2c).
 EOF
 }
 

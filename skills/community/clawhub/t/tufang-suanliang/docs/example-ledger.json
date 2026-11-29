@@ -1,0 +1,28 @@
+{
+  "project": "示例项目-某储能场站",
+  "zone": "一期场区",
+  "items": [
+    {
+      "code": "A-01",
+      "name": "PCS柜基础 ×10",
+      "form": "点",
+      "result": "docs/example-pit.json",
+      "backfill": "docs/example-backfill-result.json",
+      "note": "结施-05，同型 10 个按 count 批量"
+    },
+    {
+      "code": "B-01",
+      "name": "室外电缆沟 1200×1200",
+      "form": "线",
+      "result": "docs/example-section.json",
+      "note": "含井位去重，管道与垫层已扣"
+    },
+    {
+      "code": "C-01",
+      "name": "场地场平",
+      "form": "面",
+      "result": "docs/example-quantity.json",
+      "note": "实测 RTK 200 点，A 档"
+    }
+  ]
+}

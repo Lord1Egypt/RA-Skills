@@ -1,0 +1,73 @@
+{
+  "slug": "bs-launchmotion-reveal-headline-generated-image",
+  "title": "Typed Scene",
+  "mode": "dark",
+  "durationSeconds": 8.8,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "headline-left": "Type a line,",
+    "headline-right": "get a scene.",
+    "creator-initials": "MC",
+    "creator-name": "Mira Chen",
+    "title": "Coast run at dusk",
+    "prompt": "A silver coupe on a cliff road at sunset, slow tracking shot",
+    "made-label": "Made with",
+    "model": "Kling",
+    "likes": "12.4k",
+    "likes-after": "12.5k",
+    "comments": "860",
+    "shares": "2.1k",
+    "toast": "Shared to your feed"
+  },
+  "limits": {
+    "headline-left": 14,
+    "headline-right": 14,
+    "creator-initials": 2,
+    "creator-name": 18,
+    "title": 20,
+    "prompt": 70,
+    "made-label": 12,
+    "model": 12,
+    "likes": 6,
+    "likes-after": 6,
+    "comments": 6,
+    "shares": 6,
+    "toast": 26
+  },
+  "notes": {
+    "headline-left": "left half of the headline, before the thumbnail gap",
+    "headline-right": "right half of the headline",
+    "model": "name next to the model logo",
+    "likes-after": "count after the cursor likes the post"
+  },
+  "logos": [
+    "kling"
+  ],
+  "media": [
+    {
+      "name": "generated-clip",
+      "selector": "#v1",
+      "kind": "footage",
+      "aspect": "520:924",
+      "note": "vertical generated video that pops out of the headline gap; #card img is its poster frame"
+    },
+    {
+      "name": "model-logo",
+      "selector": "#made img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "third-party video model logo in the 'Made with' chip"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

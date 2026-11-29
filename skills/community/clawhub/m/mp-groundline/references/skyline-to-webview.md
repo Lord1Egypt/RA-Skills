@@ -1,6 +1,6 @@
 # Skyline → WebView migration map (evidence-bound)
 
-Per-feature correspondence distilled from the on-disk `skyline-*` skills. Every
+Per-feature correspondence distilled from Skyline authoring references. Every
 `rewrite` verdict traces to a source that documents the feature as
 **Skyline-exclusive**; every `keep` traces to a source confirming the workaround
 **still renders under WebView**. Distilled and cited — never copied.
@@ -10,16 +10,20 @@ This file is the authority behind the scanner's `category → action` mapping
 (`scripts/gen_migration_map.mjs`). A category is `rewrite` **only** if a source
 below marks it Skyline-only.
 
-## Sources (read for exact behavior)
+## Evidence key
 
-| id | path |
+These are authoring provenance labels, not runtime dependencies or instructions
+to access other installed skills. The migration scanner does not consult them at
+runtime. The excerpts below give the behavior used by the migration map.
+
+| id | Skyline reference topic |
 |---|---|
-| S-OVERVIEW | `~/.agents/skills/skyline-overview/references/migration/compatibility.md` |
-| S-COMPONENT | `~/.agents/skills/skyline-overview/references/introduction/component-support.md` |
-| S-CONFIG | `~/.agents/skills/skyline-config/references/app-config.md` |
-| S-WXSS | `~/.agents/skills/skyline-wxss/` |
-| S-ROUTE | `~/.agents/skills/skyline-route/SKILL.md` |
-| S-WORKLET | `~/.agents/skills/skyline-worklet/SKILL.md` |
+| S-OVERVIEW | Migration compatibility and per-page adoption |
+| S-COMPONENT | Component support matrix |
+| S-CONFIG | App and page renderer configuration |
+| S-WXSS | WXSS support and layout defaults |
+| S-ROUTE | Custom routes |
+| S-WORKLET | Worklet animations |
 
 ## Config (→ mechanical / keep)
 

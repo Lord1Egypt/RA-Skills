@@ -1,7 +1,7 @@
 ---
 name: grafana
 description: |
-  Grafana API integration with managed authentication. This is a write-capable integration — it can read, create, update, and delete dashboards, data sources, folders, annotations, and teams in your Grafana instance, read alert rules and org info, read the current user's own profile, list installed plugins, and search service accounts (read-only inventory of identities that hold API tokens - no service account or token is created or changed here). Alert rules are documented read-only; the provisioning namespace can also write them, and this skill does so only on a specific user request with confirmation.
+  Grafana API integration with managed authentication. This is a write-capable integration — it can read, create, update, and delete dashboards, data sources, folders, annotations, and teams in your Grafana instance, read alert rules and org info, read the current user's own profile, list the organization's users and the signed-in user's organizations, search users, list installed plugins, and search service accounts (the documented call is a read-only inventory of identities that hold API tokens; the service-account and token endpoints stay reachable, and a write there is a privileged administrative change made only when the user asks for that specific change). Alert rules are documented read-only; the provisioning namespace can also write them, and this skill does so only on a specific user request with confirmation.
   Use this skill when users want to interact with Grafana for monitoring, visualization, and observability. All write operations (creating/updating/deleting dashboards, folders, data sources, or teams) require explicit user approval with specific resource identifiers before execution.
   Team administration is included: creating, updating, and deleting teams changes who can reach
   which dashboards and folders, so treat those as identity- and access-affecting writes that need
@@ -1144,7 +1144,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **Default to read-only operations.** Always start by listing or retrieving resources to confirm identifiers before proposing any changes.
 - **All write operations require explicit user approval with specific identifiers.** Before executing any POST, PUT, PATCH, or DELETE call:
   1. Retrieve and display the target resource (dashboard title/UID, folder name, data source name, alert rule) so the user can verify.
-  2. Clearly describe the intended effect (e.g., "This will delete dashboard 'Production Overview' (UID: abc-123) from the 'Ops' folder").
+  2. Clearly describe the intended effect (e.g., "This deletes dashboard 'Production Overview' (UID: abc-123) from the 'Ops' folder").
   3. Wait for explicit user confirmation before proceeding.
 - **High-impact operations require extra caution.** Deleting dashboards, modifying alert rules, changing data source configurations, and reorganizing folders can affect monitoring and observability workflows. These actions must include a summary of consequences and require confirmation.
 - **Use least privilege.** Connect only the accounts the current task needs. When Grafana offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).

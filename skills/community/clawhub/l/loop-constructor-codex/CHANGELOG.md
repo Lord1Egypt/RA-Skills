@@ -4,6 +4,14 @@ All notable changes to this skill. Versioning is semver on the loop-design JSON
 schema the linter binds to (the linter is a byte copy of `loop-constructor`'s, pinned
 by sha256 below): a new required field / renamed key is a breaking change.
 
+## 0.3.1 - 2026-11-29
+
+- Fixed the contract-protection gap in the fresh-reader checklist and rendered
+  runbook. The evaluator relies on the operator-verified contract-time
+  `contract.md` and protected inputs; missing evidence stops execution.
+- The design linter schema is unchanged. A structural pass is not evidence that
+  the operator actually established or verified filesystem isolation.
+
 ## 0.3.0 - 2026-09-25
 
 Tracks `loop-constructor` **0.5.0** (sibling commit `befbd04`); skill-philosophy KB

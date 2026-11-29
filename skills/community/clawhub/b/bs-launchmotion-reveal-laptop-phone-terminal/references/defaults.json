@@ -1,0 +1,106 @@
+{
+  "slug": "bs-launchmotion-reveal-laptop-phone-terminal",
+  "title": "Every Device",
+  "mode": "light",
+  "durationSeconds": 6.8,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "nav-1": "Tasks",
+    "nav-2": "Reviews",
+    "nav-3": "History",
+    "task": "Move billing to Rust",
+    "status-running": "Working",
+    "status-done": "Done",
+    "model": "DeepSeek",
+    "step-1": "Read 128 files",
+    "step-2": "Rewrote 14 modules",
+    "step-3": "All 312 tests passing",
+    "progress": "Pull request opened",
+    "task-phone": "Billing to Rust",
+    "status-phone": "Working",
+    "status-phone-done": "Done",
+    "phone-1": "Files read",
+    "phone-2": "Code rewritten",
+    "phone-3": "Tests passing",
+    "phone-cta": "Review changes",
+    "term-1": "agent run migrate",
+    "term-2": "Rewriting 14 modules",
+    "term-3": "Running 312 tests",
+    "term-4": "All checks passed",
+    "chat-ask": "Can you update the docs too?",
+    "chat-reply": "Done, added to the PR.",
+    "pr-title": "Move billing to Rust",
+    "pr-checks": "Ready to merge",
+    "pr-cta": "Merge",
+    "caption": "Pick it up wherever you are."
+  },
+  "limits": {
+    "nav-1": 10,
+    "nav-2": 10,
+    "nav-3": 10,
+    "task": 24,
+    "status-running": 9,
+    "status-done": 9,
+    "model": 12,
+    "step-1": 26,
+    "step-2": 26,
+    "step-3": 26,
+    "progress": 30,
+    "task-phone": 16,
+    "status-phone": 9,
+    "status-phone-done": 9,
+    "phone-1": 15,
+    "phone-2": 15,
+    "phone-3": 15,
+    "phone-cta": 16,
+    "term-1": 24,
+    "term-2": 26,
+    "term-3": 26,
+    "term-4": 24,
+    "chat-ask": 30,
+    "chat-reply": 26,
+    "pr-title": 24,
+    "pr-checks": 22,
+    "pr-cta": 10,
+    "caption": 32
+  },
+  "notes": {
+    "caption": "last three words get the blue gradient"
+  },
+  "logos": [
+    "deepseek",
+    "github"
+  ],
+  "media": [
+    {
+      "name": "model-logo",
+      "selector": "#mdl img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "third-party model logo in the laptop task header"
+    },
+    {
+      "name": "code-host-logo",
+      "selector": "#pr .hd img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "third-party code host logo on the pull request card"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "laptop, phone, terminal, chat and PR cards are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

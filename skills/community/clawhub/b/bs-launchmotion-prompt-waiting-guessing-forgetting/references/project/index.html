@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Pain Words Crossed</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.13), transparent 70%),
+                    radial-gradient(900px 600px at 105% 110%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, #4D8DFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w { display: inline-block; opacity: 0; }
+
+/* S1 · rolling list */
+#cam { transform-origin: 960px 540px; }
+.big { font-size: 132px; line-height: 150px; font-weight: 600; letter-spacing: -0.045em; white-space: nowrap; }
+#lead { left: 0; top: 465px; width: 920px; text-align: right; }
+.item { left: 960px; top: 465px; }
+.item .word { position: relative; display: inline-block; }
+.item .caret { display: inline-block; width: 7px; height: 112px; margin-left: 6px; vertical-align: -14px; border-radius: 3px; background: var(--blue); opacity: 0; }
+.strike { position: absolute; left: -4px; right: -4px; top: 54%; height: 6px; border-radius: 3px; background: var(--faint); transform-origin: 0 50%; }
+
+/* S2 · just ask */
+#ask { left: 0; top: 300px; width: 1920px; text-align: center; font-size: 104px; line-height: 118px; font-weight: 600; letter-spacing: -0.045em; }
+#composer { left: 300px; top: 486px; width: 1320px; height: 140px; border-radius: 34px; padding: 2px; opacity: 0;
+  background: linear-gradient(120deg, #C9DAFF, #2F6BFF 30%, #8FB2FF 55%, #E3E8F0 80%);
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 30px 70px -26px rgba(29,78,216,0.35), 0 40px 120px -40px rgba(16,24,40,0.25); }
+#composer-in { position: relative; width: 100%; height: 100%; border-radius: 32px; background: var(--surface); }
+#spark { left: 40px; top: 44px; }
+#prompt { left: 106px; top: 40px; font-size: 44px; line-height: 56px; letter-spacing: -0.02em; white-space: nowrap; }
+#pcaret { display: inline-block; width: 4px; height: 46px; margin-left: 3px; vertical-align: -8px; border-radius: 2px; background: var(--blue); }
+#send { left: 1218px; top: 33px; width: 70px; height: 70px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 24px -8px rgba(47,107,255,0.75), inset 0 1px 0 rgba(255,255,255,0.25); }
+#ripple { left: 1218px; top: 33px; width: 70px; height: 70px; border-radius: 50%; border: 3px solid var(--blue); opacity: 0; }
+#reply { left: 300px; top: 680px; display: flex; align-items: center; gap: 22px; height: 108px; padding: 0 40px 0 22px; border-radius: 30px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 20px 50px -24px rgba(16,24,40,0.3); opacity: 0; }
+#avatar { width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(150deg, #4D8DFF, #1D4ED8); display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3); }
+#reply-text { font-size: 34px; letter-spacing: -0.02em; white-space: nowrap; }
+#reply-text b { font-weight: 600; color: var(--blue-deep); }
+#rcheck { margin-left: 8px; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.2" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="cam" class="layer">
+    <div id="lead" class="abs big"><span class="grad" data-slot="lead">No more</span></div>
+    <div class="item abs big"><span class="word"><span class="txt"></span><span class="strike"></span></span><span class="caret"></span></div>
+    <div class="item abs big"><span class="word"><span class="txt"></span><span class="strike"></span></span><span class="caret"></span></div>
+    <div class="item abs big"><span class="word"><span class="txt"></span><span class="strike"></span></span><span class="caret"></span></div>
+  </div>
+
+  <div id="ask" class="abs" data-slot="headline">Just ask <span class="grad">once.</span></div>
+  <div id="composer" class="abs"><div id="composer-in">
+    <svg id="spark" class="abs" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>
+    <div id="prompt" class="abs"><span id="typed"></span><span id="pcaret"></span></div>
+    <div id="ripple" class="abs"></div>
+    <div id="send" class="abs"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+  </div></div>
+  <div id="reply" class="abs">
+    <div id="avatar"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg></div>
+    <div id="reply-text" data-slot="reply">Done. I’ll remind you <b>Friday at 9:00</b>.</div>
+    <svg id="rcheck" width="36" height="36" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2F6BFF"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+
+<script>
+const PARAMS = {
+  words: ['waiting.', 'guessing.', 'forgetting.'],
+  prompt: 'Remind me to send Dana the deck on Friday',
+};
+const DUR = 7.2;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+const wordsIn = (el, t, step = 0.07) => tl.fromTo(splitWords(el), { opacity: 0, y: 26, filter: 'blur(14px)' },
+  { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: step }, t);
+const typeOn = (el, text, t, dur) => {
+  const chars = Array.from(text), st = { n: 0 };
+  const draw = () => { el.textContent = chars.slice(0, Math.round(st.n)).join(''); };
+  tl.fromTo(st, { n: 0 }, { n: chars.length, duration: dur, ease: 'none', onUpdate: draw, immediateRender: true, onStart: draw }, t);
+  draw();
+};
+
+// ── S1 · 0–4.0 · lead word holds, each new word types in while the older ones rise, fade and get struck out
+gsap.set('.strike', { scaleX: 0 });
+tl.fromTo('#lead', { opacity: 0, y: 40, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out' }, 0.08);
+tl.fromTo('#cam', { scale: 1.22 }, { scale: 1, duration: 3.9, ease: 'power2.inOut' }, 0);
+const items = $$('.item');
+const ROW = 140, T = [0.5, 1.45, 2.4];
+items.forEach((it, i) => {
+  const t = T[i];
+  tl.set(it.querySelector('.caret'), { opacity: 1 }, t);
+  typeOn(it.querySelector('.txt'), PARAMS.words[i], t, 0.42);
+  tl.set(it.querySelector('.caret'), { opacity: 0 }, t + 0.62);
+});
+// every new word pushes the older ones up one row; camera follows
+[1, 2].forEach(step => {
+  const t = T[step] - 0.12;
+  items.forEach((it, i) => {
+    if (i >= step) return;
+    const rows = step - i;
+    tl.to(it, { y: -ROW * rows, duration: 0.55, ease: 'expo.out' }, t);
+    if (rows === 1) {
+      tl.to(it, { color: '#98A2B3', duration: 0.35, ease: 'power2.out' }, t);
+      tl.to(it.querySelector('.strike'), { scaleX: 1, duration: 0.45, ease: 'expo.out' }, t + 0.18);
+    } else {
+      tl.to(it, { color: '#C3CAD5', duration: 0.35 }, t);
+      tl.to(it.querySelector('.strike'), { backgroundColor: '#C3CAD5', duration: 0.35 }, t);
+    }
+  });
+  tl.to('#cam', { y: ROW * step / 2, duration: 0.7, ease: 'expo.inOut' }, t);
+});
+
+// ── S2 · 3.85–7.2 · the list lifts away; one prompt replaces it
+tl.to(['#lead', ...items], { opacity: 0, y: '-=70', filter: 'blur(12px)', duration: 0.45, ease: 'power3.in', stagger: 0.04 }, 3.8);
+wordsIn($('#ask'), 4.2, 0.08);
+tl.fromTo('#composer', { opacity: 0, y: 50, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'expo.out' }, 4.35);
+typeOn($('#typed'), PARAMS.prompt, 4.6, 0.95);
+[[4.35, 1], [5.75, 0], [5.9, 1], [6.05, 0]].forEach(([t, o]) => tl.set('#pcaret', { opacity: o }, t));
+tl.to('#send', { scale: 0.88, duration: 0.08, ease: 'power2.out' }, 5.65);
+tl.to('#send', { scale: 1, duration: 0.25, ease: 'back.out(3)' }, 5.73);
+tl.fromTo('#ripple', { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 2.2, duration: 0.5, ease: 'expo.out', immediateRender: false }, 5.67);
+tl.fromTo('#reply', { opacity: 0, y: 30, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'expo.out', transformOrigin: '0% 50%' }, 5.85);
+tl.fromTo('#rcheck', { scale: 0 }, { scale: 1, duration: 0.45, ease: 'back.out(2.6)', transformOrigin: '50% 50%' }, 6.15);
+</script>
+</body>
+</html>

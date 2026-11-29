@@ -303,8 +303,8 @@ class TestMealPlanRevisionFlow:
         locked = json.loads(locked_file.read_text())
         assert locked["locked_reason"] == "family_approved"
 
-    def test_max_revisions_triggers_auto_lock(self, tmp_path, monkeypatch):
-        """After MAX_REVISIONS change requests, the plan should be auto-locked."""
+    def test_max_revisions_asks_instead_of_locking(self, tmp_path, monkeypatch):
+        """After MAX_REVISIONS change requests, nothing is locked without approval."""
         pending_file = tmp_path / "pending.json"
         locked_file  = tmp_path / "weekly_meal_plan.json"
         monkeypatch.setattr(wmp, "PENDING_FILE",  str(pending_file))
@@ -321,9 +321,8 @@ class TestMealPlanRevisionFlow:
             "expires_at": "2026-03-23T21:00:00"
         }))
 
-        wmp.cmd_revise("one more change")
+        result = wmp.cmd_revise("one more change")
 
-        # Plan should be locked (not revised)
-        assert locked_file.exists()
-        locked = json.loads(locked_file.read_text())
-        assert locked["locked_reason"] == "max_revisions_reached"
+        # Nothing locked; the agent is told to ask the family
+        assert result.startswith("MAX_REVISIONS_REACHED")
+        assert not locked_file.exists()

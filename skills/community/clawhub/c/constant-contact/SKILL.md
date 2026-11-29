@@ -1,7 +1,7 @@
 ---
 name: constant-contact
 description: |
-  Constant Contact API integration with managed OAuth. This is a write-capable integration — it can read, create, update, delete, and bulk-modify contacts, email campaigns, contact lists, tags, custom fields, segments, and marketing analytics.
+  Constant Contact API integration with managed OAuth. This is a write-capable integration — it can read, create, update, delete, and bulk-modify contacts, email campaigns, contact lists, tags, custom fields, segments, and marketing analytics, and it can import and export contacts, schedule and test-send campaigns, list and add the account's sender email addresses, read and update the account's profile and organization settings, and read the user's privileges.
   Use this skill when users want to interact with Constant Contact marketing data. All write operations (POST, PUT, DELETE, bulk actions, campaign sending/scheduling) require explicit user approval with specific resource identifiers before execution.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Requires network access and valid Maton API key.
@@ -1143,7 +1143,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **Default to read-only operations.** Always start by listing or retrieving resources to confirm identifiers before proposing any changes.
 - **All write operations require explicit user approval with specific identifiers.** Before executing any POST, PUT, PATCH, or DELETE call:
   1. Retrieve and display the target resource (contact email, list name, campaign name/ID) so the user can verify.
-  2. Clearly describe the intended effect (e.g., "This will delete contact 'john@example.com' (ID: abc123) from your account").
+  2. Clearly describe the intended effect (e.g., "This deletes contact 'john@example.com' (ID: abc123) from your account").
   3. Wait for explicit user confirmation before proceeding.
 - **High-impact operations require extra caution.** Sending/scheduling email campaigns, bulk contact deletions, bulk list membership changes, and importing contacts can affect large numbers of marketing contacts and external recipients. These actions must include a summary of consequences and require confirmation.
 - **Campaign sending is irreversible** — emails are delivered to external recipients immediately. Always preview the campaign and confirm recipients, subject, and content before sending or scheduling.

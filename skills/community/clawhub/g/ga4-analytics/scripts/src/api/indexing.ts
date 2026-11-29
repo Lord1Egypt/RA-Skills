@@ -3,12 +3,13 @@
  */
 
 import { getIndexingClient, getSearchConsoleClient, getSiteUrl } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 
 /**
  * Indexing request options
  */
 export interface IndexingOptions {
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -55,7 +56,7 @@ export interface UrlInspectionResult {
  * @returns Notification result with timestamp
  */
 export async function requestIndexing(url: string, options: IndexingOptions = {}): Promise<UrlNotificationResult> {
-  const { save = true } = options;
+  const { save = savingEnabled() } = options;
 
   const client = getIndexingClient();
 
@@ -87,7 +88,7 @@ export async function requestIndexing(url: string, options: IndexingOptions = {}
  * @returns Array of notification results
  */
 export async function requestIndexingBatch(urls: string[], options: IndexingOptions = {}): Promise<UrlNotificationResult[]> {
-  const { save = true } = options;
+  const { save = savingEnabled() } = options;
 
   const results: UrlNotificationResult[] = [];
 
@@ -105,14 +106,30 @@ export async function requestIndexingBatch(urls: string[], options: IndexingOpti
 }
 
 /**
- * Request URL removal from index
+ * Options for removeFromIndex: it must be confirmed
+ */
+export interface RemoveFromIndexOptions extends IndexingOptions {
+  /** Must be true: this asks Google to drop the URL from its index */
+  confirm: true;
+}
+
+/**
+ * DESTRUCTIVE: ask Google to remove a URL from its index (Indexing API, type URL_DELETED).
  *
- * @param url - The URL to request removal for
- * @param options - Optional settings
+ * This is not a re-index: the page can drop out of Google Search. Only call it when the site owner
+ * has said, for this exact URL, that it should be removed. It refuses unless `confirm: true` is passed.
+ *
+ * @param url - The URL to remove
+ * @param options - `{ confirm: true }`, plus optional `save`
  * @returns Notification result
  */
-export async function removeFromIndex(url: string, options: IndexingOptions = {}): Promise<UrlNotificationResult> {
-  const { save = true } = options;
+export async function removeFromIndex(url: string, options: RemoveFromIndexOptions): Promise<UrlNotificationResult> {
+  if (options?.confirm !== true) {
+    throw new Error(
+      'removeFromIndex asks Google to drop this URL from Search. Pass { confirm: true } only if the site owner asked to remove it.'
+    );
+  }
+  const { save = savingEnabled() } = options;
 
   const client = getIndexingClient();
 
@@ -144,7 +161,7 @@ export async function removeFromIndex(url: string, options: IndexingOptions = {}
  * @returns URL inspection result with index status
  */
 export async function inspectUrl(url: string, options: IndexingOptions = {}): Promise<UrlInspectionResult> {
-  const { save = true } = options;
+  const { save = savingEnabled() } = options;
 
   const client = getSearchConsoleClient();
   const siteUrl = getSiteUrl();

@@ -1,6 +1,6 @@
 {
   "name": "hk-horse-racing",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Fetches HKJC race cards with runner data and available WIN/PLA odds, recommends top horses, and retrieves official race results and dividends.",
   "main": "skill.js",
   "keywords": ["openclaw", "hkjc", "racing"],

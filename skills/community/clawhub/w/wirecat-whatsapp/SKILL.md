@@ -1,10 +1,9 @@
 ---
 name: whatsapp-cli
 description: >-
-  Read, search and send in the owner's personal WhatsApp through wa, and link it. Use when a question could be
-  answered from the owner's WhatsApp chats (what someone said, agreed, promised or sent, a document, a date, who owes
-  a reply), when asked to find a WhatsApp chat, person or group, read or summarise a conversation, prepare for a
-  meeting from chats, draft or send a reply, or link or connect WhatsApp.
+  Read, search and send in the owner's personal WhatsApp through wa, and link it. Use when the request is about
+  WhatsApp: a named WhatsApp chat, person or group, what someone said, agreed or sent there, reading or summarising a
+  WhatsApp conversation, drafting or sending a WhatsApp reply, syncing a chat's history, or linking WhatsApp.
 metadata:
   openclaw:
     requires:
@@ -34,7 +33,7 @@ The first word is the profile when it is not a command: `wa work chats list` is 
 lists the profiles (`wa session list` shows them too). **Never pick one for the owner**; ask which, unless the task or
 `WA_PROFILE` says. The examples use `personal`.
 
-## Answer a question from the chats
+## Answer a question from WhatsApp
 
 Reads (`chats list`, `messages list`, `inbox`, `search`) answer from the local store on this machine and never
 connect: the phone pushed history once when the device was linked, and `wa personal serve` keeps receiving after that.
@@ -45,7 +44,7 @@ reading recent messages by default.
 - **Name → id.** Find a chat with `wa personal chats list --json`, a person with `wa personal contacts show --offline`
   or `contacts list --offline`. A name that fits several chats is an error, not a choice: show them and ask. Never
   guess an id, and never turn an unresolved name into a claim of zero activity.
-- **Search first:** `wa personal search all "invoice march" --json` (messages and notes, each hit typed), then
+- **Search first:** `wa personal search messages "invoice march" --json`, then
   `wa personal search messages "deposit paid?" --discover --json` for a natural question; inspect the messages, not
   the first score.
 - **Read around a hit:** `wa personal messages context <chat> <message-id> --before-n 3 --after-n 3 --json`, or a

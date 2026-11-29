@@ -782,3 +782,47 @@ class TestUnreadablePdf:
                 {"mimeType": "application/pdf"}]}]}
         assert _has_pdf_part(nested) is True
         assert _has_pdf_part({"mimeType": "text/html", "body": {}}) is False
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestUnreadableBillIsNotAQuietDay:
+    """E1: search found an unprocessed bill, reading it timed out, and the
+    tool reported `no_new_emails`, count 0."""
+
+    def _tool(self, tmp_path, get):
+        import json as _json
+        import tools
+        _make_watcher(tmp_path)
+        with patch.object(tools, "SKILL_DIR", str(tmp_path)), \
+             patch("core.gmail.search", return_value=["m1", "m2"]), \
+             patch("core.gmail.get_message", side_effect=get), \
+             patch("features.bills.watcher.extract_pdf_attachments", return_value=["t"]):
+            return _json.loads(tools.fetch_bill_emails())
+
+    def test_every_read_failing_is_a_failure(self, tmp_path):
+        def get(mid, fmt="full"):
+            raise Exception("gog timed out after 120s")
+        out = self._tool(tmp_path, get)
+        assert out["status"] == "auth_failed"
+        assert "could not read 2 unprocessed bill" in out["error"]
+        assert "timed out" in out["error"]
+
+    def test_partial_failure_returns_the_readable_one_and_names_the_rest(self, tmp_path):
+        def get(mid, fmt="full"):
+            if mid == "m1":
+                raise Exception("boom")
+            return _fake_bill_msg("m2", "Bill 2", sender="billing@electricco.example.com")
+        out = self._tool(tmp_path, get)
+        assert out["status"] == "emails_found"
+        assert [e["id"] for e in out["emails"]] == ["m2"]
+        assert out["unread_ids"] == ["m1"]
+
+    def test_quiet_day_is_still_quiet(self, tmp_path):
+        import json as _json
+        import tools
+        _make_watcher(tmp_path)
+        with patch.object(tools, "SKILL_DIR", str(tmp_path)), \
+             patch("core.gmail.search", return_value=[]):
+            out = _json.loads(tools.fetch_bill_emails())
+        assert out["status"] == "no_new_emails" and out["unread_ids"] == []

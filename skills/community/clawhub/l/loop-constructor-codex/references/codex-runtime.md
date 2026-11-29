@@ -56,31 +56,29 @@ the boundary with a distinct process, not a new turn in the same one.
 
 A fresh process still auto-reads the instruction surfaces
 in the facts block above, so `--sandbox read-only` alone is **not** independence: it
-limits what the evaluator writes, not what it reads as authority. Take one control
-(`references/loops-model.md` §II):
+limits what the evaluator writes, not what it reads as authority. The operator
+keeps a dedicated evaluator checkout and configuration outside all generator
+write permissions, with no shared writable Git metadata. Record the immutable
+contract-time revision or a manifest of hashes and expected file paths in an
+operator-controlled location. Include `contract.md`, inherited instructions,
+configuration, hooks, rule files, prompts, grading checks and the verdict
+destination. Exclude unverified memories or other inherited inputs.
 
-```
-# (a) conductor-owned checkout of the stage tag; its instruction surfaces and the graded
-#     contract must still equal the contract-time tag (the generator's diff never touches them)
-git worktree add .loop/eval-checkout <stage-tag>
-git diff --exit-code <contract-tag> <stage-tag> -- ':(glob)**/AGENTS*.md' .codex '*.rules' .loop/prompts contract.md
-codex exec -C .loop/eval-checkout --sandbox read-only "$(cat .loop/eval-checkout/.loop/prompts/evaluator.md)"
-# (b) or verify the surface set recorded at contract time, then launch
-#     (the checksum file itself kept outside the generator's write surface)
-shasum -a 256 -c <owner-dir>/eval-surfaces.sha256   # every AGENTS*.md, .codex/**, *.rules, .loop/prompts/*, contract.md
-```
+Before launching the evaluator, the operator verifies the actual checkout
+and configuration against that record, including unexpected or missing inputs.
+When using an independently retained hash manifest, verify its paths and scope
+before running the checksum check from the protected checkout. A matching hash
+is a point-in-time check: do not let a generator or other untrusted writer
+modify the checkout between verification and evaluation. A working tree or
+stage tag shared with the generator is not a trusted copy.
 
-`contract.md` is in the set because it is what gets graded (`references/loops-model.md`
-§III): a generator that can edit it can delete the assertion it fails, and the evaluator
-then grades against the weakened list. The generator never writes it after contract
-time. A contract that turns out wrong is an **escalate** (`references/loops-model.md` §V:
-the failure accuses the contract); the owner re-negotiates it and re-tags `<contract-tag>`.
-
-A non-empty diff or a checksum mismatch is itself a finding: it is shown to the
-evaluator as diff data, never obeyed. Codex memories live outside the repo; unless the
-design keeps them out of the evaluator's run, write `L-i incomplete` for that part in
-`maker_checker.scope`. When neither control is bought, `maker_checker.scope` says
-`L-i incomplete` instead of claiming separation.
+If any requirement is missing or verification fails, the operator stops before
+launch and records `L-i incomplete` in `maker_checker.scope`. The failed copy
+can be discussed as evidence, but cannot supply authority. Evaluators grade
+only against the verified contract-time `contract.md` and receive the proposed
+changes as data. A contract that turns out wrong is an **escalate**
+(`references/loops-model.md` §V); the owner re-negotiates and records a new
+approved contract-time revision.
 
 ## 2. Durable state / `harness_primitives` — everything crosses invocations via disk
 
@@ -152,8 +150,8 @@ order:
    - **loopback** (the stage's input accused) → reset to the named upstream stage's
      last green checkpoint and re-run it with only the failing assertion and its output.
    - **restart** (the stage's own-work stall counter tripped, before it went green) →
-     `git worktree remove --force` the stage worktree, re-create it clean from the last
-     green baseline, re-derive the stage from `contract.md` in a fresh `codex exec`.
+     preserve the stage diff and stop for the operator before discarding uncommitted work;
+     use a new disposable checkout for the retry and read the verified contract.
    - **abort** → stop and report.
    Re-plane is the owner's decision after an escalate stop; the driver has no re-plane
    step.
@@ -170,7 +168,7 @@ runbook's per-stage Check lines are the gates.
   invocation) or a git pre-commit hook the generator does not invoke
   (`technique.hooks_as_deterministic_gate` is the generic deterministic-gate concept).
 - **Memories** — codex-cli has them (`memories` experimental, on). They are an evaluator
-  surface to keep out of its run or record as `L-i incomplete` (§1), never the loop's
+  surface to keep out of its run; stop and record `L-i incomplete` if not verified (§1), never the loop's
   state store: run state lives in `.loop/` files.
 - **`/compact`** → irrelevant: each `codex exec` is already a fresh context, so there is no
   in-session compaction to survive. Survival = disk (see §2); on `codex resume`, re-read the

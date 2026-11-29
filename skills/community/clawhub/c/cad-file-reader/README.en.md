@@ -10,13 +10,13 @@ Use when you receive a DWG/DXF/PDF drawing and need its text, layers, block list
 
 ## Quick start
 ```bash
-bash scripts/doctor.sh            # environment health check (read-only)
+python3 scripts/run_cad.py doctor            # environment health check (read-only)
 python3 scripts/read_cad.py drawing.dwg --json
 python3 scripts/cad_scan.py drawing.dwg --format json -o drawing.scan
 ```
 
 ## Install across the three platforms
-- **GitHub**: clone or download the repo, copy the skill folder into `$CODEX_HOME/skills/` (or `~/.claude/skills/` / your agent's skill directory), then run `bash scripts/setup.sh` (idempotent).
+- **GitHub**: clone or download the repo, copy the skill folder into `$CODEX_HOME/skills/` (or `~/.claude/skills/` / your agent's skill directory), then run `python3 scripts/run_cad.py setup` (idempotent).
 - **SkillHub**: install the SkillHub lightweight package (text-only). The lightweight package removes platform-only launcher files (`.cmd`/`.ps1`, extensionless scripts and binary language models) and documents the Windows usage inside its own README; the GitHub full package keeps all platform launchers and assets.
 - **Windows**: full package: `powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1`; lightweight package (text-only, no `.cmd`/`.ps1`): `python scripts/setup_win.py` (add `--dry-run` to inspect first).
 - **lis-skill-bus (recommended, optional)**: install the lis-skill-bus skill first (SkillHub slug: `lis-skill-bus`; GitHub: `lisong2003-lgtm/lis-skill-bus`), then run `python install_py.py --apply`. Without it, cad-file-reader auto-degrades to `$HOME/.codex/skills/.skillbus/state.json` and the five qto skills remain usable.
@@ -24,7 +24,7 @@ python3 scripts/cad_scan.py drawing.dwg --format json -o drawing.scan
 - All platform packages serve the same canonical logic; platform copies never change the canonical code.
 
 ## Dependencies
-Python 3; supported DWG parsing uses public PyPI packages (ezdwg/ezdxf/fonttools/pyparsing/numpy) that `scripts/ensure_runtime.sh` installs on first run (SHA-256 verified when fetched via GitHub Release). PDF paths use local OCR/vector extraction. `bash scripts/deps_check.sh --minimal` shows what is missing.
+Python 3; supported DWG parsing uses public PyPI packages (ezdwg/ezdxf/fonttools/pyparsing/numpy) that are installed automatically on first run (SHA-256 verified when fetched via GitHub Release); set `CAD_AUTO_SETUP=0` to disable. Manual install: `python3 scripts/run_cad.py install_vendor`, or `scripts\install_vendor.cmd` on Windows. PDF paths use local OCR/vector extraction. `python3 scripts/run_cad.py deps_check --minimal` shows what is missing.
 
 ## Privacy
 Local by default. Drawing bytes are not sent to cloud models, online OCR/conversion, or third parties without your explicit scope, byte count, and consent.

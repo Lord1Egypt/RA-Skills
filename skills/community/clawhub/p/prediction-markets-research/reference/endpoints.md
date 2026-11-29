@@ -14,7 +14,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /polymarket/activity/trades`
 - **What:** List Polymarket activity trades. Returns public trade rows used by Polymarket's `/activity` page. The `taker_only` enum accepts `true` and `false`; the `filter_type` enum accepts `CASH`; the `filter_amount` enum accepts `1`, `5`, `10`, `100`, `1000`, `10000`, and `100000`.
-- **Params:** `event_id` (string, optional) — Optional Polymarket event id; `filter_amount` (string, optional) — Minimum filtered amount; `filter_type` (string, optional) — Activity amount filter type; `limit` (integer, optional) — Maximum trades, defaults to 50 and supports up to 100; `market` (string, optional) — Optional market condition id; `offset` (integer, optional) — Result offset, defaults to 0 and supports up to 10000; `taker_only` (string, optional) — Taker-only filter
+- **Params:** `cursor` (string, optional) — next_cursor from a prior response. Restate the same filters; the cursor keeps the first page's size; `event_id` (string, optional) — Optional Polymarket event id; `filter_amount` (string, optional) — Minimum filtered amount; `filter_type` (string, optional) — Activity amount filter type; `limit` (integer, optional) — Maximum trades, defaults to 50 and supports up to 100; `market` (string, optional) — Optional market condition id; `offset` (integer, optional) — Legacy result offset, defaults to 0; offset plus limit must not exceed 1000. Use cursor to page further. Cannot be combined with cursor; `taker_only` (string, optional) — Taker-only filter; `false` also includes the maker side of each fill
 
 ### `polymarket_clob_market`
 

@@ -1,19 +1,23 @@
 {
   "name": "openclaw-security-toolkit",
-  "version": "1.0.0",
-  "description": "Comprehensive security tool for OpenClaw users. Audit configs, scan secrets, manage access control.",
+  "version": "1.2.1",
+  "description": "OpenClaw 本地安全管家：审计配置、扫描密钥、管理访问权限并生成安全报告。纯本地运行。",
   "features": [
     "security-audit",
     "secret-scanner",
     "access-control",
     "token-manager",
-    "security-report"
+    "security-report",
+    "hardening",
+    "error-visibility"
   ],
   "requires_api_key": false,
   "min_openclaw_version": "2026.1.0",
-  "languages": ["en", "zh"],
+  "languages": ["zh", "en"],
   "categories": ["security", "admin"],
   "author": "hkall",
+  "maintainer": "SkillHub community",
   "license": "MIT",
+  "homepage": "https://github.com/hkall/openclaw-security-toolkit",
   "repository": "https://github.com/hkall/openclaw-security-toolkit"
 }

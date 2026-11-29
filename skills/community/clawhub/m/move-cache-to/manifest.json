@@ -1,0 +1,13 @@
+{
+  "name": "move-cache-to",
+  "version": "1.0.0",
+  "description": "Generate a double-clickable GBK .bat that migrates WorkBuddy cache/components to a user-chosen drive using directory junctions, with unified backups under .workbuddy_old.",
+  "author": "WorkBuddy",
+  "tags": ["workbuddy", "cache", "migration", "junction", "windows", "batch"],
+  "minOpenclawVersion": "0.20.0",
+  "entry": "SKILL.md",
+  "created": "2026-11-29",
+  "license": "MIT",
+  "repository": "",
+  "homepage": ""
+}

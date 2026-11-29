@@ -96,9 +96,10 @@ def fetch_weather(location: Optional[str] = None) -> Optional[Dict]:
 
     Args:
         location: Optional location name (e.g. "Big Bear Lake, CA"). If None,
-                  falls back to the configured home coordinates (Irvine, CA).
+                  uses the configured home coordinates.
 
-    Returns structured weather data or None on failure.
+    Returns structured weather data or None on failure — including a named
+    location that cannot be geocoded.
     Retries up to 3 times with short back-off (network can be flaky at 7 AM).
     """
     import time as _time
@@ -108,10 +109,13 @@ def fetch_weather(location: Optional[str] = None) -> Optional[Dict]:
     lat, lon = LATITUDE, LONGITUDE
     if location:
         coords = geocode_location(location)
-        if coords:
-            lat, lon = coords
-        else:
-            print(f"Could not geocode '{location}', falling back to home coords.", file=sys.stderr)
+        if not coords:
+            # Not home weather instead. The caller asked for the destination
+            # because the family is away, and an unlabelled home forecast
+            # reads as the destination's: home's weather "in Seattle".
+            print(f"Could not geocode '{location}' — no destination weather.", file=sys.stderr)
+            return None
+        lat, lon = coords
 
     url = (
         f"https://api.open-meteo.com/v1/forecast"
@@ -250,7 +254,7 @@ def get_weather_briefing(location: Optional[str] = None) -> Optional[str]:
     `location` overrides the home coordinates for the days the household is
     somewhere else. It is the same override `fetch_weather` and
     `fetch_weather_context` already take; this entry point simply had no way to
-    reach it, which meant a travelling family got Irvine's forecast in the one
+    reach it, which meant a travelling family got the home forecast in the one
     block of the briefing they are told to paste verbatim.
     """
     weather = fetch_weather(location)
@@ -473,6 +477,6 @@ def fetch_weather_context(start_hour: int = 8, end_hour: int = 17,
 
 
 if __name__ == "__main__":
-    print("Fetching Irvine weather...")
+    print("Fetching home weather...")
     result = get_weather_briefing()
     print(result or "Failed to fetch weather")

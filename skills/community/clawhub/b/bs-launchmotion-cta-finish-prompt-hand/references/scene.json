@@ -1,0 +1,50 @@
+{
+  "glass": [
+    "#composer"
+  ],
+  "tinted": [
+    "#send"
+  ],
+  "hide": [
+    "#end-sub .dot",
+    "#end-sub img",
+    "#end-sub [data-slot=\"sub-model\"]"
+  ],
+  "ambient": {
+    "blobs": [
+      [
+        1500,
+        220,
+        620
+      ],
+      [
+        360,
+        880,
+        560
+      ],
+      [
+        1100,
+        900,
+        420
+      ]
+    ]
+  },
+  "dropSlots": [
+    "sub-model"
+  ],
+  "media": [
+    {
+      "name": "model-logo",
+      "selector": ".tool img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "AI model logo on the model chip in the prompt toolbar"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "prompt composer and the button it folds into are HTML; texts are slots"
+    }
+  ],
+  "css": "#blue { left: 50%; top: 50%; width: 620px; height: 112px; margin: -56px 0 0 -310px; border-radius: 56px; background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,0.32), transparent 55%), var(--lm-accent); }"
+}

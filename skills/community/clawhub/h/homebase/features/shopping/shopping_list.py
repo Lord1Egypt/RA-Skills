@@ -88,6 +88,10 @@ class ShoppingList:
     def remove(self, name: str) -> bool:
         """Remove item when bought."""
         key = name.lower().strip()
+        # An empty name is "in" every item name, so " " removed whatever the
+        # partial match below reached first, and reported success.
+        if not key:
+            return False
         with locked_file(self.list_file):
             self.items = self._load()
             # Try exact match first

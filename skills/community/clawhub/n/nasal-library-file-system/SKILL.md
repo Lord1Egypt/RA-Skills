@@ -1,5 +1,5 @@
 ---
-name: nasal-language-file-system
+name: nasal-library-file-system
 description: Explains the input/output (IO) file handling, property serialization, and directory-path manipulation methods in Nasal, combining raw stream operations ('io') with high-level path parsing wrappers ('os.path').
 ---
 
@@ -9,7 +9,7 @@ Nasal processes files via two distinct systems: the procedural raw byte/line fil
 
 **Security Note**: All file operations in FlightGear are constrained by security rules. Writing/deleting is normally permitted only within the `$FG_HOME/Export/` directory.
 
-### Part 1: Raw File Operations (`io`)
+### Raw File Operations (`io`)
 
 #### File Streams: Open, Close, and Flush
 
@@ -66,7 +66,7 @@ io.close(instream);
 * `io.dirname(path)`: Returns the parent directory container path containing a trailing slash.
 * `io.stat(path)`: Returns a 12-element file metadata vector (`nil` if missing). Indices: `[7]` is total size in bytes, `[9]` is modified timestamp, `[11]` is file type (`"reg"`, `"dir"`, `"lnk"`, etc.).
 
-### Part 2: Property Tree Serialization
+### Property Tree Serialization
 
 Nasal allows fast saving and loading of the FlightGear Property Tree using XML formats:
 
@@ -82,7 +82,7 @@ io.write_properties(path, "/position");
 
 ```
 
-### Part 3: High-Level Path Object (`os.path`)
+### High-Level Path Object (`os.path`)
 
 The `os.path` utility manages path evaluations, file permissions, structural queries, and physical directory mutation operations.
 

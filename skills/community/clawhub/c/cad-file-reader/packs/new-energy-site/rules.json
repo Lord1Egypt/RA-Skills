@@ -1,0 +1,905 @@
+{
+  "schema_version": 1,
+  "rule_id": "new-energy-site/v1",
+  "scope": "新能源场站（储能 / 光伏 / 风电）的总图、竖向与土建基础识图。只输出构件候选与证据，不出量。",
+  "confidence": {
+    "direct_label": 0.95,
+    "pattern_match": 0.78,
+    "geometry_pattern": 0.86,
+    "inferred": 0.5
+  },
+  "view_rules": [
+    {
+      "type": "pv_layout",
+      "patterns": [
+        "光伏区总平面",
+        "光伏方阵",
+        "组件布置图",
+        "光伏区布置",
+        "PV LAYOUT"
+      ]
+    },
+    {
+      "type": "pv_string_layout",
+      "patterns": [
+        "组串接线",
+        "组串布置",
+        "逆变器布置",
+        "汇流箱布置"
+      ]
+    },
+    {
+      "type": "wind_layout",
+      "patterns": [
+        "风机布置图",
+        "风力发电机组布置",
+        "风电场总平面",
+        "风机机位",
+        "WIND FARM LAYOUT"
+      ]
+    },
+    {
+      "type": "wind_foundation",
+      "patterns": [
+        "风机基础",
+        "风机承台",
+        "风机桩基",
+        "WIND TURBINE FOUNDATION"
+      ]
+    },
+    {
+      "type": "collector_line",
+      "patterns": [
+        "集电线路",
+        "集电电缆",
+        "集电线路路径",
+        "COLLECTOR LINE"
+      ]
+    },
+    {
+      "type": "booster_station",
+      "patterns": [
+        "升压站总平面",
+        "升压站平面",
+        "升压站布置",
+        "汇集站"
+      ]
+    },
+    {
+      "type": "site_layout",
+      "patterns": [
+        "总平面布置图",
+        "总平面",
+        "总图",
+        "设备布置图",
+        "SITE PLAN",
+        "GENERAL LAYOUT"
+      ]
+    },
+    {
+      "type": "grading_plan",
+      "patterns": [
+        "场平图",
+        "场平",
+        "竖向设计",
+        "竖向布置",
+        "土方平衡",
+        "场地平整",
+        "GRADING PLAN"
+      ]
+    },
+    {
+      "type": "foundation_plan",
+      "patterns": [
+        "基础平面",
+        "基础布置",
+        "基础图",
+        "基础结构图",
+        "FOUNDATION PLAN"
+      ]
+    },
+    {
+      "type": "foundation_section",
+      "patterns": [
+        "剖面图",
+        "断面图",
+        "配筋图",
+        "SECTION"
+      ]
+    },
+    {
+      "type": "cable_trench",
+      "patterns": [
+        "电缆沟",
+        "电缆隧道",
+        "过公路电缆沟",
+        "CABLE TRENCH"
+      ]
+    },
+    {
+      "type": "fire_wall",
+      "patterns": [
+        "防火墙",
+        "防火隔墙",
+        "FIRE WALL"
+      ]
+    },
+    {
+      "type": "road_detail",
+      "patterns": [
+        "道路详图",
+        "路面结构",
+        "路基",
+        "站内道路",
+        "ROAD DETAIL"
+      ]
+    },
+    {
+      "type": "cover_detail",
+      "patterns": [
+        "盖板详图",
+        "沟盖板",
+        "预制盖板",
+        "COVER"
+      ]
+    },
+    {
+      "type": "equipment_base",
+      "patterns": [
+        "设备基础",
+        "柜基础",
+        "舱基础",
+        "基础大样"
+      ]
+    },
+    {
+      "type": "detail",
+      "patterns": [
+        "详图",
+        "大样图",
+        "大样",
+        "做法",
+        "DETAIL"
+      ]
+    },
+    {
+      "type": "general_note",
+      "patterns": [
+        "设计说明",
+        "施工说明",
+        "总说明",
+        "GENERAL NOTE"
+      ]
+    },
+    {
+      "type": "sheet_index",
+      "patterns": [
+        "图纸目录",
+        "图样目录",
+        "SHEET INDEX"
+      ]
+    }
+  ],
+  "system_rules": [
+    {
+      "system": "pv",
+      "label": "光伏",
+      "energy": true,
+      "patterns": [
+        "光伏",
+        "组件",
+        "组串",
+        "逆变器",
+        "汇流箱",
+        "光伏区",
+        "MWp"
+      ]
+    },
+    {
+      "system": "wind",
+      "label": "风电",
+      "energy": true,
+      "patterns": [
+        "风力发电",
+        "风机",
+        "风电机组",
+        "塔筒",
+        "叶片",
+        "机舱",
+        "风电场",
+        "单机容量"
+      ]
+    },
+    {
+      "system": "storage",
+      "patterns": [
+        "储能",
+        "电池舱",
+        "电池仓",
+        "PCS",
+        "BESS",
+        "储能单元"
+      ],
+      "label": "储能",
+      "energy": true
+    },
+    {
+      "system": "collection",
+      "patterns": [
+        "集电线路",
+        "汇集线",
+        "集电",
+        "35kV 集电"
+      ],
+      "label": "集电",
+      "energy": false
+    },
+    {
+      "system": "step_up",
+      "patterns": [
+        "升压站",
+        "箱变",
+        "升压变",
+        "主变"
+      ],
+      "label": "升压/箱变",
+      "energy": false
+    },
+    {
+      "system": "civil",
+      "patterns": [
+        "场平",
+        "电缆沟",
+        "防火墙",
+        "道路",
+        "基础",
+        "围栏"
+      ],
+      "label": "土建",
+      "energy": false
+    },
+    {
+      "system": "grounding",
+      "patterns": [
+        "接地",
+        "接地网",
+        "防雷"
+      ],
+      "label": "接地",
+      "energy": false
+    },
+    {
+      "system": "fire",
+      "patterns": [
+        "消防",
+        "灭火",
+        "防火",
+        "火灾报警"
+      ],
+      "label": "消防",
+      "energy": false
+    }
+  ],
+  "component_rules": [
+    {
+      "component": "battery_container",
+      "label": "电池舱 / 电池仓",
+      "patterns": [
+        "液冷电池舱",
+        "电池舱",
+        "电池仓",
+        "储能舱",
+        "电池预制舱",
+        "储能单元",
+        "电池集装箱"
+      ],
+      "en": [
+        "BATTERY",
+        "BESS",
+        "CONTAINER"
+      ],
+      "note": "同一张图里『舱/仓』常混用，都要认；单舱容量标注常写 xx MW/xx MWh。"
+    },
+    {
+      "component": "pcs_unit",
+      "label": "PCS / 变流器",
+      "patterns": [
+        "PCS",
+        "储能变流器",
+        "变流器柜",
+        "变流升压",
+        "变流器"
+      ],
+      "en": [
+        "PCS",
+        "INVERTER"
+      ],
+      "note": "PCS 可能单独成柜，也可能与升压变做成一体机，命名差异大。"
+    },
+    {
+      "component": "transformer",
+      "label": "箱变 / 升压变",
+      "patterns": [
+        "箱变",
+        "升压变",
+        "美式变",
+        "欧式变",
+        "干式变",
+        "油浸变"
+      ],
+      "en": [
+        "TRANSFORMER"
+      ]
+    },
+    {
+      "component": "junction_box",
+      "label": "户外分接箱",
+      "patterns": [
+        "分接箱",
+        "户外分接箱",
+        "电缆分接箱",
+        "T 接箱"
+      ],
+      "note": "分接箱常单独出一张基础图，容易被当成缺图漏掉。"
+    },
+    {
+      "component": "prefab_cabin",
+      "label": "预制舱 / 设备舱",
+      "patterns": [
+        "预制舱",
+        "设备舱",
+        "二次设备舱",
+        "控制舱",
+        "开关舱"
+      ]
+    },
+    {
+      "component": "fire_wall",
+      "label": "防火墙",
+      "patterns": [
+        "防火墙",
+        "防火隔墙"
+      ],
+      "note": "长度与间距是判读重点；超过 8.1 m 常有专门构造做法。"
+    },
+    {
+      "component": "cable_trench",
+      "label": "电缆沟",
+      "patterns": [
+        "电缆沟",
+        "电缆隧道",
+        "过公路电缆沟",
+        "砖砌电缆沟",
+        "混凝土电缆沟"
+      ],
+      "note": "按做法分混凝土 / 砖砌；按位置分站内 / 过公路（过公路常有单独断面图）。"
+    },
+    {
+      "component": "trench_cover",
+      "label": "沟盖板",
+      "patterns": [
+        "盖板",
+        "沟盖板",
+        "混凝土盖板",
+        "预制盖板"
+      ]
+    },
+    {
+      "component": "sump",
+      "label": "集水坑",
+      "patterns": [
+        "集水坑",
+        "排水坑",
+        "积水坑",
+        "集水井"
+      ]
+    },
+    {
+      "component": "manhole",
+      "label": "人孔 / 检修孔",
+      "patterns": [
+        "人孔",
+        "检修孔",
+        "检查孔"
+      ]
+    },
+    {
+      "component": "embed",
+      "label": "预埋件",
+      "patterns": [
+        "预埋件",
+        "预埋钢板",
+        "预埋螺栓",
+        "地脚螺栓",
+        "预埋套管"
+      ],
+      "note": "常要求热浸镀锌，镀层厚度是说明里的复核项。"
+    },
+    {
+      "component": "fence_gate",
+      "label": "围栏 / 大门",
+      "patterns": [
+        "围栏",
+        "围墙",
+        "栅栏",
+        "大门",
+        "铁艺"
+      ]
+    },
+    {
+      "component": "road",
+      "label": "站内道路",
+      "patterns": [
+        "站内道路",
+        "道路",
+        "路面",
+        "路缘石",
+        "道路详图"
+      ]
+    },
+    {
+      "component": "grading",
+      "label": "场平 / 竖向",
+      "patterns": [
+        "场平",
+        "竖向",
+        "标高",
+        "坡度",
+        "挖方",
+        "填方"
+      ]
+    },
+    {
+      "component": "grounding",
+      "label": "接地",
+      "patterns": [
+        "接地",
+        "接地网",
+        "垂直接地极",
+        "水平接地极"
+      ]
+    },
+    {
+      "component": "foundation",
+      "label": "设备基础",
+      "patterns": [
+        "基础",
+        "独立基础",
+        "筏板",
+        "垫层",
+        "基础底标高"
+      ]
+    },
+    {
+      "component": "pv_module",
+      "label": "光伏组件",
+      "patterns": [
+        "光伏组件",
+        "光伏板",
+        "PV组件",
+        "组件功率"
+      ]
+    },
+    {
+      "component": "pv_string",
+      "label": "光伏组串",
+      "patterns": [
+        "组串",
+        "光伏组串"
+      ]
+    },
+    {
+      "component": "pv_inverter",
+      "label": "逆变器",
+      "patterns": [
+        "逆变器",
+        "组串式逆变器",
+        "集中式逆变器"
+      ]
+    },
+    {
+      "component": "pv_combiner",
+      "label": "汇流箱",
+      "patterns": [
+        "汇流箱",
+        "直流汇流箱",
+        "汇流柜"
+      ]
+    },
+    {
+      "component": "pv_mount",
+      "label": "光伏支架",
+      "patterns": [
+        "跟踪支架",
+        "固定支架",
+        "光伏支架",
+        "支架基础"
+      ]
+    },
+    {
+      "component": "pv_array",
+      "label": "光伏方阵/阵列",
+      "patterns": [
+        "光伏方阵",
+        "光伏阵列",
+        "方阵",
+        "光伏区"
+      ]
+    },
+    {
+      "component": "wind_turbine",
+      "label": "风力发电机组",
+      "patterns": [
+        "风力发电机组",
+        "风电机组",
+        "风机"
+      ]
+    },
+    {
+      "component": "wind_tower",
+      "label": "塔筒/塔架",
+      "patterns": [
+        "塔筒",
+        "塔架"
+      ]
+    },
+    {
+      "component": "wind_blade",
+      "label": "叶片",
+      "patterns": [
+        "叶片"
+      ]
+    },
+    {
+      "component": "wind_nacelle",
+      "label": "机舱/轮毂",
+      "patterns": [
+        "机舱",
+        "轮毂",
+        "发电机"
+      ]
+    },
+    {
+      "component": "wind_foundation",
+      "label": "风机基础/承台",
+      "patterns": [
+        "风机基础",
+        "风机承台",
+        "风机桩基"
+      ]
+    },
+    {
+      "component": "collector_line",
+      "label": "集电线路",
+      "patterns": [
+        "集电线路",
+        "集电电缆",
+        "集电线路塔"
+      ]
+    },
+    {
+      "component": "booster_station",
+      "label": "升压站/汇集站",
+      "patterns": [
+        "升压站",
+        "汇集站",
+        "主变"
+      ]
+    }
+  ],
+  "capacity_patterns": [
+    "(\\d+(?:\\.\\d+)?)\\s*MW\\s*[/／]\\s*(\\d+(?:\\.\\d+)?)\\s*MWh",
+    "(\\d+(?:\\.\\d+)?)\\s*MW\\s*[/／]\\s*(\\d+(?:\\.\\d+)?)\\s*kWh",
+    "(\\d+(?:\\.\\d+)?)\\s*MW\\s*[/／]\\s*(\\d+(?:\\.\\d+)?)\\s*MVar"
+  ],
+  "capacity_note": "单舱/单机容量标注（如 1.25MW/5.0MWh）在图上常被每台重复标注两次甚至更多。台数必须按『编号唯一化后的个数』算，不能按标注出现次数算，否则容量自洽校验必然虚增。",
+  "numbering_patterns": [
+    "^([A-Za-z]{1,8})\\s*[#＃]\\s*(\\d{1,3})$",
+    "^([A-Za-z]{2,8})\\s*[-－_]\\s*(\\d{1,3})$",
+    "^([\\u4e00-\\u9fff]{1,4})\\s*[#＃]\\s*(\\d{1,3})$",
+    "^([A-Za-z]{1,8})\\s*(\\d{1,3})\\s*[#＃]$",
+    "^([\\u4e00-\\u9fff]{1,4})\\s*(\\d{1,3})\\s*[#＃]$",
+    "^(WTG|WT|FD)\\s*[-－_ ]?\\s*(\\d{1,3})$"
+  ],
+  "pairing": {
+    "typical_ratios": [
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    "note": "储能场站常见 2 个电池舱配 1 台 PCS。校验时用『舱台数 / PCS 台数』与图面布置核对，比值落在常见比例之外只是提示，不作错误结论——不同厂家方案确实会不同。"
+  },
+  "self_consistency": {
+    "checks": [
+      "舱台数 × 单舱功率 ≈ 项目总功率",
+      "舱台数 × 单舱容量 ≈ 项目总容量",
+      "PCS 台数 × 单机功率 ≈ 项目总功率",
+      "编号连续无缺号",
+      "指标表『设备占地』≈ 台数 × 单台外形尺寸"
+    ],
+    "note": "任一项偏差超过 5% 记为 review，不直接判错。指标表口径（净占地 / 含检修通道）与图面外形尺寸口径常不一致，偏差可能来自口径而非图错。"
+  },
+  "unit_patterns": {
+    "mm": [
+      "mm",
+      "毫米",
+      "MM"
+    ],
+    "m": [
+      "m",
+      "米"
+    ],
+    "note": "总图常以 m 为绘图单位、用 2000 坐标系与 1985 高程；基础图常以 mm 为单位。判错单位会让所有尺寸差 1000 倍，必须显式输出判定结果而不是默认。"
+  },
+  "elevation_pattern": "±?\\d+\\.\\d{2,3}",
+  "layer_hints": [
+    {
+      "role": "equipment",
+      "patterns": [
+        "设备",
+        "EQUIP",
+        "BESS",
+        "PCS"
+      ]
+    },
+    {
+      "role": "foundation",
+      "patterns": [
+        "基础",
+        "FOUND",
+        "JC"
+      ]
+    },
+    {
+      "role": "trench",
+      "patterns": [
+        "电缆沟",
+        "TRENCH",
+        "DLG"
+      ]
+    },
+    {
+      "role": "rebar",
+      "patterns": [
+        "钢筋",
+        "REBAR",
+        "PJ"
+      ]
+    },
+    {
+      "role": "annotation",
+      "patterns": [
+        "标注",
+        "DIM",
+        "TEXT",
+        "尺寸"
+      ]
+    },
+    {
+      "role": "frame",
+      "patterns": [
+        "图框",
+        "图签",
+        "TITLE",
+        "BORDER",
+        "TK"
+      ]
+    }
+  ],
+  "sheet_index": {
+    "sheet_no_patterns": [
+      "^([A-Z]{1,3}-\\d{1,2}-\\d{1,2})$",
+      "^([A-Z]{1,3}-\\d{1,2})$",
+      "^([A-Z]{2,4}\\d{1,2}-\\d{1,2})$"
+    ],
+    "name_max_len": 26,
+    "min_group": 2,
+    "name_must_contain": [
+      "图",
+      "表"
+    ],
+    "note": "图号+图名配对用：图名一般是图号右侧或上方最近的短中文串。min_group 表示同一前缀至少出现几次才算图号组——单次出现的 GZ-1、M-1 多是材料代号或图例编号。name_must_contain 是第二道闸：正式图名几乎都带『图』或『表』，而图例里的『H（沟深）』『200高C25混凝土压顶』不带。补图前中间版常出现『目录列了 N 张、图里只有 N-1 张』，双版比对能一眼看出缺图。"
+  },
+  "index_table": {
+    "keywords": [
+      "用地面积",
+      "总用地",
+      "用地红线",
+      "建筑面积",
+      "占地面积",
+      "道路面积",
+      "电缆沟长度",
+      "防火墙长度",
+      "绿地率",
+      "绿地面积",
+      "容积率",
+      "建筑系数",
+      "挖方",
+      "填方",
+      "土方",
+      "场地面积",
+      "围墙长度",
+      "电缆沟",
+      "站内道路"
+    ],
+    "exclude_contains": [
+      "×",
+      "新建",
+      "#",
+      "％",
+      "%%",
+      "说明",
+      "采用",
+      "应",
+      "宜",
+      "不得"
+    ],
+    "y_tolerance": 60,
+    "max_dx": 4000,
+    "note": "只认指标名词；exclude_contains 用来挡掉『新建1200×1200电缆沟』『PCS#1』和说明条文。数字只取关键词右侧 max_dx 内、同 y 带（y_tolerance）内的，避免串到别行。指标表若为图片/OLE/外参，文字层读不到，只能报缺。"
+  },
+  "spec_patterns": [
+    {
+      "key": "混凝土强度",
+      "pattern": "(C\\d{2})\\b",
+      "note": "基础/垫层/路面强度等级"
+    },
+    {
+      "key": "钢筋牌号",
+      "pattern": "(HRB\\d{3}|HPB\\d{3}|CRB\\d{3})",
+      "note": "主筋/箍筋牌号"
+    },
+    {
+      "key": "地基承载力",
+      "pattern": "f[ak]{1,2}\\s*[=＝]\\s*(\\d+(?:\\.\\d+)?)\\s*kPa",
+      "note": "fak 特征值"
+    },
+    {
+      "key": "压实系数",
+      "pattern": "压实系数\\s*[≥>≧]\\s*(\\d(?:\\.\\d+)?)",
+      "note": "回填压实要求"
+    },
+    {
+      "key": "镀锌层厚",
+      "pattern": "[≥>≧]\\s*(\\d{2,3})\\s*[μu]m",
+      "note": "预埋件热浸镀锌要求"
+    },
+    {
+      "key": "保护层厚度",
+      "pattern": "保护层[厚度]*\\s*[=:：]?\\s*(\\d{2})\\s*mm",
+      "note": "基础钢筋保护层"
+    },
+    {
+      "key": "规范号",
+      "pattern": "(JGJ\\s*\\d+[-－]\\d+|GB\\s*/?T?\\s*\\d+[-－]\\d+|GB\\s*\\d{5})",
+      "note": "引用规范/图集编号"
+    }
+  ],
+  "review_items": [
+    "缺单舱容量标注：无法做容量自洽校验",
+    "缺设备编号：无法做台数与缺号校验",
+    "指标表设备占地与图面台数×外形尺寸不符",
+    "图纸目录列出的图号在图中缺失（补图前中间版常见）",
+    "图中存在外项目图签或说明残留（套图改图），需先跑 cad_hygiene",
+    "场平标高基准未声明（是否 1985 高程、±0.00 对应绝对标高）",
+    "单位未显式标注，需按图框或坐标跨度推断"
+  ],
+  "hygiene_link": {
+    "note": "新能源图多由既有项目套改而来，外项目图签/说明残留概率高。识图前建议先跑 cad_hygiene.sh 做归属判定，否则构件统计会混入非本工程内容。"
+  },
+  "trench_classify": {
+    "anchor": "电缆沟",
+    "types": [
+      {
+        "key": "过公路",
+        "patterns": [
+          "过公路",
+          "过路",
+          "穿越道路",
+          "过街",
+          "穿路"
+        ]
+      },
+      {
+        "key": "砖砌",
+        "patterns": [
+          "砖砌",
+          "砌砖",
+          "MU10",
+          "水泥砖",
+          "砖沟"
+        ]
+      },
+      {
+        "key": "混凝土",
+        "patterns": [
+          "混凝土",
+          "现浇",
+          "C25",
+          "C30"
+        ]
+      },
+      {
+        "key": "盖板",
+        "patterns": [
+          "盖板",
+          "沟盖板"
+        ]
+      }
+    ],
+    "size_patterns": [
+      "(\\d{3,4})\\s*[xX×*]\\s*(\\d{3,4})"
+    ],
+    "note": "按做法把电缆沟标注分成多标签（过公路/砖砌/混凝土/盖板），并抽断面尺寸如 1200X1200、600X600。次数是标注出现次数，不是沟长、也不是段数——长度必须回几何量。"
+  },
+  "capacity_kinds": [
+    {
+      "kind": "total",
+      "label": "项目总容量",
+      "context": [
+        "项目",
+        "工程",
+        "装机",
+        "总容量",
+        "总规模"
+      ],
+      "pattern": "(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(MWp|MWh|MW|kW)(?![A-Za-z])"
+    },
+    {
+      "kind": "turbine_unit",
+      "label": "单机容量",
+      "context": [
+        "风机",
+        "风力发电",
+        "风电机组",
+        "单机"
+      ],
+      "pattern": "(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(MW|kW)(?![A-Za-z])"
+    },
+    {
+      "kind": "inverter_unit",
+      "label": "单台逆变器容量",
+      "context": [
+        "逆变器"
+      ],
+      "pattern": "(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*(MW|kW|kVA|MVA)(?![A-Za-z])"
+    },
+    {
+      "kind": "module_power",
+      "label": "单块组件功率",
+      "context": [
+        "组件功率",
+        "单块",
+        "Wp"
+      ],
+      "pattern": "(?<![\\d.])(\\d{3,4})\\s*(Wp|W)(?![A-Za-z])"
+    },
+    {
+      "kind": "block_count",
+      "label": "组件数量",
+      "context": [
+        "组件数量",
+        "组件总数",
+        "块数",
+        "片数"
+      ],
+      "pattern": "(?<![\\d.])(\\d{3,6})\\s*(?:块|片)"
+    }
+  ],
+  "capacity_kinds_note": "通用容量台账：kind=total 是项目/装机容量，其余按上下文认单元容量。光伏总容量若只有 MWp（直流侧），不能直接除逆变器容量反推台数——直交流比通常 1.1~1.3，必须拿到交流侧容量（MW/MVA）；工具只提示，不替设计定容配比。",
+  "rules_verified": {
+    "storage": true,
+    "pv": false,
+    "wind": false,
+    "note": "储能已用 T-2/T-3 两份真实总图验证；光伏/风电只按行业通用叫法补词表，尚无真实图纸验证——首次使用请抽 3~5 处标注与图面核对，别把命中当结论。"
+  }
+}

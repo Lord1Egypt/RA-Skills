@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Gallery Pull-back</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-glow: #4D8DFF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.12), transparent 70%), radial-gradient(900px 600px at 50% 112%, rgba(47,107,255,0.08), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1000px 620px at 50% 50%, black, transparent 75%); mask-image: radial-gradient(1000px 620px at 50% 50%, black, transparent 75%); }
+
+#board { left: 0; top: 0; width: 1920px; height: 1080px; }
+.plate { width: 260px; height: 260px; border-radius: 20px; overflow: hidden; background: #DDE3EC;
+  box-shadow: 0 1px 2px rgba(16,24,40,0.06), 0 20px 40px -24px rgba(16,24,40,0.35); }
+.plate img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+#credit { left: 72px; top: 940px; opacity: 0; }
+.chip { display: inline-flex; align-items: center; gap: 14px; height: 64px; padding: 0 26px 0 10px; border-radius: 999px; background: rgba(255,255,255,0.9);
+  border: 1px solid rgba(15,23,42,0.06); box-shadow: 0 16px 36px -16px rgba(16,24,40,0.4); font-size: 26px; font-weight: 500; backdrop-filter: blur(12px); }
+.chip .av { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(150deg, #8FB2FF, #1D4ED8); color: #fff; font-size: 19px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.chip .m { color: var(--muted); }
+
+#veil { background: rgba(244,246,250,0.6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; }
+#cta { left: 410px; top: 300px; width: 1100px; height: 480px; border-radius: 36px; background: var(--surface); border: 1px solid var(--line); opacity: 0;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.05), 0 40px 100px -30px rgba(16,24,40,0.35), 0 60px 160px -60px rgba(29,78,216,0.35); }
+#brand { left: 0; top: 64px; width: 1100px; display: flex; justify-content: center; }
+#brand .b { display: inline-flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+#brand .mk { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(150deg, #4D8DFF, #1D4ED8); display: flex; align-items: center; justify-content: center; }
+#ctah { left: 0; top: 134px; width: 1100px; text-align: center; font-size: 80px; line-height: 92px; font-weight: 600; letter-spacing: -0.045em; }
+#ctah .w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, var(--blue-glow) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#ctas { left: 0; top: 248px; width: 1100px; text-align: center; font-size: 30px; color: var(--muted); letter-spacing: -0.01em; opacity: 0; }
+#btns { left: 0; top: 330px; width: 1100px; display: flex; justify-content: center; gap: 20px; }
+.btn { height: 76px; padding: 0 36px; border-radius: 38px; display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 600; letter-spacing: -0.015em; opacity: 0; position: relative; overflow: hidden; }
+.btn.p { background: var(--blue); color: #fff; box-shadow: 0 16px 34px -12px rgba(47,107,255,0.7), inset 0 1px 0 rgba(255,255,255,0.25); }
+.btn.s { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.btn .shine { position: absolute; top: 0; left: 0; width: 120px; height: 76px; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent); transform: translateX(-160px); }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.6" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+  <div id="board" class="layer"></div>
+
+  <div id="credit" class="abs"><div class="chip"><div class="av" data-slot="initials">LP</div><span data-slot="credit-name">Lena Park</span><span class="m" data-slot="credit-role">· Photographer</span></div></div>
+
+  <div id="veil" class="layer"></div>
+  <div id="cta" class="abs">
+    <div id="brand" class="abs"><div class="b"><div class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><span data-slot="brand">Folio</span></div></div>
+    <div id="ctah" class="abs" data-slot="cta-headline">Show your work, <span class="grad">beautifully.</span></div>
+    <div id="ctas" class="abs" data-slot="cta-sub">Turn your photos into a portfolio site in minutes.</div>
+    <div id="btns" class="abs">
+      <div class="btn p" id="bp"><span data-slot="cta-primary">Start free</span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="shine"></span></div>
+      <div class="btn s" id="bs"><span data-slot="cta-secondary">See examples</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHOTOS = ['01', '02', '04', '05', '06', '07', '08', '03', '09', '10', '11', '12', '13', '14', '15'];
+const DUR = 7.6;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+// 5×3 board, centre plate sits exactly at frame centre
+const S = 260, G = 18, COLS = 5, ROWS = 3;
+const L0 = (1920 - (COLS * S + (COLS - 1) * G)) / 2, T0 = (1080 - (ROWS * S + (ROWS - 1) * G)) / 2;
+const plates = PHOTOS.map((p, i) => {
+  const d = document.createElement('div'); d.className = 'plate abs';
+  const c = i % COLS, r = Math.floor(i / COLS);
+  d.style.left = (L0 + c * (S + G)) + 'px'; d.style.top = (T0 + r * (S + G)) + 'px';
+  d.innerHTML = `<img src="assets/photo-${p}.webp" alt="" />`;
+  $('#board').append(d);
+  return { el: d, c, r, cx: L0 + c * (S + G) + S / 2, cy: T0 + r * (S + G) + S / 2 };
+});
+const hero = plates[7];
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+// ── 0–2.7 · open full-bleed on one photo, the camera pulls back as the board assembles around it
+gsap.set('#board', { transformOrigin: '960px 540px' });
+tl.fromTo('#board', { scale: 7.6 }, { scale: 1, duration: 2.4, ease: 'power4.inOut' }, 0.1);
+tl.fromTo(hero.el, { borderRadius: 0 }, { borderRadius: 20, duration: 1.2, ease: 'power2.inOut' }, 0.9);
+tl.fromTo(hero.el.querySelector('img'), { scale: 1.12 }, { scale: 1, duration: 2.6, ease: 'power2.out' }, 0.0);
+tl.fromTo('#credit', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 0.15);
+tl.to('#credit', { opacity: 0, y: 20, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in' }, 1.1);
+plates.forEach(p => {
+  if (p === hero) return;
+  const dx = p.cx - 960, dy = p.cy - 540, dist = Math.hypot(dx, dy);
+  const k = 900 / Math.max(dist, 1);
+  tl.fromTo(p.el, { x: dx * k * 0.5, y: dy * k * 0.5, opacity: 0, rotation: (p.c - 2) * 3 }, { x: 0, y: 0, opacity: 1, rotation: 0, duration: 1.3, ease: 'expo.out' }, 1.15 + dist / 900 * 0.45);
+});
+
+// ── 2.8–3.6 · a light wave runs across the board
+plates.forEach(p => {
+  const t = 2.85 + (p.c + p.r) * 0.07;
+  tl.to(p.el, { scale: 1.05, duration: 0.22, ease: 'power2.out' }, t);
+  tl.to(p.el, { scale: 1, duration: 0.5, ease: 'expo.out' }, t + 0.22);
+});
+
+// ── 3.7–7.6 · board softens behind a call to action
+tl.fromTo('#board', { scale: 1 }, { scale: 1.05, duration: 3.9, ease: 'sine.inOut', immediateRender: false }, 3.7);
+tl.fromTo('#veil', { opacity: 0 }, { opacity: 1, duration: 0.7, ease: 'power2.out' }, 3.7);
+tl.fromTo('#cta', { opacity: 0, y: 60, scale: 0.94, filter: 'blur(12px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.9, ease: 'expo.out' }, 3.8);
+tl.fromTo('#brand', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 3.95);
+const hw = splitWords($('#ctah'));
+tl.fromTo(hw, { opacity: 0, y: 28, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out', stagger: 0.07 }, 4.05);
+tl.fromTo('#ctas', { opacity: 0, y: 14, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out' }, 4.4);
+tl.fromTo('.btn', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 4.6);
+tl.fromTo('#bp .shine', { x: -160 }, { x: 420, duration: 0.8, ease: 'power2.inOut' }, 5.5);
+tl.fromTo('#bp .shine', { x: -160 }, { x: 420, duration: 0.8, ease: 'power2.inOut', immediateRender: false }, 6.6);
+tl.to('#bp', { scale: 1.04, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 5.5);
+</script>
+</body>
+</html>

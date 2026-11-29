@@ -12,9 +12,9 @@
 #
 # Why the venv matters: the venv carries `requests` and `pypdf`. It is NOT
 # about credentials — homebase holds none, and `gog` resolves its own Google
-# token per invocation. (This comment said "keyring access the Google and
-# portal credentials need" until 2026-09-20; keyring was dropped on
-# 2026-09-07.)
+# token per invocation. (Until 2026-09-20 this comment said the venv carried a
+# credential-store library for Google and portal credentials; that library was
+# dropped on 2026-09-07.)
 #
 # tools.py can also self-heal by re-execing under the venv, but only when the
 # calling interpreter lacks `pypdf` AND resolves to a different binary than

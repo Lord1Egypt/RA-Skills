@@ -19,7 +19,7 @@ export * from './api/bulk-lookup.js';
 
 // Re-export core utilities
 export { getClient, getPropertyId, getSearchConsoleClient, getIndexingClient, getSiteUrl, resetClient } from './core/client.js';
-export { saveResult, loadResult, listResults, getLatestResult } from './core/storage.js';
+export { saveResult, loadResult, listResults, getLatestResult, savingEnabled, RESULT_CATEGORIES } from './core/storage.js';
 export { getSettings, validateSettings } from './config/settings.js';
 
 // Import for orchestration functions
@@ -35,7 +35,7 @@ import {
 } from './api/reports.js';
 import { getActiveUsers, getRealtimeEvents, getRealtimePages } from './api/realtime.js';
 import { getPropertyMetadata } from './api/metadata.js';
-import { saveResult } from './core/storage.js';
+import { saveResult, savingEnabled } from './core/storage.js';
 import {
   getTopQueries,
   getTopPages as getSearchConsoleTopPages,
@@ -70,7 +70,7 @@ export async function siteOverview(dateRange?: string | DateRange) {
 
   // Save combined results
   const dateStr = typeof dateRange === 'string' ? dateRange : 'custom';
-  saveResult(results, 'reports', 'site_overview', dateStr);
+  if (savingEnabled()) saveResult(results, 'reports', 'site_overview', dateStr);
 
   console.log('✅ Site overview complete\n');
   return results;
@@ -101,7 +101,7 @@ export async function trafficAnalysis(dateRange?: string | DateRange) {
   });
 
   const dateStr = typeof dateRange === 'string' ? dateRange : 'custom';
-  saveResult(results, 'reports', 'traffic_analysis', dateStr);
+  if (savingEnabled()) saveResult(results, 'reports', 'traffic_analysis', dateStr);
 
   console.log('✅ Traffic analysis complete\n');
   return results;
@@ -132,7 +132,7 @@ export async function contentPerformance(dateRange?: string | DateRange) {
   });
 
   const dateStr = typeof dateRange === 'string' ? dateRange : 'custom';
-  saveResult(results, 'reports', 'content_performance', dateStr);
+  if (savingEnabled()) saveResult(results, 'reports', 'content_performance', dateStr);
 
   console.log('✅ Content performance analysis complete\n');
   return results;
@@ -159,7 +159,7 @@ export async function userBehavior(dateRange?: string | DateRange) {
   });
 
   const dateStr = typeof dateRange === 'string' ? dateRange : 'custom';
-  saveResult(results, 'reports', 'user_behavior', dateStr);
+  if (savingEnabled()) saveResult(results, 'reports', 'user_behavior', dateStr);
 
   console.log('✅ User behavior analysis complete\n');
   return results;
@@ -197,7 +197,7 @@ export async function compareDateRanges(
     period2: { dateRange: range2, data: period2 },
   };
 
-  saveResult(comparison, 'reports', 'date_comparison');
+  if (savingEnabled()) saveResult(comparison, 'reports', 'date_comparison');
 
   console.log('✅ Date range comparison complete\n');
   return comparison;
@@ -219,7 +219,7 @@ export async function liveSnapshot() {
   console.log('  → Getting current events...');
   results.currentEvents = await getRealtimeEvents();
 
-  saveResult(results, 'realtime', 'snapshot');
+  if (savingEnabled()) saveResult(results, 'realtime', 'snapshot');
 
   console.log('✅ Live snapshot complete\n');
   return results;
@@ -249,7 +249,7 @@ export async function searchConsoleOverview(dateRange?: string | SearchConsoleDa
   results.countryPerformance = await getCountryPerformance(dateRange);
 
   const dateStr = typeof dateRange === 'string' ? dateRange : 'custom';
-  saveResult(results, 'searchconsole', 'overview', dateStr);
+  if (savingEnabled()) saveResult(results, 'searchconsole', 'overview', dateStr);
 
   console.log('✅ Search Console overview complete\n');
   return results;
@@ -269,7 +269,7 @@ export async function keywordAnalysis(dateRange?: string | SearchConsoleDateRang
   results.deviceBreakdown = await getDevicePerformance(dateRange);
 
   const dateStr = typeof dateRange === 'string' ? dateRange : 'custom';
-  saveResult(results, 'searchconsole', 'keyword_analysis', dateStr);
+  if (savingEnabled()) saveResult(results, 'searchconsole', 'keyword_analysis', dateStr);
 
   console.log('✅ Keyword analysis complete\n');
   return results;
@@ -289,7 +289,7 @@ export async function seoPagePerformance(dateRange?: string | SearchConsoleDateR
   results.countryBreakdown = await getCountryPerformance(dateRange);
 
   const dateStr = typeof dateRange === 'string' ? dateRange : 'custom';
-  saveResult(results, 'searchconsole', 'seo_page_performance', dateStr);
+  if (savingEnabled()) saveResult(results, 'searchconsole', 'seo_page_performance', dateStr);
 
   console.log('✅ SEO page performance analysis complete\n');
   return results;
@@ -313,7 +313,7 @@ export async function reindexUrls(urls: string[]) {
     }
   }
 
-  saveResult(results, 'indexing', 'reindex_batch');
+  if (savingEnabled()) saveResult(results, 'indexing', 'reindex_batch');
   console.log('✅ Re-indexing requests complete\n');
   return results;
 }
@@ -340,7 +340,7 @@ export async function checkIndexStatus(urls: string[]) {
     }
   }
 
-  saveResult(results, 'indexing', 'index_status_check');
+  if (savingEnabled()) saveResult(results, 'indexing', 'index_status_check');
   console.log('✅ Index status check complete\n');
   return results;
 }

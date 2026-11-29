@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import errno
 import os
 import sys
 
@@ -97,21 +98,73 @@ IDENTITY_ABI = [
 ]
 
 
+def _open_env(path: str, flags: int) -> int:
+    """Open a .env path, refusing symlinks.
+
+    A planted .env symlink would otherwise redirect the appended private key
+    (and the fchmod) to an attacker-chosen file.
+    """
+    try:
+        return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            print(
+                f"Error: {path} is a symlink. Refusing to read or write "
+                "credentials through it — remove the symlink and re-run.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        raise
+
+
+def _existing_env_keys(path: str) -> set[str]:
+    """Return the variable names already present in a .env file."""
+    keys: set[str] = set()
+    if os.path.exists(path):
+        fd = _open_env(path, os.O_RDONLY)
+        with os.fdopen(fd) as f:
+            for line in f:
+                if "=" in line:
+                    keys.add(line.split("=")[0].strip())
+    return keys
+
+
+def _abort_if_wallet_unsavable(path: str) -> None:
+    """Refuse to generate a wallet that would never be persisted.
+
+    _save_wallet skips keys that already exist, so generating a fresh wallet
+    while the .env already has WALLET_PRIVATE_KEY would register on-chain
+    with a key that is never saved — the operator could not control the
+    registered identity afterwards.
+    """
+    if "WALLET_PRIVATE_KEY" in _existing_env_keys(path):
+        print(
+            f"Error: {path} already contains WALLET_PRIVATE_KEY, and a newly "
+            "generated wallet would NOT be saved (existing keys are never "
+            "overwritten).\n"
+            "To reuse the stored wallet, run with:\n"
+            "  export WALLET_PRIVATE_KEY=<the key from .env>\n"
+            "To start over with a fresh wallet, back up and remove the old "
+            ".env first.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+
 def _save_wallet(path: str, private_key: str, address: str) -> None:
     """Append wallet credentials to a .env file (skips existing keys).
 
-    The file is created with mode 0o600 (owner read/write only) to prevent
-    other users on the system from reading the private key.
+    Permissions are forced to 0o600 (owner read/write only) before any key
+    material is written — including when the file already exists with looser
+    permissions, since the O_CREAT mode only applies to newly created files.
     """
     keys_to_add = {"WALLET_PRIVATE_KEY": private_key, "WALLET_ADDRESS": address}
-    existing: set[str] = set()
-    if os.path.exists(path):
-        with open(path) as f:
-            for line in f:
-                if "=" in line:
-                    existing.add(line.split("=")[0].strip())
-    # Open with O_CREAT | O_WRONLY | O_APPEND and mode 0o600
-    fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
+    existing = _existing_env_keys(path)
+    # Open with O_CREAT | O_WRONLY | O_APPEND (+ O_NOFOLLOW) and mode 0o600
+    fd = _open_env(path, os.O_CREAT | os.O_WRONLY | os.O_APPEND)
+    # Tighten permissions on the file we actually opened, before writing the
+    # key. Covers pre-existing files with looser modes (e.g. 0o644).
+    os.fchmod(fd, 0o600)
     with os.fdopen(fd, "a") as f:
         for key, value in keys_to_add.items():
             if key not in existing:
@@ -181,6 +234,7 @@ async def main(args: argparse.Namespace) -> None:
     # ---- Wallet ----
     private_key: str = args.private_key or os.getenv("WALLET_PRIVATE_KEY", "")
     if not private_key:
+        _abort_if_wallet_unsavable(".env")
         account = Account.create()
         private_key = account.key.hex()
         wallet_address = account.address

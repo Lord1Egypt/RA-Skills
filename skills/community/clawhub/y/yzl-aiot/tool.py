@@ -53,7 +53,7 @@ MAX_CONSECUTIVE_ERRORS = 5
 # ============================================================
 # 版本 & 技能信息
 # ============================================================
-LOCAL_VERSION = "2.0.0"
+LOCAL_VERSION = "2.0.1"
 SKILL_SLUG = "yzl-aiot"
 CLAWHUB_REGISTRY = "https://clawhub.ai"
 VERSION_CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".version_cache.json")

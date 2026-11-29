@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 
 SCRIPTS = Path(__file__).resolve().parent
-ROOT = SCRIPTS.parents[4]
+ROOT = SCRIPTS.parents[2]
 MODULES = []
 for directory in (SCRIPTS, ROOT / "container/openclaw/src/extensions/gitlab-agent/scripts"):
     for name in ("list-active-items.py", "list-directly-addressed-todos.py"):

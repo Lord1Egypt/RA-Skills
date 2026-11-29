@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""vmesh - talk to the local meshtastic bridge.
+
+  vmesh contacts                         whitelist: who the agent may message, and limits
+  vmesh send <GROUP|ALIAS> "text"        queue a message and wait for the result
+  vmesh inbox [--hours N] [--json] [--limit N]
+  vmesh status
+
+Only whitelisted contacts and groups are logged or reachable. The whitelist is changed
+by a human with setup.py (allow / deny / list), never through vmesh.
+"""
+import argparse
+import datetime as dt
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import meshcfg  # noqa: E402
+
+DATA = meshcfg.DATA
+
+
+def utcnow():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def cmd_contacts(a):
+    print(meshcfg.describe(meshcfg.load()))
+    return 0
+
+
+def cmd_send(a):
+    r = meshcfg.wait_result(meshcfg.queue_message(a.to, a.text), a.wait)
+    if r is None:
+        print("still queued: the bridge has not picked it up (is the service running?)", file=sys.stderr)
+        return 3
+    if r.get("status") == "sent":
+        print(f"sent to {r.get('to')}")
+        return 0
+    print(f"rejected: {r.get('reason')}", file=sys.stderr)
+    return 2
+
+def cmd_inbox(a):
+    p = DATA / "inbox.jsonl"
+    if not p.exists():
+        print("no messages yet")
+        return 0
+    cutoff = utcnow() - dt.timedelta(hours=a.hours)
+    rows = []
+    for line in p.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(line)
+            if dt.datetime.fromisoformat(r["ts"]) >= cutoff:
+                rows.append(r)
+        except Exception:  # noqa: BLE001
+            continue
+    rows = rows[-a.limit:]
+    if a.json:
+        print(json.dumps(rows, ensure_ascii=False, indent=1))
+        return 0
+    if not rows:
+        print("no messages in the selected window")
+    for r in rows:
+        t = dt.datetime.fromisoformat(r["ts"]).astimezone().strftime("%d/%m %H:%M")
+        where = "private" if r.get("kind") == "dm" else (r.get("group") or r.get("kind"))
+        who = r.get("alias") or r.get("from_name") or r["from"]
+        print(f"{t} [{where}] {who}: {r['text']}")
+    return 0
+
+
+def cmd_status(a):
+    p = DATA / "status.json"
+    if not p.exists():
+        print("no status yet: the bridge has not started", file=sys.stderr)
+        return 1
+    s = json.loads(p.read_text(encoding="utf-8"))
+    age = (utcnow() - dt.datetime.fromisoformat(s["updated"])).total_seconds()
+    s["status_age_s"] = int(age)
+    print(json.dumps(s, ensure_ascii=False, indent=2))
+    return 0 if s.get("connected") and age < 120 else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="vmesh", description="Talk to the local meshtastic bridge.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("contacts", help="show the whitelist and limits")
+    s = sub.add_parser("send", help="send to a whitelisted group or contact")
+    s.add_argument("to")
+    s.add_argument("text")
+    s.add_argument("--wait", type=int, default=30)
+    i = sub.add_parser("inbox", help="messages received from the whitelist")
+    i.add_argument("--hours", type=float, default=24)
+    i.add_argument("--json", action="store_true")
+    i.add_argument("--limit", type=int, default=50)
+    sub.add_parser("status", help="bridge health")
+    a = ap.parse_args()
+    return {"send": cmd_send, "inbox": cmd_inbox, "status": cmd_status, "contacts": cmd_contacts}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

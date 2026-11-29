@@ -37,6 +37,7 @@ import httpx
 
 from outlook_mcp.errors import ForeignCursorError, UntrustedURLError, graph_json
 from outlook_mcp.graph import GRAPH_HOST  # the only host that may receive a Graph token
+from outlook_mcp.intents import ids
 from outlook_mcp.throttle import send_with_retry
 
 GRAPH_BASE = "https://graph.microsoft.com/v1.0/"
@@ -80,7 +81,9 @@ _PATH_TRICKS = re.compile(r"(?:^|/)(?:\.|%2e){1,2}(?:/|$)|%2f|%5c|\\", re.IGNORE
 # `$select`, `$expand` — that Graph never issued and this server never asks for.
 _STATE_TOKENS = frozenset({"$deltatoken", "$skiptoken"})
 _DELTA_QUERY_OPTIONS: dict[str, frozenset[str]] = {
-    "mail": _STATE_TOKENS | {"$top", "$filter"},
+    # `changetype`: catch_up starts its Inbox round with `changeType=created` (intent
+    # contracts §7.1), in case Graph keeps it on the links it issues.
+    "mail": _STATE_TOKENS | {"$top", "$filter", "changetype"},
     "calendar": _STATE_TOKENS | {"startdatetime", "enddatetime"},
     "contacts": _STATE_TOKENS,
 }
@@ -294,6 +297,9 @@ async def fetch_delta_pages(
     }
     if headers:
         base_headers.update(headers)
+    # In a process that loads an intent tool, every page asks for immutable ids too,
+    # combined with the page size (decision D2); otherwise nothing changes.
+    base_headers = ids.with_preference(base_headers)
 
     collected: list[dict] = []
     next_token: str | None = None
@@ -305,6 +311,9 @@ async def fetch_delta_pages(
             # SDK's kiota RetryHandler, so it must honor Retry-After itself).
             r = await send_with_retry(client, "GET", url, headers=base_headers)
             r.raise_for_status()
+            # Which id family this page came back in (decision D2); a no-op unless the
+            # process loads an intent tool.
+            ids.hear_reply(url, r.status_code, r.headers)
             body = graph_json(r)
 
             page_items = body.get("value") or []

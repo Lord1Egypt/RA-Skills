@@ -1,0 +1,46 @@
+{
+  "slug": "bs-launchmotion-prompt-waiting-guessing-forgetting",
+  "title": "Pain Words Crossed",
+  "mode": "light",
+  "durationSeconds": 7.2,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "lead": "No more",
+    "words": "waiting. | guessing. | forgetting.",
+    "headline": "Just ask once.",
+    "prompt": "Remind me to send Dana the deck on Friday",
+    "reply": "Done. I’ll remind you Friday at 9:00."
+  },
+  "limits": {
+    "lead": 10,
+    "words": 12,
+    "headline": 20,
+    "prompt": 44,
+    "reply": 40
+  },
+  "notes": {
+    "words": "PARAMS.words, three items, each typed beside the lead",
+    "headline": "last word in blue gradient span",
+    "prompt": "PARAMS.prompt, typed into the composer",
+    "reply": "bold part in blue"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "prompt composer and reply card are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

@@ -2,6 +2,15 @@
 # -*- coding: utf-8 -*-
 """可选 axis_networks[] 轴网/轴号候选（cad-file-reader/v0 契约扩展，向后兼容）。
 
+与 `cad_axis_net` 的分工
+-----------------------
+- **本模块（cad_axis_networks）走「轴号文字 + 线段佐证」**，产出带轴号的轴格区间契约字段，
+  适合「把图上轴号 1/2/3…A/B/C… 和开间列成表」这种交付；只作 CLI，不被 import。
+- **要判断轴网几何是否一致 / 提取轴网指纹**用 `cad_axis_net.py`：它只认 LINE 实体、
+  不认文字（实测这批 61 张图轴网图层上 0 条文字，靠文字抓轴号 99.4% 抓错图层）。
+- 所以轴号文字不可靠时，本模块会如实 `missing/degraded`；此时几何轴网仍可能可用，
+  换 `cad_axis_net.py` 再试，不要因为本模块失败就断定「图上没有轴网」。
+
 只消费 cad_scan 已产出的详情JSON（text_records + geometry_segments，
 geometry_layers 可选）；本模块不改写既有业务数组，只在 payload 追加可选字段：
 

@@ -13,6 +13,7 @@ tool added or removed reddens a test instead of quietly making a doc wrong.
 Prose descriptions are deliberately not pinned. Only facts the code settles are.
 """
 
+import inspect
 import json
 import os
 import re
@@ -23,7 +24,7 @@ from pathlib import Path
 import pytest
 from mcp.client import Client
 
-from outlook_mcp import server, toolsets
+from outlook_mcp import guidance, server, toolsets
 from outlook_mcp.permissions import VALID_CATEGORIES
 from outlook_mcp.server import mcp
 
@@ -72,14 +73,16 @@ def test_default_surface_omits_only_optional_groups():
 
 
 def test_current_surface_follows_the_requested_toolsets():
-    # Mirror how server.py configures at import: the raw env selection goes
-    # through resolve_groups first, so an unset env yields the default group set
-    # (opt-in groups excluded) rather than None — which would keep `rules`.
-    enabled = toolsets.resolve_groups(
-        toolsets.parse_toolsets(os.environ.get("OUTLOOK_MCP_TOOLSETS")),
-        server._mailbox_settings_write_is_on(),
+    # Mirror how server.py configures at import: the selection (the variable,
+    # else config.json's `toolsets`) goes through resolve_groups first, so an
+    # unset one yields the default group set (opt-in groups excluded) rather
+    # than None — which would keep `rules`.
+    selection, _ = toolsets.resolve_selection(
+        os.environ.get("OUTLOOK_MCP_TOOLSETS"), server._toolsets_from_config()
     )
+    enabled = toolsets.resolve_groups(selection, server._mailbox_settings_write_is_on())
     assert LOADED == toolsets.select_kept_tools(list(REGISTERED), enabled)
+    assert LOADED == set(server.LOADED_TOOLS)
 
 
 # The README's "Features" list names its categories in words; their counts are
@@ -212,11 +215,20 @@ def test_the_readme_category_table_is_the_accepted_set():
 
 @pytest.mark.asyncio
 async def test_the_documented_prompts_are_the_registered_ones():
+    """The docs describe the classic prompts, which every selection without `intents`
+    registers; under `intents` some take their intents form (README "Prompts")."""
+    classic = {
+        v.name: set(inspect.signature(v.render).parameters)
+        for v in guidance.choose_prompts(frozenset())
+    }
     async with Client(mcp) as client:
-        prompts = {
+        registered = {
             p.name: {a.name for a in p.arguments or []}
             for p in (await client.list_prompts()).prompts
         }
+    if not guidance.intents_loaded(server.LOADED_TOOLS):
+        assert registered == classic
+    prompts = classic
 
     table = _section(README, "Prompts")
     readme = {

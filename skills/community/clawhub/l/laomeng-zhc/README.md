@@ -8,7 +8,7 @@
 
 | 项 | 值 |
 |---|---|
-| 技能版本 | 1.0.15（2026-11-16） |
+| 技能版本 | 1.0.23（2026-11-29） |
 | 语言面契约 | ZHC-LANG-2.0 |
 | 桥面契约 | OFFICE-WEB 2.4 |
 | 冻结日期 | 2026-11-15 |
@@ -77,11 +77,12 @@ python -X utf8 scripts/zhc.py scripts/示例/导出表格.zc --run   # 桥可用
 
 ## 与 IDE 插件的关系
 
-配套编辑器扩展 `laomeng.zhc-chinese-language`（0.2.7）提供语法高亮、补全、诊断与 LSP 接入，其内核与本包 `scripts/zhc.py` 同源。二者版本对应关系（自 1.0.5 起同号）：
+配套编辑器扩展 `laomeng.zhc-chinese-language`（0.2.10）提供语法高亮、补全、诊断与 LSP 接入，其内核与本包 `scripts/zhc.py` 同源。二者版本对应关系（自 1.0.5 起同号）：
 
 | 技能版本 | 扩展版本 | 契约 |
 |---|---|---|
-| 1.0.15 | 0.2.7 | ZHC-LANG-2.0 / OFFICE-WEB 2.4 |
+| 1.0.23 | 0.2.10 | ZHC-LANG-2.0 / OFFICE-WEB 2.4 |
+| 1.0.21 | 0.2.7 | ZHC-LANG-2.0 / OFFICE-WEB 2.4 |
 | 1.0.14 | 0.2.7 | ZHC-LANG-2.0 / OFFICE-WEB 2.4 |
 | 1.0.13 | 0.2.7 | ZHC-LANG-2.0 / OFFICE-WEB 2.4 |
 | 1.0.12 | 0.2.7 | ZHC-LANG-2.0 / OFFICE-WEB 2.4 |

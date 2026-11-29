@@ -107,7 +107,7 @@ maton connection create kibana
 
 `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which Kibana endpoints the connection may call; see [Change Access Policy](#change-access-policy).
 
-[references/access-policy.md](references/access-policy.md) lists the access policy for read-only access and every reviewed endpoint, marked read or write (also at https://docs.maton.ai/kibana#permissions).
+[references/access-policy.md](references/access-policy.md) lists the read-only access policy (its read endpoints are listed with descriptions at https://docs.maton.ai/kibana#permissions).
 
 Refer to `maton connection create --help` for possible flags and values.
 
@@ -166,7 +166,7 @@ An access policy limits which Kibana endpoints a connection may call through Mat
 
 A call must match an allow rule and no deny rule. `method` is an HTTP method or `*`; `path` is relative to the app, where `*` or `{name}` matches one segment (in an allow rule, not one ending in a `:verb` custom method), a trailing `**` the rest, and `{id}:verb` a Google-style custom method. An optional `"when": {"graphql": "query"}` (or `"mutation"`) limits a GraphQL endpoint to that kind of operation. Pass the policy as JSON with `--access-policy`, or from a file with `--access-policy-file` (`-` for stdin); `--access-policy null` removes every restriction, as `"access_policy": null` does in the API.
 
-For read-only Kibana access, start from the policy in [references/access-policy.md](references/access-policy.md); it also lists every reviewed endpoint, for narrower or custom rules.
+For read-only Kibana access, start from the policy in [references/access-policy.md](references/access-policy.md), and change its rules for narrower or custom access.
 
 Refer to `maton connection update --help` for possible flags and values.
 
@@ -1138,7 +1138,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **Default to read-only operations.** Always start by listing or retrieving resources to confirm identifiers before proposing any changes.
 - **All write operations require explicit user approval with specific identifiers.** Before executing any POST, PUT, or DELETE call:
   1. Retrieve and display the target resource (dashboard title/ID, saved object type and ID, space name, alert rule name) so the user can verify.
-  2. Clearly describe the intended effect (e.g., "This will delete dashboard 'Production Overview' (ID: abc-123) from the default space").
+  2. Clearly describe the intended effect (e.g., "This deletes dashboard 'Production Overview' (ID: abc-123) from the default space").
   3. Wait for explicit user confirmation before proceeding.
 - **High-impact operations require extra caution.** Deleting dashboards, modifying alert rules, changing space configurations, bulk-importing/exporting saved objects, and fleet agent actions can affect observability and security monitoring. These actions must include a summary of consequences and require confirmation.
 - **Use least privilege.** Connect only the accounts the current task needs. When Kibana offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).

@@ -5,28 +5,36 @@ health_tracker.py — Sick-Kid Medication & Symptom Tracker
 Tracks as-needed medication doses, fever readings, and symptoms for each child.
 All data stored in household/:
   health_config.json — kid profiles (name, weight) — updatable via WhatsApp
-  health_log.json    — append-only chronological event log per child
+  health_log.json    — chronological event log per child. Append-only, with
+                       one exception: log_medication(correct_assumed=True)
+                       replaces the newest assumed-amount dose in place.
+
+Privacy: this is children's health data, kept only in local files at mode 600.
+Nothing here sends it anywhere; whatever a tool returns enters the calling
+agent's model context.
 
 No external dependencies beyond the Python standard library.
 
 Medications supported:
   - Tylenol / acetaminophen: 10–15 mg/kg, every 4h min, max 5 doses/24h
-      Children's: 160 mg / 5 mL  (32 mg/mL)
-      Infants':    80 mg / 0.8 mL (100 mg/mL) ← more concentrated, separate variant
+      Children's and Infants': 160 mg / 5 mL (32 mg/mL). The 80 mg / 0.8 mL
+      (100 mg/mL) infant drops were withdrawn in the US in 2011.
   - Ibuprofen / Motrin / Advil: 5–10 mg/kg, every 6h min, max 4 doses/24h
-      Children's: 100 mg / 5 mL  (20 mg/mL)
+      Children's: 100 mg / 5 mL   (20 mg/mL)
+      Infants':    50 mg / 1.25 mL (40 mg/mL)
 
 Units: parents give doses in mL; internals store mg. Both always shown in output.
 """
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 
 from utils import write_json_atomic, locked_file
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -59,6 +67,9 @@ def _now() -> datetime:
 # "default" points to the variant to use when the parent's phrasing is ambiguous.
 # mg_per_ml is the authoritative conversion factor for that variant.
 
+# A dose with no stated amount repeats the last one only within this window.
+ASSUME_DOSE_WITHIN_DAYS = 7
+
 MEDICATIONS: dict = {
     "acetaminophen": {
         "canonical":       "Tylenol",
@@ -73,9 +84,12 @@ MEDICATIONS: dict = {
                 "label":     "Children's Tylenol (160mg/5mL)",
                 "short":     "Children's",
             },
+            # The same strength as Children's since 2011, when the US
+            # withdrew the 80 mg/0.8 mL drops. It stays a separate entry so the
+            # reply names the bottle the parent said they used.
             "infants": {
-                "mg_per_ml": 100.0,          # 80 mg / 0.8 mL
-                "label":     "Infants' Tylenol (80mg/0.8mL)",
+                "mg_per_ml": 32.0,           # 160 mg / 5 mL
+                "label":     "Infants' Tylenol (160mg/5mL)",
                 "short":     "Infants'",
             },
             "default": "children",
@@ -99,6 +113,13 @@ MEDICATIONS: dict = {
                 "label":     "Children's Ibuprofen (100mg/5mL)",
                 "short":     "Children's",
             },
+            # Twice Children's strength. "infant motrin" used to fall through to
+            # the 20 mg/mL default and log every dose at half its real size.
+            "infants": {
+                "mg_per_ml": 40.0,           # 50 mg / 1.25 mL
+                "label":     "Infants' Ibuprofen (50mg/1.25mL)",
+                "short":     "Infants'",
+            },
             "default": "children",
         },
         "synonyms": [
@@ -111,29 +132,35 @@ MEDICATIONS: dict = {
 
 
 def _normalize_med(name: str) -> Optional[str]:
-    """Map any synonym → canonical key ('acetaminophen' or 'ibuprofen')."""
+    """Map any synonym → canonical key ('acetaminophen' or 'ibuprofen').
+
+    Beyond an exact synonym, the input must *contain* a synonym ("Infants'
+    Motrin drops"), and only one medicine's. It used to also accept input
+    contained *in* a synonym, so "infant" — a strength, not a drug — matched
+    "infant tylenol" and was logged as Tylenol. A name that identifies no
+    medicine, or both, returns None and nothing is logged.
+    """
     nl = name.lower().strip()
+    if not nl:
+        return None
     for key, med in MEDICATIONS.items():
         if nl == key or nl in med["synonyms"]:
             return key
-    # Fuzzy substring fallback
-    for key, med in MEDICATIONS.items():
-        for syn in med["synonyms"]:
-            if syn in nl or nl in syn:
-                return key
-    return None
+    found = {key for key, med in MEDICATIONS.items()
+             if any(syn in nl for syn in med["synonyms"])}
+    return found.pop() if len(found) == 1 else None
 
 
 def _get_concentration(med_key: str, medication_name: str) -> dict:
     """
     Return the concentration dict for a medication given the parent's phrasing.
-    Detects 'infant' / 'infants' in the name to select the more-concentrated
-    Infants' Tylenol variant; everything else uses the default (Children's).
+    'infant' / 'infants' in the name selects the Infants' variant; everything
+    else uses the default (Children's).
     """
     med   = MEDICATIONS[med_key]
     concs = med.get("concentrations", {})
     nl    = medication_name.lower()
-    if med_key == "acetaminophen" and re.search(r"\binfant", nl):
+    if "infants" in concs and re.search(r"\binfant", nl):
         return concs["infants"]
     return concs.get(concs["default"], {})
 
@@ -246,12 +273,29 @@ def _tracked_names() -> str:
     return ", ".join(names) if names else "no children configured"
 
 
+def _prefix_matches(nl: str) -> list:
+    """Config keys of every child whose name starts with `nl` (2+ chars)."""
+    if len(nl) < 2:
+        return []
+    ch = _load_cfg().get("children", {})
+    return [key for key, data in ch.items()
+            if key.startswith(nl) or data["name"].lower().startswith(nl)]
+
+
 def _resolve_child(name: str) -> Optional[str]:
     """
     Return lowercase config key for a child name, or None if not found.
-    Tries: exact key match → display name match → 3-char prefix match.
+    Tries: exact key match → display name match → an abbreviation that is the
+    start of exactly one child's name.
+
+    The abbreviation used to be any shared 3-letter prefix, first child wins:
+    with Alex and Alexa, "Ale" (or "Alexis") logged to Alex. A health entry on
+    the wrong child is worse than a question, so an abbreviation that fits two
+    children resolves to None and `_unknown_child` asks which.
     """
     nl  = name.lower().strip()
+    if nl.endswith("'s") or nl.endswith("’s"):
+        nl = nl[:-2]
     cfg = _load_cfg()
     ch  = cfg.get("children", {})
     if not ch:
@@ -261,11 +305,18 @@ def _resolve_child(name: str) -> Optional[str]:
     for key, data in ch.items():
         if data["name"].lower() == nl:
             return key
-    # Prefix match
-    for key in ch:
-        if nl and len(nl) >= 2 and key.startswith(nl[:3]):
-            return key
-    return None
+    matches = _prefix_matches(nl)
+    return matches[0] if len(matches) == 1 else None
+
+
+def _unknown_child(name: str) -> str:
+    """The refusal for a name `_resolve_child` could not pin to one child."""
+    nl = name.lower().strip()
+    matches = _prefix_matches(nl)
+    if len(matches) > 1:
+        names = " or ".join(_load_cfg()["children"][k]["name"] for k in matches)
+        return f"❓ *{name}* could be {names}. Which child? Nothing was logged."
+    return f"❓ Unknown child: *{name}*. Tracked: {_tracked_names()}."
 
 
 # ─── Log I/O ───────────────────────────────────────────────────────────────────
@@ -282,7 +333,8 @@ def _save_log(log: dict) -> None:
     write_json_atomic(HEALTH_LOG_PATH, log)
 
 
-def _append_event(child_key: str, event: dict) -> None:
+def _append_event(child_key: str, event: dict,
+                  replacing: Optional[dict] = None) -> None:
     # Locked across reload → mutate → save. write_json_atomic prevents a
     # *corrupt* file; it does nothing about a *lost update*, and two doses
     # logged from two chats seconds apart is exactly that race. A dropped dose
@@ -291,7 +343,11 @@ def _append_event(child_key: str, event: dict) -> None:
         log = _load_log()
         if child_key not in log:
             log[child_key] = []
-        log[child_key].append(event)
+        if replacing is not None:
+            events = log[child_key]
+            events[events.index(replacing)] = event
+        else:
+            log[child_key].append(event)
         _save_log(log)
 
 
@@ -301,11 +357,19 @@ def _child_events(child_key: str) -> list:
 
 # ─── Timestamp Helpers ─────────────────────────────────────────────────────────
 
-def _parse_ts(ts_str: Optional[str]) -> datetime:
+def _parse_ts(ts_str: Optional[str], past: bool = False) -> datetime:
     """
     Parse a loose timestamp string to a timezone-aware datetime.
     Accepts: None (→ now), ISO strings, "10:00 AM", "10am", "10:00", etc.
-    Time-only strings are anchored to today's date.
+    Time-only strings are anchored to today's date — or, with past=True, to
+    the most recent such time. A dose, reading or symptom has already
+    happened: "11:45 PM" reported at 12:23 AM is last night, not 23 hours from
+    now, and a dose logged in the future gates nothing.
+
+    Raises ValueError on anything else. It used to return now instead, so
+    "2026-10-22T08:00:00-07:00" — plain datetime.isoformat() output — logged an
+    8 AM dose at whatever time the message arrived, and every interval check
+    after it was measured from the wrong dose.
     """
     if not ts_str:
         return _now()
@@ -314,16 +378,14 @@ def _parse_ts(ts_str: Optional[str]) -> datetime:
     now = _now()
     s   = ts_str.strip()
 
-    for fmt in (
-        "%Y-%m-%dT%H:%M:%S",
-        "%Y-%m-%dT%H:%M",
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d %H:%M",
-    ):
+    # A bare date is not a dose time; midnight would be a guess.
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
         try:
-            return datetime.strptime(s, fmt).replace(tzinfo=tz)
+            dt = datetime.fromisoformat(s)
         except ValueError:
             pass
+        else:
+            return dt.astimezone(tz) if dt.tzinfo else dt.replace(tzinfo=tz)
 
     # "10:30 AM" / "10:30am" / "10:30"
     m = re.match(r"^(\d{1,2}):(\d{2})\s*(am|pm)?$", s, re.IGNORECASE)
@@ -334,7 +396,8 @@ def _parse_ts(ts_str: Optional[str]) -> datetime:
             h += 12
         elif ap == "am" and h == 12:
             h = 0
-        return now.replace(hour=h, minute=mn, second=0, microsecond=0)
+        dt = now.replace(hour=h, minute=mn, second=0, microsecond=0)
+        return dt - timedelta(days=1) if past and dt > now else dt
 
     # "10am" / "10pm" / bare "10"
     m = re.match(r"^(\d{1,2})\s*(am|pm)?$", s, re.IGNORECASE)
@@ -345,67 +408,132 @@ def _parse_ts(ts_str: Optional[str]) -> datetime:
             h += 12
         elif ap == "am" and h == 12:
             h = 0
-        return now.replace(hour=h, minute=0, second=0, microsecond=0)
+        dt = now.replace(hour=h, minute=0, second=0, microsecond=0)
+        return dt - timedelta(days=1) if past and dt > now else dt
 
-    return now  # fallback
+    raise ValueError(f"unrecognised time: {ts_str!r}")
+
+
+# Time arithmetic happens on UTC; local time is for display only.
+#
+# A stored timestamp parses back with the fixed offset it was written with.
+# "00:30-08:00 + 4h" is the right instant, but formatted with that offset it
+# reads 4:30 AM on a night the clocks moved to PDT, where the wall clock says
+# 5:30 (March 8, 2026). Adding to a zone-aware local time is no better: Python
+# adds to the wall clock, and lands an hour off the other way. So every event
+# time goes to UTC on read, every interval is added there, and the formatters
+# below convert to the household zone.
+
+def _ev_dt(ev: dict) -> datetime:
+    """An event's timestamp as an aware UTC datetime."""
+    dt = datetime.fromisoformat(ev["timestamp"])
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=_tz())
+    return dt.astimezone(timezone.utc)
+
+
+def _utc(dt: datetime) -> datetime:
+    return dt.astimezone(timezone.utc)
+
+
+def _local(dt: datetime) -> datetime:
+    return dt.astimezone(_tz())
 
 
 def _fmt_time(dt: datetime) -> str:
-    """Format as '10:05 AM'."""
-    return dt.strftime("%-I:%M %p")
+    """Format as '10:05 AM' in the household's zone."""
+    return _local(dt).strftime("%-I:%M %p")
 
 
 def _fmt_dt_short(dt: datetime) -> str:
-    """Format as 'Mar 25, 10:05 AM'."""
-    return dt.strftime("%b %-d, %-I:%M %p")
+    """Format as 'Mar 25, 10:05 AM' in the household's zone."""
+    return _local(dt).strftime("%b %-d, %-I:%M %p")
 
 
 # ─── Medication Lookup Helpers ─────────────────────────────────────────────────
 
-def _last_dose_dt(child_key: str, med_key: str) -> Optional[datetime]:
-    """Return the most recent dose datetime for a medication (by timestamp,
-    not log order — a backdated entry logged after a live one must not be
-    mistaken for the newer dose), or None."""
-    tz = _tz()
+def _last_dose_dt(child_key: str, med_key: str,
+                  before: Optional[datetime] = None,
+                  inclusive: bool = False,
+                  excluding: Optional[dict] = None) -> Optional[datetime]:
+    """Return the most recent dose datetime (UTC) for a medication (by
+    timestamp, not log order — a backdated entry logged after a live one must
+    not be mistaken for the newer dose), or None. With `before`, only doses
+    earlier than it count — or at it too, with `inclusive`. `excluding` is an
+    entry about to be replaced."""
     latest = None
     for ev in _child_events(child_key):
+        if ev == excluding:
+            continue
         if ev.get("type") == "medication" and ev.get("medication") == med_key:
-            dt = datetime.fromisoformat(ev["timestamp"])
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=tz)
+            dt = _ev_dt(ev)
+            if before is not None and (dt > before if inclusive else dt >= before):
+                continue
             if latest is None or dt > latest:
                 latest = dt
     return latest
 
 
-def _doses_in_24h(child_key: str, med_key: str) -> int:
-    """Count doses of a medication logged in the past 24 hours."""
-    tz     = _tz()
-    cutoff = _now() - timedelta(hours=24)
+def _doses_in_24h(child_key: str, med_key: str,
+                  excluding: Optional[dict] = None,
+                  at: Optional[datetime] = None) -> int:
+    """Count doses of a medication in the 24 hours up to `at` (default now).
+    `excluding` is an entry about to be replaced, so a correction isn't
+    counted as a new dose.
+
+    `at` is the dose being entered. Counting back from *now* told a parent
+    entering a dose from four days ago that it was "dose #6 in the past 24h",
+    and would have passed a crowded day in the past as clear."""
+    end    = _utc(at) if at is not None else _utc(_now())
+    cutoff = end - timedelta(hours=24)
     count  = 0
     for ev in _child_events(child_key):
+        if ev == excluding:
+            continue
         if ev.get("type") == "medication" and ev.get("medication") == med_key:
-            dt = datetime.fromisoformat(ev["timestamp"])
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=tz)
-            if dt >= cutoff:
+            dt = _ev_dt(ev)
+            if dt >= cutoff and (at is None or dt <= end):
                 count += 1
     return count
 
 
+def _dose_to_assume(child_key: str, med_key: str, conc: Optional[dict],
+                    ts: datetime) -> Optional[tuple]:
+    """
+    The (event, datetime) a dose with no stated amount may repeat: the newest
+    earlier dose of this medicine, if it is recent and from the same strength.
+    A last dose from months ago says nothing about a child who has grown since,
+    and the same mL of Infants' ibuprofen is twice the medicine of Children's.
+    """
+    newest = None
+    for ev in _child_events(child_key):
+        if ev.get("type") == "medication" and ev.get("medication") == med_key:
+            dt = _ev_dt(ev)
+            if dt < ts and (newest is None or dt > newest[1]):
+                newest = (ev, dt)
+    if newest is None or ts - newest[1] > timedelta(days=ASSUME_DOSE_WITHIN_DAYS):
+        return None
+    if newest[0].get("conc_label") != (conc.get("label") if conc else None):
+        return None
+    return newest
+
+
+def _newest_assumed_dose(child_key: str, med_key: str) -> Optional[dict]:
+    """The latest dose of this medicine whose amount nobody stated, if any."""
+    assumed = [ev for ev in _child_events(child_key)
+               if ev.get("medication") == med_key and ev.get("dose_assumed")]
+    return max(assumed, key=_ev_dt, default=None)
+
+
 def _high_fever_readings_24h(child_key: str) -> list:
     """Return list of confirmed fever events ≥103°F in the past 24 hours."""
-    tz     = _tz()
-    cutoff = _now() - timedelta(hours=24)
+    cutoff = _utc(_now()) - timedelta(hours=24)
     result = []
     for ev in _child_events(child_key):
         if (ev.get("type") == "fever"
                 and not ev.get("subjective", False)
                 and (ev.get("temp_f") or 0) >= 103.0):
-            dt = datetime.fromisoformat(ev["timestamp"])
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=tz)
-            if dt >= cutoff:
+            if _ev_dt(ev) >= cutoff:
                 result.append(ev)
     return result
 
@@ -418,17 +546,32 @@ def log_medication(
     dose_mg: Optional[float] = None,
     dose_ml: Optional[float] = None,
     timestamp: Optional[str] = None,
+    correct_assumed: bool = False,
+    second_dose: bool = False,
+    replace_same_time: bool = False,
 ) -> str:
     """
     Log a medication dose for a child.
 
     Accepts dose in mg OR mL — converts automatically using standard concentrations:
-      - Children's Tylenol:   160 mg / 5 mL (32 mg/mL)
-      - Infants' Tylenol:      80 mg / 0.8 mL (100 mg/mL)
-      - Children's Ibuprofen: 100 mg / 5 mL (20 mg/mL)
+      - Children's / Infants' Tylenol: 160 mg / 5 mL (32 mg/mL)
+      - Children's Ibuprofen:          100 mg / 5 mL (20 mg/mL)
+      - Infants' Ibuprofen:            50 mg / 1.25 mL (40 mg/mL)
+    Given both, mg and mL must agree or nothing is logged.
+
+    With no amount, repeats a recent dose's and marks the entry `dose_assumed`,
+    or asks if there is none to repeat. `correct_assumed` replaces the newest
+    assumed entry with the amount given, keeping its time: logging the right
+    amount as a new entry would count as a second dose.
+
+    A dose of the same medicine already logged at the same minute is not
+    logged again: the same amount is a retry (two caregivers reporting one
+    dose), a different amount needs a decision. `replace_same_time` replaces
+    that entry; `second_dose` records a genuinely separate administration.
 
     All safety checks are done in mg. All output shows BOTH units.
-    Dose is ALWAYS logged — warnings are advisory only.
+    Warnings are advisory: a dose that passes the checks above is logged
+    whatever they say.
 
     Returns WhatsApp-ready response with:
       - ✅ Confirmation with both units
@@ -439,7 +582,7 @@ def log_medication(
     """
     child_key = _resolve_child(child)
     if not child_key:
-        return f"❓ Unknown child: *{child}*. Tracked: {_tracked_names()}."
+        return _unknown_child(child)
 
     med_key = _normalize_med(medication)
     if not med_key:
@@ -454,21 +597,37 @@ def log_medication(
     weight_kg  = child_data.get("weight_kg") or 0.0
     med        = MEDICATIONS[med_key]
     conc       = _get_concentration(med_key, medication)
-    ts         = _parse_ts(timestamp)
+    try:
+        ts     = _parse_ts(timestamp, past=True)
+    except ValueError:
+        return f"❓ Couldn't read the time *{timestamp}* — try \"8:30am\" or leave it out for now."
     now        = _now()
     warnings   = []
 
-    # ── No dose at all: ask for amount ────────────────────────────────────────
+    # ── Correcting an assumed amount: same dose, same time, new amount ─────────
+    corrected: Optional[dict] = None
+    if correct_assumed:
+        if dose_mg is None and dose_ml is None:
+            return f"❓ What was the right amount of {med['canonical']} for {child_name}? Nothing changed."
+        corrected = _newest_assumed_dose(child_key, med_key)
+        if corrected is None:
+            return f"❓ {child_name} has no assumed {med['canonical']} dose to correct. Nothing changed."
+        ts = datetime.fromisoformat(corrected["timestamp"])
+
+    # ── No dose at all: repeat a recent one out loud, or ask ──────────────────
+    assumed_from: Optional[datetime] = None
     if dose_mg is None and dose_ml is None:
-        conc_label = conc.get("label", med["canonical"])
-        example_ml = 5.0
-        example_mg = _ml_to_mg(example_ml, conc) if conc else None
-        ex_str = (f"{_fmt_ml(example_ml)}" +
-                  (f" or {example_mg:.0f}mg" if example_mg else ""))
-        return (
-            f"How much {med['canonical']} did you give {child_name}? "
-            f"(e.g. {ex_str} — using {conc_label})"
-        )
+        repeat = _dose_to_assume(child_key, med_key, conc, ts)
+        if repeat is None:
+            # No example amount: "(e.g. 5mL)" gave the model a number to answer
+            # its own question with, and it logged that as the dose (2026-11-02).
+            return (
+                f"⏸️ Not logged. How much {med['canonical']} did {child_name} get? "
+                f"Ask the parent, in mL or mg. Do not fill this in yourself."
+            )
+        prior, assumed_from = repeat
+        dose_ml = prior.get("dose_ml")
+        dose_mg = None if dose_ml is not None else prior.get("dose_mg")
 
     # ── Unit conversion ────────────────────────────────────────────────────────
     # Track which unit the parent originally used so we can format output correctly.
@@ -476,7 +635,21 @@ def log_medication(
     # ml_primary=False → parent said mg → display "160mg (5mL)"
     ml_primary = dose_ml is not None
 
-    if dose_ml is not None and dose_mg is None:
+    for amount in (dose_mg, dose_ml):
+        if amount is not None and not (math.isfinite(amount) and amount > 0):
+            return f"❓ *{amount}* isn't a dose amount. How much did you give?"
+
+    if dose_ml is not None and dose_mg is not None:
+        # Both given: they must agree, or the log records one number and the
+        # range check judges the other. "50mL (160mg)" went in unchallenged.
+        implied_mg = _ml_to_mg(dose_ml, conc) if conc else None
+        if implied_mg is None or abs(implied_mg - dose_mg) > 0.1 * dose_mg:
+            got = f" ({_fmt_ml(dose_ml)} of {conc['label']} is {implied_mg:.0f}mg)" if conc else ""
+            return (
+                f"❓ {_fmt_ml(dose_ml)} and {dose_mg:.0f}mg don't match{got}. "
+                f"Which did you give {child_name}?"
+            )
+    elif dose_ml is not None:
         # Parent gave mL → convert to mg for all safety maths
         if not conc:
             return (
@@ -489,8 +662,43 @@ def log_medication(
         if conc:
             dose_ml = _mg_to_ml(dose_mg, conc)
 
+    # ── A dose already logged at this minute ───────────────────────────────────
+    # The early-dose check below looks strictly before this dose, so a second
+    # report of the same 8:00 dose went in as a new entry with a clean reply,
+    # and every count after it was one too high.
+    if corrected is None and not second_dose:
+        minute = _utc(ts).replace(second=0, microsecond=0)
+        same = next((ev for ev in _child_events(child_key)
+                     if ev.get("type") == "medication"
+                     and ev.get("medication") == med_key
+                     and _ev_dt(ev).replace(second=0, microsecond=0) == minute),
+                    None)
+        if same is not None:
+            existing = _fmt_dose(same.get("dose_mg") or 0, same.get("dose_ml"), conc)
+            if replace_same_time:
+                corrected = same
+                ts = datetime.fromisoformat(same["timestamp"])
+            elif abs((same.get("dose_mg") or 0) - dose_mg) <= 0.01 * dose_mg:
+                return (
+                    f"✅ Already logged: {child_name}, {med['canonical']} {existing} "
+                    f"at {_fmt_time(ts)}. Nothing added. Only if {child_name} "
+                    f"really got a second dose at that time, log it again with "
+                    f"second_dose=true."
+                )
+            else:
+                return (
+                    f"⏸️ Not logged. {child_name} already has {med['canonical']} "
+                    f"{existing} at {_fmt_time(ts)}. Ask which it is: if that "
+                    f"entry was wrong, log again with replace_same_time=true; "
+                    f"if this was a separate dose, with second_dose=true."
+                )
+
     # ── Early-dose check (advisory) ────────────────────────────────────────────
-    last = _last_dose_dt(child_key, med_key)
+    # Against the dose before THIS one. A backdated entry compared against a
+    # later dose already on the log reported a negative "only -3h ago". A dose
+    # at the same minute counts: only `second_dose` gets this far with one.
+    last = _last_dose_dt(child_key, med_key, before=ts, inclusive=True,
+                         excluding=corrected)
     if last:
         safe_at = last + timedelta(hours=med["interval_hours"])
         if ts < safe_at:
@@ -504,13 +712,14 @@ def log_medication(
             )
 
     # ── Max-doses-per-24h check (advisory) ───────────────────────────────────────
+    # In the 24h before THIS dose, which is not the past 24h for a backdated one.
     max_doses_24h = med.get("max_doses_24h")
     if max_doses_24h:
-        doses_24h = _doses_in_24h(child_key, med_key)
+        doses_24h = _doses_in_24h(child_key, med_key, excluding=corrected, at=ts)
         if doses_24h >= max_doses_24h:
             warnings.append(
-                f"⚠️ This will be dose #{doses_24h + 1} of {med['canonical']} in "
-                f"the past 24h — max recommended is {max_doses_24h}/24h."
+                f"⚠️ This is dose #{doses_24h + 1} of {med['canonical']} within "
+                f"24h — max recommended is {max_doses_24h}/24h."
             )
 
     # ── Dosage range note (in both units) ──────────────────────────────────────
@@ -574,17 +783,31 @@ def log_medication(
         "dose_mg":    dose_mg,
         "dose_ml":    dose_ml,
         "conc_label": conc.get("label") if conc else None,
-    })
+        **({"dose_assumed": True} if assumed_from else {}),
+    }, replacing=corrected)
+
+    # Where things stand NOW, with this dose on the log. No "next at" once the
+    # 24h allowance is used up: the interval alone would announce a window the
+    # daily limit has closed.
+    at_daily_max = bool(max_doses_24h) and \
+        _doses_in_24h(child_key, med_key) >= max_doses_24h
 
     # ── Next window for this medication ────────────────────────────────────────
-    next_this     = ts + timedelta(hours=med["interval_hours"])
+    # From the newest dose on the log, not the one just entered: a missed 8 AM
+    # dose added after an 11 AM one announced "next at 12 PM".
+    next_this     = _last_dose_dt(child_key, med_key) + timedelta(hours=med["interval_hours"])
     next_this_str = _fmt_time(next_this)
 
     # ── Alternate medication availability ──────────────────────────────────────
     alt_key  = med["alternate"]
     alt_med  = MEDICATIONS[alt_key]
     alt_last = _last_dose_dt(child_key, alt_key)
-    if alt_last:
+    alt_max  = alt_med.get("max_doses_24h")
+    if alt_max and _doses_in_24h(child_key, alt_key) >= alt_max:
+        alt_line = (
+            f"{alt_med['canonical']} has already had {alt_max} doses in the past 24h."
+        )
+    elif alt_last:
         alt_next = alt_last + timedelta(hours=alt_med["interval_hours"])
         if now >= alt_next:
             alt_line = f"{alt_med['canonical']} available *now* if needed."
@@ -622,9 +845,16 @@ def log_medication(
         lines.append("")
 
     lines.append(
-        f"✅ Logged {child_name}: {med['canonical']} {dose_display} at {_fmt_time(ts)}"
+        f"✅ {'Corrected' if corrected else 'Logged'} {child_name}: "
+        f"{med['canonical']} {dose_display} at {_fmt_time(ts)}"
     )
-    lines.append(f"⏰ Next {med['canonical']} earliest at *{next_this_str}*.")
+    if assumed_from:
+        lines.append(
+            f"📝 Amount assumed, same as {_fmt_dt_short(assumed_from)}. "
+            f"Reply with the right amount if it was different."
+        )
+    if not at_daily_max:
+        lines.append(f"⏰ Next {med['canonical']} earliest at *{next_this_str}*.")
     lines.append(alt_line)
 
     if dose_note:
@@ -633,7 +863,7 @@ def log_medication(
     if conc_note:
         lines.append(conc_note)
 
-    if not warnings:
+    if not warnings and not at_daily_max and not corrected:
         lines.append(f"\nWant a reminder at {next_this_str}? Reply *yes* to set it.")
 
     return "\n".join(lines)
@@ -659,11 +889,14 @@ def log_fever(
     """
     child_key = _resolve_child(child)
     if not child_key:
-        return f"❓ Unknown child: *{child}*. Tracked: {_tracked_names()}."
+        return _unknown_child(child)
 
     cfg        = _load_cfg()
     child_name = cfg["children"][child_key]["name"]
-    ts         = _parse_ts(timestamp)
+    try:
+        ts     = _parse_ts(timestamp, past=True)
+    except ValueError:
+        return f"❓ Couldn't read the time *{timestamp}* — try \"8:30am\" or leave it out for now."
 
     # Log first so high-fever count includes this reading
     _append_event(child_key, {
@@ -716,11 +949,14 @@ def log_symptom(
     """Log a free-text symptom note for a child (vomiting, rash, no appetite, etc.)."""
     child_key = _resolve_child(child)
     if not child_key:
-        return f"❓ Unknown child: *{child}*. Tracked: {_tracked_names()}."
+        return _unknown_child(child)
 
     cfg        = _load_cfg()
     child_name = cfg["children"][child_key]["name"]
-    ts         = _parse_ts(timestamp)
+    try:
+        ts     = _parse_ts(timestamp, past=True)
+    except ValueError:
+        return f"❓ Couldn't read the time *{timestamp}* — try \"8:30am\" or leave it out for now."
 
     _append_event(child_key, {
         "timestamp": ts.isoformat(),
@@ -737,7 +973,16 @@ def update_child_weight(child: str, weight_kg: float) -> str:
     """Update a child's weight in health_config.json."""
     child_key = _resolve_child(child)
     if not child_key:
-        return f"❓ Unknown child: *{child}*. Tracked: {_tracked_names()}."
+        return _unknown_child(child)
+
+    # Every dose range is weight × mg/kg: a negative weight inverts the range
+    # and zero switches the check off, so neither may replace a real one.
+    try:
+        weight_kg = float(weight_kg)
+    except (TypeError, ValueError):
+        weight_kg = float("nan")
+    if not (math.isfinite(weight_kg) and weight_kg > 0):
+        return "❓ That isn't a weight in kg. Nothing changed."
 
     cfg   = _load_cfg()
     old_w = cfg["children"][child_key].get("weight_kg", "?")
@@ -760,23 +1005,20 @@ def get_health_summary(child: str, days: int = 3) -> str:
     """
     child_key = _resolve_child(child)
     if not child_key:
-        return f"❓ Unknown child: *{child}*. Tracked: {_tracked_names()}."
+        return _unknown_child(child)
 
     cfg        = _load_cfg()
     child_data = cfg["children"][child_key]
     child_name = child_data["name"]
     weight_kg  = child_data.get("weight_kg", "?")
-    tz         = _tz()
-    cutoff     = _now() - timedelta(days=days)
+    cutoff     = _utc(_now()) - timedelta(days=days)
     events     = _child_events(child_key)
 
     dated: list[tuple[datetime, dict]] = []
     for ev in events:
-        dt = datetime.fromisoformat(ev["timestamp"])
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=tz)
+        dt = _ev_dt(ev)
         if dt >= cutoff:
-            dated.append((dt, ev))
+            dated.append((_local(dt), ev))
 
     if not dated:
         return (
@@ -833,7 +1075,8 @@ def get_health_summary(child: str, days: int = 3) -> str:
                     ds = f" {d_mg:.0f}mg"
                 else:
                     ds = ""
-                lines.append(f"  {t} — {name}{ds} given")
+                assumed = " (amount assumed)" if ev.get("dose_assumed") else ""
+                lines.append(f"  {t} — {name}{ds} given{assumed}")
                 med_counts[name] = med_counts.get(name, 0) + 1
 
             elif et == "symptom":
@@ -853,7 +1096,36 @@ def get_health_summary(child: str, days: int = 3) -> str:
             f"({fdt.strftime('%b %-d, %-I:%M %p')})"
         )
 
+    timing = _dose_timing_lines(child_key)
+    if timing:
+        lines.extend(["", "*Dose timing now:*", *timing])
+
     return "\n".join(lines)
+
+
+def _dose_timing_lines(child_key: str) -> list:
+    """
+    Where each medicine given in the past 24h stands right now, so a parent who
+    asks without logging a dose gets the tracker's numbers, not the model's
+    arithmetic ("earliest 5:45 PM" for a window that opened at 5:45 AM).
+
+    A medicine not given in 24h is left out: listing it reads as a prompt to
+    give it.
+    """
+    now   = _now()
+    lines = []
+    for med_key, med in MEDICATIONS.items():
+        doses = _doses_in_24h(child_key, med_key)
+        if not doses:
+            continue
+        line = f"  {med['canonical']}: {doses} of {med['max_doses_24h']} in the past 24h."
+        if doses >= med["max_doses_24h"]:
+            line += " At the maximum."
+        else:
+            next_at = _last_dose_dt(child_key, med_key) + timedelta(hours=med["interval_hours"])
+            line += f" Earliest next: {'now' if now >= next_at else _fmt_time(next_at)}."
+        lines.append(line)
+    return lines
 
 
 # ─── Tool: schedule_medication_reminder ───────────────────────────────────────
@@ -867,14 +1139,13 @@ def schedule_medication_reminder(
     Return a structured reminder payload as JSON for the OpenClaw agent to schedule.
 
     Python does NOT call `at`, does NOT run shell commands, and does NOT send
-    WhatsApp messages. The agent reads this output and creates an OpenClaw cron
-    job (via `openclaw cron add ...`) which, when it fires, has the agent post
-    the message to the family group via `openclaw message send` itself. Same
-    architecture as every other delivery in this skill (see CLAUDE.md rule #7).
+    WhatsApp messages. The agent turns `suggested_message` into an OpenClaw
+    cron job whose announce delivery posts it (workspace AGENTS.md, "Scheduled
+    work"). Python returns data; something else delivers (CLAUDE.md rule #2).
     """
     child_key = _resolve_child(child)
     if not child_key:
-        return f"❓ Unknown child: *{child}*."
+        return _unknown_child(child)
 
     med_key = _normalize_med(medication)
     if not med_key:
@@ -883,7 +1154,10 @@ def schedule_medication_reminder(
     cfg        = _load_cfg()
     child_name = cfg["children"][child_key]["name"]
     med_name   = MEDICATIONS[med_key]["canonical"]
-    ts         = _parse_ts(remind_at)
+    try:
+        ts     = _parse_ts(remind_at)
+    except ValueError:
+        return f"❓ Couldn't read the time *{remind_at}* — try \"8:30am\" or leave it out for now."
     at_time    = _fmt_time(ts)
 
     return json.dumps({
@@ -893,7 +1167,10 @@ def schedule_medication_reminder(
         "remind_at_human":  at_time,
         "remind_at_iso":    ts.isoformat(),
         "suggested_message": (
-            f"⏰ {child_name}'s {med_name} window is open — "
-            f"safe to give next dose now."
+            # Written when the reminder is SET, read when it fires. A dose
+            # given in between makes any "safe now" false, so it asks for
+            # the check instead of vouching for it.
+            f"⏰ {child_name}'s {med_name} reminder — check when the last "
+            f"dose was before giving another."
         ),
     })

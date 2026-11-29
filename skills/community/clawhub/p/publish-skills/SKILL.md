@@ -1,70 +1,158 @@
 ---
 name: publish-skills
-description: >
-  Publish SKILL.md files to ClawHub (clawhub.ai) and diagnose publish failures
-  across the three skill repos (history, ai-custom-skills, ai-thoughts). Use
-  when the user wants to publish skills to ClawHub, manually trigger a publish,
-  check why a publish failed or was skipped, or understand the ClawHub skill
-  sync pipeline.
+description: Publish approved skills to ClawHub through GitHub Actions. Use for skill publication, scoped release previews, registry verification, and publish failures.
 ---
 
 # ClawHub Skill Publish
 
-Publish and maintain the ClawHub skill registry. All skills are published to a single ClawHub account (`j3ffyang`) through GitHub Actions; skills are never published manually.
+Publish one approved skill through GitHub Actions. Select all skills only with explicit approval.
 
-## Scope
+## Approval and scope
 
-Skills come from three sibling repos under `~/pool/git/`. Each repo has its own `.github/workflows/clawhub-skill-sync.yml` that publishes its skills to ClawHub:
+- Get explicit approval before a commit, push, or registry publication.
+- Keep publication manual through `workflow_dispatch`.
+- Keep `dry_run` enabled by default.
+- Never add a push or schedule trigger.
+- Publish only from a `j3ffyang/*` repository.
+- Keep the `github.repository_owner == 'j3ffyang'` job guards.
+- Push approved commits to both `j3ffyang` and `negtivspace`.
+- Treat a push as source publication only. It does not authorize a registry publication.
+- Never use a local publish command as a second release path.
 
-- `history/` — publishes only `.opencode/skills/chinese-history-literature-culture` (via a `skill_path` entry). The other skills in `history/.opencode/skills/` (`character-name-literary-origins`, `simplified-to-traditional`) are **local-only**: they stay in the repo for opencode to load but are not published to ClawHub. (`simplified-to-traditional` is published from its canonical `ai-thoughts` copy.)
-- `ai-thoughts/.opencode/skills/` — publishes **every** `.opencode/skills/<slug>/SKILL.md` folder via a glob, so any new skill is published automatically and `publish-skills` self-publishes like any other. Untracked/uncommitted folders are not on ClawHub until they are committed and pushed.
-- `ai-custom-skills/` — roots `openclaw/`, `hermes/`, `claude-code/` (each publishes its `*/SKILL.md` subfolders), plus the double-nested `claude-code/perplexity-downloader/perplexity-downloader` handled via a matrix `skill_path` entry. Folders without a `SKILL.md` (e.g. `openclaw/twitter-bookmarks-exporter`) are skipped automatically.
+The private global rules require manual publication. Older instructions that described automatic publication on push are obsolete.
 
-## Single-source rule — read before anything else
+## Scope selection in ai-thoughts
 
-- **Only the `j3ffyang/*` copies of these repos publish.** The `negtivspace/*` copies keep the same workflow file (mirrors stay in sync) but are a no-op: every job is guarded with `github.repository_owner == 'j3ffyang'`.
-- **Every skill update ships.** Whenever a `SKILL.md` is created or changed in any of these three repos, commit it and push to **both** remotes (`j3ffyang` + `negtivspace`) in the same change — an unpushed skill is an unpublished one. The `j3ffyang` push runs `clawhub-skill-sync.yml`; afterwards, verify the new version is live via the skills API (`latestVersion`). Don't leave a skill edit uncommitted or only on one remote.
-- Both copies are pushed on every change, so both repos run the workflow on push. Without the owner guard they would both publish to the *same* ClawHub account and race, producing `Version X already exists` collisions.
-- Never create or run a manual publish path that could double-publish to ClawHub. If a skill edit is needed, edit it in the working repo, push to both remotes, and let the workflow publish once.
-- `clawhub_token` (the `j3ffyang` ClawHub token) is set as a repo secret in all six repo copies; only the `j3ffyang` ones ever use it.
+The publisher requires one scope:
 
-## Pipeline
+```sh
+python scripts/clawhub_publish.py --skill md-to-medium --dry-run
+python scripts/clawhub_publish.py --skill md-to-medium
+python scripts/clawhub_publish.py --all --dry-run
+```
 
-- Workflow per repo: `clawhub-skill-sync.yml` with a `dry-run` job (pull requests only) and a `publish` job (pushes / `workflow_dispatch`).
-- `history/` and `ai-custom-skills/` call the reusable workflow `openclaw/clawhub/.github/workflows/skill-publish.yml` pinned to tag `v0.23.3` (no `@v1` tag exists). Both their jobs need `permissions: {contents: read, id-token: write}`; callers fail with `startup_failure` (`id-token: none`) if the job-level permission is missing.
-- `ai-thoughts/` instead runs the in-repo `scripts/clawhub_publish.py`, which invokes the pinned ClawHub CLI (`clawhub-source`, v0.23.3) directly with `bun` and a config file written from `secrets.clawhub_token`; its jobs need only `permissions: {contents: read}`.
-- Publishing uses the caller repo's checkout; a new or changed skill is detected by fingerprint. Unchanged skills are skipped (`alreadySynced` / `unchanged`).
+The script rejects a missing scope. It also rejects unknown skill names before it accesses ClawHub.
 
-## Status & version semantics
+The workflow accepts these inputs:
 
-- `unchanged` / `alreadySynced` — fingerprint matches ClawHub; nothing to do.
-- New skill — first publish is version `1.0.0`.
-- Changed skill — next patch version of the latest published version.
-- `Error: Version X.Y.Z already exists. Increment the version number...` — the skill is already on ClawHub at that version (usually from a prior publish or a dual-remote race). Do not re-publish; the workflow will report it `alreadySynced` on the next run.
-- **`pending-moderation`** — a slug on `scripts/clawhub_publish.py` → `KNOWN_PENDING`, failing with that exact "already exists" message. It means the upload is parked in ClawHub's moderation queue: the version row exists, so re-publishing collides, while `/api/v1/resolve` returns 404 (pending skills are not public), so the CLI derives `1.0.0` again on every run. Reported as pending, exit 0. Remove the entry once the skill is public — any other error on that slug still fails the run.
-- `Invalid publish output: 'pending-publication'` — a false alarm. The publish actually succeeded; the upstream workflow's status map (v0.23.3) does not recognize the `pending-publication` status string and reports it as failed. Verify with the skills API before assuming a problem.
+| Input | Meaning |
+| --- | --- |
+| `skill` | One exact folder name under `.opencode/skills/`, or `ALL` for an approved bulk release |
+| `source_sha` | Full source commit SHA |
+| `dry_run` | Preview only, defaults to `true` |
 
-## Procedure
+Use the same scope and source SHA for preview and publication. If either changes, run a new preview.
 
-1. **Add or edit a skill**: create/update the `SKILL.md` (and sibling files) in the correct root of the correct repo. Respect that repo's conventions (e.g. `history/AGENTS.md` filename rules). Do not rename or convert skills; publish them as-is.
-2. **Push to both remotes** of the submodule (`j3ffyang` and `negtivspace`). The push to `j3ffyang/*` triggers the publish; the `negtivspace/*` run is a no-op by design.
-3. **Wait for the `j3ffyang/*` workflow run** to finish; check the publish summary for the affected slug.
-4. **Manually trigger a publish** (e.g. after a failed run) via `workflow_dispatch` on the `j3ffyang/*` repo.
-5. **Verify on ClawHub** (read-only, API): `curl -s -H "Authorization: Bearer $CLH_TOKEN" https://clawhub.ai/api/v1/skills/<slug>` — the `latestVersion` and `owner.handle` fields confirm what is live.
+The workflow checks out the specified commit. It verifies that the checkout matches the requested SHA.
 
-## Error Handling
+The concurrency group serializes workflow runs. A new run does not cancel an active publish.
 
-- **`Version X.Y.Z already exists`** — confirm the skill already exists (skills API) and let the next run mark it `alreadySynced`; if the local content is genuinely newer, the workflow's next-patch bump handles it on its own.
-- **`pending-publication` reported as failure** — treat as success; the wrapper script (v0.23.3) does not map this CLI status, so the run shows a red `X` even though the upload went through. **Verification has propagation lag**: the skills API may keep serving the *previous* `latestVersion` (and old `description`) for a few minutes, so a first check looks like a real miss. Re-poll `.../skills/<slug>` and `.../skills/<slug>/versions` for a few minutes; confirm `latestVersion` bumped *and* the new text is in `description` before concluding failure.
-- **`startup_failure` / `id-token: none`** — the caller job is missing `permissions: {contents: read, id-token: write}`; add it.
-- **Nested skill not found** — the matrix `skill_path` must point at the folder containing the `SKILL.md` (double-nested folders need the full path).
-- **Slug collision** — `simplified-to-traditional` exists in both `history` and `ai-thoughts`. `ai-thoughts` publishes the canonical copy; `history`'s copy is local-only, kept out of ClawHub via `skill_path`. Never publish the same slug from two repos to the same owner.
-- **Protected slug namespace** — ClawHub rejects any slug starting with `clawhub-` or ending with `-clawhub` (`Error: "... uses the protected "clawhub" slug namespace"`). This skill went `skill-publish` → `clawhub-publish` (rejected) → `publish-skills`. The original `skill-publish` slug is ambiguous across owners (other users have their own), so `publish-skills` is the canonical, unique slug; the legacy `@j3ffyang/skill-publish` stays on ClawHub (no delete-via-push).
-- **Token missing** — publish fails without `clawhub_token`; it must be set as a secret on the `j3ffyang/*` repo.
+## Release procedure
 
-## Verification
+1. Read the live workflow and publisher.
+2. Inspect the selected skill's diff.
+3. Check the staged files for credentials.
+4. Run the checks appropriate to the changes.
+5. Commit only the approved files.
+6. Push to both remotes.
+7. Record the full commit SHA.
+8. Dispatch a preview for the selected skill and SHA.
+9. Wait for the preview to finish.
+10. Read the scope, source SHA, current version, and proposed version in the log.
+11. If the preview selects another skill, stop.
+12. If publication is approved, dispatch the same scope and SHA with `dry_run=false`.
+13. Wait for publication to finish.
+14. Read the registry verification result.
 
-- All three workflow files carry `github.repository_owner == 'j3ffyang'` guards on both jobs.
-- `actionlint` passes on every `clawhub-skill-sync.yml`.
-- Every expected slug appears in the `j3ffyang/*` run's publish summary as `alreadySynced` or `published`.
-- Skills API returns `owner.handle == 'j3ffyang'` and the expected `latestVersion` for every published skill.
+Example preview:
+
+```sh
+SHA=$(git rev-parse HEAD)
+gh workflow run clawhub-skill-sync.yml \
+  --repo j3ffyang/ai-thoughts --ref main \
+  -f skill=md-to-medium -f source_sha="$SHA" -f dry_run=true
+```
+
+Example publication after a successful preview:
+
+```sh
+gh workflow run clawhub-skill-sync.yml \
+  --repo j3ffyang/ai-thoughts --ref main \
+  -f skill=md-to-medium -f source_sha="$SHA" -f dry_run=false
+```
+
+Use the run URL returned by GitHub:
+
+```sh
+gh run watch RUN_ID --repo j3ffyang/ai-thoughts --exit-status
+gh run view RUN_ID --repo j3ffyang/ai-thoughts --log
+```
+
+## Results and verification
+
+The pinned CLI calculates the version from the registry fingerprint. The publisher preserves that version in its report.
+
+| Result | Meaning | Action |
+| --- | --- | --- |
+| `would-publish` | Preview found a change | Check the proposed version |
+| `unchanged` | Fingerprint matches | Report that no upload was needed |
+| `published` | CLI reported publication | Check `verification` |
+| `submitted` or `pending-publication` | CLI accepted the upload asynchronously | Check `verification` |
+| `verified` | Public API owner and latest version match | Report the verified version |
+| `verification-pending` | Public visibility is not confirmed | Recheck the API without uploading again |
+| `pending-moderation` | A known moderation collision reserved the version | Wait for moderation |
+| `owner-mismatch` | Registry owner differs | Stop |
+| `cli-error`, `registry-error`, or invalid output | The operation failed | Inspect the error |
+
+The publisher retries public visibility checks four times. It waits ten seconds between checks.
+
+It never retries an upload during verification. Pending results appear separately from verified results.
+
+A successful workflow can contain a pending result. Do not call that result live.
+
+Read the public API:
+
+```sh
+curl --fail --silent --show-error \
+  https://clawhub.ai/api/v1/skills/md-to-medium
+```
+
+Confirm `owner.handle` is `j3ffyang`. Confirm `latestVersion.version` matches the version reported by the CLI.
+
+If visibility is delayed, inspect the API again later. Do not upload the same version again.
+
+## Repository-specific pipelines
+
+These repositories are siblings under `~/pool/git/`. Read each live workflow before dispatch.
+
+| Repository | Skill source | Publisher |
+| --- | --- | --- |
+| `ai-thoughts` | `.opencode/skills/<slug>/` | Scoped in-repo `scripts/clawhub_publish.py` |
+| `history` | `.opencode/skills/chinese-history-literature-culture` | Repository workflow |
+| `ai-custom-skills` | `openclaw/`, `hermes/`, `claude-code/` | Repository workflow |
+
+Only `ai-thoughts` implements the scope and SHA inputs described above. Do not assume that another repository accepts them.
+
+The `ai-thoughts` workflow uses ClawHub CLI tag `v0.23.3`. It needs `contents: read` and the `clawhub_token` repository secret.
+
+The reusable upstream workflow can also require `id-token: write`. Check the caller's permissions if startup fails.
+
+The `negtivspace` repositories are mirrors. Their owner guards prevent duplicate uploads to the same ClawHub account.
+
+The canonical `simplified-to-traditional` skill lives in `ai-thoughts`. Never publish its local-only `history` copy.
+
+The `history` copy of `character-name-literary-origins` is also local-only.
+
+Some `ai-custom-skills` paths are double-nested. Use the folder that contains `SKILL.md`.
+
+## Failure handling
+
+- If the registry reports an existing version, inspect its public state before retrying.
+- If the CLI returns `pending-publication`, treat it as accepted rather than verified.
+- If a known moderation collision occurs, keep it in `KNOWN_PENDING` until the skill becomes public.
+- If a different error occurs for a known pending skill, report a failure.
+- If a skill becomes public, remove its obsolete `KNOWN_PENDING` entry through an approved change.
+- If the token is missing, configure the `clawhub_token` repository secret.
+- If the slug starts with `clawhub-` or ends with `-clawhub`, choose an allowed name.
+
+`publish-skills` is the canonical slug for this skill. Do not revive the legacy `skill-publish` release path.

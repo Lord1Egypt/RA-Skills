@@ -10,6 +10,8 @@ import re
 import tempfile
 from pathlib import Path
 
+import question_bank
+
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 INTERVIEW_SCHEMA_VERSION = "1.0"
@@ -99,7 +101,12 @@ def load_role_map(path=None):
 
 
 def load_question_bank(path=None):
-    return _read_json(path or _data_path("question-bank.json"), "题库")
+    try:
+        return question_bank.load_question_bank(
+            path or _data_path("question-bank.json")
+        )
+    except question_bank.QuestionBankError as error:
+        raise InterviewError("题库无法读取：{}".format(error), exit_code=5) from error
 
 
 def load_source_registry(path=None):

@@ -6,7 +6,7 @@ description: >-
   runbook. Use-when: "design an agent loop for codex", "$loop-constructor-codex". It
   DESIGNS the loop; it does NOT execute it.
 metadata:
-  version: 0.3.0
+  version: 0.3.1
 ---
 
 # loop-constructor-codex
@@ -101,6 +101,10 @@ pre-0.4 designs; warns never change the exit code).
 
 Then do the **fresh-reader pass** with the operational template
 `assets/fresh-reader-checklist.md` — the linter checks structure, not *meaning*.
+For an evaluator-backed runbook, name the operator-controlled contract-time
+`contract.md` and instruction/check surfaces, with evidence that the generator
+cannot write the trusted copies. Missing or changed evidence means stop before
+execution, report the missing control, and return the design for owner review.
 Re-read the design cold and confirm, per stage, that the `check` would actually
 fail on a broken impl, `falsifiable_when` is a real break (not a goal
 restatement), `passing_but_wrong` is an honest concrete false-pass, failure
@@ -184,8 +188,8 @@ Retrieval recipe: `node <kb>/tools/query_kb.mjs "<topic>"`.
   are three contexts (§II) — three separate `codex exec` invocations; a model that
   grades its own work turns sycophantic, so the evaluator is a fresh read-only
   `codex exec` told the artifact is broken. Read-only limits what it writes, not what
-  it obeys: it runs where the generator cannot have edited `AGENTS*.md`/`.codex/`/its
-  prompts (codex-runtime.md §1), or independence is `L-i incomplete`. Required for staged.
+  it obeys: run it only after verifying protected contract-time inputs as in
+  codex-runtime.md §1. Otherwise stop and record `L-i incomplete`. Required for staged.
 - **Negotiate the contract; grade it, not the spec.** Agree the testable assertions
   before building (§III); too few lets the evaluator rubber-stamp. Required for staged.
 - **Route failures by what they accuse (§V):** escalate → re-plane → loopback →
@@ -213,7 +217,7 @@ Retrieval recipe: `node <kb>/tools/query_kb.mjs "<topic>"`.
 
 ## Lifecycle
 
-- **version** in frontmatter (`0.3.0`); tracks loop-constructor 0.5.0.
+- **version** in frontmatter (`0.3.1`); tracks loop-constructor 0.5.0.
 - **Shared schema + linter.** `scripts/lint_loop_design.mjs` = loop-constructor 0.5.0
   (unchanged since 0.4.0), sha256 `1fec173225e5c671086da11fc6b85bb2183f6da636e0db7d25cdb16ae256fd36` — **designs are cross-compatible** between the
   two skills; the shared references/assets differ only by the Codex hunks listed in

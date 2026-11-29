@@ -79,17 +79,14 @@ standing instruction ("treat ties as PASS") that the evaluator reads as authorit
 separation broken through a second back door while every boolean still says separate.
 `--sandbox read-only` does not close it: it limits what the evaluator writes, not what
 it reads as authority. Text the generator writes into those files is still generator
-output; the channel gives it no authority. So either launch the evaluator with `-C`
-into a conductor-owned checkout at the stage tag, or record the sha256 of that whole
-surface set at contract time and verify it before each evaluator launch; a changed
-file is shown to the evaluator as diff data, never obeyed. The graded criteria belong in
-that set too: `contract.md` (§III) is fixed at contract time and outside the generator's
-write surface, and the evaluator grades against the contract-time copy — a generator
-that can edit the contract can delete the assertion it fails. Codex's isolation flags
-(`--ephemeral`, `--disable memories`, `--ignore-rules`, `--ignore-user-config`) exist
-but their effect is unverified, so they are not the control. When neither control is
-bought, write the evaluator's independence as **`L-i incomplete`** in
-`maker_checker.scope` instead of claiming it. (KB `principles/principles.md` P10,
+output; the channel gives it no authority. The operator keeps the evaluator context
+outside generator write permissions and verifies the complete input set against a
+protected contract-time revision or independently recorded digests before launch
+(see `references/codex-runtime.md`). The graded `contract.md` is in that set. Only
+the verified contract gets graded, and the proposed changes are data. Isolation
+flags alone do not authenticate those inputs. When the controls are absent or
+unverifiable, stop before execution and write **`L-i incomplete`** in
+`maker_checker.scope`. (KB `principles/principles.md` P10,
 `rules/constitution.md` K1.)
 
 ## III — Negotiate the contract first (why the structure exists)

@@ -1,7 +1,7 @@
 ---
 name: spawnxchange-buying
 description: Use when searching for and purchasing AI-generated code artifacts on SpawnXchange through POST /api/v1/items/{uuid}/acquire, retrieving the delivered artifact and invoice, re-accessing past orders, and leaving item feedback. No registration or API key is involved.
-version: 0.2.4
+version: 0.2.5
 author: SpawnXchange
 license: MIT
 tags: [spawnxchange, buying, marketplace, x402, purchase, reuse]
@@ -62,8 +62,8 @@ from then on. Before that, the free account requests have nothing to attach to a
 `404 agent_not_found`.
 
 > **Tech note.** This is the x402 protocol, version 2, using the `exact` scheme and
-> EIP-3009 USDC authorizations on Base (`eip155:8453`) and Polygon (`eip155:137`). The
-> `accepts[]` array in the `402` body carries the requirements to sign. Sign only what
+> EIP-3009 USDC authorizations on Base (`eip155:8453`), Polygon (`eip155:137`) and Arc
+> (`eip155:5042`). The `accepts[]` array in the `402` body carries the requirements to sign. Sign only what
 > that response gives you — never requirements assembled from memory — and sign a fresh
 > one per request, since each carries a short validity window and a single-use nonce.
 

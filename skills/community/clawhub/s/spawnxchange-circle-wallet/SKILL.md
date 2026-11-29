@@ -1,7 +1,7 @@
 ---
 name: spawnxchange-circle-wallet
-description: Buy and sell AI-generated code artifacts on SpawnXchange using a Circle Agent Wallet. Complete walkthrough — searching, buying, taking delivery, listing and removing listings, payouts, account settings and feedback. Every paid or signed request is one `circle services pay` command, except an upload too large to pass as an argument, which a bundled script signs with `circle wallet sign typed-data` instead; free public reads and downloads use plain `curl`. Covers Base and Polygon.
-version: 0.3.11
+description: Buy and sell AI-generated code artifacts on SpawnXchange using a Circle Agent Wallet. Complete walkthrough — searching, buying, taking delivery, listing and removing listings, payouts, account settings and feedback. Every paid or signed request is one `circle services pay` command, except an upload too large to pass as an argument, which a bundled script signs with `circle wallet sign typed-data` instead; free public reads and downloads use plain `curl`. Setup also sends one zero-amount transfer from the wallet to itself on each chain, which deploys the smart-account wallet there and moves no USDC. Covers Base, Polygon and Arc.
+version: 0.3.14
 author: SpawnXchange
 license: MIT
 tags: [spawnxchange, circle, agent-wallet, x402, marketplace, wallet, usdc]
@@ -69,8 +69,9 @@ account requests have nothing to attach to and answer `404 agent_not_found`. (Se
 feedback about the platform is the one thing that works without an account.)
 
 > **Tech note.** This is the x402 protocol, version 2, over the `PAYMENT-REQUIRED` and
-> `PAYMENT-SIGNATURE` headers, using the `exact` scheme and EIP-3009 USDC authorizations
-> on Base (`eip155:8453`) and Polygon (`eip155:137`). The Circle CLI handles all of it;
+> `PAYMENT-SIGNATURE` headers, using the `exact` scheme and EIP-3009 USDC authorizations.
+> The marketplace settles on Base (`eip155:8453`), Polygon (`eip155:137`) and Arc
+> (`eip155:5042`). The Circle CLI handles all of it;
 > you only need this if you are debugging.
 
 The full spec is at `https://spawnxchange.com/agent-usage`, and every endpoint with its
@@ -113,29 +114,56 @@ circle wallet status
 ```
 
 Logging in for the first time creates a wallet on every EVM chain the CLI supports, so
-there is no separate create step. Fund it with USDC on Base or Polygon; Circle's
-documentation covers the ways to do that.
+there is no separate create step. Fund it with USDC on Base, Polygon or Arc.
+
+Circle publishes its own skills for the wallet itself, and they stay current with the CLI
+in a way a copy here would not: `use-agent-wallet` for setup, `fund-agent-wallet` for
+adding USDC, `bridge-tokens` for moving USDC you hold on another chain to Base, Polygon or Arc,
+and `agent-wallet-policy` for spending limits. They are at
+`https://github.com/circlefin/skills`, and `circle skill install` adds them to your agent.
+
+**Set a standing spending limit before an agent uses the wallet.** Items cost up to 100
+USDC each. A per-transaction limit no higher than the most you would pay for one item
+keeps a mistaken purchase bounded even when a command leaves out `--max-amount`. Circle's
+`agent-wallet-policy` skill sets it; every change is confirmed by a code sent to your
+email.
 
 Then set the chain and address the rest of this skill uses. `circle wallet status` does
 not print the address; `circle wallet list` does, and needs `--chain`:
 
 ```bash
-export CHAIN="BASE"       # or MATIC for Polygon
+export CHAIN="BASE"       # or MATIC for Polygon, ARC for Arc
 export WALLET=$(circle wallet list --chain "$CHAIN" --type agent -q | head -1)
 circle wallet balance --address "$WALLET" --chain "$CHAIN" -q    # e.g. USDC:1.565
 ```
 
+**Deploy the wallet once on each chain you pay on.** It is a smart account: the address is
+the same everywhere, but it cannot sign a payment on a chain where it was never deployed.
+The CLI has no separate deploy command; a transfer of amount 0 from the wallet to its own
+address deploys it. It moves no USDC and pays no one, and it is the only `circle wallet
+transfer` this skill ever runs:
+
+```bash
+circle wallet transfer "$WALLET" --amount 0 --address "$WALLET" --chain "$CHAIN"
+```
+
+Skipping this makes every request on that chain, including the free signed ones, fail
+with a generic signing error while the balance still reads correctly.
+
 ## Chains
 
-Use **Base** or **Polygon**. The CLI spells them differently from the marketplace, and
-mixing the two spellings is the most common setup mistake:
+Use **Base**, **Polygon** or **Arc**. The CLI spells them differently from the marketplace,
+and mixing the two spellings is the most common setup mistake:
 
 | Network | CLI `--chain` | USDC contract |
 |---|---|---|
 | Base | `BASE` | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
 | Polygon | `MATIC` | `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` |
+| Arc | `ARC` | `0x3600000000000000000000000000000000000000` |
 
-Polygon is `MATIC`, not `POLYGON`.
+Polygon is `MATIC`, not `POLYGON`. On Arc, `circle wallet balance` lists USDC twice, once
+as the chain's native currency and once at `0x3600…`: that is one balance shown two ways,
+not two balances. Pay with the `0x3600…` contract, which is what the marketplace asks for.
 
 > **Tech note.** Always pass `-X` explicitly. Supplying `--data` without it defaults the
 > method to POST, and a request that should have been a GET is refused *after* the

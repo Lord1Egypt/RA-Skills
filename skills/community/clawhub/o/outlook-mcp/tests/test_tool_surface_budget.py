@@ -222,6 +222,13 @@ CHARS_PER_TOKEN = 4
 # 11,178 once `outlook_create_event` says `start`/`end` take a relative offset (+5, #74).
 # Default/documents/rules/MIME: 11,178 / 11,322 / 11,999 / 11,258; every group 77 / 12,223.
 # No ceiling changes.
+# 11,200 once `outlook_update_event` says remove_recurrence=True is not refused for a
+# series' changed occurrences (+7 on 11,193, #97). No ceiling changes.
+# 11,205 once `outlook_create_draft` says a reply or forward draft marks the original read
+# (+5): Exchange does that as part of the create, so a draft made for review takes away an
+# unread message's unread state, and only the tool's own description can tell the model.
+# Default/documents/rules/MIME: 11,205 / 11,350 / 12,026 / 11,285; every group 78 / 12,360.
+# No ceiling changes.
 TOOL_SURFACE_CEILING = 12_150
 DEFAULT_SURFACE_CEILING = 11_250
 
@@ -477,3 +484,66 @@ def test_contact_photos_surface_has_its_own_budget_and_preserves_default_schemas
     )
     assert photo["annotations"]["idempotentHint"] is True
     assert _proxy_tokens(enabled) <= CONTACT_PHOTOS_SURFACE_CEILING
+
+
+# The intent tools (opt-in `intents` group, preview). `outlook_find` alone is 237 proxy
+# tokens: its 369-character description and ten arguments, `kind` an enum of nine. The
+# design gives the eighteen intent tools 4,750 together, about 264 each (intent
+# contracts §10.11), so the group's own ceiling grows by a deliberate raise per tool.
+# Default + intents was 72 / 11,443; `intents` alone (find and the two account tools)
+# 3 / 342. All groups: 79 / 12,597. The default and every other ceiling are unchanged.
+#
+# `outlook_agenda` (§12.4) is 225: a 413-character description and seven arguments,
+# none required. Find and agenda together are 462; default + intents is 73 / 11,668;
+# `intents` alone 4 / 567; all groups 80 / 12,822. Raised from 245 and 11,550, by the
+# one tool, with ~1% headroom.
+#
+# `outlook_open_loops` (§12.3) is 184: a 360-character description and five arguments,
+# `direction` an enum of three. The three are 646; default + intents is 74 / 11,852;
+# `intents` alone 5 / 751; all groups 81 / 13,006. Raised from 470 and 11,800.
+#
+# `outlook_catch_up` (§12.2) is 145: the contracts' own 285-character description and
+# three arguments. The four are 791; default + intents is 75 / 11,997; `intents` alone
+# 6 / 896; all groups 82 / 13,151. Raised from 655 and 11,980.
+#
+# `outlook_brief` (§12.5) is 167: a 390-character description and four arguments. The
+# five read and find tools are 958, against the design's ~264 each; default + intents
+# is 76 / 12,164; `intents` alone 7 / 1,063; all groups 83 / 13,318. Raised from 800
+# and 12,120.
+INTENT_TOOLS_CEILING = 970
+INTENTS_SELECTION_CEILING = 12_290
+
+# `intents` on its own (the contracts' template selection, §10.7): the intent tools,
+# the follow-up core of seven classic tools their suggestions point to (§10.5) and
+# the two account tools. Measured 14 / 2,162 with the core; 7 / 1,063 before it.
+INTENTS_ALONE_CEILING = 2_190
+
+
+def test_the_intent_tools_fit_their_own_ceiling_and_leave_the_default_alone():
+    default = _advertised_tools(_DEFAULT_GROUPS)
+    enabled = _advertised_tools(_DEFAULT_GROUPS | {"intents"})
+    intent_names = {n for n, g in toolsets.TOOL_GROUPS.items() if g == "intents"}
+    intent_tools = [e for e in enabled if e["name"] in intent_names]
+    assert len(default) == 71
+    assert {e["name"] for e in intent_tools} == intent_names
+    assert [e for e in enabled if e["name"] not in intent_names] == default
+    assert _proxy_tokens(default) <= DEFAULT_SURFACE_CEILING
+    assert all(e["annotations"]["readOnlyHint"] is True for e in intent_tools)
+    assert _proxy_tokens(intent_tools) <= INTENT_TOOLS_CEILING, (
+        f"The intent tools cost {_proxy_tokens(intent_tools)} proxy tokens, over their "
+        f"{INTENT_TOOLS_CEILING} ceiling."
+    )
+    assert _proxy_tokens(enabled) <= INTENTS_SELECTION_CEILING
+    # Each read tool's description is at most 450 characters (contracts §12).
+    assert all(len(e["description"]) <= 450 for e in intent_tools)
+
+
+def test_intents_alone_is_the_intent_tools_their_core_and_the_account_tools():
+    alone = _advertised_tools({"intents"})
+    names = {e["name"] for e in alone}
+    intent_names = {n for n, g in toolsets.TOOL_GROUPS.items() if g == "intents"}
+    assert names == intent_names | toolsets.FOLLOW_UP_CORE | {
+        "outlook_auth_status",
+        "outlook_whoami",
+    }
+    assert _proxy_tokens(alone) <= INTENTS_ALONE_CEILING, _proxy_tokens(alone)

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 from utils import (
-    OPENCLAW_DIR, CONFIG_FILE, load_config, Colors
+    OPENCLAW_DIR, CONFIG_FILE, load_config_ex, atomic_write_json, Colors,
 )
 from audit import run_audit
 from scanner import scan_secrets
@@ -29,21 +29,22 @@ def get_fixable_issues() -> List[Dict]:
 
 def fix_token_strength() -> Tuple[bool, str]:
     """Fix weak token by generating a new one."""
-    from token import rotate_token
+    from token_manager import rotate_token
 
     result = rotate_token(length=32)
     if result.get("success"):
-        return True, f"Generated new token: {result['new_token'][:8]}..."
-    return False, result.get("error", "Failed to rotate token")
+        return True, (
+            f"已生成新令牌 {result['new_token_masked']}；"
+            f"备份: {result.get('backup_path') or '无'}"
+        )
+    return False, result.get("error", "令牌轮换失败")
 
 
 def fix_auth_mode() -> Tuple[bool, str]:
     """Enable token authentication if not enabled."""
-    if not CONFIG_FILE.exists():
-        return False, "Config file not found"
-
-    with open(CONFIG_FILE, 'r') as f:
-        config = json.load(f)
+    config, config_error = load_config_ex()
+    if config_error:
+        return False, config_error
 
     if config.get("gateway", {}).get("auth", {}).get("mode") == "token":
         return True, "Token authentication already enabled"
@@ -52,13 +53,11 @@ def fix_auth_mode() -> Tuple[bool, str]:
         config["gateway"] = {}
     if "auth" not in config["gateway"]:
         config["gateway"]["auth"] = {}
-
     config["gateway"]["auth"]["mode"] = "token"
 
-    with open(CONFIG_FILE, 'w') as f:
-        json.dump(config, f, indent=2)
-
-    return True, "Enabled token authentication"
+    backup_path = atomic_write_json(CONFIG_FILE, config, backup=True)
+    detail = f"备份: {backup_path}" if backup_path else "未生成备份"
+    return True, f"已启用令牌认证（{detail}）"
 
 
 def apply_hardening(fix: bool = False, dry_run: bool = False) -> Dict:

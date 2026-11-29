@@ -1,0 +1,89 @@
+{
+  "slug": "bs-launchmotion-ui-agent-shortlists-influencers",
+  "title": "Creator Outreach",
+  "mode": "light",
+  "durationSeconds": 9.4,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "agent-label": "Kite marketing agent",
+    "headline-1": "Finds the right creators.",
+    "headline-2": "Then does the outreach.",
+    "panel-title": "Shortlist for the spring launch",
+    "count-shortlist": "6 creators",
+    "c1-handle": "@mayaonthego",
+    "c1-followers": "212K",
+    "c2-handle": "@dan.runs",
+    "c2-followers": "148K",
+    "c3-handle": "@lenakitchen",
+    "c3-followers": "305K",
+    "c4-handle": "@tomsetups",
+    "c4-followers": "96K",
+    "c5-handle": "@aria.notes",
+    "c5-followers": "178K",
+    "c6-handle": "@jonbuilds",
+    "c6-followers": "64K",
+    "followers-unit": "followers",
+    "reach-label": "Combined reach",
+    "approve": "Approve and send",
+    "panel-title-2": "Outreach in progress",
+    "replied-label": "of 6 replied",
+    "status-labels": "Sent / Opened / Replied",
+    "toast": "4 creators said yes"
+  },
+  "limits": {
+    "agent-label": 26,
+    "headline-1": 28,
+    "headline-2": 28,
+    "panel-title": 34,
+    "count-shortlist": 14,
+    "c1-handle": 16,
+    "c1-followers": 5,
+    "c2-handle": 16,
+    "c2-followers": 5,
+    "c3-handle": 16,
+    "c3-followers": 5,
+    "c4-handle": 16,
+    "c4-followers": 5,
+    "c5-handle": 16,
+    "c5-followers": 5,
+    "c6-handle": 16,
+    "c6-followers": 5,
+    "followers-unit": 10,
+    "reach-label": 18,
+    "approve": 20,
+    "panel-title-2": 34,
+    "replied-label": 16,
+    "status-labels": 10,
+    "toast": 26
+  },
+  "notes": {
+    "headline-1": "last word gets the blue gradient",
+    "c1-handle": "PARAMS.creators[0]",
+    "c2-handle": "PARAMS.creators[1]",
+    "c3-handle": "PARAMS.creators[2]",
+    "c4-handle": "PARAMS.creators[3]",
+    "c5-handle": "PARAMS.creators[4]",
+    "c6-handle": "PARAMS.creators[5]",
+    "reach-label": "value from PARAMS.reach",
+    "status-labels": "PARAMS.statusLabels, each label max 10 chars"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "shortlist panel, avatars and status chips are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

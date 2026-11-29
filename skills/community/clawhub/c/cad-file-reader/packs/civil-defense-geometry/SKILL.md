@@ -9,10 +9,9 @@
 - 需要给人防战时布局/物资核查提供带坐标、图层、图框和原文证据的识图输入。
 
 ## 快速审计
-```bash
-scripts/cad_scan.sh 人防图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 人防图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer --detail-json 人防详情.json --format json -o 人防扫描
-scripts/cad_civil_defense_geometry.sh 人防详情.json --out-dir 人防识图
+python3 scripts/run_cad.py cad_civil_defense_geometry 人防详情.json --out-dir 人防识图
 ```
 
 输入必须是 `cad_scan --with-mtext --with-insert --with-geom --with-geom-layer` 的详情 JSON。

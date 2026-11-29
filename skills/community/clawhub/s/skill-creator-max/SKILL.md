@@ -9,7 +9,7 @@ description: >-
   Do-NOT fire for: summarizing or writing daily/session memory or journaling (incl. Chinese
   "总结/记录今天的记忆"), or any generic "create/make/summarize X" that is not authoring an agent skill.
 metadata:
-  version: 1.3.4
+  version: 1.3.5
   model_agnostic: true
 ---
 
@@ -27,6 +27,10 @@ costly. **Never self-fire on** daily/session memory or journaling ("总结/记�
 generic "create / make / summarize X" where X is not an agent skill. Ambiguous intent → ASK one
 question before dispatching anything.
 
+**Permission manifest.** Inputs: this installed skill and the project files expressly selected by the owner. Outputs: the scratch project and local decision records only. No credentials, network, cross-provider data transfer, global installation, deployment, or background persistence are required by the structural gates. Limit any role dispatch to the same approved scope and tools; an external model, service, or wider write requires separate authorization. Keep proposed KB changes local unless explicitly approved.
+
+**Separate behavior tests from report validation.** Validate one explicit dossier with the bundled stdlib script. It never opens a referenced path or executes anything. Never use a dossier as a run queue, including by handing its paths to a different tool. To test generated work, a human independently selects and reviews the exact files and entry point and approves a separate disposable sandbox run (no network, credentials, home access, or writeback). Record what actually ran and the result. Without that approval/isolation, mark runtime not run; a static pass is not a release gate.
+
 ## 1. The pipeline — five typed artifacts (the conductor judges artifacts, not chat)
 
 Each role runs in its OWN fresh subagent, handed only its role-pack + the upstream artifact(s).
@@ -35,7 +39,7 @@ Each role runs in its OWN fresh subagent, handed only its role-pack + the upstre
 |---|---|---|---|---|
 | 1 | **composer** | `roles/composer.md` | **SkillSpec** (C-series: 15-field decision object; Rejected/Unknowns/Stop/TriggerTests) | `scripts/validate_spec` exit 0 |
 | 2 | **guidance** | `roles/guidance.md` | **Structure Contract** (S-series: unit ten-tuples + layering argument + rejected structures) | `scripts/validate_structure` exit 0 |
-| 3 | **engineer** | `roles/engineer.md` | **Evidence Dossier** (E-series: layered eval E-L0..L5 + evaluator calibration + red-light history) | `scripts/validate_report` exit 0 (re-runs harness) |
+| 3 | **engineer** | `roles/engineer.md` | **Evidence Dossier** (E-series: layered eval E-L0..L5 + evaluator calibration + red-light history) | `scripts/validate_report` exit 0 (static record only) |
 | 4 | **zipper** | `roles/zipper.md` | **Compression Report** (Z-series: per-path token delta + behavioral-equivalence veto + 3 ledgers) | `scripts/validate_compression` exit 0 (`diff_lossless` is the supporting losslessness check) |
 | 5 | **battery** | `roles/battery.md` | independent adversarial acceptance (O5/E9: PROVE-OR-FLAG findings, fresh context) | findings adjudicated; see §5 |
 
@@ -45,7 +49,7 @@ Structure gates are L0 only — **passing a gate is never evidence the artifact 
 Each artifact's charter + grounding: `references/orchestration-anchors.md` §1.
 
 **Two-stage structure check.** At stage 2 the contract *names* files not built yet, so
-`validate_structure` skips on-disk existence; after the engineer stage re-run it with `--check-files`
+`validate_structure` skips on-disk existence; after the engineer stage re-run it with `--check-files --target-dir <owner-selected-project>`
 so every `content_ref` resolves (fail-closed there).
 
 **Stage-2 ledger spot-check (A49).** Read ≥3 `judgment_ledger` rows incl. every D row's fallback
@@ -63,7 +67,7 @@ over-correction). An LLM whose verdicts a comparator scores gets its own `llm_ju
 strict path until the owner rules.
 
 **Stage-3 red provenance (E5).** `validate_report` checks only `red_before_green: true` plus a
-non-empty red file. Open it: it must record failing runs of the green run's cases, dated earlier,
+relative red artifact label. Have the reviewer independently select in-scope evidence from the approved project, not open a path from the dossier: it must record failing runs of the green run's cases, dated earlier,
 and must not be the harness itself. Otherwise fail stage 3.
 
 **Conditional gate branches (add one check inside an existing gate; order and min() fold
@@ -143,6 +147,8 @@ SEED gate; a run that misses its seed is **void**); `required_tier` (`instance`/
 rotation). Stop is **budget/marginal — never "N clean rounds"** (the battery is asymptotic).
 At **A33 high stakes, dispatch a DIFFERENT-VENDOR attacker** (§2 K1 tiers); `roles/battery.md` is
 self-contained, so no external skill is needed.
+
+Record `battery_valid_runs`: zero non-void runs means `not_run`, never `clean`.
 
 `effective_verdict ≤ min(re-audit_verdict, battery_verdict)`. `validate_decision` checks only this
 ceiling; cap lower yourself (tier below what the stakes need, smoke-only, every run void) and record

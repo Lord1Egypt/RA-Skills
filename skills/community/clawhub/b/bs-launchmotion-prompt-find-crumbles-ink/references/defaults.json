@@ -1,0 +1,70 @@
+{
+  "slug": "bs-launchmotion-prompt-find-crumbles-ink",
+  "title": "Ink Dust Crumble",
+  "mode": "light",
+  "durationSeconds": 7,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "intro": "Your details are everywhere.",
+    "initials": "AM",
+    "person": "Alex Morgan",
+    "fact-1-label": "Home address",
+    "fact-1": "1482 Willow Lane, Austin",
+    "fact-2-label": "Phone",
+    "fact-2": "(512) 555-0142",
+    "fact-3-label": "Email",
+    "fact-3": "alex.morgan@mail.com",
+    "fact-4-label": "Relatives",
+    "fact-4": "Jamie and Rose Morgan",
+    "found": "Found",
+    "find": "We find it.",
+    "erase": "And erase it.",
+    "done-prefix": "Removed from",
+    "removed": "214",
+    "done-unit": "sites"
+  },
+  "limits": {
+    "intro": 32,
+    "initials": 2,
+    "person": 20,
+    "fact-1-label": 14,
+    "fact-1": 24,
+    "fact-2-label": 14,
+    "fact-2": 24,
+    "fact-3-label": 14,
+    "fact-3": 24,
+    "fact-4-label": 14,
+    "fact-4": 24,
+    "found": 8,
+    "find": 14,
+    "erase": 14,
+    "done-prefix": 16,
+    "removed": 4,
+    "done-unit": 10
+  },
+  "notes": {
+    "intro": "last word wrapped in span.soft",
+    "found": "repeated on all four facts",
+    "erase": "line is left-aligned at x 500; keep length close to default",
+    "removed": "PARAMS.removed, counted up"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "listing card with initials avatar and facts is HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

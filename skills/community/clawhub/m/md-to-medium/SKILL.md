@@ -28,7 +28,7 @@ scripts/md2medium.py docs/261108-hermes-guest-hardening.md
 Output:
 
 ```
-html:    docs/261108-hermes-guest-hardening-medium.html
+html:    exports/261108-hermes-guest-hardening-medium.html
 
 title:   Hardening a Guest Agent
   type this into Medium's Title field — a paste never fills it
@@ -39,7 +39,7 @@ title:   Hardening a Guest Agent
 
 Then in the story editor: type the title, click into the body, `Ctrl+V`.
 
-The HTML lands beside the article, named `<article>-medium.html`. It is gitignored — regenerable. The table PNGs under `imgs/medium-tables/` are **not** gitignored: they are the hosted source, and Medium fetches them by URL. An unchanged table keeps its old bytes across runs, so a committed PNG does not churn.
+The HTML lands in `exports/` at the repo root, named `<article>-medium.html`. It is gitignored — regenerable. The table PNGs under `imgs/medium-tables/` are **not** gitignored: they are the hosted source, and Medium fetches them by URL. An unchanged table keeps its old bytes across runs, so a committed PNG does not churn.
 
 ## The push gate
 

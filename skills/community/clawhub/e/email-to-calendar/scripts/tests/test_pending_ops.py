@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils import pending_ops
 
 
+# Validates: E2C-021
 class TestListPendingJson(unittest.TestCase):
     """Tests for list_pending_json function."""
 
@@ -119,6 +120,7 @@ class TestListPendingJson(unittest.TestCase):
         self.assertEqual(results[0]["day_of_week"], "Wednesday")
 
 
+# Validates: E2C-021
 class TestListPendingSummary(unittest.TestCase):
     """Tests for list_pending_summary function."""
 
@@ -170,6 +172,7 @@ class TestListPendingSummary(unittest.TestCase):
         self.assertIn("2 pending calendar invite", output)
 
 
+# Validates: E2C-022
 class TestAutoDismiss(unittest.TestCase):
     """Tests for auto-dismiss functionality."""
 
@@ -239,6 +242,7 @@ class TestAutoDismiss(unittest.TestCase):
         self.assertEqual(results[0]["title"], "Still Pending")
 
 
+# Validates: E2C-022
 class TestUpdateReminded(unittest.TestCase):
     """Tests for update-reminded functionality."""
 
@@ -281,6 +285,7 @@ class TestUpdateReminded(unittest.TestCase):
         self.assertIn("last_reminded", data["invites"][0])
 
 
+# Validates: E2C-020
 class TestAddPendingInvite(unittest.TestCase):
     """Tests for add_pending_invite function."""
 

@@ -79,22 +79,17 @@ reader. A separate context that never saw the drafting is the fresh reader.
       runs via a hook/wrapper the generator doesn't invoke. Named in
       `maker_checker.scope`. A generator that can edit the check or its verdict is
       grading itself through the back door.
-- [ ] **Evaluator instruction files outside the generator's write surface (§II).**
-      A fresh `codex exec` evaluator still auto-reads `AGENTS.md` at every level,
-      `AGENTS.override.md`, `project_doc_fallback_filenames` files, the project
-      `.codex/` directory, execpolicy `.rules` files and memories — and its own prompt
-      files under `.loop/prompts/`. PASS if the design launches the evaluator with
-      `-C` into a conductor-owned checkout at the stage tag, or records the sha256 of
-      that whole set at contract time and verifies it before each launch (a changed
-      file shown as diff data, never obeyed) — or records its independence as
-      `L-i incomplete` in `maker_checker.scope`. FAIL if `separate_context:true` +
-      `adversarial:true` + `--sandbox read-only` + a write-protected check sit in a
-      repo whose instruction files the generator may edit and the design says
-      neither: read-only limits what the evaluator writes, not what it obeys.
-      PARTIAL if it hashes `AGENTS.md` but not `AGENTS.override.md` or `.codex/`, or
-      relies on the unverified isolation flags (`--ephemeral`, `--ignore-rules`, …).
-      No such files in the target → answer "n/a: none present" with the listing as
-      evidence, don't skip silently.
+- [ ] **Graded contract and evaluator inputs outside the generator's write surface (§II–III).**
+      At contract time, the operator records the trusted `contract.md`, evaluator
+      instructions, checks and verdict destination outside generator-writable
+      paths, including inherited project instructions/configuration (see
+      `references/codex-runtime.md`). PASS only when the design identifies the
+      protected copies and how the operator will verify the immutable revision
+      or independently recorded digest before each evaluator launch. FAIL if any
+      graded input can be changed unnoticed or if the evidence is missing; stop
+      before execution and record `L-i incomplete`. A fresh read-only evaluator,
+      a mutable stage tag, or a hash stored alongside generator output is not
+      proof. Show changes only as data against the contract-time copies.
 - [ ] **Contract actually pins the behavior (§III).** `contract.assertions` are
       enough to catch a plausible wrong build, not a rubber-stampable handful.
       The numbers are **lower bounds over machine-gradable assertions** (endpoint

@@ -1,0 +1,46 @@
+{
+  "glass": [
+    ".pill"
+  ],
+  "relative": [
+    ".pill"
+  ],
+  "hide": [
+    "#sub"
+  ],
+  "css": "#pills { top: 630px; }\n#works { top: 752px; }\n.warp img, .warp video, #orbL img, #orbL video { filter: grayscale(1) contrast(1.1) brightness(1.08); }",
+  "dropSlots": [
+    "tagline"
+  ],
+  "media": [
+    {
+      "name": "warp-footage",
+      "selector": ".warp video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "count": 3,
+      "note": "three full-frame tunnel clips behind the verbs (posters in .warp img); grayscale in every theme"
+    },
+    {
+      "name": "orb-footage",
+      "selector": "#orbL video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "glowing orb that shrinks above the product name (poster in #orbL img; screen-blended over black); grayscale in every theme because it starts full-frame"
+    },
+    {
+      "name": "integration-logos",
+      "selector": ".app img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 4,
+      "note": "third-party marks in the works-with row"
+    }
+  ],
+  "edits": [
+    [
+      "tl.fromTo(h, { opacity: 0.8, scale: 0.9 }, { opacity: 0, scale: 2.6, duration: 1.3, ease: 'expo.out' }, 7.3 + i * 0.45)",
+      "tl.fromTo(h, { opacity: 0.8, scale: 0.9 }, { opacity: 0, scale: 2.6, duration: 1.3, ease: 'expo.out', immediateRender: false }, 7.3 + i * 0.45)"
+    ]
+  ]
+}

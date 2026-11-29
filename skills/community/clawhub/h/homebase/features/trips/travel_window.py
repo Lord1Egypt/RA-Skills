@@ -5,7 +5,7 @@ travel_window.py — "Is the household away, and where?"
 A different question from the one `trip_detector.py` answers. That module is
 about trip *prep*: what to pack, what the kids need, what the destination is
 like. This one answers a narrower thing the daily briefings need every single
-run — on this date, is the family at home in Irvine or somewhere else? — and
+run — on this date, is the family at home or somewhere else? — and
 the answer redirects weather and suppresses home-only content.
 
 The source of truth is a calendar event, deliberately. The launchd runners
@@ -45,6 +45,8 @@ from typing import Dict, List, Optional
 #
 # Each is (regex, destination_group). A destination group of 0 means the
 # pattern carries no destination and it must come from the event's location.
+_RENTAL = r"(?:airbnb|gbnb|vrbo|hotel|motel|resort|rental|adu)"
+
 _TRAVEL_PATTERNS = [
     (re.compile(r"^trip\s+to\s+(.+)$", re.I), 1),
     (re.compile(r"^travel(?:ling|ing)?\s+to\s+(.+)$", re.I), 1),
@@ -53,6 +55,12 @@ _TRAVEL_PATTERNS = [
     (re.compile(r"^(?:in|visiting)\s+(.+?)\s*\((?:trip|travel|away)\)$", re.I), 1),
     (re.compile(r"^out\s+of\s+town$", re.I), 0),
     (re.compile(r"^vacation$", re.I), 0),
+    # A booked rental: "Sonoma gBnB Stay (2BR ADU)", "Hotel stay in Napa".
+    # "Stay" alone is NOT enough — "Nani's stay" is a guest sleeping at home,
+    # the exact false positive that would redirect the weather for a week. The
+    # title has to name somewhere you pay to sleep.
+    (re.compile(rf"^{_RENTAL}\s+stay\s+(?:in|at)\s+(.+)$", re.I), 1),
+    (re.compile(rf"^(?=.*\b{_RENTAL}\b)(.+?)\s+stay\b.*$", re.I), 1),
 ]
 
 # Trailing noise people put in trip titles that is not part of the place name.
@@ -64,7 +72,51 @@ _DEST_TRAILERS = re.compile(
 def _clean_destination(raw: str) -> str:
     """Strip parentheticals and trailing qualifiers off a parsed destination."""
     cleaned = _DEST_TRAILERS.sub("", (raw or "").strip()).strip(" -–—,")
+    cleaned = re.sub(rf"\s+{_RENTAL}$", "", cleaned, flags=re.I)
     return cleaned
+
+
+# Calendar titles here lead with an emoji ("🏡 Sonoma gBnB Stay"), which
+# would defeat every ^-anchored pattern above.
+_LEADING_SYMBOLS = re.compile(r"^[^\w(]+")
+
+_US_STATE = re.compile(r"^([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?$")
+
+
+def _geocodable(location: str) -> str:
+    """
+    "100 Main St, Sonoma, CA 95476" -> "Sonoma, CA".
+
+    Open-Meteo's geocoder resolves place names, not street addresses — a full
+    address comes back empty, and an empty geocode means no destination weather
+    and an aborted briefing. A booking's location is almost always the address,
+    so reduce it to the city. Anything without a recognisable US state part is
+    returned unchanged.
+    """
+    parts = [p.strip() for p in location.split(",") if p.strip()]
+    while parts and parts[-1].lower() in ("usa", "us", "united states"):
+        parts.pop()
+    for i in range(len(parts) - 1, 0, -1):
+        m = _US_STATE.match(parts[i])
+        if m:
+            return f"{parts[i - 1]}, {m.group(1)}"
+    return location
+
+
+# A timed event on day 1 that is a flight: "✈️ UA1766 SNA → SFO", "Flight to
+# Seattle". Day-1 weather follows the plane only when it leaves before noon.
+_FLIGHT = re.compile(r"✈|\bflight\b|\b[A-Z]{3}\s*(?:→|->|to)\s*[A-Z]{3}\b", re.I)
+_EARLY_DEPARTURE_BEFORE = "12:00"
+
+
+def _departs_early(date: str, events: List[Dict]) -> bool:
+    for event in events:
+        time = event.get("time") or ""
+        if (event.get("date") == date and re.match(r"^\d{2}:\d{2}$", time)
+                and time < _EARLY_DEPARTURE_BEFORE
+                and _FLIGHT.search(event.get("title") or "")):
+            return True
+    return False
 
 
 def _match_travel_event(event: Dict) -> Optional[str]:
@@ -77,7 +129,7 @@ def _match_travel_event(event: Dict) -> Optional[str]:
     if (event.get("time") or "") != "All day":
         return None
 
-    title = (event.get("title") or "").strip()
+    title = _LEADING_SYMBOLS.sub("", (event.get("title") or "").strip())
     if not title:
         return None
 
@@ -90,7 +142,7 @@ def _match_travel_event(event: Dict) -> Optional[str]:
         # ("Seattle, WA" vs "Seattle for Ammu's birthday").
         location = (event.get("location") or "").strip()
         if location:
-            return location
+            return _geocodable(location)
         if group and m.group(group):
             return _clean_destination(m.group(group))
         # Matched a destination-less pattern ("Out of town") with no location
@@ -146,7 +198,13 @@ def get_travel_window(date: str, events: List[Dict]) -> Dict:
         # The return day is NOT symmetrical: they wake at the destination and
         # fly home midday, so that morning still belongs to the destination.
         # Hence `day > 1` rather than anything involving `last_day`.
-        at_destination = day > 1
+        #
+        # Unless the plane leaves before noon. A 07:00 flight (2026-11-13) puts
+        # them at the airport before the briefing is read and at the
+        # destination for the whole day; home's forecast describes nothing
+        # they will walk into. A day trip still never leaves home weather —
+        # there is no night away to dress for.
+        at_destination = day > 1 or (total > 1 and _departs_early(start, events))
 
         return {
             "away":        True,

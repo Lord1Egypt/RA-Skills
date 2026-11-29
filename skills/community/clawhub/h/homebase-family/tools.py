@@ -160,8 +160,10 @@ def add_to_grocery_list(items: list, store: str = "general",
     sl    = ShoppingList(SKILL_DIR)
     added = []
     for item in items:
-        sl.add(item, quantity, store)
-        added.append(item.title())
+        if sl.add(item, quantity, store):   # {} for a blank name
+            added.append(item.strip().title())
+    if not added:
+        return "🤔 Nothing to add."
     store_label = STORE_LABELS.get(store, store.title())
     if len(added) == 1:
         return f"✅ Added *{added[0]}* → {store_label}"
@@ -175,6 +177,8 @@ def remove_from_grocery_list(items: list) -> str:
     removed = []
     missing = []
     for item in items:
+        if not str(item).strip():
+            continue
         if sl.remove(item):
             removed.append(item.title())
         else:
@@ -549,9 +553,11 @@ def fetch_school_emails(count: int = 5) -> str:
         if e.get("has_pdf_attachment"):
             pdf_texts = extract_pdf_attachments(e["id"], e.get("_payload", {}))
 
+        unread_images: list = []
         if e.get("has_inline_image"):
             image_paths = download_image_attachments(
-                e["id"], e.get("_payload", {}), attachments_dir
+                e["id"], e.get("_payload", {}), attachments_dir,
+                unread=unread_images,
             )
 
         # No has_* gate: the Word walk is cheap and a flag that is wrong is
@@ -574,6 +580,10 @@ def fetch_school_emails(count: int = 5) -> str:
             "pdf_text":    attachment_text[:ATTACHMENT_TEXT_LIMIT],
             "pdf_truncated": len(attachment_text) > ATTACHMENT_TEXT_LIMIT,
             "image_paths": image_paths,
+            # Images on this email that could not be read. Present only when
+            # non-empty: an email whose flyer is listed here has content the
+            # caller has not seen, and must not be treated as fully read.
+            **({"images_unread": unread_images} if unread_images else {}),
         })
 
     return _json.dumps(results, indent=2)
@@ -608,6 +618,11 @@ def fetch_bill_emails(count: int = 1) -> str:
     Mail from a biller that is not a bill at all — outage alert, marketing,
     payment receipt — also comes back here now, and it is the caller's job to
     recognize and drop it.
+
+    `status` is `auth_failed` for any Gmail failure, with gog's reason in
+    `error`: a failed search, or unprocessed bills of which not one could be
+    read. `unread_ids` lists bills found but not readable on a run that
+    still returned others; nothing marks them, so they come back next run.
 
     Hard-capped to one email per call, matching the school-email-monitor
     pattern that works around gemma4:26b's silent-stop-after-first-item
@@ -655,6 +670,9 @@ def fetch_bill_emails(count: int = 1) -> str:
             "count": len(emails),
             "emails": emails,
             "target": watcher.family_group,
+            # Bills found but not readable this run. They are not marked, so
+            # they come back next run; this says they exist.
+            "unread_ids": getattr(watcher, "unread_ids", []),
         },
         indent=2,
     )
@@ -675,11 +693,15 @@ def mark_bill_processed(email_id: str) -> str:
 
 def log_medication(child: str, medication: str,
                    dose_mg: float = None, dose_ml: float = None,
-                   timestamp: str = None, correct_assumed: bool = False) -> str:
+                   timestamp: str = None, correct_assumed: bool = False,
+                   second_dose: bool = False,
+                   replace_same_time: bool = False) -> str:
     from features.health.health_tracker import log_medication as _log_medication
     return _log_medication(child=child, medication=medication,
                            dose_mg=dose_mg, dose_ml=dose_ml,
-                           timestamp=timestamp, correct_assumed=correct_assumed)
+                           timestamp=timestamp, correct_assumed=correct_assumed,
+                           second_dose=second_dose,
+                           replace_same_time=replace_same_time)
 
 
 def log_fever(child: str, temp_f: float = None,
@@ -868,6 +890,7 @@ def save_snack_schedule(month: int, year: int, type: str, days: list,
     """
     from features.school.snack_manager import SnackManager
     from datetime import datetime as _dt
+    from utils import locked_file
 
     if type not in ("morning", "afternoon"):
         return ("❌ save_snack_schedule: type must be exactly 'morning' or "
@@ -877,71 +900,78 @@ def save_snack_schedule(month: int, year: int, type: str, days: list,
     other = "afternoon" if type == "morning" else "morning"
     mgr   = SnackManager(SKILL_DIR)
 
-    # Build the whole result first. Nothing is written until the collision
-    # guard below has had a look at it.
-    staged     = {}
-    count      = 0
-    closed     = 0
-    comparable = 0
-    identical  = []
-    for entry in days:
-        try:
-            day      = int(entry["day"])
-            date_str = f"{int(year)}-{int(month):02d}-{int(day):02d}"
-            existing = dict(mgr.schedule.get(date_str, {
-                "morning": "", "afternoon": "", "school_closed": False
-            }))
-            incoming = entry.get(type, "")
-            existing[type] = incoming
-            # A closure is sticky across the two photos: the afternoon
-            # calendar may not repeat what the morning one marked, and an
-            # agent sends `"school_closed": false` for every ordinary day, so
-            # plain false must not erase it. Clearing one takes an explicit
-            # false WITH force — before, nothing could, and a misread photo
-            # kept a school day closed for good.
-            if entry.get("school_closed"):
-                existing["school_closed"] = True
-                closed += 1
-            elif force and entry.get("school_closed") is False:
-                existing["school_closed"] = False
-            is_closed = bool(existing.get("school_closed"))
-            existing["updated_at"] = _dt.now().isoformat()
-            staged[date_str] = existing
-            count += 1
-            # A closed day legitimately carries the same "No School" text in
-            # both columns, so it proves nothing either way.
-            prior_other = _normalize_snack(
-                mgr.schedule.get(date_str, {}).get(other, ""))
-            if not is_closed and prior_other and _normalize_snack(incoming):
-                comparable += 1
-                if _normalize_snack(incoming) == prior_other:
-                    identical.append(date_str)
-        except (ValueError, KeyError):
-            continue
+    # One lock from reload to save. Two overlapping imports (the morning and
+    # afternoon photos sent together) each loaded the file, merged their own
+    # column, and saved: the last save erased the other column, and both
+    # reported success. The collision guard has to read the same state the
+    # write lands on, so it sits inside the lock too.
+    with locked_file(mgr.snack_file):
+        mgr.schedule = mgr._load()
+        # Build the whole result first. Nothing is written until the collision
+        # guard below has had a look at it.
+        staged     = {}
+        count      = 0
+        closed     = 0
+        comparable = 0
+        identical  = []
+        for entry in days:
+            try:
+                day      = int(entry["day"])
+                date_str = f"{int(year)}-{int(month):02d}-{int(day):02d}"
+                existing = dict(mgr.schedule.get(date_str, {
+                    "morning": "", "afternoon": "", "school_closed": False
+                }))
+                incoming = entry.get(type, "")
+                existing[type] = incoming
+                # A closure is sticky across the two photos: the afternoon
+                # calendar may not repeat what the morning one marked, and an
+                # agent sends `"school_closed": false` for every ordinary day, so
+                # plain false must not erase it. Clearing one takes an explicit
+                # false WITH force — before, nothing could, and a misread photo
+                # kept a school day closed for good.
+                if entry.get("school_closed"):
+                    existing["school_closed"] = True
+                    closed += 1
+                elif force and entry.get("school_closed") is False:
+                    existing["school_closed"] = False
+                is_closed = bool(existing.get("school_closed"))
+                existing["updated_at"] = _dt.now().isoformat()
+                staged[date_str] = existing
+                count += 1
+                # A closed day legitimately carries the same "No School" text in
+                # both columns, so it proves nothing either way.
+                prior_other = _normalize_snack(
+                    mgr.schedule.get(date_str, {}).get(other, ""))
+                if not is_closed and prior_other and _normalize_snack(incoming):
+                    comparable += 1
+                    if _normalize_snack(incoming) == prior_other:
+                        identical.append(date_str)
+            except (ValueError, KeyError):
+                continue
 
-    # ─── Collision guard ─────────────────────────────────────────────────
-    # A school does not print a month where every morning snack equals that
-    # day's afternoon snack; two reads of the SAME photo do. On 2026-09-08 the
-    # agent re-ran `view_image` against the afternoon calendar's path while
-    # asking for "the morning snack schedule", got the afternoon items back
-    # under a "Morning" heading, and saved them over a correct morning column
-    # it had already stored 9 minutes earlier. The duplicate was visible in
-    # this function's own success message and was waved off twice, so the
-    # check has to fail the write rather than warn about it.
-    if identical and not force and len(identical) >= 3 \
-            and len(identical) >= 0.6 * comparable:
-        sample = ", ".join(identical[:3])
-        return ("❌ *Refused — this looks like the same photo read twice.*\n"
-                f"{len(identical)} of {comparable} days would end up with "
-                f"identical {type} and {other} snacks (e.g. {sample}).\n"
-                f"Check that the image path you passed to `view_image` is the "
-                f"{type.upper()} calendar and not the {other} one — they are "
-                "separate photos with separate staged paths. Re-read the right "
-                "file, or pass \"force\": true if the menu really is identical.")
+        # ─── Collision guard ─────────────────────────────────────────────────
+        # A school does not print a month where every morning snack equals that
+        # day's afternoon snack; two reads of the SAME photo do. On 2026-09-08 the
+        # agent re-ran `view_image` against the afternoon calendar's path while
+        # asking for "the morning snack schedule", got the afternoon items back
+        # under a "Morning" heading, and saved them over a correct morning column
+        # it had already stored 9 minutes earlier. The duplicate was visible in
+        # this function's own success message and was waved off twice, so the
+        # check has to fail the write rather than warn about it.
+        if identical and not force and len(identical) >= 3 \
+                and len(identical) >= 0.6 * comparable:
+            sample = ", ".join(identical[:3])
+            return ("❌ *Refused — this looks like the same photo read twice.*\n"
+                    f"{len(identical)} of {comparable} days would end up with "
+                    f"identical {type} and {other} snacks (e.g. {sample}).\n"
+                    f"Check that the image path you passed to `view_image` is the "
+                    f"{type.upper()} calendar and not the {other} one — they are "
+                    "separate photos with separate staged paths. Re-read the right "
+                    "file, or pass \"force\": true if the menu really is identical.")
 
-    for date_str, entry in staged.items():
-        mgr.schedule[date_str] = entry
-    mgr._save()
+        for date_str, entry in staged.items():
+            mgr.schedule[date_str] = entry
+        mgr._save()
 
     lines = ["✅ *Snack schedule saved!*",
              f"📅 {type.title()} snacks for {year}-{month:02d}",
@@ -1099,9 +1129,14 @@ def get_trip_data(event_title: str, location: str) -> str:
 
 
 def mark_trip_prep_sent(trip_title: str, trip_date: str, sent_key: str = "") -> str:
-    """Mark a trip prep message as sent so it won't be re-sent by the cron job."""
-    from features.trips.trip_detector import mark_sent
-    key = sent_key or f"manual::{trip_date}"
+    """Mark a trip prep message as sent so the same trip is not prepped twice.
+
+    Pass the candidate's `sent_key` when you have one. Without it the trip is
+    recorded by title and date, and a calendar candidate with the same date
+    and title (case, spaces and emoji ignored) reads `already_sent: true`.
+    """
+    from features.trips.trip_detector import mark_sent, manual_sent_key
+    key = sent_key or manual_sent_key(trip_title, trip_date)
     mark_sent(key, trip_title, trip_date)
     return f"✅ Trip prep marked as sent for {trip_title} ({trip_date})"
 

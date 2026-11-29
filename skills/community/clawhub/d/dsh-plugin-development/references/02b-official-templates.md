@@ -3,7 +3,7 @@
 > **文件来源**：本文件由 `02-templates.md` 拆分而来，正文为原文的**逐行搬迁**，未做改写。
 > **本册性质**：**全部是上游一手素材原文** —— 性质不一：既有官方文档的**逐字摘录（属权威原文）**，也有调研期写下的**粗笔记（仅备查）**。**读某一段前，务必连带读该段开头的取材说明**，那是判断这段能信多少的依据。
 > **不要整读**：先 `grep -n '^#{1,2} '` 拿小节清单，再只读需要的那一节。本技能面向任务的整理稿见 `02-templates.md`。
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.2-rc.5` / commit `9c2670d3bc`，2026-11-18），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 
@@ -237,6 +237,8 @@ export {}
 2. `dsh.client.inject` 声明"我依赖哪些客户端插件"，值为**包名数组**。
 3. `dsh.client.platform: "web"`。
 4. `files` 必须含 `lib/client.js`。
+
+> ⚠️ **上面这段 `package.json` 是历史原样引用，`react` / `react-dom` 的 `^18.2.0` 与 `@types/react` 的 `~18.3.1` 已过期**：`0.2.3-alpha.3` 起 Web/Desktop 跑 **React 19.3**，客户端插件的 peer 要写 **`^19.3.1`**、类型包写 **`~19.3`**，且**不得自带 React 副本**（`docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.zh.md`；见 `07-conventions.md` §3）。照抄旧值会在升级后白屏或报 `ReactDOM.render` 不存在。
 
 ### 2.2 宿主半侧 `src/index.ts`（全文）
 
@@ -677,6 +679,7 @@ export function resolveConfig(config: PlanModeConfig): PlanModeConfig {
 > 下面 6.2 / 6.3 两段保留原文，仅作「旧机制长什么样」的对照。
 
 **学习点**：UI 插件往 `settings.general.item` 这类插槽塞一个 React 组件，并通过宿主 settings 服务持久化。
+> ⚠️ **`0.2.3-alpha.3` 起该插槽只对「仍留在通用页的非分组行」有效**（语言 / 外观 / 字体偏好仍在）；`permission` / `developer-tools` 等内置行已迁到 `settings.general.group.<display|interaction|data|updates>.item`，按旧 slot 塞「同 id 组件」不再替换、而是多一行。分组写法见 `02-templates.md` 9.3 末注与 `04-ui-and-slots.md` §9.4.3。
 
 **来源**：`packages/client/ui-theme`
 
@@ -920,7 +923,7 @@ export function AppearanceRow({ t, setTheme, useStore }: AppearanceRowComponentP
 | `configForms` | 客户端设置表单的读 / 写面（`get<T>(entryId)` → `getSnapshot` / `subscribe` / `set` / `unset` / `mutate`） | `ui-theme` |
 
 > 🔴 **本表最后一行 2026-09-30 更正**：原先记的是 **`settingsScope`** —— 该客户端服务随 `0.1.7-rc.1` 的「设置机制重做」**已被移除**（新树全树 **0 命中**），继任者是 **`configForms`**。
-> 实测依据：`packages/client/ui-theme/src/client/index.ts:595` 的 `inject = ['slots', 'locale', 'remote', 'configForms']`、`:607` 的 `ctx.configForms.get<ThemeSettings>(ns)`。
+> 实测依据：`packages/client/ui-theme/src/client/index.ts:612` 的 `inject = ['slots', 'locale', 'remote', 'configForms']`、`:625` 的 `ctx.configForms.get<ThemeSettings>(ns)`。
 > 其余各行经同轮复核**仍然有效**。
 
 **宿主事件名（`ctx.on` 实证）**：`webserver/index-inject`（注入页面 HTML）、`theme/change`（自定义事件示例）。
@@ -951,7 +954,7 @@ export function AppearanceRow({ t, setTheme, useStore }: AppearanceRowComponentP
 | `conversation.input.plan` | 输入区计划 |
 | `conversation.hero.workspace` | 空态主视觉 / 工作区 |
 | `conversation.hero.workspace.directoryFlow` | 空态目录选择流 |
-| `conversation.chat.message.images` | `0.2.1-alpha.3` 起：助手消息里**一组连续持久化图片**的渲染器（`single` / `session`；`packages/client/ui-chat/src/client/contract/slots.ts:472`）。⚠️ **旧键 `conversation.message.images` 已在 `0.2.1-alpha.3` 改名走掉** |
+| `conversation.chat.message.images` | `0.2.1-alpha.3` 起：助手消息里**一组连续持久化图片**的渲染器（`single` / `session`；`packages/client/ui-chat/src/client/contract/slots.ts:494`）。⚠️ **旧键 `conversation.message.images` 已在 `0.2.1-alpha.3` 改名走掉** |
 | `conversation.chat.user.images` | `0.2.1-alpha.3` 新增：**用户消息**里的图片（含待发送与本地回显预览），可与输出侧图片**分别替换**（`single` / `session`；`…/ui-chat/src/client/contract/slots.ts:417`） |
 | `conversation.user.text.node` | `0.2.1-alpha.3` 新增：业务方自有的**纯 JSON 文本节点**内联渲染器（`keyed` / `session`；`packages/client/ui-conversation/src/client/contract/slots.ts:221`） |
 | `conversation.hero.options` | `0.2.1-alpha.3` 新增：新建会话行里**右对齐的紧凑选项位**（排在工作区与预设控件之后，仅在有会话时渲染；`list` / `session`；`…/ui-conversation/src/client/contract/slots.ts:268`） |
@@ -1132,9 +1135,9 @@ my-plugin/
 - 🔴 `set_version_exemption` 是**风险操作**：官方文案要求「先警告用户可能的**崩溃与数据丢失**、并取得对该**确切插件与运行时版本**的显式许可」—— 通用安装许可**不算**。
 - → 与 `09-agent-pairing.md` 直接相关：结对时 agent 装插件走这条**或** CLI（`dsh plugin --profile <n> add <包>`），而不是让用户手动拷文件。
 
-**2. `cordis_inspect_*` 三件套**（`packages/extensions/tool-cordis/src/index.ts:23,44`）：`cordis_inspect_list`（列 Provider/method）→ `cordis_inspect_query`（按 method 查）。可查 Service 方法、Event 模式、**已挂载插件的 Config JSON Schema**（`Config.listConfigs`：按 `name` 过滤分页目录，再查该 `entry` id → 返回 `packageDir`）、本 agent 可调用的 Tool、实时 Client Slots 与 Theme token。
+**2. `cordis_inspect` 单工具（✅ 2026-11-22 修正：`0.2.3-alpha.1` 起 `cordis_inspect_list` / `cordis_inspect_query` 已合并为一个工具）**（`packages/extensions/tool-cordis/src/index.ts:23`）：**省略 `query` 即列目录**（Provider / method / 入参 schema）；给了 `query` 就按 `{ platform: 'host' \| 'client'; provider; method; input? }` 查某一项。可查 Service 方法、Event 模式、**已挂载插件的 Config JSON Schema**（`Config.listConfigs`：按 `name` 过滤分页目录，再查该 `entry` id → 返回 `packageDir`）、本 agent 可调用的 Tool、实时 Client Slots 与 Theme token。
 
-- ⚠️ **没有裸 `cordis_inspect`**：`docs/subsystems/slots.zh.md:223` 与历史 Agent Notes 里的 `cordis_inspect what:"client"` / `what:"api"` 是**旧简写**，照抄会找不到工具（`04` / `05` 已改为 `cordis_inspect_query`）。
+- ⚠️ **`cordis_inspect` 只有这一个名字**（✅ 2026-11-22 修正，原文为「没有裸 `cordis_inspect`」）：`docs/subsystems/slots.zh.md` 与历史 Agent Notes 里 `cordis_inspect what:"client"` / `what:"api"` 的**简写参数名已不适用** —— 正确写法是 `cordis_inspect` + `query.platform`；`cordis_inspect_list` / `cordis_inspect_query` 两个旧工具名**已不存在**，照抄即 `UNKNOWN_TOOL`（`04` / `05` 已同步）。
 - `Config.listConfigs` 返回的 `packageDir` 是**权威包目录**：官方强调**不要**从 `$DSH_PROFILE_DIR` 猜路径（内置包解析自 dsh 安装目录，profile 装的 bundle 解析自 profile）。
 - 顺带：`DSH_PROFILE`（profile 名）/ `DSH_PROFILE_DIR`（其目录，`node_modules` 只含 profile 装的 bundle）在 **profile 启动的 harness 里每次 shell 调用都有**，不带 profile 启动时**不存在**；Bash 读 `$DSH_PROFILE`、PowerShell 读 `$env:DSH_PROFILE`。
 

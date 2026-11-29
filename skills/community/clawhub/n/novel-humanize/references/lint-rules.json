@@ -1,0 +1,43 @@
+{
+  "_说明": "诊断规则外置。regex 为 Python 正则；weight 是单次命中的分值；genre_weight 按体裁乘以系数（缺省 1）；whitelist 命中窗口内出现这些上下文则不计。改规则不用动代码。",
+  "genres": ["general", "webnovel", "romance", "mystery", "literary"],
+  "rules": [
+    {"id": "not_a_but_b", "name": "对偶否定句「不是A而是B」", "regex": "不是[^。！？\\n]{1,14}[，,]?\\s*而是", "weight": 3, "category": "句式",
+     "genre_weight": {"literary": 0.7}},
+    {"id": "simile_buffer", "name": "「仿佛/似乎/宛如」缓冲比喻", "regex": "仿佛|似乎|宛如|好似|犹如", "weight": 1, "category": "修辞"},
+    {"id": "yisi_emotion", "name": "「一丝/一抹/几分 + 情绪名词」", "regex": "(一丝|一抹|一缕|几分)[^，。]{0,4}(笑意|苦涩|无奈|落寞|慌乱|疲惫|寒意|温柔|嘲讽|凉意|狠厉|得意|复杂)", "weight": 2, "category": "神态",
+     "genre_weight": {"romance": 1.5, "webnovel": 1}},
+    {"id": "stock_expression", "name": "模板化神态", "regex": "眼中闪过|眼里闪过|眸中闪过|嘴角勾起|嘴角扬起|眼底深处|瞳孔骤缩|眸色[一深浅暗]", "weight": 2, "category": "神态",
+     "genre_weight": {"romance": 1.5}},
+    {"id": "cliche_scene", "name": "滥俗场景句", "regex": "空气中弥漫|时间仿佛静止|时间在这一刻|心脏漏跳|呼吸一滞|空气仿佛凝固|落针可闻", "weight": 3, "category": "滥俗"},
+    {"id": "essay_voice", "name": "解说腔", "regex": "值得一提|不得不说|某种程度上|换言之|与此同时|事实上|总的来说|综上所述|换句话说", "weight": 3, "category": "腔调"},
+    {"id": "adverb_di", "name": "副词弱化「X地」", "regex": "轻轻地|缓缓地|微微地|淡淡地|静静地|默默地|悄悄地", "weight": 1, "category": "修辞"},
+    {"id": "emotion_named", "name": "情绪直接命名", "regex": "(感到|觉得|心中涌起|心头一|心里一|内心)[^，。]{0,4}(愤怒|悲伤|喜悦|恐惧|不安|委屈|失落|温暖|幸福|一阵|一股)", "weight": 2, "category": "叙述"},
+    {"id": "para_moral", "name": "段尾点题句", "regex": "(这一刻|那一刻|此刻|从那以后|从那之后|他知道|她知道|他明白|她明白|他懂了|她懂了)[^。]{0,20}。$", "weight": 2, "category": "结构",
+     "genre_weight": {"webnovel": 0.5}},
+    {"id": "triple_youde", "name": "「有的…有的…」排比", "regex": "有的[^，。]{2,12}，有的[^，。]{2,12}，有的", "weight": 3, "category": "句式"},
+    {"id": "triple_jiyou", "name": "「既…又…还…」并列", "regex": "既[^，。]{2,10}[，,]\\s*又[^，。]{2,10}[，,]\\s*(还|更)", "weight": 2, "category": "句式"},
+    {"id": "dash", "name": "破折号补充说明「——」", "regex": "——", "weight": 1, "category": "标点"},
+    {"id": "semicolon", "name": "分号连排", "regex": "；", "weight": 1, "category": "标点"},
+    {"id": "dialogue_tag", "name": "「说道，声音/眼神…」对白标签模板", "regex": "[”’]\\s*[\\u4e00-\\u9fa5]{1,3}(说道|说|道)[，,]\\s*(声音|语气|眼神|目光|脸上|眼中)", "weight": 2, "category": "对白"},
+    {"id": "ending_summary", "name": "段尾升华/总结", "regex": "(这意味着|这说明了|宣告着|揭示了|注定|终将)[^。]{0,20}。$", "weight": 3, "category": "结构"}
+  ],
+  "cliche4": "波澜不惊|不动声色|若无其事|心照不宣|欲言又止|错综复杂|深不可测|意味深长|不约而同|恍如隔世|岁月静好|如释重负|瞠目结舌|无所适从|耐人寻味|相得益彰|浑然天成|扑面而来|应运而生|油然而生|不言而喻|潜移默化|不可名状|难以言喻|纷繁复杂|截然不同|息息相关",
+  "cliche4_weight": {"general": 2, "webnovel": 1, "romance": 1, "mystery": 2, "literary": 0.5},
+  "whitelist": [
+    {"rule": "simile_buffer", "context": "似乎没|似乎不|似乎有|仿佛没|仿佛不|仿佛有"},
+    {"rule": "para_moral", "context": "[？?]\\\\s*$"},
+    {"rule": "emotion_named", "context": "觉得(这|那|他|她|自己)[^，。]{0,6}(说|做|看|想|对|错)"}
+  ],
+  "ngram": {
+    "min_len": 2, "max_len": 4, "min_count": 4, "per_kilo": 3.0,
+    "stop": ["的时候", "了一", "的是", "的是", "没有", "什么", "已经", "就是", "这个", "那个", "一个", "可以", "知道", "不是", "还是", "因为", "所以", "如果", "但是", "出来", "起来", "一下", "一点", "自己", "他们", "我们", "你们", "时候", "一声", "母亲", "父亲", "哥哥", "姐姐", "弟弟", "妹妹", "奶奶", "爷爷", "孩子"]
+  },
+  "stats_thresholds": {
+    "dialogue_ratio_low": 0.15,
+    "sentence_cv_low": 0.45,
+    "para_cv_low": 0.35,
+    "dash_per_kilo": 3,
+    "di_per_kilo": 5
+  }
+}

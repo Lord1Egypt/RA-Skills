@@ -94,11 +94,13 @@ The skill holds no credentials of its own; see `CHANGELOG.md`.
 - **OpenClaw** installed and linked to a WhatsApp account — Homebase is a skill, not a standalone bot
 - **The `gog` CLI** (gogcli.sh), authenticated for Gmail + Calendar. This is a binary dependency, not a pip one, and it is the only path to Google. It owns the OAuth refresh token in the macOS credential store; homebase stores no credential of its own.
 
-Python dependencies live in [pyproject.toml](pyproject.toml). Install with:
+Python dependencies live in [pyproject.toml](pyproject.toml). They go in a
+`.venv` inside the skill folder, because that is the interpreter
+`bin/homebase.sh` runs (see Setup, step 1):
 
 ```bash
-pip install -e .            # core
-pip install -e ".[test]"    # + test runner
+.venv/bin/pip install -e .            # core
+.venv/bin/pip install -e ".[test]"    # + test runner
 ```
 
 Image classification (receipts, snack schedules) is handled by the OpenClaw agent's native vision capability, not by this skill. Python only matches caption keywords and routes images into buckets the agent can act on.
@@ -111,8 +113,15 @@ Image classification (receipts, snack schedules) is handled by the OpenClaw agen
 
 ```bash
 cd ~/.openclaw/workspace/skills/homebase
-pip install -e .
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
+bin/homebase.sh list        # smoke test: prints every tool name
 ```
+
+The venv must be `.venv` in this folder. `bin/homebase.sh`, which every
+caller uses, runs `.venv/bin/python3` and nothing else; an install into any
+other Python succeeds and still leaves every tool call failing with
+`❌ homebase venv missing`.
 
 ### 2. Configure `config.json`
 
@@ -172,7 +181,7 @@ openclaw gateway status --deep      # expect Runtime: running
 
 ```bash
 python tools.py get_morning_briefing '{}'
-python setup_check.py   # config + gog auth + live calendar read
+.venv/bin/python setup_check.py   # config + gog auth + live calendar read
 python -m pytest -q     # all tests should pass
 ```
 

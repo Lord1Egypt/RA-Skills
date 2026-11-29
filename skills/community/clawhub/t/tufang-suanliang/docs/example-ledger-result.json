@@ -1,0 +1,104 @@
+{
+  "spec": "earthwork-ledger/v1",
+  "generated_at": "2026-11-29T10:27:53+08:00",
+  "project": "示例项目-某储能场站",
+  "zone": "一期场区",
+  "items_source": "docs/example-ledger.json",
+  "rows": [
+    {
+      "code": "A-01",
+      "name": "PCS柜基础 ×10",
+      "form": "点",
+      "bill": 435.37,
+      "construct": 502.15,
+      "fill": 0.0,
+      "backfill_natural": 69.0,
+      "purchase": 0.0,
+      "spoil": 433.15,
+      "assumed": false,
+      "final": true,
+      "source": "example-pit.json",
+      "note": "结施-05，同型 10 个按 count 批量；回填来源 example-backfill-result.json",
+      "status": "可结算"
+    },
+    {
+      "code": "B-01",
+      "name": "室外电缆沟 1200×1200",
+      "form": "线",
+      "bill": 1403.345,
+      "construct": 2248.185,
+      "fill": 0.0,
+      "backfill_natural": 2024.244,
+      "purchase": 0.0,
+      "spoil": 223.941,
+      "assumed": false,
+      "final": true,
+      "source": "example-section.json",
+      "note": "含井位去重，管道与垫层已扣",
+      "status": "可结算"
+    },
+    {
+      "code": "C-01",
+      "name": "场地场平",
+      "form": "面",
+      "bill": 8230.531,
+      "construct": 8230.531,
+      "fill": 0.0,
+      "backfill_natural": 0.0,
+      "purchase": 0.0,
+      "spoil": 8230.531,
+      "assumed": false,
+      "final": true,
+      "source": "example-quantity.json",
+      "note": "实测 RTK 200 点，A 档",
+      "status": "可结算"
+    }
+  ],
+  "totals": {
+    "bill": 10069.246,
+    "construct": 10980.866,
+    "fill": 0.0,
+    "backfill_natural": 2093.244,
+    "purchase": 0.0,
+    "spoil": 8887.622,
+    "settle_bill": 10069.246,
+    "settle_construct": 10980.866,
+    "settle_fill": 0.0,
+    "settle_backfill_natural": 2093.244,
+    "settle_spoil": 8887.622,
+    "settle_count": 3,
+    "assumed_construct": 0,
+    "assumed_count": 0,
+    "assumed_share": 0.0
+  },
+  "by_form": {
+    "点": {
+      "count": 1,
+      "bill": 435.37,
+      "construct": 502.15,
+      "backfill_natural": 69.0,
+      "spoil": 433.15
+    },
+    "线": {
+      "count": 1,
+      "bill": 1403.345,
+      "construct": 2248.185,
+      "backfill_natural": 2024.244,
+      "spoil": 223.941
+    },
+    "面": {
+      "count": 1,
+      "bill": 8230.531,
+      "construct": 8230.531,
+      "backfill_natural": 0.0,
+      "spoil": 8230.531
+    }
+  },
+  "warnings": [
+    "全场余土 8,887.6 m³（挖方大于回填），需落实弃土场与运距"
+  ],
+  "blockers": [],
+  "final_quantity": true,
+  "status": "ok",
+  "note": "台账只归集各部位结果，不重算几何；余方弃置＝施工挖方−场内可利用回填（天然密实）。"
+}

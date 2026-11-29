@@ -111,7 +111,7 @@ maton connection create squareup --scopes PAYMENTS_READ
 
 Square offers a choice of OAuth scopes: ask the user which permissions they want and propose the narrowest set the task needs, then pass them with `--scopes` (repeatable or comma-separated). The required scopes are always added, and leaving `--scopes` out requests the defaults. An unsupported scope returns `400` with the scopes Square offers. `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which Square endpoints the connection may call; see [Change Access Policy](#change-access-policy).
 
-[references/scopes.md](references/scopes.md) lists the OAuth scopes Square offers, and [references/access-policy.md](references/access-policy.md) the access policy for read-only access and every reviewed endpoint, marked read or write (also at https://docs.maton.ai/squareup#permissions).
+[references/scopes.md](references/scopes.md) lists the OAuth scopes Square offers, and [references/access-policy.md](references/access-policy.md) the read-only access policy (its read endpoints are listed with descriptions at https://docs.maton.ai/squareup#permissions).
 
 Refer to `maton connection create --help` for possible flags and values.
 
@@ -172,7 +172,7 @@ An access policy limits which Square endpoints a connection may call through Mat
 
 A call must match an allow rule and no deny rule. `method` is an HTTP method or `*`; `path` is relative to the app, where `*` or `{name}` matches one segment (in an allow rule, not one ending in a `:verb` custom method), a trailing `**` the rest, and `{id}:verb` a Google-style custom method. An optional `"when": {"graphql": "query"}` (or `"mutation"`) limits a GraphQL endpoint to that kind of operation. Pass the policy as JSON with `--access-policy`, or from a file with `--access-policy-file` (`-` for stdin); `--access-policy null` removes every restriction, as `"access_policy": null` does in the API.
 
-For read-only Square access, start from the policy in [references/access-policy.md](references/access-policy.md); it also lists every reviewed endpoint, for narrower or custom rules.
+For read-only Square access, start from the policy in [references/access-policy.md](references/access-policy.md), and change its rules for narrower or custom access.
 
 Refer to `maton connection update --help` for possible flags and values.
 

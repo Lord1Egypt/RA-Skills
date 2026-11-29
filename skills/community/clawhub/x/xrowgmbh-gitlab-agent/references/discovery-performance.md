@@ -17,8 +17,8 @@ from the repository root before merging the optimization; afterward, change
 ```bash
 discovery_baseline_ref=main
 discovery_baseline_script=$(mktemp --suffix=.py)
-git show "${discovery_baseline_ref}:profile/eugene-harold-krabs/skills/gitlab-agent/scripts/list-active-items.py" > "$discovery_baseline_script"
-python3 profile/eugene-harold-krabs/skills/gitlab-agent/scripts/benchmark-discovery.py \
+git show "${discovery_baseline_ref}:skills/gitlab-agent/scripts/list-active-items.py" > "$discovery_baseline_script"
+python3 skills/gitlab-agent/scripts/benchmark-discovery.py \
   --baseline "$discovery_baseline_script" \
   --projects 10 --items 75 --latency-ms 25 --runs 5 \
   --output discovery-benchmark.json
@@ -89,7 +89,7 @@ metadata and no third-party dependencies. Run them directly to use that entry
 point. See [uv's script guide](https://docs.astral.sh/uv/guides/scripts/).
 
 ```bash
-profile/eugene-harold-krabs/skills/gitlab-agent/scripts/list-active-items.py
+skills/gitlab-agent/scripts/list-active-items.py
 ```
 
 This runs normal discovery, including its usual label and assignment mutations;

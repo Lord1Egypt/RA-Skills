@@ -43,7 +43,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `ebay_search`
 
 - **HTTP:** `POST /ebay/search`
-- **What:** Search eBay listings. Searches eBay listings by keyword from a JSON body, with page, page size (60, 120 or 240) and a listing-status filter (`active`, `sold`, `completed` or `sold_completed`). Each result has the item id, title, link, image, price or price range, bid count, seller and rating, location, shipping information, and sold and watcher counts.
+- **What:** Search eBay listings. Searches eBay listings by keyword from a JSON body, with page, page size (60, 120 or 240) and a listing-status filter (`active` only: `sold`, `completed` and `sold_completed` return a 400 because eBay now shows them only to signed-in accounts). Each result has the item id, title, link, image, price or price range, bid count, seller and rating, location, shipping information, and sold and watcher counts.
 - **Params:** `option` (object, **required**) — eBay search payload
 - **REST body:** Send the value of the MCP argument `option` directly as the JSON body; do not wrap it in a `option` property.
 

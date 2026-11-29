@@ -25,11 +25,11 @@ scripts/md2rich.py docs/261108-hermes-guest-hardening.md
 Output:
 
 ```
-html:    docs/261108-hermes-guest-hardening-linkedin.html
+html:    exports/261108-hermes-guest-hardening-linkedin.html
 clipboard: rich text ready — paste into the article editor
 ```
 
-The HTML lands **beside the article**, named `<article>-linkedin.html`, so the source and its LinkedIn rendering sit together. Both artefacts are gitignored (`*-linkedin.html`, `imgs/linkedin-tables/`) — they are regenerable, and only the Markdown belongs in history.
+The HTML lands in `exports/` at the repo root, named `<article>-linkedin.html`. `docs/` holds articles and their translations only, so converter output — always regenerable — never sits beside the source. Both artefacts are gitignored (`*-linkedin.html`, `imgs/linkedin-tables/`) — they are regenerable, and only the Markdown belongs in history.
 
 Then in the article editor: click into the body, `Ctrl+V`. Images and table screenshots are inside the payload, so nothing is uploaded by hand. If the clipboard owner has died, open the HTML file and copy the rendered page instead — `Ctrl+A`, `Ctrl+C`.
 
@@ -41,6 +41,8 @@ Then in the article editor: click into the body, `Ctrl+V`. Images and table scre
 | fenced code | kept as `<pre>` | works; `--degrade-code` if a paste collapses it |
 | tables | **bullet list**, or a **PNG** with `--tables image` | the editor has no table |
 | images | **inline by default** — one paste carries them (verified 2026-11-19); `--no-embed-images` for placeholders | the clipboard cannot carry a file, so the bytes have to be in the HTML |
+
+A fence indented under a list item — `- **Check status:**` followed by an indented block — is parsed by `pymdownx.superfences`, so each command becomes its own `<pre>` instead of one inline `<code>` paragraph carrying the language tag. Python-Markdown's own `fenced_code` only recognises fences at column 0, which is why a maintenance section used to paste as `bash systemctl --user status …` on a single line.
 
 A flattened table keeps every value; it loses the grid. When the grid *is* the point — a comparison, a matrix — screenshot the table and upload it as an image, because no amount of markup will make LinkedIn draw cells.
 

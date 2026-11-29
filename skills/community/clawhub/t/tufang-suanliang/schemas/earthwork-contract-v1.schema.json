@@ -1,0 +1,454 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "earthwork-contract/v1",
+  "title": "earthwork-contract/v1 土方算量输入契约",
+  "description": "土方算量唯一输入契约。图纸侧由 cad-file-reader 出候选后经本契约引用；测绘点与地勘孔位由本契约自身承载。所有面必须带来源标签与基准校验结果，缺基准不上算。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec",
+    "version",
+    "project_key",
+    "datum",
+    "surfaces",
+    "precision_level",
+    "assumption_log",
+    "review"
+  ],
+  "properties": {
+    "spec": {
+      "const": "earthwork-contract/v1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skill": { "type": "string" },
+        "skill_version": { "type": "string" },
+        "cmd": { "type": "string" },
+        "python": { "type": "string" }
+      }
+    },
+    "project_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project", "zone", "specialty", "source", "review_required"],
+      "properties": {
+        "project": { "type": "string" },
+        "building": { "type": "string" },
+        "zone": { "type": "string" },
+        "specialty": {
+          "enum": ["土建", "市政", "园林", "新能源", "水利", "通用"]
+        },
+        "source": {
+          "enum": ["explicit", "auto", "file"]
+        },
+        "review_required": { "type": "boolean" },
+        "source_evidence": {
+          "type": ["object", "null"]
+        }
+      }
+    },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "上游输入只引用不内嵌，避免契约体积膨胀与二次真相。",
+      "properties": {
+        "cad_contract": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["path", "sha256"],
+          "properties": {
+            "path": { "type": "string" },
+            "sha256": { "type": "string" },
+            "spec": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "geotech_report": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["path", "sha256", "format"],
+          "properties": {
+            "path": { "type": "string" },
+            "sha256": { "type": "string" },
+            "format": {
+              "enum": ["pdf-text", "pdf-scan", "docx", "xlsx", "manual"]
+            },
+            "parse_method": {
+              "enum": ["text", "ocr", "manual", "mixed"]
+            },
+            "parse_confidence": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "ocr_degraded": { "type": "boolean" }
+          }
+        },
+        "survey_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "format", "points"],
+            "properties": {
+              "path": { "type": "string" },
+              "sha256": { "type": "string" },
+              "format": {
+                "enum": ["dat", "csv", "txt", "xlsx", "las", "manual"]
+              },
+              "source_type": {
+                "enum": [
+                  "rtk",
+                  "total_station",
+                  "leveling",
+                  "drone",
+                  "pointcloud",
+                  "unknown"
+                ]
+              },
+              "points": { "type": "integer", "minimum": 0 },
+              "column_order": { "type": "string" },
+              "column_order_confirmed": { "type": "boolean" },
+              "zone_prefix_applied": { "type": ["boolean", "null"] },
+              "parser_note": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "datum": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "基准。两个面不能相减的前提，缺任一项直接 fail，不允许默认值兜底。",
+      "required": ["crs", "height", "unit", "checks"],
+      "properties": {
+        "crs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["projected", "local", "unknown"]
+            },
+            "name": { "type": "string" },
+            "epsg": { "type": ["integer", "null"] },
+            "zone": { "type": ["integer", "null"] },
+            "with_zone_prefix": { "type": ["boolean", "null"] },
+            "origin_note": { "type": "string" }
+          }
+        },
+        "height": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system"],
+          "properties": {
+            "system": {
+              "enum": ["1985国家高程", "1956黄海高程", "假定", "未知"]
+            },
+            "design_zero_abs": {
+              "type": ["number", "null"],
+              "description": "设计 ±0.000 对应的绝对标高。假定基准下必填，否则两套面不可相减。"
+            },
+            "zero_source": {
+              "type": ["string", "null"],
+              "description": "取值的原文出处，如「结构设计总说明 3.2 条」。"
+            }
+          }
+        },
+        "unit": {
+          "enum": ["m"]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "status"],
+            "properties": {
+              "id": { "type": "string" },
+              "status": { "enum": ["pass", "warn", "fail"] },
+              "detail": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "surfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["original", "design"],
+      "properties": {
+        "original": { "$ref": "#/definitions/surface" },
+        "design": { "$ref": "#/definitions/surface" }
+      }
+    },
+    "geotech": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "boreholes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "collar_z"],
+            "properties": {
+              "id": { "type": "string" },
+              "x": { "type": ["number", "null"] },
+              "y": { "type": ["number", "null"] },
+              "collar_z": {
+                "type": "number",
+                "description": "孔口高程。注意是勘察时地面，须经 site_history 判定是否为原始地貌。"
+              },
+              "survey_date": { "type": ["string", "null"] },
+              "has_coords": {
+                "type": ["boolean", "null"],
+                "description": "缺坐标的孔只能用于土层分层，不得参与建面。"
+              },
+              "strata": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["soil_class"],
+                  "properties": {
+                    "no": { "type": ["integer", "null"] },
+                    "top_z": { "type": ["number", "null"] },
+                    "bottom_z": { "type": ["number", "null"] },
+                    "thickness": { "type": ["number", "null"] },
+                    "soil_class": {
+                      "enum": [
+                        "素填土",
+                        "杂填土",
+                        "淤泥",
+                        "淤泥质土",
+                        "黏性土",
+                        "粉土",
+                        "砂土",
+                        "碎石土",
+                        "软石",
+                        "次坚石",
+                        "坚石",
+                        "种植土",
+                        "其他",
+                        "未分类"
+                      ]
+                    },
+                    "description": { "type": "string" },
+                    "spt_n": { "type": ["number", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "groundwater": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "level_z": { "type": ["number", "null"] },
+            "observed_date": { "type": ["string", "null"] },
+            "type": {
+              "enum": ["潜水", "承压水", "上层滞水", "未说明"]
+            },
+            "note": { "type": "string" }
+          }
+        },
+        "site_history": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "description": "判断孔口高程是否为原始地貌。误判会把挖方算成零或负数。",
+          "properties": {
+            "description": {
+              "type": "string",
+              "description": "地勘「地形地貌」章节原文摘录。"
+            },
+            "survey_date": { "type": ["string", "null"] },
+            "post_grading_suspected": { "type": "boolean" },
+            "post_grading_evidence": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "collar_z_std": {
+              "type": ["number", "null"],
+              "description": "孔口高程标准差(m)。小且孔数多时提示疑似整平后勘察。"
+            }
+          }
+        }
+      }
+    },
+    "survey": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "source_type": {
+          "enum": [
+            "rtk",
+            "total_station",
+            "leveling",
+            "drone",
+            "pointcloud",
+            "mixed",
+            "none"
+          ]
+        },
+        "point_count": { "type": "integer", "minimum": 0 },
+        "density_per_100m2": { "type": ["number", "null"] },
+        "coverage_note": { "type": "string" },
+        "points": {
+          "type": "array",
+          "description": "小样本内联；大批量请用 points_file 引用。",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "z"],
+            "properties": {
+              "id": { "type": ["string", "null"] },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "z": { "type": "number" },
+              "code": { "type": ["string", "null"] },
+              "source": {
+                "enum": ["rtk", "total_station", "leveling", "drone", "pointcloud", "manual"]
+              },
+              "quality": {
+                "enum": ["fixed", "float", "unknown"]
+              }
+            }
+          }
+        },
+        "points_file": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string" },
+            "count": { "type": "integer" },
+            "sha256": { "type": "string" }
+          }
+        }
+      }
+    },
+    "precision_level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "basis"],
+      "properties": {
+        "level": {
+          "enum": ["A", "B", "C", "insufficient"]
+        },
+        "basis": {
+          "type": "string",
+          "description": "判定依据，写清用了哪几类输入、各多少。"
+        },
+        "expected_error_pct": {
+          "type": ["array", "null"],
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "final_quantity": {
+          "type": "boolean",
+          "description": "仅 A 档且基准全通过时为 true；B/C 恒 false。"
+        }
+      }
+    },
+    "assumption_log": {
+      "type": "array",
+      "description": "每一条推定都登记来源与影响，供换人复算与争议追溯。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "value", "source"],
+        "properties": {
+          "item": { "type": "string" },
+          "value": { "type": ["string", "number", "boolean", "null"] },
+          "source": { "type": "string" },
+          "level": {
+            "enum": ["measured", "derived", "assumed", "user"]
+          },
+          "impact_note": { "type": "string" }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "blocking", "warnings", "missing"],
+      "properties": {
+        "status": {
+          "enum": ["ok", "review_required", "insufficient"]
+        },
+        "blocking": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what", "why_needed"],
+            "properties": {
+              "what": { "type": "string" },
+              "why_needed": { "type": "string" },
+              "how_to_supply": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "method"],
+      "properties": {
+        "source": {
+          "enum": ["measured", "derived", "borehole", "assumed", "drawing"]
+        },
+        "method": {
+          "enum": ["tin", "grid", "section", "trend", "flat", "none"]
+        },
+        "control_points": { "type": ["integer", "null"] },
+        "interpolated_ratio": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "内插点占全部计算节点比例。>0.3 触发降档警告。"
+        },
+        "extrapolated_area_ratio": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "外推区面积占比。边缘无控制点时单独标注。"
+        },
+        "loo_rmse_m": {
+          "type": ["number", "null"],
+          "description": "留孔交叉验证 RMSE。实测插值误差，非经验值。"
+        },
+        "loo_max_residual_m": { "type": ["number", "null"] },
+        "loo_outlier_id": { "type": ["string", "null"] },
+        "ref": {
+          "type": ["string", "null"],
+          "description": "图纸出处，如「竖向设计图 JZ-03」。"
+        },
+        "assumption": { "type": ["string", "null"] },
+        "boundary_note": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

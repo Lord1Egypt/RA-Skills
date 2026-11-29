@@ -1,0 +1,14 @@
+{
+  "glass": [
+    ".chip"
+  ],
+  "tinted": [
+    "#btn"
+  ],
+  "relative": [
+    ".chip"
+  ],
+  "dropSlots": [],
+  "media": [],
+  "css": "#star { fill: #FFFFFF; }"
+}

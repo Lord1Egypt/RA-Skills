@@ -1,0 +1,92 @@
+{
+  "_comment": "测绘要素识读规则：坐标标注形态、配对半径、控制点关键词、坐标系区间。",
+  "coord_pattern": "^\\s*([XYNE])\\s*[=＝:：]?\\s*(-?\\d{1,9}(?:\\.\\d+)?)\\s*(?:m)?\\s*$",
+  "pair_radius": 3000.0,
+  "control_patterns": [
+    "控制点",
+    "水准点",
+    "图根点",
+    "导线点",
+    "埋石",
+    "坐标点",
+    "GCP",
+    "^(?:BM|K|GCP|TP|E|N)\\s*-?\\s*\\d{1,3}$"
+  ],
+  "station_pattern": "^[Kk]?\\d{1,2}\\s*\\+\\s*\\d{3}(?:\\.\\d+)?$",
+  "north_x_ratio_min": 0.7,
+  "crs": {
+    "easting_offset": 500000.0,
+    "half_width": 350000.0,
+    "gk3_zone_range": [
+      25,
+      45
+    ],
+    "gk6_zone_range": [
+      13,
+      23
+    ],
+    "local_abs_max": 100000.0
+  },
+  "elev_label_radius": 8.0,
+  "elev_block_patterns": [
+    "^GC",
+    "高程",
+    "GCD",
+    "^BM",
+    "ELEV"
+  ],
+  "declaration_patterns": {
+    "crs_local": [
+      "(?P<name>[\\u4e00-\\u9fff]{2,8}?(?:市|省|区|县)?)独立坐标系",
+      "(?P<name>[\\u4e00-\\u9fff]{2,8}?)城市坐标系",
+      "(?P<name>[\\u4e00-\\u9fff]{2,8}?)地方坐标系",
+      "假定坐标系"
+    ],
+    "crs_national": [
+      "1954\\s*年?\\s*北京坐标系",
+      "1980\\s*年?\\s*西安坐标系",
+      "2000\\s*国家大地坐标系",
+      "CGCS\\s*2000",
+      "WGS\\s*[- ]?\\s*84"
+    ],
+    "datum": [
+      "1985\\s*国家高程基准",
+      "1985\\s*黄海高程",
+      "吴淞高程",
+      "1956\\s*黄海高程",
+      "假定高程",
+      "珠基高程"
+    ],
+    "scale": [
+      "1\\s*[:：]\\s*(\\d{2,4})"
+    ],
+    "contour_interval": [
+      "等高距[为是]?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:米|m)"
+    ],
+    "map_symbol": [
+      "(\\d{4})\\s*年版图式"
+    ]
+  },
+  "align_tol": 60.0,
+  "column_tol": 1.0,
+  "elev_layer_pattern": "gcd|高程|地形|dem|elev|等高|标高",
+  "point_terrain": {
+    "_comment": "高程点：三条通道（POINT.z / 符号块插入点 z / 块+注记）+ 曲面自检，实现在 cad_common。",
+    "block_patterns": [
+      "^GC",
+      "高程",
+      "GCD",
+      "^BM",
+      "ELEV"
+    ],
+    "label_radius": 8.0,
+    "layer_pattern": "gcd|高程|地形|dem|elev|等高|标高",
+    "channel_agree_m": 3.0,
+    "surface_ratio_max": 0.6,
+    "residue_span_ratio": 0.75,
+    "_residue_span_comment": "块内定义残留判据：点位离坐标中位超过几个跨度就算残留（与 cad_coords 同一份 trim_residue）。旧版用「网格聚簇 + 小簇当孤点删」，在华山图把 NE 角 7 个真边缘点删了，已弃用。"
+  },
+  "elev_label_pattern": "^\\d{1,3}\\.\\d{2,3}$",
+  "coord_layer_pattern": "jzd|界址|kzd|控制点|测量点|点位",
+  "coord_layer_comment": "坐标表的取点图层：界址点(JZD)、控制点(KZD)、测量点。实测经十一路定位坐标图，1002 个界址点块名为 gc0000（小写），块名模式 ^GC 区分大小写会整批漏掉，而标注恰恰标的是界址点。**不要**把「高程」写进图层规则：断面图上「设计高程」图层里的符号块（rzd_tfgc）会被误当成测量点收进来，实测 S3 多出 48 个假点。"
+}

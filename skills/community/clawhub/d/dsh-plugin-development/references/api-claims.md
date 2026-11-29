@@ -3,7 +3,7 @@
 # API 声明登记表（本 skill 依赖的易变事实）
 
 > **用途**：本 skill 的每一条「关于 DSH 的断言」都登记在这里，标注易变性等级、基线写法、源码位置、核验方式。
-> **基线**：commit `9c2670d3bc` / `dsh-v0.2.2-rc.5`（2026-11-18）。
+> **基线**：commit `4b399c39a6` / `dsh-v0.2.3-alpha.2`（2026-11-22）。
 > **探针**：`scripts/dsh-api-probe.py`（首选，零 coreutils 依赖）与 `scripts/dsh-api-probe.sh`（备选）。
 > **两份探针的断言表必须逐条一致**；被核验的断言数 = **56 条（48 正向 S/M/L + 8 反向 N）**。
 > **核验结果（2026-09-18 实测，对新基线 tag `dsh-v0.1.6-alpha.2` 的检出）**：`total=56 holds=56 stale=0`，`exit 0`。
@@ -44,7 +44,7 @@
 | M03 | 属性级写错（值不是 `true`）时的报错文案：`.required must be true when present` | `packages/core/tools/src/schema.ts:293-296` | `grep -rn "required must be true when present" packages` |
 | M04 | **裸 `ctx.tools.register` 走标准 JSON Schema，`required` 写在对象级且必须是字符串数组** —— 与 M02 规则相反，套错必报错 | `packages/core/tools/src/schema.ts` | `grep -rn "required must be an array of strings" packages` |
 | M05 | `DefineToolOptions` 接口（`name`/`description`/`parameters`/`output{schema,render}`/`timeoutMs`/`isConcurrencySafe`/`execute`…） | `packages/core/tools/src/schema.ts:483-537` | `grep -rn "interface DefineToolOptions" packages` |
-| M06 | 注册入口 `ctx.tools.register(...)`；是副作用，卸载时自动注销 | `packages/core/tools/src/schema.ts:571-572` | `grep -rn "tools.register(" packages` |
+| M06 | 注册入口 `ctx.tools.register(...)`；是副作用，卸载时自动注销 | `packages/core/tools/src/schema.ts:573-574` | `grep -rn "tools.register(" packages` |
 | M07 | 保留工具名 `run_code` 不可使用 | `docs/subsystems/tools.zh.md:656` 等 | `grep -rn "run_code" packages` |
 | M08 | `timeoutMs` 必须是正有限数，否则报 `timeoutMs must be a positive finite number` | `packages/core/tools/src/schema.ts` | `grep -rn "timeoutMs must be a positive finite number" packages` |
 
@@ -60,7 +60,7 @@
 | M14 | UI 插槽 API：`ctx.slots.inject(name, fn)` / `ctx.slots.register({name,...}, 组件)` | 例 `packages/client/ui-chat/src/client/contract/slots.ts` | `grep -rn "slots.\(inject\|register\)(" packages` |
 | M15 | 高频插槽名（**基线枚举，非全集**）：`settings.section`、`conversation.view`、`tool.call.toolview` | `packages/bundle/base/cordis.patch.yml`、`packages/client/ui-chat/src/client/apply.ts`、`packages/client/ui-deliverables/src/client/index.ts` | 逐个 grep |
 | M16 | Agent 流程事件（waterfall）：`agent/pre-step`（进入 step 前唯一的监听链）、`agent/request`（替换冻结调用配置，不能改消息）、`agent/turn-stopping` | 例 `packages/compaction/compaction-basic/src/index.ts`、`packages/core/agent/src/model-selection.ts` | 逐个 grep |
-| M17 | 其它高频事件：`llm/stream`、`system-prompt/assemble`、`approval/request` | 例 `packages/llm/llm/src/index.ts:76`（`llm/stream`）、`packages/core/system-prompt/src/index.ts:31`（`system-prompt/assemble`）、`packages/interaction/user-approval/src/index.ts:308`（`approval/request`）；⚠️ 旧文引的 `packages/core/agent-loop/src/invariant.ts` 已在 `0.2.1-alpha.1` 随 `dsh-invariants` 包一并删除 | 逐个 grep |
+| M17 | 其它高频事件：`llm/stream`、`system-prompt/assemble`、`approval/request` | 例 `packages/llm/llm/src/index.ts:78`（`llm/stream`）、`packages/core/system-prompt/src/index.ts:41`（`system-prompt/assemble`）、`packages/interaction/user-approval/src/index.ts:309`（`approval/request`）；⚠️ 旧文引的 `packages/core/agent-loop/src/invariant.ts` 已在 `0.2.1-alpha.1` 随 `dsh-invariants` 包一并删除 | 逐个 grep |
 
 ### 清单 / 加载 / CLI / 路径
 
@@ -112,7 +112,7 @@
 
 ## 五、N 级 · 否定性论断（「没有 X」「不用 Y」）
 
-**为什么单列一级**：本 skill 有相当一部分结论是**否定形式**的——「仓库没有 CHANGELOG」「提交不用 `BREAKING CHANGE:` 页脚」「不存在 TUI 前端包」。
+**为什么单列一级**：本 skill 有相当一部分结论是**否定形式**的——「仓库没有 CHANGELOG」「旧执行器包名已无残留」「不存在 TUI 前端包」。
 
 它们同样会过时，而且**过时的方向是反的**：
 
@@ -128,8 +128,8 @@
 
 | ID | 否定论断 | 若被推翻会看到什么（= 探针搜索的证据） | 探针模式 |
 |---|---|---|---|
-| N01 | 仓库**没有 CHANGELOG 文件** —— 变更史只在 git 与 `.agents/notes/` | 出现 `CHANGELOG*` 文件 | `nf:CHANGELOG*` |
-| N02 | 提交**不使用 `BREAKING CHANGE:` 页脚**（只用 `type(scope)!:` 标题标记） | 任一提交的标题或正文含 `BREAKING CHANGE` | `nl:BREAKING CHANGE` |
+| N01 | **仓库根没有 CHANGELOG 文件** —— 变更史只在 git 与 `.agents/notes/`（✅ 2026-11-22 修正：`0.2.3-alpha.1` 起仓库内出现唯一的 `packages/experimental/timeline/docs/CHANGELOG.md`，属**包内文档**，不代表有发布级变更史） | **仓库根**出现 `CHANGELOG*` 文件（包内文档不算） | `nfr:CHANGELOG*`（2026-11-22 新增：只看根层、不递归） |
+| N02 | 🔴 **2026-11-28 换题**（原论断被推翻，见下条注）。现论断：**旧执行器包名 `@deepseek-ai/dsh-tool-executor-*` 已无残留** —— `0.2.3-alpha.3` 起整体改名 `dsh-tool-registry-native` / `-ptc`，`packages/` 下不再有任何一处引用旧名 | `packages/` 下任一文本再现 `deepseek-ai/dsh-tool-executor` | `na:deepseek-ai/dsh-tool-executor`（scope=packages） |
 | N03 | **不存在 `packages/ui/`**（TUI 前端包已归档） | 该目录重新出现 | `nd:ui`（scope=packages） |
 | N04 | **版本号不连续**：不存在 `0.1.4` | 出现含 `0.1.4` 的 tag | `nt:0\.1\.4` |
 | N05 | **不采用 changesets 发布流程**（无 `.changeset/`） | 出现 `.changeset/` 目录 | `nf:.changeset` |
@@ -137,8 +137,10 @@
 | N07 | 事件 **`agent/session-start` 已被 `agent/created` 取代** —— 后者由 `emit` 改成 **`serial`**（监听器被 `await`，抛错会让创建失败） | 源码里再出现 `agent/session-start` | `na:agent/session-start`（scope=packages） |
 | N08 | **E2B 执行后端已整体移除**（`dsh-e2b` / `fs-e2b` / `subprocess-e2b` 三包与 SDK 依赖） | 源码里再出现 `@deepseek-ai/dsh-e2b` 包名 | `na:deepseek-ai/dsh-e2b`（scope=packages） |
 
+> 🔴 **N02 换题记录（2026-11-28，`dsh-v0.2.3-alpha.3`）**：原论断「提交不使用 `BREAKING CHANGE:` 页脚（只用 `type(scope)!:` 标题标记）」**已被推翻** —— 区间 `4b399c39a6..841f76d3c5` 内有 **4 条**提交带该页脚：`db80535277`（2026-11-23 `feat(ui-renderer)!: expose HOC children outlets`）、`8cf079a9bd`、`22cc784439`、`cbc6457226`（2026-11-25 `feat(session)!: store SQLite events as rows with derived tables`，正文含 `BREAKING CHANGE: the frameEvents setting is removed…`）。**由此得出的新结论**：破坏性标记**两种并存**，`!:` 与 `BREAKING CHANGE` 页脚**都要 grep**，只搜一种会漏（原论断的反向错误）。复核命令：`git -C <repo> log --all --grep='BREAKING CHANGE' --format='%h %ci %s'`。N02 这个 ID 改挂「旧执行器包名零残留」，是因为后者是本轮真实发生、且能被 `na:` 机械核验的结构性断言。
+
 新增一条 N 级断言的写法：在探针断言表里加一行，格式同其它行，模式用
-`nf:`（文件名）/ `nd:`（目录）/ `nt:`（git tag）/ `nl:`（git log 提交信息）/ **`na:`（文本内容，2026-09-16 新增）**，
+`nf:`（文件名）/ **`nfr:`（仓库根层的文件名，2026-11-22 新增）** / `nd:`（目录）/ `nt:`（git tag）/ `nl:`（git log 提交信息）/ **`na:`（文本内容，2026-09-16 新增）**，
 **payload 写「否定被推翻时会出现的证据」**。
 
 > **`na:` 为什么必须存在**：前四个模式只能否定「文件 / 目录 / tag / 提交信息」的存在，
@@ -152,10 +154,10 @@
 
 | 论断 | 为什么不能自动 | 人工复核方式 |
 |---|---|---|
-| 官方**文档**没有随仓库提交插槽键完整清单 | skill 内没有官方文档副本，且官方文档会更新 | ✅ **2026-09-23 复核：已有更好的权威源，且原前提是错的** —— `pnpm run gen-client-catalog` 的**产物其实早已入库**：`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（引入于 `4064198560`，2026-08-13；由 `verify-client-catalog` 守新鲜度），给出**客户端半侧完整清单**（`0.1.7-rc.1` 实测 **86 个**，带 kind/scope/owner props；**`0.2.2-rc.3` 实测 116 个**，上一版 `0.2.2-rc.2` 为 114，本技能计数链与它逐轮交叉核对）。`scripts/extract_slots.py` 的 **A2 段现在自动与它交叉核对**，漏抽量应为 0。**仍需人工的只剩**：宿主侧是否也有同类生成产物。⚠️ 另注：上游文档写的 `cordis_inspect what:"client"` 是**旧简写**，实际工具为 `cordis_inspect_list` / `cordis_inspect_query`（`packages/extensions/tool-cordis/src/index.ts:23,42`） |
+| 官方**文档**没有随仓库提交插槽键完整清单 | skill 内没有官方文档副本，且官方文档会更新 | ✅ **2026-09-23 复核：已有更好的权威源，且原前提是错的** —— `pnpm run gen-client-catalog` 的**产物其实早已入库**：`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（引入于 `4064198560`，2026-08-13；由 `verify-client-catalog` 守新鲜度），给出**客户端半侧完整清单**（`0.1.7-rc.1` 实测 **86 个**，带 kind/scope/owner props；**`0.2.2-rc.3` 实测 116 个**，上一版 `0.2.2-rc.2` 为 114，本技能计数链与它逐轮交叉核对）。`scripts/extract_slots.py` 的 **A2 段现在自动与它交叉核对**，漏抽量应为 0。**仍需人工的只剩**：宿主侧是否也有同类生成产物。⚠️ 另注：上游文档写的 `cordis_inspect what:"client"` 参数名已不适用；**✅ 2026-11-22 修正**——`0.2.3-alpha.1` 起 `cordis_inspect_list` / `cordis_inspect_query` 已合并为单个 **`cordis_inspect`**（`packages/extensions/tool-cordis/src/index.ts:23`，`query.platform` 选 host/client），旧两名不再存在 |
 | ✅ **2026-10-16 复核（结论被收窄，不是推翻）**：生态**仍**没有**官方**插件市场，但**「生态里没有市场机制」已不成立** —— 自 `dsh-v0.2.1-alpha.4` 起官方**随仓库交付**了读取器 / Discover 页 / agent 工具 / 插槽（见下一行）；上游原文两处明写「**目前没有官方市场**，因此 DSH 无法随附默认源；**索引源属于用户数据**」（`.agents/notes/implemented/feature/2026-10-02-plugin-market-discover.zh.md:9`、`…-plugin-market-index-format.zh.md:9`）。**发现机制仍以 GitHub topic `dsh-plugin` 为主** | 生态事实 + 仓库内机制，**两者都要看** | ① 查 GitHub 是否出现官方 marketplace **仓库**；② 查 `packages/boot/plugin-market/` 是否被加进 **base 补丁**（若加进去，「无默认源」也随之失效） |
-| 🔴 **官方插件市场机制已在仓库内**（`dsh-v0.2.1-alpha.4` 新增，**本表本轮新登记**） | 可直接对源码核验 | 服务 `pluginMarket`（`packages/extensions/tool-cordis/src/api-catalog.ts:2549`）· 事件 `plugin-market/changed`（`api-catalog.ts:5436-5438`，emit 于 `packages/boot/plugin-market/src/index.ts:167`）· agent 工具 `plugin_market`（`packages/boot/plugin-market/src/tools.ts:72`）· 插槽 `plugins.tab`（`packages/client/ui-plugin-manager/src/client/slot-contract.ts:141`）· 新增 4 个包 · 🔴 **不在 base 补丁里** → 不装 `plugin-market-bundle` 就没有市场面。与上一行是**同一轮、同一事实的两面**：机制存在（本条）／官方市场不存在（上一行）；`E01`~`E03` 覆盖同一轮的插件兼容变更 |
-| 官方文档存在**四处内部矛盾**（逐条见 `11-glossary-and-provenance.md` §F.2） | 需人工阅读理解 | 重读 §F.2 记录的矛盾点是否被官方修正。🔴 **2026-11-04 新增第 4 条**：升级指南说 `applyPatch: true`、tag 内代码是 `false`（`e1609fe164` 推翻指南）→ **照抄指南会以为 `apply_patch` 存在**，实为不存在（详见 `05` 坑 P25） |
+| 🔴 **官方插件市场机制已在仓库内**（`dsh-v0.2.1-alpha.4` 新增，**本表本轮新登记**） | 可直接对源码核验 | 服务 `pluginMarket`（0.2.3-alpha.3 起目录已迁到 `packages/extensions/cordis-host-runner/src/api-catalog.ts:3303`）· 事件 `plugin-market/changed`（同目录 catalog `:6520-6522`，emit 于 `packages/boot/plugin-market/src/index.ts:169`）· agent 工具 `plugin_market`（`packages/boot/plugin-market/src/tools.ts:98`）· 插槽 `plugins.tab`（`packages/client/ui-plugin-manager/src/client/slot-contract.ts:154`）· 新增 4 个包 · 🔴 **不在 base 补丁里** → 不装 `plugin-market-bundle` 就没有市场面。与上一行是**同一轮、同一事实的两面**：机制存在（本条）／官方市场不存在（上一行）；`E01`~`E03` 覆盖同一轮的插件兼容变更 |
+| 官方文档存在**四处内部矛盾**（逐条见 `11-glossary-and-provenance.md` §F.2） | 需人工阅读理解 | 重读 §F.2 记录的矛盾点是否被官方修正。✅ **2026-11-28 第 4 条已消解**：`0.2.3-alpha.3` 把 base 补丁里的 `applyPatch: false` **整行删掉**，未设置时取解析后的 `edit` 值（`packages/fs/tool-fs/src/index.ts:66-68`，`applyPatch: config.applyPatch ?? config.edit`）→ 指南说的「默认提供 `apply_patch`」现在**成立**，但前提是 `edit` 开着（`minimal` / `sdk-minimal` 设 `edit: false` 仍不提供）。详见 `05` 坑 P25 |
 | `!!js` 写在 `config:`/`disabled:` 之外**静默失效（不报错）** | 运行时行为，静态搜不出来 | 写一个错位用例实跑一次 |
 | 未声明 `inject` 就访问 `ctx.x` 会 **PENDING 或崩** | 同上 | 同上 |
 | 补丁行应用失败**不回滚**、失败行留在树上（0.1.6-alpha.1 起） | 加载器行为，静态搜不出来 | 造一个 `apply()` 抛错的插件行：看该行是否仍在 `--dump-config`、日志是否只有一条 error 而无回滚 |
@@ -230,7 +232,7 @@
 
 | # | 位置 | 原表述（错） | 现状（核验后） |
 |---|---|---|---|
-| 1 | `02b-official-templates.md`（2 处）、`05-pitfalls.md`（1 处） | 浏览器半侧「平台种子表允许的**四个**：`react` / `cordis` / `ui-slots` / `ui-primitives`」 | 种子表实为 **9 个 specifier**，且是**全名**（含 `react-dom`、`react-dom/client`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-dockkit`）；另有 `dsh.client.external` 可追加请求。以 `packages/client/web/src/platform.ts:8-14` 为准 |
+| 1 | `02b-official-templates.md`（2 处）、`05-pitfalls.md`（1 处） | 浏览器半侧「平台种子表允许的**四个**：`react` / `cordis` / `ui-slots` / `ui-primitives`」 | 种子表实为 **9 个 specifier**，且是**全名**（含 `react-dom`、`react-dom/client`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-dockkit`）；另有 `dsh.client.external` 可追加请求。以 `packages/client/web/src/platform.ts:12-18` 为准 |
 | 2 | `02b-official-templates.md` 插槽清单标题 | 「官方全部 UI 插槽名（**40 个**，实测提取）」 | 实为 **75 个声明侧键**（并集 77；剔除 18 个测试专用键后**约 59 个公开可用** —— 2026-09-16 对 0.1.6-alpha.1 重抽为 **77 / 79 / 约 61**；2026-09-18 对 0.1.6-alpha.2 再抽为 **81 / 84 / 约 66**；**2026-09-23 对 0.1.7-rc.1 重抽为 121 / 123 / 约 86**；**2026-09-25 对 0.1.7-rc.2 再抽为 124 / 126 / 约 89**（+3 / −0）；**2026-09-29 对 0.2.0-rc.1 再抽为 124 / 126 / 约 89**（+0 / −0，客户端权威目录 `slot-catalog.ts` 89 → 89）；**2026-09-30 对 0.2.0-rc.2 再抽为 125 / 127 / 约 90**（+1 / −0，`slot-catalog.ts` 89 → 90；新增键 `sidebar.right.tab.files.actions`）；**2026-10-04 对 0.2.1-alpha.1 再抽为 127 / 129 / 约 92**（+2 / −0，`slot-catalog.ts` **90 → 92**；新增键 `plugins.add.actions` / `shell.bottom`）；**2026-10-09 对 0.2.1-alpha.2 再抽为 129 / 131 / 约 94**（+2 / −0，`slot-catalog.ts` **92 → 94**；新增键 `conversation.chat.flow` / `conversation.chat.reasoning.body`）；**2026-10-15 对 0.2.1-alpha.3 再抽为 139 / 141 / 约 98**（**+5 / −1**，`slot-catalog.ts` **94 → 98**；新增键 `conversation.chat.message.images` / `conversation.chat.user.images` / `conversation.hero.options` / `conversation.user.text.node` / `workspace.toast`，**移除键 `conversation.message.images`**——这是本链上第一次出现「移除」）；**2026-10-16 对 0.2.1-alpha.4 再抽为 140 / 142 / 约 99**（**+1 / −0**，`slot-catalog.ts` **98 → 99**；新增键 `plugins.tab`，`kind: 'list'` / `scope: 'root'`，宿主 `ui-plugin-manager`）；**2026-10-17 对 0.2.1-rc.2 再抽为 141 / 143 / 约 100**（**+1 / −0**，`slot-catalog.ts` **99 → 100**；新增键 `conversation.input.model.label`，`kind: 'single'` / `scope: 'session'`，宿主 `ui-model-selection`）；**2026-10-24 对 0.2.1-rc.3 再抽为 144 / 146 / 约 103**（**+3 / −0**，`slot-catalog.ts` **100 → 103**；新增键 `sidebar.panellist.actions` / `conversation.session.header.views.actions` / `sidebar.right.tab.guide.actions`，三者均为 `list` / `scope: 'root'`，是三个区域的 **More 菜单行**），见 §三）。🔴 **上面这条历史链里 2026-09-23 之前的全部数字（75 / 77 / 79 / 81 / 84 / 96 / 99）都由有缺陷的抽取器产出，是逐轮低估**：该器只扫 `.ts`、键字符类不含连字符、且用**非贪婪正则**截 `SlotMap` 正文（撞上嵌套的 `children: { … }` 即提前截断）。2026-09-23 修好后：0.1.6-alpha.2 重抽为 **104 / 106 / 约 70**、0.1.7-rc.1 为 **121 / 123 / 约 86**；并以随仓库提交的生成产物 `slot-catalog.ts` 交叉核对，**两棵树上漏抽量均为 0**），且**漏了内建的 `root`**。已把 4 处「40 个」的说法改成「节选/低估」并给出可复现命令（`08-cheatsheet.md`、`11-glossary-and-provenance.md`、`api-claims.md` 同批修正） |
 | 3 | `04-ui-and-slots.md` 第 10 章（整章） | 整章以 `ctx.settings.installSection(...)` + `SettingsScope.update(patch)` + 手写卡片族为**主路径**教学 | 🔴 **这套机制在 `dsh-v0.1.7-rc.1` 被整体移除**（`settings` 服务换成 `SettingsForms`，表单改由 `Config` schema 派生，持久化改走配置编辑器写 profile 的 Cordis patch；客户端卡片族 −4608/+73 行）。`04` §10 已改写为派生模型并新增 **§10.9** 旧→新对照速查表；`01` / `02` / `05` / `07` / `08` / `10a` / `11` 同步 |
 

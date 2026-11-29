@@ -4,7 +4,7 @@ An access policy limits which endpoints Resend connections may call through Mato
 
 ## Read-only access policy
 
-The rules the Maton console saves when the user picks **Read** for Resend: its 57 read-only endpoints. Endpoints that return credentials, start jobs, or spend credits are left out. Save them as `policy.json` and pass `--access-policy-file policy.json` to `maton connection create` or `maton connection update`; trim or extend them when the user wants narrower or wider access.
+The rules the Maton console saves when the user picks **Read** for Resend: its 57 read-only endpoints. Endpoints Maton has found to return credentials, start jobs, or spend credits are left out; a few reads that can change state or return a secret depending on their parameters stay in, and their descriptions say how. Save them as `policy.json` and pass `--access-policy-file policy.json` to `maton connection create` or `maton connection update`; trim or extend them when the user wants narrower or wider access.
 
 ```bash
 maton connection create resend --access-policy-file policy.json
@@ -106,7 +106,7 @@ The Resend endpoints Maton has reviewed, each marked read or write, for building
 | PATCH | broadcasts/{id} | write | broadcasts | Update an existing broadcast. |
 | DELETE | broadcasts/{id} | write | broadcasts | Remove an existing broadcast that is in the draft status. |
 | POST | broadcasts/{id}/cancel | write | broadcasts | Cancel a broadcast. |
-| GET | broadcasts/{id}/clicked-links | read | broadcasts | Retrieve a broadcast's clicked links. |
+| GET | broadcasts/{id}/clicked-links | read | broadcasts | Retrieve a broadcast’s clicked links. |
 | POST | broadcasts/{id}/duplicate | write | broadcasts | Duplicate a broadcast. |
 | GET | broadcasts/{id}/recipients | read | broadcasts | Retrieve broadcast recipients. |
 | POST | broadcasts/{id}/send | write | broadcasts | Send or schedule a broadcast. |

@@ -19,7 +19,16 @@ node scripts/scan.mjs /abs/path/to/program-root   # CLI wrapper prints JSON to s
 `root` is the **repo root** (the dir holding `project.config.json`), OR a dir that
 already is the `miniprogramRoot`. The scanner resolves `miniprogramRoot` from
 `project.config.json` when present; otherwise it treats `root` as the program root
-and looks for `app.json` directly under it.
+and looks for `app.json` directly under it. The caller selects the only trusted
+directory. The scanner canonicalizes it, accepts only relative descendant paths,
+and rejects absolute paths, parent traversal, backslash-separated paths and links
+along scanned inputs (including config, page files and walked source). Missing
+optional page files are skipped; a linked or unsafe input blocks the scan with
+zero findings. The map CLI also returns nonzero on a blocked scan. Hidden or
+excluded dependency trees are not part of the scan. Run against a stable checkout
+that no other process can change; this is not an OS sandbox against concurrent
+filesystem mutation. The stdin form of the map generator formats data only and
+does not open any paths from the JSON.
 
 ## Output shape
 
@@ -66,7 +75,7 @@ and looks for `app.json` directly under it.
 
 | action | meaning | who acts |
 |---|---|---|
-| `mechanical` | a deterministic edit the migration applies (the renderer flip + page overrides) | the skill, automatically |
+| `mechanical` | a deterministic edit the migration applies (the renderer flip + page overrides) | authorized isolated checkout only, after map review |
 | `keep` | a Skyline-era workaround that **still renders under WebView** — leave it | nobody (default for workarounds) |
 | `verify` | behavior **may** differ under WebView; confirm with vince-mp before/after | the agent, at verify time |
 | `rewrite` | a **Skyline-exclusive** feature with no WebView equivalent — manual rewrite | a human/agent, surfaced up front |

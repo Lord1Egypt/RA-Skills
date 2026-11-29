@@ -1,0 +1,114 @@
+{
+  "name": "tufang-suanliang",
+  "version": "0.15.2",
+  "entry_policy": "contract-only",
+  "author": "lis",
+  "license": "CC-BY-NC-SA-4.0",
+  "entry": "SKILL.md",
+  "requires": {
+    "skills": {
+      "cad-file-reader": ">=0.41.0",
+      "lis-skill-bus": ">=0.1.11"
+    },
+    "python": ">=3.10"
+  },
+  "scripts": [
+    "scripts/earthwork_contract.py",
+    "scripts/survey_ingest.py",
+    "scripts/geotech_parse.py",
+    "scripts/ocr_bridge.py",
+    "scripts/volume_calc.py",
+    "scripts/xlsx_compare.py",
+    "scripts/balance_plan.py",
+    "scripts/state_convert.py"
+  ],
+  "references": [
+    "references/data-contract.md",
+    "references/form-area.md",
+    "references/form-line-trench.md",
+    "references/form-line-channel.md",
+    "references/form-point.md",
+    "references/backfill.md"
+  ],
+  "rules": [
+    "rules/口径.json",
+    "rules/换算.json"
+  ],
+  "schemas": [
+    "schemas/earthwork-contract-v1.schema.json"
+  ],
+  "tests": [
+    "tests/selftest.py",
+    "tests/fixtures/geotech.json",
+    "tests/fixtures/geotech_postgrading.json",
+    "tests/fixtures/rtk_dense.csv",
+    "tests/fixtures/rtk_sparse.csv",
+    "tests/fixtures/sec_flat.csv",
+    "tests/fixtures/sec_slope.csv",
+    "tests/fixtures/sec_designline.csv",
+    "tests/fixtures/sec_cross.csv",
+    "tests/fixtures/sec_trench_demo.csv",
+    "tests/fixtures/wells.json",
+    "tests/fixtures/wells_demo.json",
+    "tests/fixtures/backfill_ok.json",
+    "tests/fixtures/backfill_bad.json",
+    "tests/fixtures/sec_channel_bed.csv",
+    "tests/fixtures/sec_channel_demo.csv"
+  ],
+  "contract_schema": {
+    "input": "earthwork-contract/v1",
+    "output": "earthwork-quantity/v1",
+    "balance": "earthwork-balance/v1",
+    "survey": "survey-points/v1",
+    "upstream": "cad-contract/v1（引用，不内嵌）",
+    "backfill": "earthwork-backfill/v1",
+    "water_split": "earthwork-quantity/v1 内 water_split 块",
+    "ledger": "earthwork-ledger/v1",
+    "xlsx_compare": "xlsx-compare/v1",
+    "clause_rules": "rules/清单/*.json"
+  },
+  "linkage": {
+    "consumes": [
+      "cad-file-reader",
+      "lis-skill-bus"
+    ],
+    "produces": [
+      "earthwork-contract/v1",
+      "earthwork-quantity/v1",
+      "earthwork-balance/v1",
+      "earthwork-backfill/v1",
+      "earthwork-ledger/v1",
+      "xlsx-compare/v1"
+    ],
+    "called_by": [
+      "tujian-suanliang",
+      "shizheng-suanliang",
+      "yuanlin-suanliang"
+    ],
+    "call_direction": "单向：调用方传入基坑/沟槽几何参数，本技能只接收不回调"
+  },
+  "privacy": "全部本地计算，不上传图纸、测绘点或地勘数据；契约内含绝对坐标，外发前请脱敏。",
+  "notes": "0.15.2：上一版包内 CHANGELOG 把旧脚本名原样写了回去，本版只改这一句措辞。代码、示例、自测与 0.15.1 完全一致。此前 0.15.0：三角剖分去掉全局边表 + 判据改成相对误差界。① 不再维护「边→三角形」哈希表：洞的边界边外侧那个三角形就是被删三角形在该边的邻居，邻接可从 nb 直接推出。10 万点内存 375MB→151MB（−60%），8.10s→6.55s。② 空圆判据从 1e-12×跨度³ 改成相对误差界 |det|>1e-13×(三项绝对值之和)。行列式按距离四次方缩放，没有绝对量级：旧阈值在跨度 100m 时约 1e-3，而相距 1e-9 的两点行列式只有 1e-36，判据比被测对象粗 30 个数量级，会把所有点判成圆内、洞腔涨成整个网格（近重复点实测整场错 5414 ㎡、紧凑簇重叠 1.03e-2 ㎡）。③ 剖分前把坐标平移到原点附近：带号坐标 3e6 附近两个 double 相减只剩 1e-10 有效位。④ polygon_area 也先平移再鞋带：绝对坐标下每项乘积 1.2e13、相减只剩 4e4，面积相对误差到 1e-8。⑤ 自测新增 9 项尺度退化用例（近重复 1e-9 / 紧凑簇 1e-3 / 微尺度 1e-6 m / 万米坐标 / 抖动网格），审计口径同步改成相对误差界——旧的绝对阈值在这些尺度下什么违例都测不出来。此前 0.14.0：空圆判定改行列式谓词、三角形统一逆时针、超级三角形放到 1e6 倍跨度、点定位+邻接扩散把 O(n²) 换成 O(n log n)、出网前校验覆盖面积与边界边数。",
+  "description": "土方算量：三种几何形态（面场平/线沟槽/点基坑）出挖填量，原地面支持实测点、地勘孔口、单一标高假定三档，含土类分账、回填换填、水上下清淤分档、土方平衡与可对账计算书。",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "capabilities": {
+    "site": "全场面差（TIN / 方格网 / 趋势面）+ 土类分账 + 敏感性；精度四档自动判并与契约取低",
+    "site_flat": "全场单一现状标高假定（全场一个「现状标高」常量，常见土方软件口径），强制 D 档、必须配边界、结果留 assumption",
+    "ledger": "部位台账：多部位归集成一张对量表，编号唯一校验、假定行与可结算分行、余方弃置跨部位平衡判定、闭合差自检，可出 xlsx/md",
+    "pit": "基坑棱台，清单量/施工量双轨",
+    "section": "断面法：管沟/河道/路基/渠道，井位去重、管道与垫层扣减、精度按断面间距分档；河道按水位拆水上/水下、按淤厚单列清淤，含闭合差自检",
+    "contract": "基准双校验、整平后勘察检测、留孔交叉验证、缺数据清单",
+    "geotech": "地勘报告 → 钻孔数据：xlsx/docx/pdf/csv/txt/图片读表，表头同义词识别（含两层合并表头），分层缺层底按 精确反推/孔深兜底/末段均摊/报缺 四级处理，z 与埋深互校，稳定水位换算；惯例列序须值域反查，越界阻断 22",
+    "balance": "挖填平衡、外购与场内分离、外弃与缺方、运输虚方；可直连回填结果",
+    "backfill": "回填四类：肥槽/顶板覆土/种植土/换填；土方类折天然密实、粒料类计损耗、外购不占挖方",
+    "water_split": "水上/水下/清淤三档解析切分，水上+水下=总挖方，清淤为水下子集",
+    "compare": "对量：读第三方土方软件导出 xlsx（转置汇总页 + 参数化明细页），复算挖深/上宽/上口长/面积/棱台体积，交叉核对汇总与明细，与部位台账逐部位比差，抓表外补充量，出 json/md/xlsx",
+    "quantity": "算量：TIN / 方格网 / 断面 / 基坑棱台 / 回填，挖填沿零点精确切分，土类分账、精度分档、敏感性分析",
+    "rules": "清单规则库：按规范版本查编码与计量规则（GB50854/50857/50858-2013/50858-2024、SL328），跨版本对照，编码不凭记忆",
+    "ocr": "扫描件/拍照件 → 表格：调本机离线 OCR（默认 image-ocr，可换 TUFANG_OCR_CMD），扫描 PDF 直接抽页面位图不降采样；结果强制 ocr_degraded=true + 值域反查"
+  }
+}

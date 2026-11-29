@@ -102,6 +102,7 @@ answer, and explains every status.
 | A seller's catalogue | `/v2/seller-products?seller_id=...` |
 | Seller reputation | `/v2/seller-reviews?seller_id=...` |
 | Seller profiles (≤10) | `/seller-profile?seller_ids=...` |
+| Shopper search trends (weekly data, paid, no free calls) | `/v2/demand/keyword?keyword=...`, `/v2/demand/trending`, `/v2/demand/product?asin=...` |
 
 Full parameter reference: `references/endpoints.md`.
 
@@ -284,7 +285,7 @@ it local, make it a controlled deployment step rather than a fetch on every
 launch:
 
 ```bash
-python -m venv ~/.venvs/apiguru && ~/.venvs/apiguru/bin/pip install "apiguru-mcp==1.1.69"
+python -m venv ~/.venvs/apiguru && ~/.venvs/apiguru/bin/pip install "apiguru-mcp==1.1.72"
 # then point the client at the binary you just reviewed and installed:
 #   "command": "/home/you/.venvs/apiguru/bin/apiguru-mcp"
 ```
@@ -301,10 +302,10 @@ from a compromised publisher account or registry.
 
 ```json
 { "mcpServers": { "apiguru": { "command": "uvx",
-  "args": ["apiguru-mcp==1.1.69"] } } }
+  "args": ["apiguru-mcp==1.1.72"] } } }
 ```
 
-or, with Node instead of Python, `"command": "npx", "args": ["apiguru-mcp@1.1.69"]`.
+or, with Node instead of Python, `"command": "npx", "args": ["apiguru-mcp@1.1.72"]`.
 
 Whichever you choose:
 

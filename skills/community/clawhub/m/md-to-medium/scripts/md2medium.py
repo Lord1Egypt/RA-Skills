@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["markdown", "beautifulsoup4"]
+# dependencies = ["markdown", "beautifulsoup4", "pymdown-extensions"]
 # ///
 """Convert a Markdown article into a Medium paste payload.
 
@@ -33,6 +33,17 @@ import markdown
 from bs4 import BeautifulSoup, NavigableString, Tag
 
 BASE_DEFAULT = "https://github.com/j3ffyang/ai-thoughts/blob/main/docs/"
+
+
+def _default_out(source: Path, name: str) -> Path:
+    """Where a converter artifact lands.
+
+    docs/ holds articles and their translations only. Every converter output is
+    regenerable, so for an article there it goes to exports/ at the repo root.
+    """
+    if source.parent.name == "docs":
+        return source.parent.parent / "exports" / name
+    return source.with_name(name)
 IMAGE_BASE_DEFAULT = "https://raw.githubusercontent.com/j3ffyang/ai-thoughts/main/"
 REMOTE_REF_DEFAULT = "j3ffyang/main"
 
@@ -216,7 +227,7 @@ def convert(md_text: str, base: str, *, tables: str = "image",
     """
     html = markdown.markdown(
         strip_frontmatter(md_text),
-        extensions=["extra", "sane_lists", "nl2br"],
+        extensions=["extra", "pymdownx.superfences", "sane_lists", "nl2br"],
     )
     soup = BeautifulSoup(html, "html.parser")
     notes: list[str] = []
@@ -410,7 +421,7 @@ def main() -> int:
     if args.print_html:
         print(fragment)
     else:
-        out = args.out or args.source.with_name(f"{args.source.stem}-medium.html")
+        out = args.out or _default_out(args.source, f"{args.source.stem}-medium.html")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(fragment, encoding="utf-8")
         print(f"html:    {out}")

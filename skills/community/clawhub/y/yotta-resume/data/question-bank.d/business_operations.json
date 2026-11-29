@@ -1,0 +1,747 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "business_operations",
+  "questions": [
+    {
+      "question_id": "sec-biz-knowledge-001",
+      "role_family": "business_operations",
+      "level": "junior",
+      "dimension": "目标拆解",
+      "kind": "knowledge",
+      "prompt": "请解释“业务目标、约束、优先级和验收口径”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "98cf242554c9e67f387216603ae0a3d3e1a0ac4d2a12961c83f765e57b5dcd8b"
+    },
+    {
+      "question_id": "sec-biz-knowledge-002",
+      "role_family": "business_operations",
+      "level": "junior",
+      "dimension": "用户分层",
+      "kind": "knowledge",
+      "prompt": "请解释“分层依据、样本规模和运营动作”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e3040ddf9322bbe1e8d9ac95d6bced5582b488e9095fb121dc16ccd3a83410bc"
+    },
+    {
+      "question_id": "sec-biz-knowledge-003",
+      "role_family": "business_operations",
+      "level": "junior",
+      "dimension": "渠道策略",
+      "kind": "knowledge",
+      "prompt": "请解释“渠道选择、成本、触达和归因”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a6c5bf9bcabed73f021e5d58f6baff4abc866f079dcbbb1e1f71fd323e153369"
+    },
+    {
+      "question_id": "sec-biz-knowledge-004",
+      "role_family": "business_operations",
+      "level": "junior",
+      "dimension": "活动假设",
+      "kind": "knowledge",
+      "prompt": "请解释“用户问题、策略假设和验证方式”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b699abc6a2c88db3c7dcd2b3512d3fd556383db2a4177b8da469bdbc8bfa87d5"
+    },
+    {
+      "question_id": "sec-biz-knowledge-005",
+      "role_family": "business_operations",
+      "level": "junior",
+      "dimension": "转化漏斗",
+      "kind": "knowledge",
+      "prompt": "请解释“漏斗定义、流失环节和优化边界”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b4443ed1900c3a6f69e8de3927ce7b26111c527e726e6b1fc8753112973ebcc4"
+    },
+    {
+      "question_id": "sec-biz-knowledge-006",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "留存分析",
+      "kind": "knowledge",
+      "prompt": "请围绕“留存口径、观察窗口和分组比较”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "92eb7d9539ebd89afff6972c146e701e50ce36fc6fcf0710546f0bb45847aefc"
+    },
+    {
+      "question_id": "sec-biz-knowledge-007",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "生命周期运营",
+      "kind": "knowledge",
+      "prompt": "请围绕“新客、活跃、召回和流失阶段”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "23d5474dd845ff29b315c4b6d7bf0c2a4cb524cdbde2b3a6995af02e980f32b0"
+    },
+    {
+      "question_id": "sec-biz-knowledge-008",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "内容验证",
+      "kind": "knowledge",
+      "prompt": "请围绕“信息表达、受众反馈和版本对照”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "d4185b43bfe3c7418736f240ce1ce7dd64a9aa9a3614b0fe1b8744b7e8721e69"
+    },
+    {
+      "question_id": "sec-biz-knowledge-009",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "CRM 数据口径",
+      "kind": "knowledge",
+      "prompt": "请围绕“字段定义、去重和跨系统一致性”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "00b887a5e980406ed5ca2b9b609e0f427fb809e6395eff7fcad9c5e3f566673b"
+    },
+    {
+      "question_id": "sec-biz-knowledge-010",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "实验设计",
+      "kind": "knowledge",
+      "prompt": "请围绕“分组、对照、样本量和停止条件”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "58c5a4ef9c12a4443380eb8a7124a9a754bf16c47b8839c3653e18aae9b0e36b"
+    },
+    {
+      "question_id": "sec-biz-knowledge-011",
+      "role_family": "business_operations",
+      "level": "senior",
+      "dimension": "指标归因",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“个人动作、外部变量和收益拆分”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "2d6cf357c1fd84b69afe3027986f2d5d744797b2295b23dfe788b0784a10259e"
+    },
+    {
+      "question_id": "sec-biz-knowledge-012",
+      "role_family": "business_operations",
+      "level": "senior",
+      "dimension": "预算与 ROI",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“成本口径、回收周期和敏感性”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "99538bb4defac5ab2a4b2d5d4ad1dca2c3803cae29738df9ef2ab0838d8d0065"
+    },
+    {
+      "question_id": "sec-biz-knowledge-013",
+      "role_family": "business_operations",
+      "level": "senior",
+      "dimension": "客户成功",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“客户目标、健康度和续约风险”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "26eb3bf6da082de21cd82cc52835e91198c862ca6d1ca8bee2b8238bda5d8304"
+    },
+    {
+      "question_id": "sec-biz-knowledge-014",
+      "role_family": "business_operations",
+      "level": "senior",
+      "dimension": "销售协同",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“线索交接、跟进节奏和反馈闭环”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "be25d285e71b0d0570bd9b232c1a1bb3b50eafd036c6be4c51e151ac3d13bc77"
+    },
+    {
+      "question_id": "sec-biz-knowledge-015",
+      "role_family": "business_operations",
+      "level": "senior",
+      "dimension": "风险与合规",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“营销边界、隐私和审批链”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "cc526b479b6c4348c7fc5b9ba43c2b0213da0d2d384f2eca1090ec6a95c3d96f"
+    },
+    {
+      "question_id": "sec-biz-knowledge-016",
+      "role_family": "business_operations",
+      "level": "lead",
+      "dimension": "用户反馈",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“反馈来源、优先级和处理结果”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "eb53e07bf3057e2e5947ab377860c08c5a5619f219045733a5352a51bf0c874c"
+    },
+    {
+      "question_id": "sec-biz-knowledge-017",
+      "role_family": "business_operations",
+      "level": "lead",
+      "dimension": "运营 SOP",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“责任、时限、异常和升级路径”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "23383a6aff45c02df6d2a850e04b93ed28b79fb2b5de28beb95e09c40abe6f20"
+    },
+    {
+      "question_id": "sec-biz-knowledge-018",
+      "role_family": "business_operations",
+      "level": "lead",
+      "dimension": "自动化触达",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“触发条件、频率控制和退订边界”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "28b09261710b6d583967b9d99ce9fb81372e93ef31f82cf0cbc55c01c6184ca4"
+    },
+    {
+      "question_id": "sec-biz-knowledge-019",
+      "role_family": "business_operations",
+      "level": "lead",
+      "dimension": "运营复盘",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“目标差异、原因、改进和复发验证”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "770a791c0f79d68da96f8add901f8af60d4bc2bc24fdf281b7869310b1b3eef1"
+    },
+    {
+      "question_id": "sec-biz-knowledge-020",
+      "role_family": "business_operations",
+      "level": "lead",
+      "dimension": "增长质量",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“增量收益、留存质量和长期影响”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "2bb63d5edfb36a100ef28c05ec88600e407220b2acd2c8d0679cca5d2a9e9706"
+    },
+    {
+      "question_id": "sec-biz-resume-001",
+      "role_family": "business_operations",
+      "level": "junior",
+      "dimension": "业务目标",
+      "kind": "resume_followup",
+      "prompt": "请把一项运营经历改写成业务目标、用户分层、覆盖规模、预算约束和个人职责。",
+      "expected_evidence": [
+        "业务目标",
+        "用户分层",
+        "覆盖规模",
+        "预算",
+        "个人职责"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "c19b8edbf7fed603aa0cd582af0338ece5f5cdc90964745e7563063740874a1f"
+    },
+    {
+      "question_id": "sec-biz-resume-002",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "执行动作",
+      "kind": "resume_followup",
+      "prompt": "请说明你实际负责的策略、渠道、内容和协作环节，以及不在你职责内的部分。",
+      "expected_evidence": [
+        "策略",
+        "渠道",
+        "内容",
+        "协作边界"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8d206212c1332c9457c704358058d6427b831dadec1914a7b1de7b3e785d4dd2"
+    },
+    {
+      "question_id": "sec-biz-resume-003",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "指标口径",
+      "kind": "resume_followup",
+      "prompt": "请说明转化、留存、收入或 ROI 的定义、基线、时间窗、数据来源和归因限制。",
+      "expected_evidence": [
+        "指标定义",
+        "基线",
+        "时间窗",
+        "数据来源",
+        "归因限制"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f6d9744b261745737a578543b3e26b204a02a3fe6c8e9b94bbaecc915f289b73"
+    },
+    {
+      "question_id": "sec-biz-resume-004",
+      "role_family": "business_operations",
+      "level": "senior",
+      "dimension": "实验结果",
+      "kind": "resume_followup",
+      "prompt": "请说明一次活动或实验的分组、样本、对照、停止条件和最终结果。",
+      "expected_evidence": [
+        "分组",
+        "样本",
+        "对照",
+        "停止条件",
+        "结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "2fa55d848bb159d1526efcd97fba4916271c448ae245abd380e1bac8dd6f0718"
+    },
+    {
+      "question_id": "sec-biz-resume-005",
+      "role_family": "business_operations",
+      "level": "lead",
+      "dimension": "风险与复盘",
+      "kind": "resume_followup",
+      "prompt": "请说明一次未达预期的运营动作：事实、原因、责任边界、补救和复发验证。",
+      "expected_evidence": [
+        "事实",
+        "原因",
+        "责任边界",
+        "补救",
+        "复发验证"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "67437b391f9518e4ed74e2a75473fe76848119e93ac862e8d1343f8fc0f7d148"
+    },
+    {
+      "question_id": "sec-biz-scenario-001",
+      "role_family": "business_operations",
+      "level": "mid",
+      "dimension": "短期转化与长期留存",
+      "kind": "scenario",
+      "prompt": "活动上线后短期转化提升，但 7 日留存下降。请说明指标核验、用户分层、归因、停止条件和后续实验。",
+      "expected_evidence": [
+        "转化口径",
+        "7 日留存",
+        "用户分层",
+        "归因",
+        "停止条件"
+      ],
+      "followups": [
+        "你如何区分真实增量与提前透支？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "1d7ead9042270164e18b5e7f2f0b13f1e01739f7692ae46a17d8ef47c112e7dc"
+    },
+    {
+      "question_id": "sec-biz-scenario-002",
+      "role_family": "business_operations",
+      "level": "senior",
+      "dimension": "CRM 口径冲突",
+      "kind": "scenario",
+      "prompt": "销售、运营和财务对同一客户活跃指标的定义不一致。请说明事实核验、字段映射、责任确认、临时口径和长期治理。",
+      "expected_evidence": [
+        "字段定义",
+        "跨系统映射",
+        "责任人",
+        "临时口径",
+        "治理机制"
+      ],
+      "followups": [
+        "在口径未统一前，哪些对外结论不能发布？"
+      ],
+      "answer_boundary": "只讨论真实业务目标、用户规模、执行动作和可复核结果，不把团队成果全部写成个人贡献，不承诺收入或增长结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "88d173c02ae9c0795129b4bfbd78ab452a10426c99f84108e0d904cb49c557ab"
+    }
+  ]
+}

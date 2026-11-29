@@ -1,0 +1,292 @@
+{
+  "project": "ORBIT LEDGER DOCUMENT INDEX",
+  "generated_at": "2026-10-24T17:15:00Z",
+  "sources": [
+    "HANDOFF.coordinator-2026-10-23 (seq 8-9)",
+    "HANDOFF.self-distill-revisora-cseEXAMPLE_REVIEWER (seq 7)",
+    "HANDOFF.knowledge-substrate-0643 (seq 3)",
+    "HANDOFF.self-distill-substrato (INCOMPLETE)",
+    "handoff-chain.orbit.log",
+    "<channel path> (LOOP-STATE, CARDS, MESSAGES, MINUTES, LEDGER)",
+    "list_triggers",
+    "docs/ and tools/ in <project root>",
+    "claude/COWORK.agent.md"
+  ],
+  "lineage": [
+    {
+      "who": "ARC - cse_EXAMPLE_ARC",
+      "period": "2026-09-08 -> inactive since 2026-09-11",
+      "claim": "Inter-session cooperation supervisor appointed by the operator. Created the folder <channel path>. Its card was never updated: it still says ACTIVE although its successor records it as inactive.",
+      "tag": "verified-this-run"
+    },
+    {
+      "who": "Session COORDINATOR - cse_EXAMPLE_COORD1 (harness 493e5173)",
+      "period": "2026-10-22T10:15Z -> WRITE 2026-10-23T10:50Z",
+      "claim": "\"Succeeds ARC\" (card). Opened MIN-0001 to MIN-0011 on 2026-10-22, conducted sessions cse_EXAMPLE_SUBSTRATE and cse_EXAMPLE_REVIEWER, wrote contract registers r1-r3 and the external review prompt; moved the loop to the hourly scheduled task at minute :23; delivered HANDOFF.coordinator-2026-10-23.md (seq 8, re-WRITE seq 9) naming the successor \"COORDINATOR 2\". Card still ACTIVE in the channel although the session ended.",
+      "tag": "verified-this-run"
+    },
+    {
+      "who": "COORDINATOR 2 - persistent session session_EXAMPLE_COORD2",
+      "period": "2026-10-23 ~12:57Z -> active now (last file 2026-10-24T17:12Z)",
+      "claim": "Successor by handoff. Identity inferred from the scheduled task \"Coordinator 2: supervision cycle\" (created 2026-10-24T17:02Z). Produced r4-PROPOSED and r4 (ratified) and requirement-0003 PROPOSED. Wrote no handoff and no card in the channel: link seq 10 of the chain does not exist.",
+      "tag": "inference"
+    },
+    {
+      "who": "Missing link",
+      "period": "2026-10-23T10:50Z -> now (about 30 h)",
+      "claim": "No HANDOFF.*.md and no chain line after seq 9. The most recent handoff is STALE by its own condition (3): COMPONENT-CONTRACT-r4.md exists. The hourly task reads that handoff as current.",
+      "tag": "verified-this-run"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "cse_EXAMPLE_ARCH",
+      "role": "Architecture and specification session of the index; governed by smard-agent-flow. Lineage of handoffs seq 1 (plan-pilot-0245, 2026-10-17) and seq 2 (specify-0801, 2026-10-18); ratifications RAT-0001/0002 on 2026-10-21.",
+      "live_state": "IDLE since 2026-10-22T12:13Z; last read message 0016",
+      "source": "card; chain seq 1-2",
+      "tag": "inference"
+    },
+    {
+      "id": "cse_EXAMPLE_SUBSTRATE",
+      "role": "Owner of the knowledge-substrate design: PREFLIGHT-ADR-0004/0005/0006 (proposed, not ratified), draft of the self-distill skill. Two handoffs: self-distill-substrato (INCOMPLETE) and its rewrite knowledge-substrate-0643 (COMPLETE, seq 3).",
+      "live_state": "IDLE since cycle of 2026-10-22T11:48Z; last read message 0014",
+      "source": "card; HANDOFF -0643; chain seq 3-6",
+      "tag": "verified-this-run"
+    },
+    {
+      "id": "cse_EXAMPLE_REVIEWER",
+      "role": "ADVERSARIAL REVIEWER of the substrate (MIN-0007); successor by handoff of the self-distill session. Explored K1 by thought graph (reports r1-r3 in <deliverables dir>), retracted two claims (messages 0016, 0017). Handoff seq 7, COMPLETE.",
+      "live_state": "IDLE; heartbeat today 2026-10-24T16:47Z by the task \"LOOP handshake\" (:46) that wakes it hourly without yield since 2026-10-22",
+      "source": "card (mtime today); HANDOFF reviewer; list_triggers",
+      "tag": "verified-this-run"
+    },
+    {
+      "id": "cse_EXAMPLE_COORD1",
+      "role": "Session COORDINATOR (see lineage).",
+      "live_state": "Card says ACTIVE; session ended by handoff on 2026-10-23T10:50Z - card out of date",
+      "source": "card; HANDOFF coordinator",
+      "tag": "verified-this-run"
+    },
+    {
+      "id": "COORDINATOR 2 (session_EXAMPLE_COORD2)",
+      "role": "Current coordination (see lineage).",
+      "live_state": "ACTIVE today; no card, no handoff; own next cycle at 18:03Z",
+      "source": "list_triggers; mtimes of docs/",
+      "tag": "inference"
+    },
+    {
+      "id": "Hourly loop trig_EXAMPLE_LOOP",
+      "role": "Channel registrar: reads HANDSHAKE, writes a MINUTE only if there is news, updates LOOP-STATE.json. Never decides K1-K8.",
+      "live_state": "Last run 2026-10-24T16:56Z (manual fire, outside the :23 mark); consecutive_idle = 7; last minute MIN-0011; last_message_seen 0017",
+      "source": "list_triggers; LOOP-STATE.json",
+      "tag": "verified-this-run"
+    },
+    {
+      "id": "cse_EXAMPLE_ARC",
+      "role": "Previous inter-session supervisor (see lineage).",
+      "live_state": "Card says ACTIVE since 2026-09-08; inactive since 2026-09-11",
+      "source": "card",
+      "tag": "verified-this-run"
+    },
+    {
+      "id": "\"Sessions heartbeat\" trig_EXAMPLE_OLDHB",
+      "role": "Adversarial supervisor before the loop: woke the responsible session.",
+      "live_state": "Disabled on 2026-10-21; last fire 2026-10-21T13:46Z",
+      "source": "list_triggers",
+      "tag": "verified-this-run"
+    }
+  ],
+  "documents": {
+    "ratified": [
+      {
+        "text": "REQUIREMENT-ZERO r1 and requirements r1 (RAT-0001, 2026-10-21)",
+        "tag": "verified-this-run"
+      },
+      {
+        "text": "requirement-0001 (RAT-0002, 2026-10-21)",
+        "tag": "verified-this-run"
+      },
+      {
+        "text": "ADR-0001 PostgreSQL engine",
+        "tag": "carried-forward"
+      },
+      {
+        "text": "Contract register r4, 2026-10-23, signed in chat with four wording adjustments",
+        "tag": "verified-this-run"
+      }
+    ],
+    "proposed": [
+      {
+        "text": "REQUIREMENT-ZERO r2 + DIFF r1->r2 (2026-10-23T14:09Z)"
+      },
+      {
+        "text": "requirement-0003 PROPOSED"
+      },
+      {
+        "text": "PREFLIGHT-ADR-0004 (r3), 0005, 0006; decisions K1-K9 with the operator"
+      },
+      {
+        "text": "CONSTITUTION draft r1/r2; ONTOLOGY r1 (md, json, html map)"
+      }
+    ],
+    "built": [
+      {
+        "text": "No database, schema or service of the index",
+        "tag": "verified-this-run"
+      },
+      {
+        "text": "Search prototypes measured on sample data: exact -> trigram -> vector -> reciprocal-rank fusion",
+        "tag": "verified-this-run"
+      }
+    ],
+    "drift": [
+      {
+        "text": "Scope: ZERO r1 excludes content indexing; register r4 contracts a context engine. Reconciliation depends on ZERO r2."
+      },
+      {
+        "text": "Continuity: chain stopped at seq 9; HANDSHAKE channel without a MINUTE since 2026-10-22."
+      }
+    ]
+  },
+  "chain": {
+    "links": [
+      {
+        "seq": "seq 1",
+        "date": "2026-10-17",
+        "session": "orbit-index-plan-pilot-0245",
+        "content": "CHARTER c0; plan v0.1; PostgreSQL decision; pilot F1; rules r1-r3."
+      },
+      {
+        "seq": "seq 2",
+        "date": "2026-10-18",
+        "session": "orbit-index-specify-0801",
+        "content": "Plugin installed; REQUIREMENT-ZERO r1 and requirements r1 drafted; rule r4 (nothing is a commitment until ratified)."
+      },
+      {
+        "seq": "seq side",
+        "date": "2026-10-22",
+        "session": "self-distill-substrato-2026-10-22",
+        "content": "WRITE attempt without bridge: items s1-s6; later absorbed as o12, o13, r5, r6."
+      },
+      {
+        "seq": "seq 3",
+        "date": "2026-10-22",
+        "session": "orbit-index-knowledge-substrate-0643",
+        "content": "CLOSE o7 (ZERO r1 ratified on 10-21); ADRs 0004-0006 proposed; o11-o15 open."
+      },
+      {
+        "seq": "seq 4-6",
+        "date": "2026-10-22",
+        "session": "coordination-0707 / cse_EXAMPLE_SUBSTRATE",
+        "content": "ADR-0004 r2 -> r3; retraction of message 0012; session goes IDLE."
+      },
+      {
+        "seq": "seq 7",
+        "date": "2026-10-22",
+        "session": "self-distill-revisora-cseEXAMPLE_REVIEWER",
+        "content": "Retractions (0016/0017); o-r1 and r-r1 opened; session IDLE."
+      },
+      {
+        "seq": "seq 8-9",
+        "date": "2026-10-23",
+        "session": "coordinator-2026-10-23",
+        "content": "Register r2/r3; ZERO r1 vs register drift; TURN t9 \"-> COORDINATOR 2\"."
+      },
+      {
+        "seq": "seq 10",
+        "date": "-",
+        "session": "(not written)",
+        "content": "Work from 2026-10-23 12:57Z to 2026-10-24 17:12Z without a link: r4, ZERO r2 PROPOSED, requirement-0003, ONTOLOGY r1."
+      }
+    ],
+    "missing_link": true,
+    "open_items": [
+      "o-r1 (re-measure dense arms)",
+      "o-c8-1 (ZERO r2)",
+      "o-c8-4 (prove the provenance hypothesis)",
+      "o-c9-1 (operator confirms lines 13-20 - done by ratifying r4, but no CLOSE in the chain)",
+      "live rule r-r1",
+      "live rule r-c8-1 (hash on every write through the bridge)",
+      "live rule r-c9-1 (primary source before recording another model's citation)",
+      "live rule r-c9-2 (a single loop)",
+      "live rule r-c9-3 (recurring errors)"
+    ]
+  },
+  "scheduled_tasks": [
+    {
+      "name": "ORBIT coordinator: channel loop (trig_EXAMPLE_LOOP)",
+      "schedule": "CRON_TZ=America/Bahia 23 * * * *; fresh session; bound to the computer",
+      "model_permission": "Opus / auto",
+      "last_run": "16:56:24Z SUCCEEDED (37 s)",
+      "reading": "Legitimate registrar; fired manually today; reads the stale handoff as current"
+    },
+    {
+      "name": "Coordinator 2: supervision cycle (trig_EXAMPLE_COORD2)",
+      "schedule": "one-shot 18:03Z; persistent session session_EXAMPLE_COORD2",
+      "model_permission": "-",
+      "last_run": "created 17:02Z, has not run yet",
+      "reading": "Second coordination schedule; reschedules itself every 60 min"
+    },
+    {
+      "name": "LOOP handshake (trig_EXAMPLE_REVWAKE)",
+      "schedule": "46 * * * *; wakes cse_EXAMPLE_REVIEWER",
+      "model_permission": "Opus / bypassPermissions",
+      "last_run": "16:46:57Z SUCCEEDED (10 ms)",
+      "reading": "Wakes the idle reviewer hourly since 2026-10-22 with no task; cost without yield"
+    },
+    {
+      "name": "Sessions heartbeat (trig_EXAMPLE_OLDHB)",
+      "schedule": "46 * * * *",
+      "model_permission": "Sonnet / auto",
+      "last_run": "disabled 2026-10-21",
+      "reading": "Previous adversarial supervisor; retired"
+    }
+  ],
+  "verify_block": {
+    "status": "rerun",
+    "rows": [
+      {
+        "claim": "COMPONENT-CONTRACT-r3.md checksum 8F061FA4...",
+        "result": "equal",
+        "state": "ok"
+      },
+      {
+        "claim": "COMPONENT-CONTRACT-r2.md checksum 788CAB37...",
+        "result": "equal",
+        "state": "ok"
+      },
+      {
+        "claim": "No message >= 0018 in HANDSHAKE",
+        "result": "confirmed: last is 0017 (2026-10-22T12:10Z)",
+        "state": "ok"
+      },
+      {
+        "claim": "A single coordinator loop (trig_EXAMPLE_LOOP)",
+        "result": "partial: today there is a second \"Coordinator 2\" cycle supervising the first",
+        "state": "divergence"
+      },
+      {
+        "claim": "Stale if (3): COMPONENT-CONTRACT-r4.md exists",
+        "result": "TRUE -> handoff coordinator-2026-10-23 is STALE",
+        "state": "fail"
+      },
+      {
+        "claim": "Coordinator card reflects who coordinates",
+        "result": "NO: cse_EXAMPLE_COORD1 ACTIVE; COORDINATOR 2 without a card; ARC ACTIVE",
+        "state": "fail"
+      },
+      {
+        "claim": "HANDSHAKE channel alive",
+        "result": "dormant: MIN-0011 and message 0017 date from 2026-10-22",
+        "state": "divergence"
+      }
+    ]
+  },
+  "owed_by_operator": [
+    "Ratify or correct REQUIREMENT-ZERO r2 (o-c8-1): without it nothing from register r4 can enter the ratified scope.",
+    "Decide K1-K9 (knowledge substrate) or declare them incubated with a recorded reason.",
+    "Provide the database credential for the search prototype and the embedding model token (o-c9-2).",
+    "Decide the fate of the reviewer's \"LOOP handshake\" task, which wakes an idle session every hour.",
+    "Require COORDINATOR 2 to WRITE the handoff (seq 10) and the channel card, so the chain again reflects who coordinates."
+  ]
+}

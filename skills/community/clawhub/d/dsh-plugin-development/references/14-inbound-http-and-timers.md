@@ -1,7 +1,7 @@
 <!--
 本文件是**手工维护**的 curated 参考，不由 scripts/build_dsh_skill.sh 生成。
 （生成器只产出 01~13 号文件；本文件已在脚本的 KEEP 白名单内，重跑不会被删。）
-所有断言均对 DSH `dsh-v0.2.2-rc.5` / commit `9c2670d3bc`（2026-11-18）逐条源码核验，
+所有断言均对 DSH `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`（2026-11-22）逐条源码核验，
 复现脚本：`scripts/verify_absorbed_claims.py <DSH 仓库路径>`。
 -->
 
@@ -18,7 +18,7 @@
 **它不是一个核心服务，而是一个插件提供的服务。** 源码 `packages/host/webserver/src/index.ts`，在 Web 组合里由补丁行认领：
 
 ```yaml
-# packages/bundle/web-app/cordis.patch.yml:183-185
+# packages/bundle/web-app/cordis.patch.yml:196-198
 - id: webserver
   name: '@deepseek-ai/dsh-host-webserver'
 ```
@@ -54,7 +54,7 @@ interface WebRoute {
 /**
  * `0.2.2-alpha.2` 新增的第二种路由形态：不自己写 handler，而是交出一个
  * Fetch 风格的 resource，由服务负责写回（内容编码 / 缓存 / 范围响应等统一处理）。
- * 判据：packages/host/webserver/src/index.ts:65（WebResource）、:68（WebResourceRoute）
+ * 判据：packages/host/webserver/src/index.ts:132（WebResource）、:135（WebResourceRoute）
  */
 type WebResource = (request: Request, peer?: PeerScope) => Promise<Response>
 
@@ -171,19 +171,23 @@ export function apply(ctx) {
 
 同段还写明：生成它的 `clientBundle` tsdown 预设位于 `packages/client/tsdown.client.ts`，**而不在任何已发布的包里**，因此仓库之外的包要自己复刻这一步构建（本手册 `04` §9.6 已就此展开）。
 
-**格式契约**（源码 `packages/client/tsdown.client.ts:941-947`，逐字；**`0.2.2-rc.2` 起把署名前缀拆到独立的 `postBanner` 钩子**）：
+**格式契约**（源码 `packages/client/tsdown.client.ts:1340-1350`，逐字；**`0.2.2-rc.2` 起把署名前缀拆到独立的 `postBanner` 钩子**，**`0.2.3-alpha.3` 起 `banner` 由「箭头直返模板串」改成「块体箭头 + return」，`chunk:` 字段并进同一个模板串** —— 登记对象形状**未变**）：
 
 ```js
-banner: chunk => `window.__ModuleLoader__.load({ id: ${JSON.stringify(id)}, ${chunk.isEntry ? '' : `chunk: ${JSON.stringify(chunk.fileName)}, `}factory: (require) => {`
+banner: (chunk) => {
+  const deps = localImports(chunk).map(file => `./${file}`)
+  return `window.__ModuleLoader__.load({ id: ${JSON.stringify(id)}, ${chunk.isEntry ? '' : `chunk: ${JSON.stringify(chunk.fileName)}, `}`
+    + `${deps.length === 0 ? '' : `deps: ${JSON.stringify(deps)}, `}factory: (require) => {`
+},
 postBanner: (chunk) => {
   const prefix = clientBanner?.(chunk.fileName)
   return prefix === undefined ? '' : `${prefix}\n`
-}
-footer: 'return module.exports; } });'
+},
+footer: `return module.exports; }${styleMarker} });`,
 intro:  'var module = { exports: {} }; var exports = module.exports;'
 ```
 
-> ⚠️ **这是一次形态变动，语义没变**：旧版把 `clientBanner` 前缀与登记串在**同一个 `banner` 函数**里拼（`${prefix}\n${registration}`），新版把前缀挪到 `postBanner`（在 `banner` 之后执行、返回空串表示不加）。**自己复刻构建的插件**如果要沿用旧写法，产物仍能被 loader 接受（登记对象形状不变），但**与官方产物不再逐字相同**；`clientBanner` 选项本身仍在（`packages/client/tsdown.client.ts:246`）。
+> ⚠️ **这是两次形态变动，语义都没变**：① `0.2.2-rc.2` 把 `clientBanner` 前缀从 `banner` 函数里挪到 `postBanner`（在 `banner` 之后执行、返回空串表示不加）；② `0.2.3-alpha.3` 把 `banner` 改成块体（多一个 `deps` 数组：包内本地 import 的产物文件名，非空时多写 `deps: [...]` 字段），并把 `chunk:` 拼进同一模板串。**自己复刻构建的插件**沿用旧写法产物**仍能被 loader 接受**（登记对象形状不变），但**与官方产物不再逐字相同**；`clientBanner` 选项本身仍在（`packages/client/tsdown.client.ts:268` 类型、`:1146` 形参）。
 
 配套的构建设置：`format: 'cjs'`、`platform: 'browser'`、**默认**产物路径是 `lib/client.js`。
 
@@ -191,11 +195,11 @@ intro:  'var module = { exports: {} }; var exports = module.exports;'
 
 | 项 | 值 | 源码出处 |
 |---|---|---|
-| 分块文件名 | 默认 `client.<name>.js`（入口默认 `client.js`） | `packages/client/tsdown.client.ts:928,931` |
-| 分块的 banner | 对**非入口**分块多写一个 `chunk: "<fileName>",` 字段（入口 chunk 的 banner 与旧版逐字相同） | 同上 `:941` |
-| 动态加载 | 包内动态 import 编译成 `require.async('./client.x.js')`，由 loader 按需拉取 | 同上 `:476`（`asyncChunkRequirePlugin`） |
-| 分块名校验 | `/^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/`；不合法抛 `client-modules: invalid package-local chunk` | `packages/client/modules/src/client/system.ts:39,169` |
-| 法务 / 署名 banner | `clientBundle(id, libEntry, { clientBanner: (fileName) => string \| undefined })` 按产物文件名注入前缀文本（**`0.2.2-rc.2` 起经 `postBanner` 拼到登记串之前**） | `packages/client/tsdown.client.ts:246`（选项）/ `:942-945`（`postBanner`） |
+| 分块文件名 | 默认 `client.<name>.js`（入口默认 `client.js`） | `packages/client/tsdown.client.ts:1181`（`entryFileName`）、`:1327`（`entryFileNames`）、`:1330`（`chunkFileNames`） |
+| 分块的 banner | 对**非入口**分块多写一个 `chunk: "<fileName>",` 字段（入口 chunk 的 banner 与旧版逐字相同） | 同上 `packages/client/tsdown.client.ts:1342` |
+| 动态加载 | 包内动态 import 编译成 `require.async('./client.x.js')`，由 loader 按需拉取 | 同上 `:719`（`asyncChunkRequirePlugin` 定义）、`:1258`（挂进插件链） |
+| 分块名校验 | `/^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/`；不合法抛 `client-modules: invalid package-local chunk` | 正则 `packages/client/modules/src/chunks.ts:14`（`0.2.3-alpha.3` 起由 `system.ts` 内的 `CLIENT_CHUNK` 提为同包导出常量 `CLIENT_CHUNK_FILE`）；校验与抛错 `packages/client/modules/src/client/system.ts:231-232` |
+| 法务 / 署名 banner | `clientBundle(id, libEntry, { clientBanner: (fileName) => string \| undefined })` 按产物文件名注入前缀文本（**`0.2.2-rc.2` 起经 `postBanner` 拼到登记串之前**） | `packages/client/tsdown.client.ts:268`（选项类型）/ `:1146`（形参）/ `:1345-1347`（`postBanner`） |
 
 > **对第三方作者的意思**：只发一个 `client.js` 的插件**不受影响**（入口 banner 未变）；但如果你复刻产物格式又想用代码分割，注册对象里必须补 `chunk` 字段，否则 `id` 会与入口撞名，抛 `duplicate factory registration`。
 
@@ -205,11 +209,11 @@ intro:  'var module = { exports: {} }; var exports = module.exports;'
 
 | 通道 | 触发方式 | 产物命名 | 源码出处 |
 |---|---|---|---|
-| 浏览器面（默认） | 不传 `dualClient`（`dualClient = false`） | 入口 `client.js`、分块 `client.<name>.js` | `packages/client/tsdown.client.ts:928,931`（三元式的 else 分支） |
-| 浏览器面（双面模式） | `clientBundle(…, { dualClient: true })` | 入口 **`client.browser.js`**、分块 **`client.browser.<name>.js`** | 同上 `:928,931`（三元式的 then 分支） |
-| **Node 面**（仅在双面模式下额外构建） | 同上；`clientFaces` 变成 `[nodeClientConfig(...), client]` 两个面 | 入口 **`client.node.js`**、分块 **`client.node.<name>.js`**；`conditionNames: ['node', 'import', 'module', 'default']` | 同上 `:145-152`（组装）与 `:759-774`（`nodeClientConfig`） |
+| 浏览器面（默认） | 不传 `dualClient`（`dualClient = false`） | 入口 `client.js`、分块 `client.<name>.js` | `packages/client/tsdown.client.ts:1327,1330`（三元式的 else 分支） |
+| 浏览器面（双面模式） | `clientBundle(…, { dualClient: true })` | 入口 **`client.browser.js`**、分块 **`client.browser.<name>.js`** | 同上 `:1327,1330`（三元式的 then 分支） |
+| **Node 面**（仅在双面模式下额外构建） | 同上；`clientFaces` 变成 `[nodeClientConfig(...), client]` 两个面 | 入口 **`client.node.js`**、分块 **`client.node.<name>.js`**；`conditionNames: ['node', 'import', 'module', 'default']` | 同上 `:174-181`（组装）与 `:1125-1140`（`nodeClientConfig`） |
 
-选项类型是 **`readonly dualClient?: boolean`**（`:237`）。另有一条独立的 **`staticLinked(packageDir, libEntry): BuildFaceConfig`**（`:186`，内部走 `staticLinkedConfig`，`:306`），并导出 **`isStaticLinkedConfig()`**（`:204`，返回「至少有一个 config 由 `staticLinked` 构建」）。
+选项类型是 **`readonly dualClient?: boolean`**（`:259`）。另有一条独立的 **`staticLinked(packageDir, libEntry): BuildFaceConfig`**（`:194`，内部走 `staticLinkedConfig`，`:328`），并导出 **`isStaticLinkedConfig()`**（`:226`，返回「至少有一个 config 由 `staticLinked` 构建」）。
 
 > 🔴 **对第三方作者的意思**：① **默认仍叫 `client.js`**，只发单面 `client.js` 的插件**不用改**；② 但如果你的构建脚本、`files` 清单或发布校验**写死了 `client.js` 这个字面量**，而你在用（或被上游预设带着用）`dualClient`，产物会变成 `client.browser.js` + `client.node.js`，**旧的字面量会找不到文件**；③ 分块白名单校验 `/^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/` 仍然匹配 `client.browser.x.js` 与 `client.node.x.js`（点号在字符类里），所以**改名不会触发 `invalid package-local chunk`** —— 这类改名是**静默**的，只有发布校验/`files` 清单能抓住它。
 
@@ -237,12 +241,13 @@ intro:  'var module = { exports: {} }; var exports = module.exports;'
 | `inject` | 包名数组 | **信息性**依赖边（preflight 显示 / HMR diff），**不决定激活顺序** |
 | `external` | 模块表 specifier 数组 | 该包额外请求的模块表行（子路径要精确写） |
 
-**平台模块种子表**（`packages/client/web/src/platform.ts:8-14`，逐字 9 个）：
+**平台模块种子表**（`packages/client/web/src/platform.ts:12-19`，逐字 11 个；**`0.2.3-alpha.1` 起新增 `zod` / `@tanstack/react-virtual` 两个种子**）：
 
 ```
 react                       react/jsx-runtime
 react-dom                   react-dom/client
 @deepseek-ai/cordis
+zod                         @tanstack/react-virtual
 @deepseek-ai/dsh-client-store
 @deepseek-ai/dsh-client-ui-slots
 @deepseek-ai/dsh-client-ui-primitives
@@ -263,10 +268,10 @@ react-dom                   react-dom/client
 ## 17.4 插槽注册的真实签名（顺带纠正一个高频混淆）
 
 ```ts
-// packages/client/ui-renderer/src/client/registry.ts:172
+// packages/client/ui-renderer/src/client/registry.ts:191
 inject(key: keyof SlotMap & string, callback: () => SlotInjectionEffect): () => void
 
-// packages/client/ui-slots/src/index.ts:1266（实现签名）/ 1161,1188（两个重载）
+// packages/client/ui-slots/src/client/index.ts:1268（唯一实现签名；0.2.3-alpha.3 起包根 index.ts 只剩空 apply，重载已不存在）
 register(options: ErasedOptions, component: unknown): () => void
 ```
 
@@ -285,11 +290,11 @@ register(options: ErasedOptions, component: unknown): () => void
 
 | 错误写法 | 源码事实 |
 |---|---|
-| `ctx.webServer.register((router) => { router.get('/x', h) })` | **没有 router 对象**。`register(route: WebRoute \| WebResourceRoute)` 接收单个对象：`WebRoute` 是 `{kind, path, handler(req,res)}`；`WebResourceRoute` 是交出一个 `resource` 让服务写回（`0.2.2-alpha.2` 新增，`packages/host/webserver/src/index.ts:68`） |
+| `ctx.webServer.register((router) => { router.get('/x', h) })` | **没有 router 对象**。`register(route: WebRoute \| WebResourceRoute)` 接收单个对象：`WebRoute` 是 `{kind, path, handler(req,res)}`；`WebResourceRoute` 是交出一个 `resource` 让服务写回（`0.2.2-alpha.2` 新增，`packages/host/webserver/src/index.ts:135`） |
 | `ctx.command('hello <name>').alias().option().action()` | 命令注册是 `ctx.commands.register({...})`（`api-claims.md` M07） |
 | `ctx.tool?.register?.({ params: {...} })` | 工具注册是 `ctx.tools.register(defineTool({...}))`（M06） |
 | `ctx.slots.register({ name, component })` | 组件是**第二个参数**：`ctx.slots.register({ name, id, order }, Component)`（M08） |
-| 插槽名 `'settings'` / `'status'` / `'workspace'` | 三个键在源码中**都不存在**（`settings` 只以 `settings.*` 形式存在）。向未声明 slot 注册会在激活时抛：`slot "<name>" is not declared (a parent entry's children table must declare it)`（`packages/client/ui-slots/src/index.ts:1269`） |
+| 插槽名 `'settings'` / `'status'` / `'workspace'` | 三个键在源码中**都不存在**（`settings` 只以 `settings.*` 形式存在）。向未声明 slot 注册会在激活时抛：`slot "<name>" is not declared (a parent entry's children table must declare it)`（`packages/client/ui-slots/src/client/index.ts:1271`） |
 | `ctx.setInterval(cb, ms)` + `clearInterval(timer)` | 定时器是 `ctx.interval`（`setInterval` 仅为 deprecated 别名），返回 **disposer** 而非 `Timeout` |
 | `ctx.ui?.request?.('/path')` | **没有 `ui` 这个服务**。浏览器侧做 HTTP 就用平台自带的 `fetch` |
 | `inject = ['slots', 'sessions', 'workspaces', ...]`（client） | 这些服务名**确实存在**（如 `ui-workspace` 的 client inject），但「用不用得到」要按自己的代码定，不能照抄别人的清单 |
@@ -310,7 +315,7 @@ grep -n "id: webserver" -A 1 <DSH>/packages/bundle/web-app/cordis.patch.yml
 grep -n "setTimeout.*deprecated aliases" -B 2 <DSH>/vendor/timer/README.md
 grep -n "PLATFORM_MODULES" -A 7 <DSH>/packages/client/web/src/platform.ts
 grep -n "banner:" -A 2 <DSH>/packages/client/tsdown.client.ts
-grep -n "register(options: ErasedOptions" <DSH>/packages/client/ui-slots/src/index.ts
+grep -n "register(options: ErasedOptions" <DSH>/packages/client/ui-slots/src/client/index.ts
 grep -n "inject(key: keyof SlotMap" <DSH>/packages/client/ui-renderer/src/client/registry.ts
 grep -n "id: ui-layout" -A 1 <DSH>/packages/bundle/web-app/cordis.patch.yml
 ```

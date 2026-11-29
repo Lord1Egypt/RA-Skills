@@ -2,12 +2,12 @@
 
 > **本文件用途**：工程规范，三部分：① 官方包的工程约定（目录结构、package.json 不变式、.ts 后缀规则、角色命名表、README 强制节、官方门禁脚本——这部分是权威原文）② 主手册的命名规范、代码硬规则、测试规范、质量门禁清单、提交规范，以及版本演进时间线与兼容性五条军规 ③ 补充手册的 12 条硬规则、发布前自查清单、8 条代码风格共识。①与②在 README 强制节、package.json 不变式上重叠，以①的官方原文为准。
 > **合成来源**：J-official-conventions.md + DSH插件开发指导手册.md（第 14/15 章） + DSH插件开发实战补充-模板与踩坑.md（第四篇）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.2-rc.5` / commit `9c2670d3bc`，2026-11-18），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
 
-> **本文件导航 —— 共 478 行，不要整读。** 先 `grep` 定位小节，再只读需要的那一节。
+> **本文件导航 —— 不写死行数（现取 `wc -l references/07-conventions.md`），不要整读。** 先 `grep` 定位小节，再只读需要的那一节。
 > - **上游素材原文**：约 149 行（31%），起点：`J-official-conventions.md`（文件开头）。**不是本技能重写的整理稿**；性质不一——**有的是官方文档逐字摘录（属权威原文），有的是调研期粗笔记（仅备查）**。读某一段前，务必连带读**该段开头的取材说明**。
 > - **其余部分 = 面向任务的整理稿**，可直接照做；但它同样是基线快照，写代码前先过版本闸门。
 > - 常用检索：`grep -n '^## '`、`grep -n '^# J\.'`（档案起点，在文件开头）
@@ -68,6 +68,7 @@ packages/<group>/<pkg>/
 | `@deepseek-ai/schemastery` | 放 `dependencies`（运行时校验器） |
 | `files` | 精确列 `lib/index.js` + `lib/types/**/*.d.ts`；**不要**发布 `src` |
 | 客户端插件额外 | `files` 要含 `lib/client.js`；`exports` 要含 `"./client"` |
+| **Node 引擎下限（`0.2.3-alpha.1` 起）** | 仓库根 `package.json:8-9` 为 **`"node": "^24.22.3 \|\| >=26.13.1"`**（旧值 `>=24.9.0`）。**这只约束「跑 DSH 的那个 node」**（源码检出 / 容器 / CI / Python SDK 的 `DSH_RUNTIME_MODE=node` 载体），**不要求你的插件包声明 `engines.node`** —— 插件包别抄这一行，否则会把用户钉在特定 Node 上；升级指南见 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/` |
 | `engines.dsh`（**可选；⚠️ 本技能补充，不是上面那条逐字不变式**） | 自 `dsh-v0.2.1-alpha.4` 起：**声明了它，就只有它决定兼容性** —— DSH peer 范围**不再**放宽或收窄它；写 `workspace:` 会被判**不兼容**；`engines` 非对象、或 `engines.dsh` 非字符串会让兼容性检查读不出清单、**该包被直接拒绝（装不上）**。→ 要么给它一个覆盖全部目标版本的**完整范围**，要么**不写**、退回 peer 检查。宿主侧记录字段已由 `peers` 改名为 **`requirements`** |
 
 > **为什么不把 `engines.dsh` 写进上面那段逐字不变式**：那段是官方 `pnpm run constraints` 的逐字要求，`engines.dsh` 属**可选**字段、不由 constraints 强制 —— 混进逐字块会让人以为必填。（判据：`docs/upgrade-guide/v0.2.1-alpha.3/plugin-engines-dsh/guide.zh.md`；源码 `packages/boot/app-boot/src/plugin-compatibility.ts:55-73`。）
@@ -85,6 +86,10 @@ packages/<group>/<pkg>/
 > ⚠️ 该 preset **只在 DSH 仓库内可用**（官方明确「没有已发布的预设暴露该包」）。仓库外的第三方插件必须自己复刻 lazy-CJS 产物格式——契约见 `14-inbound-http-and-timers.md` §17.3。
 
 **三件套**：`tsconfig.base.client.json` + `dsh.client` 声明 + `./client` 导出。
+
+> 🔴 **`0.2.3-alpha.3` 起客户端插件还必须按 React 19 声明 peer**：`react` / `react-dom` = **`^19.3.1`**、`@types/react` / `@types/react-dom` = **`~19.3`**，且**不得自带 React 副本**（外壳从 React 18.3 换到 19.3，DSH 不再支持 18）。官方测试运行时 `@deepseek-ai/dsh-client-test-runtime` 的 peer 同步改成要求 `^19.3.1`。判据：`docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.zh.md`。
+>
+> 🔴 **组合包的插件行加载「哪个副本」的规则也变了**（`docs/upgrade-guide/v0.2.3-alpha.2/bundle-row-package-selection/guide.zh.md`）：bundle 插入的行，若该 bundle 在 `dependencies` / `optionalDependencies` 里声明了这个包，就**加载 bundle 自己那份**（不再被 `<profile>/node_modules` 里的副本替换）；声明在 `peerDependencies` / `devDependencies` 或没声明时才回落到 profile 副本 / dsh 自带。多个 bundle 声明同名包时**由 `dsh.profile.bundles` 里排最前的那个决定**。想替换 bundle 某行用的实现，正确做法是 `disabled: true` 掉原行 + 按**路径**插入自己的副本（按包名只会选到 bundle 的包）。
 
 ---
 
@@ -194,12 +199,12 @@ packages/<group>/<pkg>/
 | 一切在 `strict: true` 下编译；每个模块与导出要有 JSDoc | 根 `AGENTS.md:143` |
 | 导出形态：service 包 default-export 服务类；函数插件命名导出，**无 default export** | `packages/AGENTS.md:5` |
 | 可选服务用 `ctx.get(name)` | `packages/AGENTS.md:6` |
-| `src/types.ts` 只放类型，不放运行时代码 | `packages/AGENTS.md:24` |
-| 测试放包级 `tests/`，**不是** `src/__tests__/` | `packages/AGENTS.md:25` |
+| `src/types.ts` 只放类型，不放运行时代码 | `packages/AGENTS.md:26` |
+| 测试放包级 `tests/`，**不是** `src/__tests__/` | `packages/AGENTS.md:26` |
 
 ## 14.3 README 规范（官方强制）
 
-`docs/cookbook/adding-a-package.zh.md:76-110` 规定包 README 必须有这两个规范结尾章节（旧引 `:74-108`）：
+`docs/cookbook/adding-a-package.zh.md:76-110` 规定包 README 必须有这两个规范结尾章节（旧引 74-108 行）：
 
 ```markdown
 ## Model Experience

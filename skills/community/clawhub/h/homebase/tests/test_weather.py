@@ -331,6 +331,24 @@ class TestGeocodeCaching:
         assert m.call_count == 1
 
 
+class TestUngeocodableDestination:
+    """A destination that won't geocode used to quietly become home weather,
+    unlabelled — so a briefing during a trip described home as the
+    destination."""
+
+    def test_no_forecast_rather_than_home_weather(self):
+        with patch.object(weather_module, "geocode_location", return_value=None), \
+             patch("urllib.request.urlopen") as fetch:
+            assert weather_module.fetch_weather("Seattle, WA") is None
+        fetch.assert_not_called()
+
+    def test_briefing_block_is_absent_not_wrong(self):
+        with patch.object(weather_module, "geocode_location", return_value=None), \
+             patch("urllib.request.urlopen") as fetch:
+            assert weather_module.get_weather_briefing("Seattle, WA") is None
+        fetch.assert_not_called()
+
+
 class TestWeatherContextUsesOneDateBasis:
     """Regression: with timezone=auto the series is indexed in the
     DESTINATION's local dates, but the daily block was indexed positionally

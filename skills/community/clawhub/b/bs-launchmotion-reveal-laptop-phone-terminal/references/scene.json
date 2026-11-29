@@ -1,0 +1,55 @@
+{
+  "glass": [
+    "#chat",
+    "#pr"
+  ],
+  "hide": [
+    "#chat .who",
+    "#pr .hd span"
+  ],
+  "css": "#chat { height: 206px; }\n#q { top: 30px; }\n#a { top: 112px; }\n#chat, #pr { border-radius: 28px; }",
+  "ambient": {
+    "blobs": [
+      [
+        1480,
+        280,
+        620
+      ],
+      [
+        400,
+        860,
+        560
+      ],
+      [
+        1150,
+        980,
+        420
+      ]
+    ]
+  },
+  "dropSlots": [
+    "chat-room",
+    "pr-source"
+  ],
+  "media": [
+    {
+      "name": "model-logo",
+      "selector": "#mdl img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "third-party model logo in the laptop task header"
+    },
+    {
+      "name": "code-host-logo",
+      "selector": "#pr .hd img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "third-party code host logo on the pull request card"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "laptop, phone, terminal, chat and PR cards are HTML; texts are slots"
+    }
+  ]
+}

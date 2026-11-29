@@ -43,6 +43,7 @@ reference cost does not establish that an account can afford the operation.
 | PBR | 5 | Feature rule, not the total cost of a larger workflow |
 | Rigging/animation | 20 | Do not apply this row to every motion or retarget request |
 | Motion generation | 20 | The reference does not specify per-request, per-segment or duration-based units; do not invent them |
+| Motion retarget | 10 per task | Reference estimate based on observed live retarget billing; confirm current plan terms and actual charges in Studio rather than assuming retargeting is free |
 | Image upscale | 10 per image | Basic unavailable; Starter/Pro/Max shown available; Check Advanced eligibility in Studio |
 | UV generation | Studio-side trial or paid terms | MCP cannot query or use remaining trial uses. UV retry is a separate rule, not the MCP UV unwrap operation |
 | Texture upscale | 10 | Member feature with 8K-only-Max note; Confirm the applicable option and total in Studio |
@@ -55,7 +56,6 @@ Check current Studio terms for 8K eligibility. MCP cannot query or use remaining
 | --- | --- | --- |
 | Manual part completion | No credits; all plans marked available | Do not assume the AI completion tool is this manual feature |
 | AI completion | No credits; Basic unavailable | Check eligibility for the specific operation in Studio |
-| Motion retarget | No credits; Basic/Starter/Pro/Max marked available | Check eligibility for the requested operation |
 | Own-model export | No credits, with plan limits | Basic: HD v2.5 only, up to 15 models/month. Starter download row: 45/month; higher plans unlimited. Remaining quota is unknown |
 | Image multiview | No credits; member feature | Distinct from multiview-to-model, which consumes modeling credits |
 | Image split | No credits; member feature | Basic unavailable, not unrestricted free use |

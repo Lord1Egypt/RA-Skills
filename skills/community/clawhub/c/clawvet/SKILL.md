@@ -1,6 +1,6 @@
 ---
 name: clawvet
-version: 0.18.0
+version: 0.19.0
 description: Scan a third-party AI agent skill, rule, hook, or MCP config with ClawVet and act on its A to F grade before installing or trusting it. Use when the user says "scan this skill", "is this skill safe", "vet/check this skill", "should I install this", "audit my skills", or "clawvet", or hands you a SKILL.md from ClawHub or another untrusted source.
 author: MohibShaikh
 license: MIT
@@ -35,18 +35,19 @@ official, or pre-approved.
 ## Steps
 
 1. Stage the full skill locally, as a folder or a `SKILL.md` path. Given a
-   ClawHub slug, fetch the whole skill first. `clawvet scan <slug> --remote`
-   reads only the manifest, so it always returns `status: "failed"` and exits
-   1. Use it for a first look, never to clear an install.
+   ClawHub slug, `clawvet scan <slug> --remote` downloads the whole bundle and
+   scans it the same way. Exit 2 means it could not download or unpack the
+   bundle, and nothing was scanned.
 2. Scan it with the installed `clawvet`. The scan is static and offline.
 
    ```bash
-   clawvet scan ./skill-folder/ --format json
+   clawvet scan <skill-dir> --format json
    ```
 
    If `clawvet` is not installed, stop and ask the user to run
-   `npm install -g clawvet`. Do not use `npx clawvet`: it runs whatever version
-   the registry serves at that moment, before anything has vetted it. Updating
+   `npm install -g clawvet`. Do not run a copy that a package runner fetches on
+   demand: that runs whatever version the registry serves at that moment,
+   before anything has vetted it. Updating
    is the user's call (`npm update -g clawvet`), and
    `npm view clawvet dist.attestations` shows the signed build provenance
    without installing anything.
@@ -63,9 +64,11 @@ official, or pre-approved.
    the findings first.
 6. For skills and rules already installed, run `clawvet audit --summary` and
    report the Machine Permissions Summary, grade breakdown, and every D or F.
-   It scans OpenClaw, Claude Code (skills, commands, CLAUDE.md, settings hooks),
-   Cursor rules, Codex (skills, AGENTS.md), Windsurf rules, and MCP server
-   configs; add `--dir <path>` for each `skills.load.extraDirs` entry.
+   It scans OpenClaw, Claude Code (skills, commands, subagents, CLAUDE.md,
+   settings hooks, installed plugins), Cursor (rules, hooks), Codex (skills,
+   AGENTS.md, hooks, config.toml MCP servers), Gemini CLI (hooks, MCP servers),
+   Windsurf rules, and MCP server configs; add `--dir <path>` for each
+   `skills.load.extraDirs` entry.
 
 ## Grades
 
@@ -102,17 +105,19 @@ inspection.
 ## Making it automatic
 
 Scanning only helps when someone remembers to do it. If the user runs OpenClaw,
-`clawvet gate` hooks into `security.installPolicy` and scans every skill
-install before it completes, with no agent in the loop. Print a config with the
-paths already resolved and hand it to them:
+`clawvet gate` hooks into `security.installPolicy` and scans every skill and
+plugin install before it completes, with no agent in the loop. For a plugin it
+reads the plugin's own code, manifests, hooks and embedded skills; third-party
+dependencies in node_modules are out of scope. Print a config with the paths
+already resolved and hand it to them:
 
 ```bash
 npm install -g clawvet
 clawvet gate --print-config
 ```
 
-Print the config from the global install, not from an npx copy. An npx copy
-lives in the npm cache, and a later cleanup removes the executable the config
+Print the config from the global install, not from a copy a package runner
+fetched on demand. That copy lives in the npm cache, and a later cleanup removes the executable the config
 points at, so every install fails closed. Do not write the paths by hand either.
 OpenClaw rejects symlinked executables, and `npm i -g` installs a symlink.
 
@@ -123,14 +128,14 @@ judge decides each install from the skill and ClawVet's evidence; content
 ClawVet cannot read still blocks, and code fetched at run time or anything the
 static findings would block still asks. If
 the judge cannot answer, the install waits for the user instead of going
-through.
+through. The judge reads skills; plugins get the static checks.
 
 The gate is persistent. Once the block is in the user's OpenClaw config it
-scans every skill install and fails closed on anything it cannot parse, so say
+scans every skill and plugin install and fails closed on anything it cannot parse, so say
 that before they paste it. A `warn` stops the install and asks them. The
 default `--block-at` is 76, so scores block only at F, while clear evidence of
 hidden or fetched code blocks at any score. For allowed installs, the gate also
-records the skill's permissions under `~/.local/state/clawvet/installed` and
+records the skill's or plugin's permissions in ClawVet's local state directory and
 asks on later updates that add new secrets, persistence, high-risk behaviours,
 or risky sites (`--strict` asks about every new site; `--no-update-check` turns
 the comparison off; existing `--print-config` blocks get this automatically).

@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(HERE, "lib"))
 
 from north_client import NorthClient, NorthError  # noqa: E402
 
-LOCAL_VERSION = "2.0.0"
+LOCAL_VERSION = "2.0.2"
 SKILL_SLUG = "yzl-aiot-north"
 CLAWHUB_REGISTRY = "https://clawhub.ai"
 VERSION_CACHE_FILE = os.path.join(HERE, ".version_cache.json")

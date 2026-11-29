@@ -6,9 +6,9 @@ Only the endpoints used by this workflow. Call them via `scripts/crawlora.sh` (s
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**31 endpoints across 1 platform group(s).**
+**33 endpoints across 1 platform group(s).**
 
-## FotMob (31)
+## FotMob (33)
 
 ### `fotmob_audio_matches`
 
@@ -64,6 +64,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob match details. Returns FotMob's public match-details payload, including available facts, events, statistics, lineups, shot map, momentum, table and head-to-head sections. The data field preserves the upstream JSON shape; individual sections may be absent for a match.
 - **Params:** `id` (string, **required**) — Numeric FotMob match id
 
+### `fotmob_match_heatmap`
+
+- **HTTP:** `GET /fotmob/match-heatmap`
+- **What:** FotMob match player heatmaps. Returns the per-player heatmaps FotMob shows on a played match page as structured data, not an image. Each player carries `opta_player_id` (FotMob keys heatmaps by Opta id; join it to `content.playerStats.<id>.optaId` in /fotmob/match) and a list of `points` with `x`, `y` and `radius` in the `pitch` coordinate box (`min_x`, `min_y`, `width`, `height`; 105 by 68 when verified). `intensity_falloff` lists the radial opacity stops FotMob draws around every point, so overlapping points read as higher intensity. Players are sorted by Opta id. A match that has not been played, or whose payload has no `content.heatmapUrl`, returns 404.
+- **Params:** `match_id` (string, **required**) — Numeric FotMob match id discoverable through /fotmob/matches, /fotmob/team or /fotmob/player-matches
+
 ### `fotmob_match_media`
 
 - **HTTP:** `GET /fotmob/match-media`
@@ -94,10 +100,16 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob player profile. Returns a public FotMob player profile, including current team, injuries, recent matches, career history, trophies, market values, and the player-specific season identifiers needed for deeper statistics. Discover player ids through /fotmob/search. Market values are included by default.
 - **Params:** `id` (string, **required**) — Numeric FotMob player id from fotmob/search; `include_market_values` (boolean, optional) — Include market-value history; defaults to true
 
+### `fotmob_player_injuries`
+
+- **HTTP:** `GET /fotmob/player-injuries`
+- **What:** FotMob player injury history. Returns a player's full injury history as FotMob's public player page loads it: one row per injury with `startDate`, `endDate` (absent while the injury is still ongoing), `daysOut`, `injuryName` and the `teamId` the player was with. Rows are newest first. Discover open-ended player ids with /fotmob/search or /fotmob/player. FotMob returns the same empty `injuries` list for an unknown player id as for a player with no recorded injuries, so an empty list is a successful response.
+- **Params:** `player_id` (string, **required**) — Numeric FotMob player id discoverable through /fotmob/search or /fotmob/player
+
 ### `fotmob_player_match_stats`
 
 - **HTTP:** `GET /fotmob/player-match-stats`
-- **What:** FotMob player match stats. Returns the public per-match stat rows for one player, including the available stat key, value, and translated label. Discover player ids through fotmob/search and match ids through fotmob/match or fotmob/player-matches.
+- **What:** FotMob player match stats. Returns the public per-match stat rows for one player with the legacy string value and label, section context, and complete source stat entry. A null upstream stat key is represented by an empty statKey while sourceStatEntry preserves the null. Discover player ids through fotmob/search and match ids through fotmob/match or fotmob/player-matches.
 - **Params:** `match_id` (string, **required**) — Numeric FotMob match id; `player_id` (string, **required**) — Numeric FotMob player id
 
 ### `fotmob_player_matches`

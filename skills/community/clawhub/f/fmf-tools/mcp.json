@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "fmf-tools": {
+      "url": "https://tools.fmf-x402.workers.dev/mcp"
+    }
+  }
+}

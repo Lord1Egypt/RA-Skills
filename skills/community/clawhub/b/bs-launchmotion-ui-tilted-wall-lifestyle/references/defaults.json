@@ -1,0 +1,86 @@
+{
+  "slug": "bs-launchmotion-ui-tilted-wall-lifestyle",
+  "title": "Tilted Photo Wall",
+  "mode": "light",
+  "durationSeconds": 11,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "intro": "Every shot, ready to use.",
+    "library-count": "12,000 photos & clips",
+    "chip-1": "Coast",
+    "chip-1-on": "Coast",
+    "chip-2": "Cities",
+    "chip-3": "Mountains",
+    "chip-4": "Night",
+    "chip-5": "Cars",
+    "detail-eyebrow": "Coast · Photo",
+    "detail-title": "Blue hour shore",
+    "meta-1-k": "Size",
+    "meta-1-v": "6000 × 4000",
+    "meta-2-k": "License",
+    "meta-2-v": "Commercial use",
+    "cta": "Download 4K",
+    "cta-done": "Downloaded",
+    "toast": "Saved to your project"
+  },
+  "limits": {
+    "intro": 28,
+    "library-count": 24,
+    "chip-1": 10,
+    "chip-1-on": 10,
+    "chip-2": 10,
+    "chip-3": 10,
+    "chip-4": 10,
+    "chip-5": 10,
+    "detail-eyebrow": 20,
+    "detail-title": 16,
+    "meta-1-k": 10,
+    "meta-1-v": 16,
+    "meta-2-k": 10,
+    "meta-2-v": 16,
+    "cta": 16,
+    "cta-done": 16,
+    "toast": 26
+  },
+  "notes": {
+    "intro": "second half wrapped in span.grad",
+    "library-count": "'& clips' wrapped in span.grad",
+    "chip-1": "the selected filter; keep chip-1-on equal"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "wall-photos",
+      "selector": ".wt img",
+      "kind": "photo",
+      "aspect": "360:240",
+      "count": 35,
+      "note": "tilted photo wall; 14 distinct photos repeated, tiles with class coast light up when the filter is picked"
+    },
+    {
+      "name": "wall-clip",
+      "selector": "#vclip",
+      "kind": "footage",
+      "aspect": "360:240",
+      "note": "one video tile on the wall (poster mountain-poster.jpg)"
+    },
+    {
+      "name": "hero-photo",
+      "selector": "#hero img, #hero-tile img",
+      "kind": "photo",
+      "aspect": "1040:760",
+      "note": "match-cut photo: fills the frame, then settles to 1040x760 in the detail panel; same file as the hero wall tile"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

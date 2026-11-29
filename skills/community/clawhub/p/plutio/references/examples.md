@@ -12,19 +12,19 @@ To convert bash examples to PowerShell:
 
 ## Setup & Authentication
 
-Store credentials securely in Bitwarden or your password manager. The CLI will cache the access token locally (~1 hour).
+Store credentials securely in Bitwarden or your password manager, and give them to the CLI through the environment, never as arguments. The CLI will cache the access token locally (~1 hour). In OpenClaw, set them in the skill's settings; in a terminal:
 
 ```bash
 export PLUTIO_SUBDOMAIN="grewing"
-export PLUTIO_APP_KEY="your_app_key_here"
-export PLUTIO_SECRET="your_secret_here"
+# Read without echo, so nothing lands in your shell history:
+read -rsp "Plutio app key: " PLUTIO_APP_KEY && echo && export PLUTIO_APP_KEY
+read -rsp "Plutio secret: " PLUTIO_SECRET && echo && export PLUTIO_SECRET
 
-# Or use inline in each command:
-python3 plutio-cli.py list-projects \
-  --subdomain $PLUTIO_SUBDOMAIN \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET
+# Every example below then runs without credential flags:
+python3 plutio-cli.py list-projects
 ```
+
+Without the variables, the CLI asks for the credentials with a hidden prompt, or reads them from stdin with `--credentials-stdin` (two lines: app key, then secret).
 
 ## Workflow 1: Check Today's Tasks
 
@@ -37,16 +37,12 @@ TODAY=$(date +%Y-%m-%d)
 
 # List projects first
 python3 plutio-cli.py list-projects \
-  --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET | grep "ID:"
+  --subdomain grewing | grep "ID:"
 
 # For each project, list tasks
 python3 plutio-cli.py list-tasks \
   --project-id "project_id_here" \
   --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET \
   --status open
 ```
 
@@ -68,9 +64,7 @@ python3 plutio-cli.py create-task \
   --due-date "$TASK_DUE" \
   --priority "$TASK_PRIORITY" \
   --status "open" \
-  --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET
+  --subdomain grewing
 ```
 
 ## Workflow 3: Complete All Tasks in a Sprint
@@ -85,8 +79,6 @@ PROJECT_ID="your_project_id"
 TASKS=$(python3 plutio-cli.py list-tasks \
   --project-id "$PROJECT_ID" \
   --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET \
   --json | jq -r '.[] | select(.priority=="high") | ._id')
 
 # Close each task
@@ -94,9 +86,7 @@ for TASK_ID in $TASKS; do
   python3 plutio-cli.py update-task \
     --task-id "$TASK_ID" \
     --status "closed" \
-    --subdomain grewing \
-    --app-key $PLUTIO_APP_KEY \
-    --secret $PLUTIO_SECRET
+    --subdomain grewing
 done
 ```
 
@@ -113,17 +103,13 @@ PERSON_NAME="John Doe"
 # List people to find ID
 PERSON_ID=$(python3 plutio-cli.py list-people \
   --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET \
   --json | jq -r ".[] | select(.name.first==\"John\") | ._id" | head -1)
 
 # Assign task
 python3 plutio-cli.py update-task \
   --task-id "$TASK_ID" \
   --assignee-id "$PERSON_ID" \
-  --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET
+  --subdomain grewing
 ```
 
 ## Workflow 5: OpenClaw Integration (Matrix Notification)
@@ -144,10 +130,8 @@ result = subprocess.run([
     "list-tasks",
     "--project-id", "project_id",
     "--subdomain", "grewing",
-    "--app-key", os.getenv("PLUTIO_APP_KEY"),
-    "--secret", os.getenv("PLUTIO_SECRET"),
     "--json"
-], capture_output=True, text=True)
+], capture_output=True, text=True)  # PLUTIO_APP_KEY / PLUTIO_SECRET are inherited from the environment
 
 tasks = json.loads(result.stdout)
 high_priority = [t for t in tasks if t.get("priority") == "high"]
@@ -179,8 +163,6 @@ CUSTOM_FIELDS='{"status_custom":"in_progress","reviewed":true}'
 TASKS=$(python3 plutio-cli.py list-tasks \
   --project-id "$PROJECT_ID" \
   --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET \
   --json | jq -r '.[].\_id')
 
 # Update each
@@ -188,9 +170,7 @@ for TASK_ID in $TASKS; do
   python3 plutio-cli.py update-task \
     --task-id "$TASK_ID" \
     --custom-fields "$CUSTOM_FIELDS" \
-    --subdomain grewing \
-    --app-key $PLUTIO_APP_KEY \
-    --secret $PLUTIO_SECRET
+    --subdomain grewing
 done
 ```
 
@@ -207,8 +187,6 @@ MY_PERSON_ID="your_person_id"
 python3 plutio-cli.py list-tasks \
   --project-id "$PROJECT_ID" \
   --subdomain grewing \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET \
   --json | jq -r ".[] | 
     select(.assigneeId==\"$MY_PERSON_ID\") | 
     select(.dueDate != null) |
@@ -243,8 +221,6 @@ Add `--json` flag to see raw API responses:
 python3 plutio-cli.py list-tasks \
   --project-id ID \
   --subdomain grewing \
-  --app-key KEY \
-  --secret SECRET \
   --json  # See full response structure
 ```
 

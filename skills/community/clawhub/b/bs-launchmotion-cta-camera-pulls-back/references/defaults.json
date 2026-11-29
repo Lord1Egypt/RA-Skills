@@ -1,0 +1,48 @@
+{
+  "slug": "bs-launchmotion-cta-camera-pulls-back",
+  "title": "Gallery Pull-back",
+  "mode": "light",
+  "durationSeconds": 7.6,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "initials": "LP",
+    "credit-name": "Lena Park",
+    "brand": "Folio",
+    "cta-headline": "Show your work, beautifully.",
+    "cta-primary": "Start free",
+    "cta-secondary": "See examples"
+  },
+  "limits": {
+    "initials": 2,
+    "credit-name": 20,
+    "brand": 14,
+    "cta-headline": 30,
+    "cta-primary": 14,
+    "cta-secondary": 16
+  },
+  "notes": {
+    "cta-headline": "last word is blue"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "gallery-photos",
+      "selector": ".plate img",
+      "kind": "photo",
+      "aspect": "1:1",
+      "count": 15,
+      "note": "5x3 portfolio board; the centre plate (8th in PHOTOS order) opens full-bleed before the camera pulls back"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

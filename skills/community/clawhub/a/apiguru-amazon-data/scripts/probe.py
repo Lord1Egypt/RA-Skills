@@ -93,7 +93,7 @@ GITHUB_ISSUES = "https://github.com/apiguru-app/agent-kit/issues"
 # Kept in step with the kit's release by spec/generate.py. It goes into the
 # User-Agent and into every feedback entry, so a report can be read against
 # the skill text that produced it.
-SKILL_VERSION = "1.1.69"
+SKILL_VERSION = "1.1.72"
 USER_AGENT = f"apiguru-skill-probe/{SKILL_VERSION}"
 
 # command -> path. Mirrors the endpoint list; see references/endpoints.md.
@@ -241,6 +241,25 @@ RULES = {
             'geo': {'type': 'string', 'enum': GEOS},
             'limit': {'type': 'integer', 'minimum': 0},
             'compact': {'type': 'boolean'},
+        },
+    },
+    '/v2/demand/keyword': {
+        'required': ['keyword'],
+        'params': {
+        },
+    },
+    '/v2/demand/trending': {
+        'required': [],
+        'params': {
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100},
+            'new_only': {'type': 'boolean'},
+        },
+    },
+    '/v2/demand/product': {
+        'required': ['asin'],
+        'params': {
+            'asin': {'type': 'string', 'pattern': '^[A-Z0-9]{10}$'},
+            'marketplace': {'type': 'string', 'enum': ['US', 'UK', 'AE', 'IN', 'JP']},
         },
     },
 }

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Photo Folders</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-glow: #8FB2FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.13), transparent 70%),
+                    radial-gradient(900px 600px at 105% 110%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); }
+
+.chip { display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px 0 16px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 8px 24px -12px rgba(16,24,40,0.18);
+  font-size: 24px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, #4D8DFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w { display: inline-block; opacity: 0; }
+
+/* S1 title */
+#eyebrow { left: 0; top: 380px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#headline { left: 0; top: 462px; width: 1920px; text-align: center; font-size: 108px; line-height: 120px; font-weight: 600; letter-spacing: -0.045em; }
+
+/* status pill */
+#status { left: 0; top: 96px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#status .chip { position: relative; min-width: 330px; justify-content: flex-start; }
+#status .txt { position: relative; height: 32px; width: 240px; }
+#status .txt span { position: absolute; left: 0; top: 0; line-height: 32px; }
+#st-b, #st-c { opacity: 0; }
+#st-ico { position: relative; width: 30px; height: 30px; }
+#st-ico svg { position: absolute; left: 0; top: 0; }
+#st-spin, #st-done { opacity: 0; }
+
+/* stage */
+#stage { transform-origin: 960px 700px; }
+.back { width: 440px; height: 300px; top: 540px; border-radius: 26px; z-index: 1; opacity: 0;
+  background: linear-gradient(180deg, #4D8DFF 0%, #2F6BFF 100%);
+  box-shadow: 0 30px 60px -30px rgba(29,78,216,0.55), inset 0 1px 0 rgba(255,255,255,0.35); }
+.back::before { content: ""; position: absolute; left: 0; top: -30px; width: 170px; height: 48px; border-radius: 18px 18px 0 0;
+  background: #4D8DFF; }
+.halo { width: 560px; height: 380px; top: 500px; border-radius: 60px; z-index: 0; opacity: 0;
+  background: radial-gradient(closest-side, rgba(47,107,255,0.28), transparent); }
+.pocket { width: 440px; height: 220px; top: 640px; border-radius: 24px; z-index: 3; opacity: 0;
+  background: linear-gradient(180deg, rgba(234,241,255,0.62) 0%, rgba(201,218,255,0.74) 55%, rgba(143,178,255,0.82) 100%);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255,255,255,0.85);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 18px 40px -22px rgba(29,78,216,0.6); }
+.flabel { top: 892px; width: 440px; text-align: center; opacity: 0; z-index: 3; }
+.fname { font-size: 36px; font-weight: 600; letter-spacing: -0.03em; }
+.fcount { margin-top: 6px; font-size: 24px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fcount b { font-weight: 600; color: var(--blue); }
+
+.ph { left: 0; top: 0; width: 260px; height: 190px; border-radius: 16px; overflow: hidden; z-index: 10; opacity: 0;
+  background: #DDE3EC; border: 4px solid #fff;
+  box-shadow: 0 1px 2px rgba(16,24,40,0.08), 0 18px 40px -18px rgba(16,24,40,0.45); }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* final */
+#done { left: 0; top: 188px; width: 1920px; text-align: center; font-size: 96px; line-height: 108px; font-weight: 600; letter-spacing: -0.045em; }
+#done-sub { left: 0; top: 314px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#done-sub .chip svg { flex: none; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="8.8" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <!-- S1 · title -->
+  <div id="eyebrow" class="abs"><div class="chip">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+    <span data-slot="eyebrow">Auto-sort</span></div></div>
+  <div id="headline" class="abs" data-slot="headline">Your photos, <span class="grad">sorted for you.</span></div>
+
+  <!-- status pill -->
+  <div id="status" class="abs"><div class="chip">
+    <div id="st-ico">
+      <svg id="st-inbox" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+      <svg id="st-spin" width="30" height="30" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="#E3E8F0" stroke-width="4"/><path d="M20 5 A15 15 0 0 1 35 20" fill="none" stroke="#2F6BFF" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg id="st-done" width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2F6BFF"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="txt"><span id="st-a" data-slot="status-new">12 new photos</span><span id="st-b" data-slot="status-sorting">Sorting by place…</span></div>
+  </div></div>
+
+  <!-- stage: folders + photos -->
+  <div id="stage" class="layer">
+    <div class="halo abs" style="left:150px"></div>
+    <div class="halo abs" style="left:680px"></div>
+    <div class="halo abs" style="left:1210px"></div>
+    <div class="back abs" style="left:210px"></div>
+    <div class="back abs" style="left:740px"></div>
+    <div class="back abs" style="left:1270px"></div>
+
+    <div class="ph abs"><img src="assets/ocean-1.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/city-1.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/peaks-1.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/ocean-2.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/city-2.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/peaks-2.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/ocean-3.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/city-3.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/peaks-3.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/ocean-4.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/city-4.webp" alt="" /></div>
+    <div class="ph abs"><img src="assets/peaks-4.webp" alt="" /></div>
+
+    <div class="pocket abs" style="left:210px"></div>
+    <div class="pocket abs" style="left:740px"></div>
+    <div class="pocket abs" style="left:1270px"></div>
+    <div class="flabel abs" style="left:210px"><div class="fname" data-slot="folder-1">Ocean</div><div class="fcount"><b>0</b> <span data-slot="unit">photos</span></div></div>
+    <div class="flabel abs" style="left:740px"><div class="fname" data-slot="folder-2">City lights</div><div class="fcount"><b>0</b> <span data-slot="unit">photos</span></div></div>
+    <div class="flabel abs" style="left:1270px"><div class="fname" data-slot="folder-3">Peaks &amp; lakes</div><div class="fcount"><b>0</b> <span data-slot="unit">photos</span></div></div>
+  </div>
+
+  <!-- S4 · payoff -->
+  <div id="done" class="abs" data-slot="result-title">Sorted <span class="grad">before you asked.</span></div>
+  <div id="done-sub" class="abs"><div class="chip">
+    <svg width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2F6BFF"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span data-slot="result-sub">12 photos filed into 3 folders</span></div></div>
+</div>
+
+<script>
+const DUR = 8.8;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+const wordsIn = (el, t, step = 0.07) => tl.fromTo(splitWords(el), { opacity: 0, y: 26, filter: 'blur(14px)' },
+  { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: step }, t);
+
+// ── S1 · 0–1.75 · title
+tl.fromTo('#eyebrow', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 0.1);
+wordsIn($('#headline'), 0.2);
+tl.to(['#eyebrow', '#headline'], { opacity: 0, y: -40, filter: 'blur(10px)', duration: 0.5, ease: 'power3.in', stagger: 0.04 }, 1.3);
+
+// photo geometry (centre points). order: ocean, city, peaks repeating
+const PW = 260, PH = 190;
+const PILE0 = [ // messy pile, centre of frame
+  [700, 420, -9], [930, 360, 6], [1190, 420, -4], [610, 620, 7], [860, 590, -5], [1110, 640, 9],
+  [1330, 560, -8], [760, 800, 4], [1010, 820, -7], [1270, 790, 5], [1000, 470, 11], [540, 440, 3]];
+const PILE = PILE0.map(([x, y, r]) => [960 + (x - 960) * 1.14, 610 + (y - 610) * 1.1, r]);
+const TIGHT = PILE0.map(([x, y, r]) => [960 + (x - 960) * 0.62, 345 + (y - 620) * 0.45, r * 0.7]);
+const FOLDER_X = [210, 740, 1270];
+const FAN = [[-120, -10], [-40, -3], [40, 4], [120, 11]];
+const phs = $$('.ph');
+const groupOf = i => i % 3, slotOf = i => Math.floor(i / 3);
+const at = (el, cx, cy) => ({ x: cx - PW / 2, y: cy - PH / 2 });
+
+// ── S2 · 1.55–2.7 · photos tumble in as a messy pile, status pill reads "12 new photos"
+phs.forEach((el, i) => {
+  const [x, y, r] = PILE[i];
+  gsap.set(el, { ...at(el, x, y), rotation: r });
+  tl.fromTo(el, { opacity: 0, y: y - PH / 2 + 160, rotation: r * 2.2, scale: 1.12, filter: 'blur(10px)' },
+    { opacity: 1, y: y - PH / 2, rotation: r, scale: 1, filter: 'blur(0px)', duration: 0.85, ease: 'expo.out' }, 1.7 + i * 0.045);
+});
+tl.fromTo('#status', { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 1.9);
+
+// ── S3a · 2.75–3.5 · pile tightens up top, three glass folders rise in
+phs.forEach((el, i) => {
+  const [x, y, r] = TIGHT[i];
+  tl.to(el, { ...at(el, x, y), rotation: r, scale: 0.7, duration: 0.9, ease: 'expo.inOut' }, 2.7 + (i % 4) * 0.02);
+});
+tl.fromTo('.back', { opacity: 0, y: 90 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08 }, 2.95);
+tl.fromTo('.pocket', { opacity: 0, y: 110 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08 }, 3.0);
+tl.fromTo('.flabel', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 3.15);
+// status swaps to sorting
+tl.to('#st-a', { opacity: 0, y: -14, duration: 0.25, ease: 'power3.in' }, 3.2);
+tl.fromTo('#st-b', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: 'expo.out' }, 3.4);
+tl.to('#st-inbox', { opacity: 0, scale: 0.6, duration: 0.2, transformOrigin: '50% 50%' }, 3.25);
+tl.to('#st-spin', { opacity: 1, duration: 0.2 }, 3.4);
+tl.fromTo('#st-spin', { rotation: 0 }, { rotation: 360 * 4, duration: 3.4, ease: 'none', transformOrigin: '50% 50%' }, 3.4);
+
+// ── S3b · 3.55–6.5 · one folder at a time: its four photos fly in and drop into the pocket
+const counts = $$('.fcount b');
+const halos = $$('.halo'), backs = $$('.back'), pockets = $$('.pocket');
+[0, 1, 2].forEach(g => {
+  const t0 = 3.6 + g * 0.95;
+  tl.to(halos[g], { opacity: 1, duration: 0.4, ease: 'power2.out' }, t0);
+  tl.to(halos[g], { opacity: 0, duration: 0.6, ease: 'power2.inOut' }, t0 + 1.25);
+  phs.forEach((el, i) => {
+    if (groupOf(i) !== g) return;
+    const k = slotOf(i), t = t0 + k * 0.1;
+    const cx = FOLDER_X[g] + 220 + FAN[k][0], cy = 568 + Math.abs(FAN[k][0]) * 0.1;
+    tl.to(el, { ...at(el, cx, cy - 150), rotation: FAN[k][1], scale: 0.74, duration: 0.6, ease: 'expo.inOut' }, t);
+    tl.set(el, { zIndex: 2 }, t + 0.6);
+    tl.to(el, { y: cy - PH / 2, duration: 0.45, ease: 'expo.out' }, t + 0.6);
+  });
+  // folder reacts as the photos land
+  [backs[g], pockets[g]].forEach(f => {
+    tl.to(f, { y: 10, duration: 0.14, ease: 'power2.out' }, t0 + 0.68);
+    tl.to(f, { y: 0, duration: 0.5, ease: 'back.out(2.4)' }, t0 + 0.82);
+  });
+  const c = { n: 0 };
+  tl.to(c, { n: 4, duration: 0.6, ease: 'power1.out', onUpdate: () => { counts[g].textContent = Math.round(c.n); } }, t0 + 0.62);
+});
+
+// status → done
+tl.to('#st-spin', { opacity: 0, duration: 0.15 }, 6.45);
+tl.fromTo('#st-done', { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', transformOrigin: '50% 50%' }, 6.45);
+tl.to('#status', { opacity: 0, y: -24, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in' }, 6.75);
+
+// ── S4 · 6.9–8.8 · payoff headline, slow push on the folders
+wordsIn($('#done'), 7.0, 0.07);
+tl.fromTo('#done-sub', { opacity: 0, y: 16, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out' }, 7.3);
+tl.fromTo('#stage', { scale: 1, y: 0 }, { scale: 1.04, y: 14, duration: 2.4, ease: 'power2.inOut' }, 6.4);
+</script>
+</body>
+</html>

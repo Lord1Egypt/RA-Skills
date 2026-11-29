@@ -3,7 +3,7 @@
 > 云智联 AIoT 平台 `aiot.yzlkj.com` 的**北向接入**技能：把设备数据接进你的应用、后端、看板或数据管道。
 > **只服务北向**；设备端固件用 `yzl-aiot-south`，开放平台 `open.yzlkj.com` 用 `yzl-open-api`。
 
-**当前版本：v2.0.0**（自带接口库：一个接口一个方法）
+**当前版本：v2.0.2**（补充安装来源）（自带接口库：一个接口一个方法）
 
 ## 平台边界
 
@@ -16,9 +16,13 @@
 
 ## 安装
 
-```bash
-clawhub install yzl-aiot-north
-```
+| 来源 | 命令 |
+|---|---|
+| ClawHub（推荐） | `clawhub install yzl-aiot-north` |
+| Gitee（国内稳定） | `git clone https://gitee.com/yzl-aiot/yzl-aiot-north.git` |
+| GitHub | `git clone https://github.com/yzlkj/yzl-aiot-north.git` |
+
+> 国内建议 ClawHub 或 Gitee；GitHub 仅作备选。
 
 技能自带 `lib/`：`north_client.py`（Python 标准库）与 `north_client.mjs`（Node 原生 fetch），**不需要安装第三方包**。
 

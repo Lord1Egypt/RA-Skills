@@ -12,6 +12,12 @@
 | `scripts/project_aggregate.py` | 楼层×分区×类别×规格归并构件；按直径×牌号归并钢筋；楼层×直径交叉表 | `aggregate.json/.md/.csv`，`count` 即原始候选重复次数 |
 | `scripts/rebar_grade.py` | 从本批图纸说明表反解「符号→牌号」，回填到钢筋型号 | `rebar-legend.json/.md` |
 
+**两个轴网入口怎么选**（名字像、路线不同，别混用）：
+
+- 要判断「两张图轴网是不是一套」「提取总跨/开间序列」→ `cad_axis_net.py`（**只认几何**，是 `cad_structural_geometry`/`drawing_relation` 的底层库）。
+- 要交付「图上轴号 1/2/3…A/B/C… 配开间」的表 → `cad_axis_networks.py`（**轴号文字 + 线段佐证**，只作 CLI）。
+- 轴号文字不可靠时 `cad_axis_networks` 会如实 `missing/degraded`；这不等于「图上没有轴网」——换 `cad_axis_net` 再看几何。实测这批 61 张图轴网图层上 0 条文字，靠文字抓轴号 99.4% 抓到电话/喷淋/图签图层。
+
 轴网核对的口径（重要，别说成「已证明是同一栋楼」）：
 
 - **只认几何，不认文字**。轴号在天正转出的图里基本抓不到（实测轴网图层上 0 条文字），

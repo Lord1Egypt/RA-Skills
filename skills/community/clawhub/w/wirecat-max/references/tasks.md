@@ -11,7 +11,7 @@ max personal tasks duplicates reject <дубль> <задача>   # не одн
 max personal tasks related <задача> --json         # похожие задачи с полосой likely|maybe|different; ничего не меняет
 max personal tasks agenda category:money tag:urgent --json   # план на сегодня; claimed:any — и занятые другими
 max personal tasks claim <задача> --json           # занять, пока работаешь (30m, --lease); tasks release <задача> — отдать
-max personal tasks categories --json             # категории; список один на хранилище (tg, max, memo), меняет его только владелец: max config set task_categories.<имя>
+max personal tasks categories --json             # категории; список один на всё хранилище, меняет его только владелец: max config set task_categories.<имя>
 max personal tasks close <задача> --as dismissed --reason no-reply-needed --certainty 0.9 --json   # только когда владелец так решил; --certainty 0..1 обязателен, ниже порога задача остаётся открытой с предложением закрыть
 max personal tasks list close:suggested --json      # предложения закрыть, которые ждут владельца: он подтверждает tasks close или отклоняет tasks reject
 ```

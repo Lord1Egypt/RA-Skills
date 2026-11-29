@@ -100,6 +100,8 @@ Industry detection uses a versioned registry. The bundled bank has 270 items:
 six cybersecurity role families plus software engineering, data/AI, business
 operations, and one generic role family, each with 27 items. Future industries can be added by extending
 `data/industry-registry.json` and its schema without changing the main analysis flow.
+The channel package stores the same bank as 10 role-family shards under
+`data/question-bank.d/`; the runtime merges them into the same 270-item bank.
 
 See [references/usage.md](references/usage.md) for input format, fields, and exit codes.
 See [references/faq.md](references/faq.md) for common questions.
@@ -115,8 +117,8 @@ Choose one of the methods below. Skill files are distributed through **npm**; Gi
 ### Method 1: npm one-liner (recommended)
 
 ```text
-npx -y @yottameta/yotta-resume@0.2.5 --agent <agent-name>
-npx -y @yottameta/yotta-resume@0.2.5 --dir <agent-skills-dir>
+npx -y @yottameta/yotta-resume@0.2.7 --agent <agent-name>
+npx -y @yottameta/yotta-resume@0.2.7 --dir <agent-skills-dir>
 ```
 
 - `--agent <name>` installs to that agent's default user-level skills directory.

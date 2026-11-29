@@ -1,0 +1,52 @@
+{
+  "name": "cad-block-explode",
+  "version": "0.5.1",
+  "description": "把图纸里用户点名的块炸开成可编辑图元，其余块、图层、文字、标注原样保留，默认同时输出 DXF 与 DWG 可编辑副本（源图不动）。本技能不自行识图：块名/句柄/插入点/图层全部来自 cad-file-reader 的 block_geometry 契约，经 lis-skill-bus 按源图指纹复用；入口与其余算量技能共用 lis-skill-bus 的 entry_gate（退出码 20/21/22/23）。支持按块名、句柄、坐标、嵌套深度选择目标；动态块（*U 匿名块）可按原名命中；炸前干跑预估、炸后包围盒自检与编辑台账（final_quantity=false，带 contract_id 追溯）。DWG 由 ODA File Converter 写出并回读校验，校验不过不交付。触发词：炸开块、打散块、explode、块编辑。",
+  "author": "lis",
+  "license": "CC-BY-NC-SA-4.0",
+  "entry": "SKILL.md",
+  "scripts": [
+    "scripts/cad_block_explode.py",
+    "scripts/cad_block_explode.sh",
+    "scripts/entry_gate.py",
+    "scripts/self_test.py",
+    "scripts/self_test.sh"
+  ],
+  "privacy": "默认本机运行；图纸字节不离开本机，不上传云端模型或第三方服务。DWG 不直接解析，需先用 cad-file-reader 转出 DXF 副本。",
+  "boundary": "只做一件事：按用户点名的块炸开并写可编辑副本。不发现目标、不推断块语义、不输出面积/长度/数量/造价，台账固定 final_quantity=false。外部参照与 ACIS 实体拒绝炸开并如实计入失败。",
+  "contract_schema": "cad-block-explode/explode-contract-v1",
+  "schemas": [
+    "schemas/explode-contract-v1.schema.json"
+  ],
+  "requires": [
+    "cad-file-reader>=0.42.3",
+    "lis-skill-bus>=0.1.11",
+    "ezdxf"
+  ],
+  "entry_gate": {
+    "vendored_from": "lis-skill-bus/lib/entry_gate.py",
+    "canonical_sha256": "f5c19c3f58bd4c9a547df01eaf9056639f441edc31d98073973ec2fc34481d00",
+    "exit_codes": {
+      "0": "就绪",
+      "20": "缺 cad-file-reader 或 < 0.42.3",
+      "21": "缺 lis-skill-bus 或 < 0.1.11",
+      "22": "契约无效",
+      "23": "直接给了 DWG/DWT"
+    }
+  },
+  "optional_requires": [
+    {
+      "name": "ODA File Converter",
+      "why": "输出 DWG 的唯一可靠后端；没装则只出 DXF",
+      "detect": "/Applications/ODAFileConverter.app/Contents/MacOS/ODAFileConverter 或环境变量 ODA_FILE_CONVERTER"
+    }
+  ],
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "docs": [
+    "docs/contract-and-workflow.md"
+  ]
+}

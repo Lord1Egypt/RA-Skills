@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 — 2026-11-29
+
+- Require per-engagement inspection of current official law/standards status and relevant official court records (EUR-Lex/CURIA for EU); distinguish judgments, opinions, guidance, procedural status and historical applicability.
+- Remove the frozen legal timetable from the guidance; retain historical examples only as regression fixtures, not current authority. Fail closed on current legal/status conclusions when official access is unavailable. No automated browsing, new permissions, integrations or autonomous legal-validation claim.
+
+- Make the AI legal reference explicitly EU-specific; gate jurisdiction/nexus before duties, and do not export personal-use, FOSS or editorial exceptions globally. Preserve non-EU/mixed-scope questions without blocking authorized GHG work.
+- Add optional factual AI-assistance, human-review-status/scope and report-audience fields. No automatic legal-label, independent-human-review or publication-approval claim.
+- Documentation-only working changes. New model/real-world scenario validation is deferred; previous behavioral limitations remain. Prior behavioral limitations remain; this patch does not add model or real-world validation.
+
+
 ## 1.1.0 — 2026-11-22
 
 - Optional AI-governance branch: separate interaction notice, technical output marking, public-text disclosure, high-risk interpretation and conditional decision explanation.

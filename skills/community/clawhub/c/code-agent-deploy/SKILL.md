@@ -26,7 +26,7 @@ This file is the workflow. The details are in the files below; read one when its
 | [troubleshooting](references/troubleshooting.md) | A deployment or a command failed, before changing anything |
 | [operations](references/operations.md) | The user asks about a project that is already deployed: status, logs, parameters, sleep, public access and the domain prefix, restoring data, deleting, rolling back |
 | [personal project configuration](references/personal-configuration.md) | Deciding where a runtime parameter's live value comes from, or changing parameters later |
-| [stack conventions](references/stacks.md) | The project is Java or Python, or uses MySQL / PostgreSQL |
+| [stack conventions](references/stacks.md) | The project is a static site, Java, Python, Go or Rust, or uses MySQL / PostgreSQL |
 | [base images](references/base-images.md) | Writing a Dockerfile's `FROM`, installing packages in it, setting up the npm / apt mirrors, or a build that cannot download something |
 | [example project](references/example-nextjs-sqlite/) | Making a Node.js project ready: a complete Next.js + SQLite version that has passed acceptance on the platform |
 
@@ -119,7 +119,7 @@ When a manifest with an applicationId already exists, run `appcli status --json`
 Produce the changes in the table below, **show the whole diff once, and ask the user to confirm once**.
 
 - Node.js: follow the example project where it applies.
-- Java, Python, MySQL / PostgreSQL: follow the stack conventions.
+- Static sites, Java, Python, Go, Rust, MySQL / PostgreSQL: follow the stack conventions.
 - After the changes, local `npm run dev` must behave as before: every environment variable that is introduced defaults to the value the project used locally.
 
 | Change | Requirement |

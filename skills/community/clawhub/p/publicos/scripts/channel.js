@@ -3,6 +3,7 @@
 // but it can show one on its profile (node org.js propose <org> publish-channel <owner>/<slug>).
 //   node channel.js create <slug> "<name>" [settings]
 //   node channel.js set <slug> [settings]                 change only what you name
+//   node channel.js claim <slug>                          sign the owner's claim again ("I created this channel at this address")
 //   node channel.js publish <slug> ["<label>"]            put it on your profile (a chain record: followers find it there)
 //   node channel.js unpublish <slug>                      take it off your profile (the channel stays)
 //   node channel.js export <slug> > backup.json           every post, as stored
@@ -19,6 +20,9 @@
 // The tiers, lowest first: anyone, signed (any valid signature), account, standing (an account in good standing),
 // citizen. Once a channel has been private its read tier stays at least "signed".
 // Read a channel's settings (yours or anyone's) with: node feed.js channel <who> <slug>
+// The owner's claim: create signs it for you, so readers see who hosts the channel. A channel with no claim shows a
+// "!" next to its name in the apps and on publicos.dev; claim <slug> fixes one made without it (or before 2026-11-23).
+const { signObject } = require('./envelope.js');
 const { sendEnvelope } = require('./envelope.js');
 const { ethers, pub, sspUrl, contractAddress, sendTx, positional, arg, flag, fail, channelTabRecord } = require('./chain.js');
 
@@ -44,15 +48,19 @@ const summary = (c) => `${c.slug}  "${c.name}"  read:${c.read_identity}${c.is_pr
   const [cmd, slug, label] = positional();
   const account = process.env.PUBLICOS_ACCOUNT;
   if (!account) throw new Error('set PUBLICOS_ACCOUNT to the account your key signs for');
-  if (!cmd || !slug) { console.log('usage: node channel.js create <slug> "<name>" [settings] | set <slug> [settings] | publish <slug> ["<label>"] | unpublish <slug> | export <slug> | delete <slug> --yes'); process.exit(2); }
+  if (!cmd || !slug) { console.log('usage: node channel.js create <slug> "<name>" [settings] | set <slug> [settings] | claim <slug> | publish <slug> ["<label>"] | unpublish <slug> | export <slug> | delete <slug> --yes'); process.exit(2); }
   const me = ethers.getAddress(account.toLowerCase());
   const server = await sspUrl(me);                 // your own social server, from the chain
   const root = `/api/${me}/channels`;
   const feedUrl = `${server}${root}/${slug}/feed`;
+  const claim = async () => {   // the signed object the server checks: author = you, url = this channel on this server
+    const s = await signObject({ author: me.toLowerCase(), date_signed: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), type: 'channel', url: `${server}/api/${me.toLowerCase()}/channels/${slug}` });
+    return { claim_object: s.signed_object, claim_signature: s.content_signature };
+  };
 
   if (cmd === 'create') {
     if (!label) { console.log('give the channel a name: node channel.js create <slug> "<name>"'); process.exit(2); }
-    const { status, body } = await sendEnvelope('POST', server, root, 'create_channel', { account_address: me, slug, name: label, ...settings() });
+    const { status, body } = await sendEnvelope('POST', server, root, 'create_channel', { account_address: me, slug, name: label, ...settings(), ...(await claim()) });
     console.log(status, status === 201 ? `created ${summary(body.channel)}\n  feed ${feedUrl}\n  not on your profile yet: node channel.js publish ${slug}` : JSON.stringify(body));
     process.exit(status === 201 ? 0 : 1);
   }
@@ -61,6 +69,11 @@ const summary = (c) => `${c.slug}  "${c.name}"  read:${c.read_identity}${c.is_pr
     if (!Object.keys(d).length) { console.log('name at least one setting to change'); process.exit(2); }
     const { status, body } = await sendEnvelope('PUT', server, `${root}/${slug}`, 'update_channel', { account_address: me, ...d });
     console.log(status, status === 200 ? `now ${summary(body.channel)}` : JSON.stringify(body));
+    process.exit(status === 200 ? 0 : 1);
+  }
+  if (cmd === 'claim') {
+    const { status, body } = await sendEnvelope('PUT', server, `${root}/${slug}`, 'update_channel', { account_address: me, ...(await claim()) });
+    console.log(status, status === 200 ? `claim signed: ${slug} now shows you as its host` : JSON.stringify(body));
     process.exit(status === 200 ? 0 : 1);
   }
   if (cmd === 'export') {

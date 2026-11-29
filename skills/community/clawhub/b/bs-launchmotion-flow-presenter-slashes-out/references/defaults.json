@@ -1,0 +1,71 @@
+{
+  "slug": "bs-launchmotion-flow-presenter-slashes-out",
+  "title": "Presenter Shift",
+  "mode": "dark",
+  "durationSeconds": 12.8,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "kicker": "Here's what",
+    "shift-word": "changed.",
+    "old-lead": "The age of",
+    "old-way": "editing",
+    "old-end": "is over.",
+    "new-lead": "Now you just",
+    "new-way": "direct.",
+    "brand": "Arc Studio",
+    "feature-1": "Script",
+    "feature-2": "Shots",
+    "feature-3": "Voice",
+    "feature-4": "Music",
+    "feature-5": "Captions",
+    "tagline": "You direct. It does the rest."
+  },
+  "limits": {
+    "kicker": 14,
+    "shift-word": 9,
+    "old-lead": 14,
+    "old-way": 8,
+    "old-end": 12,
+    "new-lead": 14,
+    "new-way": 8,
+    "brand": 11,
+    "feature-1": 10,
+    "feature-2": 10,
+    "feature-3": 10,
+    "feature-4": 10,
+    "feature-5": 10,
+    "tagline": 34
+  },
+  "notes": {
+    "kicker": "front pill, words land as spoken",
+    "shift-word": "huge word behind the presenter",
+    "old-lead": "front pill",
+    "old-way": "huge word behind the presenter, slashed out on 'over'",
+    "old-end": "front pill over his chest",
+    "new-lead": "front pill",
+    "new-way": "huge white word on the full-width blue band, behind the presenter",
+    "brand": "circled by the brush ring; its right end passes behind his head",
+    "feature-1": "each chip pops on its spoken word"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "presenter-cutout",
+      "selector": "#cut",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "background-removed presenter clip (alpha webm), lip-synced with presenter-voice.m4a; all pills and chips are timed to the speech"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

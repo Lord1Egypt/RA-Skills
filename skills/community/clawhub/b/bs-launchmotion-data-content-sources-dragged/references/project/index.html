@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Wired Sources</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --b50: #EAF1FF; --b100: #C9DAFF; --b200: #8FB2FF; --b300: #4D8DFF; --blue: #2F6BFF; --b600: #1D4ED8; --b700: #1638A8;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 640px at 50% -10%, rgba(47,107,255,0.12), transparent 70%),
+                    radial-gradient(900px 600px at 50% 115%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 50%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 50%, black, transparent 75%); }
+.w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, var(--b600) 0%, var(--blue) 45%, var(--b300) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+#headline { left: 0; top: 452px; width: 1920px; text-align: center; font-size: 116px; line-height: 128px; font-weight: 600; letter-spacing: -0.045em; }
+
+/* graph canvas */
+#cam { transform-origin: 1060px 540px; }
+#canvas { left: 160px; top: 150px; width: 1600px; height: 780px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); opacity: 0; overflow: hidden;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 40px 100px -40px rgba(16,24,40,0.35); }
+#dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(15,23,42,0.13) 1.4px, transparent 1.7px); background-size: 30px 30px; background-position: 15px 15px; }
+#ctitle { left: 40px; top: 32px; display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+#ctitle .sub { font-weight: 400; color: var(--muted); font-size: 24px; }
+#wires { position: absolute; left: 0; top: 0; width: 1600px; height: 780px; overflow: visible; }
+.src { left: 80px; width: 330px; height: 84px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 0 22px;
+  font-size: 28px; font-weight: 500; letter-spacing: -0.02em; opacity: 0; box-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 14px 30px -18px rgba(16,24,40,0.3); }
+.src .lg { width: 48px; height: 48px; border-radius: 14px; background: #F4F6FA; display: flex; align-items: center; justify-content: center; flex: none; }
+.src .lg img { width: 28px; height: 28px; }
+.src .port { position: absolute; right: -9px; top: 33px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid var(--b200); }
+.src .ok { position: absolute; right: 26px; top: 22px; width: 40px; height: 40px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; }
+#hub { left: 800px; top: 290px; width: 200px; height: 200px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 35% 30%, #5C97FF, #2F6BFF 55%, #1D4ED8);
+  box-shadow: 0 0 0 14px rgba(47,107,255,0.10), 0 30px 60px -20px rgba(29,78,216,0.6), inset 0 2px 0 rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; }
+#hub-ring { left: 800px; top: 290px; width: 200px; height: 200px; border-radius: 50%; border: 4px solid var(--blue); opacity: 0; }
+#hub-name { left: 700px; top: 512px; width: 400px; text-align: center; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; opacity: 0; }
+#hub-count { left: 700px; top: 552px; width: 400px; text-align: center; font-size: 24px; color: var(--muted); opacity: 0; font-variant-numeric: tabular-nums; }
+#out { left: 1210px; top: 340px; width: 320px; height: 100px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 0 24px;
+  font-size: 28px; font-weight: 500; letter-spacing: -0.02em; opacity: 0; box-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 14px 30px -18px rgba(16,24,40,0.3); }
+#out .lg { width: 52px; height: 52px; border-radius: 16px; background: var(--b50); display: flex; align-items: center; justify-content: center; }
+#cursor { left: 0; top: 0; width: 48px; height: 56px; opacity: 0; transform-origin: 6px 4px; z-index: 5; }
+
+/* payoff */
+#wash { background: linear-gradient(160deg, #3A76FF 0%, #2F6BFF 45%, #1D4ED8 100%); visibility: hidden; }
+#dash { visibility: hidden; }
+#ready { left: 0; top: 104px; width: 1920px; text-align: center; font-size: 84px; line-height: 96px; font-weight: 600; letter-spacing: -0.045em; }
+#board { left: 210px; top: 256px; width: 1500px; height: 700px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; opacity: 0;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 40px 100px -40px rgba(16,24,40,0.35); }
+#band { left: 24px; top: 24px; width: 1452px; height: 190px; border-radius: 22px; background: linear-gradient(120deg, #1638A8, #1D4ED8 40%, #2F6BFF); display: flex; }
+.kpi { flex: 1; padding: 36px 44px; color: #fff; border-right: 1px solid rgba(255,255,255,0.16); opacity: 0; }
+.kpi:last-child { border-right: 0; }
+.kpi .k { font-size: 24px; color: rgba(255,255,255,0.78); letter-spacing: -0.01em; }
+.kpi .v { margin-top: 12px; font-size: 66px; line-height: 72px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+#chart { left: 40px; top: 250px; width: 1420px; height: 400px; overflow: visible; }
+.ax { position: absolute; top: 650px; font-size: 22px; color: var(--faint); width: 120px; text-align: center; margin-left: -60px; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="9.2" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="headline" class="abs" data-slot="headline">All your sources. <span class="grad">One view.</span></div>
+
+  <div id="cam" class="layer">
+    <div id="canvas" class="abs">
+      <div id="dots"></div>
+      <div id="ctitle" class="abs"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 6c5 0 5 6 9 6M7.5 18c5 0 5-6 9-6"/></svg><span data-slot="canvas-title">Sources</span><span class="sub" data-slot="canvas-sub">Drag to connect</span></div>
+      <svg id="wires" viewBox="0 0 1600 780">
+        <path class="wire" d="M410 150 C 610 150, 640 390, 800 390"/>
+        <path class="wire" d="M410 270 C 610 270, 640 390, 800 390"/>
+        <path class="wire" d="M410 390 C 610 390, 640 390, 800 390"/>
+        <path class="wire" d="M410 510 C 610 510, 640 390, 800 390"/>
+        <path id="drag" fill="none" stroke="#2F6BFF" stroke-width="4" stroke-linecap="round" d="M410 630 C 600 630, 640 630, 410 630"/>
+        <path class="wire" id="wout" d="M1000 390 C 1100 390, 1110 390, 1210 390"/>
+        <g id="pulses"></g>
+      </svg>
+      <div class="src abs" id="s0" style="top:108px"><div class="lg"><img src="assets/notion.svg" alt="" /></div><span data-slot="src-1">Notion</span><div class="port"></div></div>
+      <div class="src abs" id="s1" style="top:228px"><div class="lg"><img src="assets/figma-color.svg" alt="" /></div><span data-slot="src-2">Figma</span><div class="port"></div></div>
+      <div class="src abs" id="s2" style="top:348px"><div class="lg"><img src="assets/github.svg" alt="" /></div><span data-slot="src-3">GitHub</span><div class="port"></div></div>
+      <div class="src abs" id="s3" style="top:468px"><div class="lg"><img src="assets/google-color.svg" alt="" /></div><span data-slot="src-4">Google</span><div class="port"></div></div>
+      <div class="src abs" id="s4" style="top:588px"><div class="lg"><img src="assets/meta-color.svg" alt="" /></div><span data-slot="src-5">Meta</span><div class="port"></div>
+        <div class="ok"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+      <div id="hub-ring" class="abs"></div>
+      <div id="hub" class="abs"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg></div>
+      <div id="hub-name" class="abs" data-slot="brand">Relay</div>
+      <div id="hub-count" class="abs">4 of 5 connected</div>
+      <div id="out" class="abs"><div class="lg"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><span data-slot="output">Dashboard</span></div>
+    </div>
+    <svg id="cursor" class="abs" viewBox="0 0 44 52"><path d="M4 3 L39 27 Q42 29.5 38.5 30.5 L25 33 L32 47 Q33 49.5 30.5 50.5 L27 52 Q24.5 53 23.5 50.5 L17 36.5 L7.5 45 Q4.5 47.5 4 43.5 Z" fill="#0B1220" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- payoff dashboard -->
+  <div id="dash" class="layer">
+    <div id="ready" class="abs" data-slot="ready">You’re ready <span class="grad">to go.</span></div>
+    <div id="board" class="abs">
+      <div id="band" class="abs">
+        <div class="kpi"><div class="k" data-slot="kpi-1">Visitors</div><div class="v" data-fmt="k" data-to="48.2">0</div></div>
+        <div class="kpi"><div class="k" data-slot="kpi-2">Sign-ups</div><div class="v" data-fmt="int" data-to="3140">0</div></div>
+        <div class="kpi"><div class="k" data-slot="kpi-3">Revenue</div><div class="v" data-fmt="usd" data-to="12.4">0</div></div>
+      </div>
+      <svg id="chart" class="abs" viewBox="0 0 1420 400">
+        <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F6BFF" stop-opacity="0.22"/><stop offset="1" stop-color="#2F6BFF" stop-opacity="0"/></linearGradient>
+          <clipPath id="reveal"><rect id="revealRect" x="0" y="0" width="0" height="400"/></clipPath></defs>
+        <g stroke="#EDF1F7" stroke-width="2"><path d="M0 100H1420M0 200H1420M0 300H1420"/></g>
+        <g clip-path="url(#reveal)">
+          <path d="M0 330 C 120 320, 180 290, 236 280 S 380 300, 473 250 S 620 190, 710 205 S 860 230, 946 160 S 1100 120, 1183 110 S 1330 60, 1420 40 L1420 400 L0 400 Z" fill="url(#area)"/>
+          <path id="line" d="M0 330 C 120 320, 180 290, 236 280 S 380 300, 473 250 S 620 190, 710 205 S 860 230, 946 160 S 1100 120, 1183 110 S 1330 60, 1420 40" fill="none" stroke="#2F6BFF" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <circle id="dot" cx="1420" cy="40" r="11" fill="#fff" stroke="#2F6BFF" stroke-width="5" opacity="0"/>
+      </svg>
+      <div class="ax" style="left:40px" data-slot="day-1">Mon</div><div class="ax" style="left:277px" data-slot="day-2">Tue</div><div class="ax" style="left:513px" data-slot="day-3">Wed</div>
+      <div class="ax" style="left:750px" data-slot="day-4">Thu</div><div class="ax" style="left:987px" data-slot="day-5">Fri</div><div class="ax" style="left:1223px" data-slot="day-6">Sat</div><div class="ax" style="left:1460px" data-slot="day-7">Sun</div>
+    </div>
+  </div>
+
+  <div id="wash" class="layer"></div>
+</div>
+
+<script>
+const DUR = 9.2;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+const wires = $$('.wire');
+wires.forEach(w => { const L = w.getTotalLength(); w.dataset.len = L; gsap.set(w, { attr: { fill: 'none', stroke: '#8FB2FF', 'stroke-width': 4, 'stroke-linecap': 'round' }, strokeDasharray: L, strokeDashoffset: L }); });
+gsap.set('.ok', { scale: 0 });
+
+// ── time-driven: drag wire, data pulses, counters
+const drag = $('#drag');
+const DRAG0 = 3.6, DRAG1 = 4.3;
+const eio = gsap.parseEase('expo.inOut'), eo = gsap.parseEase('expo.out');
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const pulsesG = $('#pulses');
+const NS = 'http://www.w3.org/2000/svg';
+const pulseWires = [...wires.slice(0, 4), drag, $('#wout')];
+const pulseDots = [];
+pulseWires.forEach((w, i) => { for (let k = 0; k < 2; k++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '7'); c.setAttribute('fill', '#2F6BFF'); c.setAttribute('opacity', '0'); pulsesG.append(c); pulseDots.push({ c, w, i, k }); } });
+const hubCount = $('#hub-count');
+const vals = $$('.v');
+const fmt = (el, p) => { const to = +el.dataset.to * p;
+  return el.dataset.fmt === 'k' ? to.toFixed(1) + 'k' : el.dataset.fmt === 'usd' ? '$' + to.toFixed(1) + 'k' : Math.round(to).toLocaleString('en-US'); };
+function ui(t) {
+  // drag wire: from Meta's port to the cursor, which travels to the hub
+  const p = eio(clamp((t - DRAG0) / (DRAG1 - DRAG0)));
+  const ex = 410 + (800 - 410) * p, ey = 630 + (390 - 630) * p;
+  drag.setAttribute('d', `M410 630 C ${410 + (ex - 410) * 0.5 + 40} 630, ${ex - (ex - 410) * 0.4} ${ey}, ${ex} ${ey}`);
+  drag.style.opacity = t >= DRAG0 - 0.05 ? 1 : 0;
+  // pulses flow toward the hub, then out to the dashboard
+  pulseDots.forEach(({ c, w, i, k }) => {
+    const start = i === 4 ? 4.4 : i === 5 ? 3.7 : 3.3 + i * 0.07;
+    if (t < start || t > 5.35) { c.setAttribute('opacity', '0'); return; }
+    const L = w.getTotalLength();
+    const f = ((t - start) * 0.9 + k * 0.5) % 1;
+    const pt = w.getPointAtLength(f * L);
+    c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y);
+    c.setAttribute('opacity', String(Math.min(1, Math.sin(f * Math.PI) * 1.6)));
+  });
+  const hc = (t >= 4.35 ? 5 : 4) + ' of 5 connected';
+  if (hubCount.textContent !== hc) hubCount.textContent = hc;
+  vals.forEach((el, i) => { const v = fmt(el, eo(clamp((t - 6.75 - i * 0.12) / 1.2))); if (el.textContent !== v) el.textContent = v; });
+}
+const clock = { t: 0 };
+tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: 'none', immediateRender: true, onUpdate: () => ui(clock.t) }, 0);
+ui(0);
+
+// ── S1 · 0.0–1.5 · claim
+tl.fromTo(splitWords($('#headline')), { opacity: 0, y: 34, filter: 'blur(16px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.08 }, 0.1);
+tl.fromTo('#headline', { scale: 1 }, { scale: 1.035, duration: 1.3, ease: 'none' }, 0.1);
+tl.to('#headline', { opacity: 0, scale: 0.9, filter: 'blur(14px)', duration: 0.45, ease: 'power3.in' }, 1.3);
+tl.set('#headline', { opacity: 0 }, 1.75);
+
+// ── S2 · 1.55–3.3 · canvas pulls back, nodes land, wires draw into the hub
+tl.fromTo('#canvas', { opacity: 0, filter: 'blur(14px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.6, ease: 'power2.out' }, 1.55);
+tl.fromTo('#cam', { scale: 1.35 }, { scale: 1, duration: 1.6, ease: 'expo.out' }, 1.55);
+tl.fromTo('#ctitle', { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 1.9);
+tl.fromTo('.src', { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out', stagger: 0.07 }, 1.8);
+tl.fromTo('#hub', { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.7, ease: 'back.out(2.2)' }, 2.0);
+tl.fromTo(['#hub-name', '#hub-count'], { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out', stagger: 0.06 }, 2.25);
+tl.fromTo('#out', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' }, 2.2);
+wires.slice(0, 4).forEach((w, i) => {
+  tl.to(w, { strokeDashoffset: 0, duration: 0.55, ease: 'power2.inOut' }, 2.4 + i * 0.13);
+  tl.to(`#s${i} .port`, { borderColor: '#2F6BFF', duration: 0.2 }, 2.4 + i * 0.13);
+});
+tl.to('#wout', { strokeDashoffset: 0, duration: 0.5, ease: 'power2.inOut' }, 3.05);
+tl.to(wires, { stroke: '#2F6BFF', duration: 0.4 }, 3.3);
+
+// ── S3 · 3.3–4.7 · the pointer drags the last source into the hub
+tl.set('#cursor', { opacity: 1 }, 3.2);
+tl.fromTo('#cursor', { x: 760, y: 980 }, { x: 160 + 410 - 6, y: 150 + 630 - 4, duration: 0.4, ease: 'power3.out' }, 3.2);
+tl.to('#cursor', { scale: 0.85, duration: 0.08 }, 3.55);
+tl.to('#cursor', { x: 160 + 800 - 6, y: 150 + 390 - 4, duration: DRAG1 - DRAG0, ease: 'expo.inOut' }, DRAG0);
+tl.to('#cursor', { scale: 1, duration: 0.15 }, 4.32);
+tl.to('#s4 .port', { borderColor: '#2F6BFF', duration: 0.2 }, 3.6);
+tl.fromTo('#hub-ring', { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 1.8, duration: 0.7, ease: 'expo.out', immediateRender: false }, 4.33);
+tl.to('#hub', { scale: 1.08, duration: 0.15, ease: 'power2.out' }, 4.33);
+tl.to('#hub', { scale: 1, duration: 0.5, ease: 'back.out(3)' }, 4.48);
+tl.to('#s4 .ok', { scale: 1, duration: 0.45, ease: 'back.out(2.6)' }, 4.4);
+tl.to('#cursor', { opacity: 0, y: '+=40', duration: 0.35, ease: 'power3.in' }, 4.6);
+
+// ── S4 · 5.2–6.5 · dive into the hub; blue lifts to reveal the dashboard
+tl.to('#cam', { scale: 9, duration: 0.8, ease: 'expo.in' }, 5.2);
+tl.set('#wash', { visibility: 'visible' }, 5.88);
+tl.set('#cam', { visibility: 'hidden' }, 5.92);
+tl.set('#dash', { visibility: 'visible' }, 5.92);
+tl.fromTo('#wash', { yPercent: 0 }, { yPercent: -100, duration: 0.65, ease: 'expo.inOut' }, 5.95);
+
+// ── S5 · 6.2–9.2 · dashboard lands, counters tick, revenue line draws
+tl.fromTo(splitWords($('#ready')), { opacity: 0, y: 30, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out', stagger: 0.08 }, 6.25);
+tl.fromTo('#board', { opacity: 0, y: 90, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'expo.out' }, 6.35);
+tl.fromTo('.kpi', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.1 }, 6.6);
+tl.fromTo('#revealRect', { attr: { width: 0 } }, { attr: { width: 1420 }, duration: 1.5, ease: 'power2.inOut' }, 6.8);
+tl.fromTo('#dot', { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(3)', svgOrigin: '1420 40', immediateRender: false }, 8.25);
+</script>
+</body>
+</html>

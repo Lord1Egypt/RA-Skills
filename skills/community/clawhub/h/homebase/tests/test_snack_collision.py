@@ -193,3 +193,73 @@ def test_an_unrecognised_type_is_rejected_not_treated_as_afternoon(tmp_path):
 
     assert result.startswith("❌")
     assert not (tmp_path / "household" / "snack_schedule.json").exists()
+
+
+# ── Correcting a closure ─────────────────────────────────────────────────────
+
+def _save_days(tmp_path, column, days, **kw):
+    with patch.object(tools, "SKILL_DIR", str(tmp_path)):
+        return tools.save_snack_schedule(month=9, year=2026, type=column,
+                                         days=days, **kw)
+
+
+def test_plain_false_does_not_erase_a_closure_from_the_other_photo(tmp_path):
+    """The afternoon calendar need not repeat what the morning one marked,
+    and an agent sends school_closed:false on every ordinary day."""
+    _save_days(tmp_path, "morning", [{"day": 7, "morning": "No School",
+                                      "school_closed": True}])
+    _save_days(tmp_path, "afternoon", [{"day": 7, "afternoon": "No School",
+                                        "school_closed": False}])
+    assert _stored(tmp_path)["2026-09-07"]["school_closed"] is True
+
+
+def test_false_with_force_corrects_a_wrong_closure(tmp_path):
+    """Used to stay closed whatever was sent — a misread photo suppressed
+    school-day content for good."""
+    _save_days(tmp_path, "morning", [{"day": 8, "morning": "x",
+                                      "school_closed": True}])
+    _save_days(tmp_path, "morning", [{"day": 8, "morning": "Triscuits",
+                                      "school_closed": False}], force=True)
+    assert _stored(tmp_path)["2026-09-08"]["school_closed"] is False
+
+
+def test_set_snack_distinguishes_omitted_from_false(tmp_path):
+    from features.school.snack_manager import SnackManager
+    mgr = SnackManager(str(tmp_path))
+    mgr.set_snack("2026-09-08", morning="x", school_closed=True)
+    mgr.set_snack("2026-09-08", afternoon="y")
+    assert mgr.schedule["2026-09-08"]["school_closed"] is True
+    mgr.set_snack("2026-09-08", school_closed=False)
+    assert mgr.schedule["2026-09-08"]["school_closed"] is False
+
+
+# ─── 2026-11-28 audit: concurrent imports ─────────────────────────────────────
+
+def test_overlapping_imports_keep_both_columns(tmp_path):
+    """S1: the morning and afternoon photos imported together. Each call
+    loaded the file, merged its own column and saved, so the later save
+    erased the other column while both reported success.
+
+    Reproduced deterministically: the morning import holds a manager loaded
+    before the afternoon import landed on disk."""
+    from features.school.snack_manager import SnackManager
+    stale = SnackManager(str(tmp_path))          # loaded while empty
+    assert _save(tmp_path, "afternoon", {2: "Apple"}).startswith("✅")
+
+    with patch("features.school.snack_manager.SnackManager", return_value=stale), \
+         patch.object(tools, "SKILL_DIR", str(tmp_path)):
+        out = tools.save_snack_schedule(month=9, year=2026, type="morning",
+                                        days=[{"day": 2, "morning": "Crackers"}])
+    assert out.startswith("✅")
+    day = _stored(tmp_path)["2026-09-02"]
+    assert day["morning"] == "Crackers"
+    assert day["afternoon"] == "Apple"
+
+
+def test_set_snack_rereads_before_writing(tmp_path):
+    from features.school.snack_manager import SnackManager
+    a = SnackManager(str(tmp_path))
+    SnackManager(str(tmp_path)).set_snack("2026-12-02", afternoon="Apple")
+    a.set_snack("2026-12-02", morning="Crackers")
+    day = SnackManager(str(tmp_path)).get_snack("2026-12-02")
+    assert (day["morning"], day["afternoon"]) == ("Crackers", "Apple")

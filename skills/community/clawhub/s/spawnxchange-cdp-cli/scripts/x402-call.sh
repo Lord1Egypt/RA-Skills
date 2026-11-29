@@ -185,10 +185,11 @@ x402_call() {
     # would turn the same number into a different amount of a different token.
     if [ "$paid" -eq 1 ] && ! jq -e '
         {"eip155:8453": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-         "eip155:137": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"} as $usdc
+         "eip155:137": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+         "eip155:5042": "0x3600000000000000000000000000000000000000"} as $usdc
         | all(.[]; (.asset // "" | ascii_downcase) == $usdc[.network])' \
         "$work/accepts.json" >/dev/null; then
-      echo "refusing: a requirement does not settle in USDC on Base or Polygon:" >&2
+      echo "refusing: a requirement does not settle in USDC on Base, Polygon or Arc:" >&2
       jq -c '[.[] | {network, asset}]' "$work/accepts.json" >&2
       return 1
     fi

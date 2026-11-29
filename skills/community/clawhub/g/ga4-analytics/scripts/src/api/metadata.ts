@@ -3,7 +3,7 @@
  */
 
 import { getClient, getPropertyId } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 
 /**
  * Dimension metadata
@@ -35,7 +35,7 @@ export interface MetadataResponse {
 /**
  * Get all available dimensions for the property
  */
-export async function getAvailableDimensions(save = true): Promise<MetadataResponse> {
+export async function getAvailableDimensions(save = savingEnabled()): Promise<MetadataResponse> {
   const client = getClient();
   const property = getPropertyId();
 
@@ -57,7 +57,7 @@ export async function getAvailableDimensions(save = true): Promise<MetadataRespo
 /**
  * Get all available metrics for the property
  */
-export async function getAvailableMetrics(save = true): Promise<MetadataResponse> {
+export async function getAvailableMetrics(save = savingEnabled()): Promise<MetadataResponse> {
   const client = getClient();
   const property = getPropertyId();
 
@@ -79,7 +79,7 @@ export async function getAvailableMetrics(save = true): Promise<MetadataResponse
 /**
  * Get full property metadata (dimensions and metrics)
  */
-export async function getPropertyMetadata(save = true): Promise<MetadataResponse> {
+export async function getPropertyMetadata(save = savingEnabled()): Promise<MetadataResponse> {
   const client = getClient();
   const property = getPropertyId();
 

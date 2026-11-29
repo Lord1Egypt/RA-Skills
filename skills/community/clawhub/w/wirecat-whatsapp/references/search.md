@@ -5,8 +5,8 @@ the previous answer.
 
 ## Search
 
-- **Start with `wa personal search all`**: messages and notes on this machine in one answer, each hit typed. Narrow
-  with `wa personal search messages`. For a natural question or uncertain wording, use
+- **Start with `wa personal search messages`**: the WhatsApp messages on this machine. For a natural question or
+  uncertain wording, use
   `wa personal search messages 'deposit paid?' --discover`; inspect the messages, not the first score.
 - **The query language is strict Lucene**: phrases, AND/OR/NOT, field groups and date ranges. Words and quoted
   phrases include word forms; use `exact:` or `--exact` for exact forms. Dates: `date:today`, `date:7d`; links:
@@ -59,7 +59,6 @@ wa personal contacts context 100000000000001@lid --limit 10 --offline --json  # 
 wa personal messages list 120363000000000001@g.us --limit 20 --json  # the latest messages, oldest first
 wa personal messages list 120363000000000001@g.us starred:true --json  # starred, from the store
 wa personal messages context 120363000000000001@g.us 3EB0A1B2C3D4E5F6A7B8 --before-n 3 --after-n 3 --json
-wa personal search all "invoice march" --json      # messages and notes kept on this machine
 wa personal search messages "invoice march" --json # WhatsApp messages only
 ```
 

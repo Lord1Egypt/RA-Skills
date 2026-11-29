@@ -128,13 +128,26 @@ deps = [
     ("pypdf", "pip install pypdf"),
 ]
 
+# bin/homebase.sh runs .venv/bin/python3 and nothing else, so dependencies
+# found in some other interpreter prove nothing about the tools starting.
+_venv_python = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            ".venv", "bin", "python3")
+check(".venv/bin/python3 exists (the interpreter bin/homebase.sh runs)",
+      os.access(_venv_python, os.X_OK),
+      "Run: python3.12 -m venv .venv && .venv/bin/pip install -e .")
+_in_venv = os.path.realpath(sys.prefix) == os.path.realpath(
+    os.path.dirname(os.path.dirname(_venv_python)))
+check("running under .venv", _in_venv,
+      "Re-run as: .venv/bin/python setup_check.py — the checks below are "
+      "about whichever Python runs this script", warn=True)
+
 for module, install_cmd in deps:
     try:
         importlib.import_module(module.split(".")[0])
         check(f"{module.split('.')[0]} installed", True)
     except ImportError:
         check(f"{module.split('.')[0]} installed", False,
-              f"Run: {install_cmd}")
+              f"Run: .venv/bin/{install_cmd}")
 
 
 # Note: this skill does NOT call any LLM directly. The OpenClaw agent

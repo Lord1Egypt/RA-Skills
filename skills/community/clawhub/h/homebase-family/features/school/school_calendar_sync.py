@@ -13,7 +13,7 @@ import logging
 import os
 import re
 import time
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +43,18 @@ def _mime_to_ext(mime: str) -> str:
 
 
 def download_image_attachments(
-    msg_id: str, payload: Dict, save_dir: str
+    msg_id: str, payload: Dict, save_dir: str,
+    unread: Optional[List[str]] = None,
 ) -> List[str]:
     """Download all image attachments from a Gmail message and save to disk.
 
-    Returns list of absolute file paths for saved images.
+    Returns list of absolute file paths for saved images. The name of each
+    image that could not be read is appended to `unread`, if given, so the
+    caller can say a flyer exists rather than silently leave it out.
+
+    These are photos of children's school notices: the directory is created
+    0700 and each file 0600, whatever the process umask (a 022 umask made
+    them 0644).
 
     Took a Gmail `service` as its first argument until 2026-09-07; downloads
     now go through core.gmail and the `gog` CLI. The MIME walk is unchanged
@@ -57,7 +64,8 @@ def download_image_attachments(
     image_parts: list = []
     _collect_image_parts(payload, image_parts)
 
-    os.makedirs(save_dir, exist_ok=True)
+    os.makedirs(save_dir, mode=0o700, exist_ok=True)
+    os.chmod(save_dir, 0o700)
     paths: List[str] = []
 
     for idx, part in enumerate(image_parts):
@@ -79,18 +87,22 @@ def download_image_attachments(
         try:
             if attachment_id:
                 img_bytes = gmail.get_attachment(msg_id, attachment_id)
-                if not img_bytes:
-                    continue
             elif inline_data:
                 img_bytes = base64.urlsafe_b64decode(inline_data)
             else:
-                continue
+                img_bytes = None
+            if not img_bytes:
+                raise ValueError("no content")
 
-            with open(save_path, "wb") as f:
+            fd = os.open(save_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "wb") as f:
                 f.write(img_bytes)
+            os.chmod(save_path, 0o600)   # an existing file keeps its old mode
             paths.append(os.path.abspath(save_path))
-        except Exception:
-            continue
+        except Exception as e:
+            logger.warning("image %s on %s not read: %s", safe_name, msg_id, e)
+            if unread is not None:
+                unread.append(filename or safe_name)
 
     return paths
 

@@ -48,10 +48,10 @@ To change many cards at once, such as setting `source` on every card under a lab
 
 ## Review the verses
 
-1. Call get_review_queue with `today` set to the user's current local date (`YYYY-MM-DD`). Work the date out when you call; a date from earlier in the conversation may be stale, and a wrong date returns the wrong verses. The default box is Due.
+1. Call get_review_queue with `today` set to the user's current local date (`YYYY-MM-DD`) and `language` set to the language the user is talking in (`en`, `es` …). Work the date out when you call; a date from earlier in the conversation may be stale, and a wrong date returns the wrong verses. Without `language`, the box and verdict words come in the account's reference language, which may be another one. The default box is Due.
 2. Run the session by the response. Its `quiz_protocol`, `hint_ladder` and `session` fields are the rules. In short:
    - Give only the prompt side of a card (the reference in the Due box, the passage in the Known box), then wait for the user to recite.
-   - One verse per turn. Grade against `passage`: remembered or forgotten. When something was missed, say what.
+   - One verse per turn. Grade against `passage`: remembered or forgotten, in the words of `ui`. When something was missed, say what.
    - A forgotten verse comes back later. The session ends when every verse has been remembered, not after one pass.
    - Give hints only when asked, in the order of `hint_ladder`.
    - At the end, report the words recalled against `session.daily_goal_words`.

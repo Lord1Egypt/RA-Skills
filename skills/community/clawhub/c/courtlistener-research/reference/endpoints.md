@@ -19,11 +19,11 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `courtlistener_people`
 
 - **HTTP:** `GET /courtlistener/people`
-- **What:** Browse CourtListener judicial people. Lists CourtListener's anonymous public judicial-person directory. Provide person_id to retrieve one public person record. The response contains only public directory and position-summary metadata; sensitive biographical fields are excluded.
-- **Params:** `cursor` (string, optional) — Cursor from a prior response's next_cursor field; `person_id` (integer, optional) — CourtListener person identifier
+- **What:** Browse CourtListener judicial people. Lists CourtListener's anonymous public judicial-person directory, 20 people per page, with a cursor for the next page. Provide person_id to retrieve one public person record, which also carries position_count (the judicial and non-judicial positions on the person's public profile); directory listings omit position_count because the directory does not show positions. Sensitive biographical fields are excluded.
+- **Params:** `cursor` (string, optional) — Opaque cursor from a prior response's next_cursor field; omit it for the first page. Ignored with person_id; `person_id` (integer, optional) — CourtListener person identifier
 
 ### `courtlistener_search`
 
 - **HTTP:** `GET /courtlistener/search`
-- **What:** Search CourtListener opinions. Searches CourtListener's opinion-search index by text and returns opinion-result metadata with a cursor for the next page. The endpoint does not return opinion detail, dockets, judges, alerts, or account data.
-- **Params:** `cursor` (string, optional) — Cursor from a prior response's next_cursor field; `q` (string, **required**) — Opinion search text
+- **What:** Search CourtListener opinions. Searches CourtListener's public opinion search by text and returns one page of up to 20 opinion results (case name, court, date filed, docket number, citations, snippet and opinion URL) with a cursor for the next page. Each result's court is the short court name CourtListener shows next to the case; court_id is not returned. The endpoint does not return opinion text, dockets, judges, alerts, or account data.
+- **Params:** `cursor` (string, optional) — Opaque cursor from a prior response's next_cursor field; omit it for the first page; `q` (string, **required**) — Opinion search text

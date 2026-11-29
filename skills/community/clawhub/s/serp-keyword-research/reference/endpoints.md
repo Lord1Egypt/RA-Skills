@@ -157,7 +157,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `brave_search`
 
 - **HTTP:** `GET /brave/search`
-- **What:** Search Brave. Returns web search results from Brave Search for a query string, along with offset-based pagination, related queries, discussions, videos, and the right-side knowledge card when Brave includes one. Use time_range for preset ranges or date_from/date_to for a custom YYYY-MM-DD range. Locale defaults to country=us and lang=en-us.
+- **What:** Search Brave. Returns web search results from Brave Search for a query string, along with offset-based pagination, related queries, discussions, videos, and the right-side knowledge card when Brave includes one. Use time_range for preset ranges or date_from/date_to for a custom YYYY-MM-DD range. Brave cloaks result and discussion links behind search.brave.com/go/v1/ since 2026-11-25; each link is resolved to its destination URL in parallel (cloaked_url keeps Brave's link, url_cloaked marks the rare link that could not be resolved). Locale defaults to country=us and lang=en-us.
 - **Params:** `country` (string, optional) — Brave result country; defaults to us; `date_from` (string, optional) — Custom start date in YYYY-MM-DD; requires date_to; `date_to` (string, optional) — Custom end date in YYYY-MM-DD; requires date_from; `lang` (string, optional) — Brave UI language; defaults to en-us; `offset` (integer, optional) — Zero-based Brave result page; `q` (string, **required**) — Search query; `time_range` (string, optional) — Preset time filter: any, day, week, month, year, or custom
 
 ### `brave_suggest`

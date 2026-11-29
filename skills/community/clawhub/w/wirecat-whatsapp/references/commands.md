@@ -13,9 +13,9 @@ WhatsApp; `effects.local: "write"` alone, a write to this machine. `commands --j
 
 ## What WhatsApp can do
 
-**The tree is shared with tg and max, and WhatsApp does not have all of it yet.** A command the WhatsApp side cannot
-do answers exit `2` with "this messenger cannot …" or "WhatsApp cannot …". Everything that reads the local store
-works. Today `wa` connects for:
+**The command tree is shared with other WireCat messengers, and WhatsApp does not have all of it yet.** A command
+the WhatsApp side cannot do answers exit `2` with "this messenger cannot …" or "WhatsApp cannot …". Everything that
+reads the local store works. Today `wa` connects for:
 
 - linking, the account, older history of one chat (`messages sync`);
 - sending text (with `--reply-to`), one file per message or a photo and a video as an album, `messages edit`,
@@ -29,7 +29,7 @@ works. Today `wa` connects for:
 - `doctor --online`, `serve` and `watch` ([connection](connection.md)).
 
 Not built yet: `chats inspect`, more files in one message than a photo and a video, listing a community's groups or
-linking one, `account sessions`, `chats create --channel`. What WhatsApp itself lacks is in [groups](groups.md),
+linking one, `account devices`, `chats create --channel`. What WhatsApp itself lacks is in [groups](groups.md),
 [sending](sending.md) and [search](search.md).
 
 ## Machine execution

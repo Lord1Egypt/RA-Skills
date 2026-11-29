@@ -1,8 +1,8 @@
 ---
 name: netlify
 description: |
-  Netlify API integration with managed OAuth. View sites, deploys, builds, DNS zones, and environment variables.
-  Use this skill when users want to view Netlify site information, check deploy status, or review build logs. Write operations (creating sites, triggering builds, modifying DNS or env vars) require explicit user approval with specific resource identifiers.
+  Netlify API integration with managed OAuth. Read the current user and the accounts it belongs to; list, create, update, enable, disable, and delete sites, and manage an account's members; read and provision a site's SSL certificate; list, create, update, cancel, restore, lock, and unlock deploys; list and trigger builds; manage environment variables, DNS zones and records, build hooks, and webhooks (which send site events to a URL the user supplies); list forms and their submissions and delete either; and list functions and available add-on services.
+  Use this skill when users want to view Netlify site information, check deploy status, or review build logs. Write operations (creating, changing, or deleting sites, members, deploys, DNS, env vars, hooks, webhooks, or form data; triggering builds; provisioning SSL certificates) require explicit user approval with specific resource identifiers.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Requires network access and valid Maton API key.
   Calls run through the `maton` CLI with OAuth login, or over raw HTTP with a Maton API key where the CLI cannot be installed. Every call is authenticated as the user's connection and reaches only what that connection's authorization allows, which the provider enforces on every request; the endpoints documented here are the ones this skill uses, and any other endpoint of this app needs the user to ask for it by name. Default to read and list calls, and confirm every write or new connection with the user.
@@ -108,7 +108,7 @@ maton connection create netlify
 
 `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which Netlify endpoints the connection may call; see [Change Access Policy](#change-access-policy).
 
-[references/access-policy.md](references/access-policy.md) lists the access policy for read-only access and every reviewed endpoint, marked read or write (also at https://docs.maton.ai/netlify#permissions).
+[references/access-policy.md](references/access-policy.md) lists the read-only access policy (its read endpoints are listed with descriptions at https://docs.maton.ai/netlify#permissions).
 
 Refer to `maton connection create --help` for possible flags and values.
 
@@ -167,7 +167,7 @@ An access policy limits which Netlify endpoints a connection may call through Ma
 
 A call must match an allow rule and no deny rule. `method` is an HTTP method or `*`; `path` is relative to the app, where `*` or `{name}` matches one segment (in an allow rule, not one ending in a `:verb` custom method), a trailing `**` the rest, and `{id}:verb` a Google-style custom method. An optional `"when": {"graphql": "query"}` (or `"mutation"`) limits a GraphQL endpoint to that kind of operation. Pass the policy as JSON with `--access-policy`, or from a file with `--access-policy-file` (`-` for stdin); `--access-policy null` removes every restriction, as `"access_policy": null` does in the API.
 
-For read-only Netlify access, start from the policy in [references/access-policy.md](references/access-policy.md); it also lists every reviewed endpoint, for narrower or custom rules.
+For read-only Netlify access, start from the policy in [references/access-policy.md](references/access-policy.md), and change its rules for narrower or custom access.
 
 Refer to `maton connection update --help` for possible flags and values.
 
@@ -1139,7 +1139,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **Default to read-only operations.** Always start by listing or retrieving resources to confirm account, site, and resource identifiers before proposing any changes.
 - **All write operations require explicit user approval with specific identifiers.** Before executing any create, update, or delete call:
   1. Retrieve and display the target resource (site name/ID, deploy ID, DNS zone, env var key) so the user can verify.
-  2. Clearly describe the intended effect (e.g., "This will delete site 'my-production-app' (site_id: abc123) and all its deploys").
+  2. Clearly describe the intended effect (e.g., "This deletes site 'my-production-app' (site_id: abc123) and all its deploys").
   3. Wait for explicit user confirmation before proceeding.
 - **High-impact operations require extra caution.** Deleting sites, modifying DNS zones/records, changing environment variables, and triggering production builds can affect live websites. These actions must include a summary of consequences and require confirmation.
 - **Prefer reversible actions.** Use deploy locking over deletion, and rollback (restore deploy) over redeploying. Always confirm destructive operations like site deletion or DNS zone removal.

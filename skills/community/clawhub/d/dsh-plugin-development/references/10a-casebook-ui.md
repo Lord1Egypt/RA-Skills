@@ -3,7 +3,7 @@
 > **文件来源**：本文件由 `10-community-casebook.md` 拆分而来，正文为原文的**逐行搬迁**，未做改写。
 > **本册性质**：**全部是上游一手素材原文** —— 性质不一：既有官方文档的**逐字摘录（属权威原文）**，也有调研期写下的**粗笔记（仅备查）**。**读某一段前，务必连带读该段开头的取材说明**，那是判断这段能信多少的依据。
 > **不要整读**：先 `grep -n '^#{1,2} '` 拿小节清单，再只读需要的那一节。总索引见 `10-community-casebook.md`。
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.2-rc.5` / commit `9c2670d3bc`，2026-11-18），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 
@@ -1447,7 +1447,7 @@ packages/dsh-web-all/src/shells/...   （tests 见下）
 ### 5. 在浏览器半区 import 了不该 import 的包，bundle 直接不加载
 
 现象：控制台报 `client-modules: require("...") missed the module table — not a platform seed word, not a materialized module, and no registered package factory`。
-**可执行建议**：**浏览器半区里 `@deepseek-ai/*` 只能写 `import type`**；要用值只允许**平台种子表**里的那 9 个 specifier（react 四件套 + `@deepseek-ai/cordis` + `dsh-client-store` + `dsh-client-ui-slots` + `dsh-client-ui-primitives` + `dsh-client-ui-dockkit`；权威来源 `packages/client/web/src/platform.ts:8-14`）。需要别的插件的功能时，**不要 `import` 它**，改用 **cordis 服务**（`ctx.slots` / `ctx.sessions` / `ctx.workspaces`）或插槽（见 §二.4.4 与 `packages/AGENTS.md` 的"浏览器 bundle 纯度门"）。
+**可执行建议**：**浏览器半区里 `@deepseek-ai/*` 只能写 `import type`**；要用值只允许**平台种子表**里的那 9 个 specifier（react 四件套 + `@deepseek-ai/cordis` + `dsh-client-store` + `dsh-client-ui-slots` + `dsh-client-ui-primitives` + `dsh-client-ui-dockkit`；权威来源 `packages/client/web/src/platform.ts:12-18`）。需要别的插件的功能时，**不要 `import` 它**，改用 **cordis 服务**（`ctx.slots` / `ctx.sessions` / `ctx.workspaces`）或插槽（见 §二.4.4 与 `packages/AGENTS.md` 的"浏览器 bundle 纯度门"）。
 
 > 🔧 **校正（2026-09-11）**：本节原文写「只用平台种子表允许的**四个**（react / cordis / ui-slots / ui-primitives）」——那是**低估**，且写的是简写名而非真实 specifier。已按源码改为 9 个全名。见 `14-inbound-http-and-timers.md` §17.3。
 

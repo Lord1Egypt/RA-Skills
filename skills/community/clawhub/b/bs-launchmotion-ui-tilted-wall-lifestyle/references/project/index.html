@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Tilted Photo Wall</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 640px at 50% 30%, rgba(47,107,255,0.11), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 50%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 50%, black, transparent 75%); }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 50%, #4D8DFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w { display: inline-block; }
+
+#intro { left: 0; top: 462px; width: 1920px; text-align: center; font-size: 120px; line-height: 140px; font-weight: 600; letter-spacing: -0.045em; }
+
+/* tilted wall */
+#wallcam { visibility: hidden; }
+#wall { left: -372px; top: -108px; width: 2664px; height: 1296px; transform-origin: 1332px 648px;
+  transform: perspective(2400px) rotateX(30deg) rotateZ(-13deg); }
+.wt { width: 360px; height: 240px; border-radius: 22px; overflow: hidden; background: #C9D3E3;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.08), 0 24px 50px -24px rgba(16,24,40,0.45); }
+.wt img, .wt video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.wt .ring { position: absolute; inset: 0; border-radius: 22px; box-shadow: inset 0 0 0 6px var(--blue); opacity: 0; }
+.vtag { position: absolute; left: 16px; bottom: 16px; width: 40px; height: 40px; border-radius: 50%; background: rgba(11,18,32,0.5); display: flex; align-items: center; justify-content: center; }
+#veil { background: radial-gradient(900px 520px at 50% 50%, rgba(244,246,250,0.6), rgba(244,246,250,0) 70%); opacity: 0; }
+
+/* filter card */
+#card { left: 360px; top: 330px; width: 1200px; height: 420px; border-radius: 36px; background: rgba(255,255,255,0.86); opacity: 0;
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255,255,255,0.9);
+  box-shadow: 0 2px 4px rgba(16,24,40,0.05), 0 40px 100px -40px rgba(16,24,40,0.5); }
+#card-eyebrow { left: 0; top: 54px; width: 1200px; text-align: center; font-size: 26px; font-weight: 500; color: var(--muted); letter-spacing: -0.01em; }
+#card-title { left: 0; top: 100px; width: 1200px; text-align: center; font-size: 104px; line-height: 120px; font-weight: 600; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+#chips { left: 0; top: 276px; width: 1200px; display: flex; justify-content: center; gap: 18px; }
+.chip { position: relative; height: 72px; padding: 0 32px; border-radius: 36px; background: var(--surface); border: 1px solid var(--line);
+  font-size: 28px; font-weight: 500; line-height: 70px; letter-spacing: -0.01em; color: #344054; overflow: hidden; opacity: 0; }
+.chip .on { position: absolute; inset: -1px; border-radius: 36px; background: var(--blue); color: #fff; text-align: center; line-height: 72px; opacity: 0;
+  box-shadow: 0 10px 24px -8px rgba(47,107,255,0.7); }
+
+/* hero match cut + detail panel */
+#panel { left: 140px; top: 120px; width: 1640px; height: 840px; border-radius: 36px; background: var(--surface); border: 1px solid var(--line); opacity: 0;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 50px 120px -50px rgba(16,24,40,0.45); }
+#hero { left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; visibility: hidden; }
+#hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+#side { left: 1270px; top: 296px; width: 460px; }
+.si { opacity: 0; }
+#eyebrow { font-size: 24px; font-weight: 500; color: var(--blue-deep); letter-spacing: -0.005em; display: flex; align-items: center; gap: 10px; }
+#title { margin-top: 20px; font-size: 68px; line-height: 76px; white-space: nowrap; font-weight: 600; letter-spacing: -0.04em; }
+.meta { margin-top: 44px; display: flex; flex-direction: column; gap: 22px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.row .k { font-size: 24px; color: var(--muted); }
+.row .v { font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+#dl { position: relative; margin-top: 60px; height: 84px; border-radius: 42px; background: var(--ink); color: #fff; overflow: hidden;
+  box-shadow: 0 18px 40px -16px rgba(11,18,32,0.55); }
+#dl-fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(90deg, #1D4ED8, #2F6BFF); transform-origin: 0 50%; }
+.dl-l { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 28px; font-weight: 500; letter-spacing: -0.01em; }
+#toast { left: 0; top: 24px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#toast > div { display: flex; align-items: center; gap: 18px; height: 84px; padding: 0 34px 0 18px; border-radius: 42px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 2px 4px rgba(16,24,40,0.05), 0 24px 60px -20px rgba(16,24,40,0.35); font-size: 28px; font-weight: 500; letter-spacing: -0.01em; }
+.okdot { width: 52px; height: 52px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px -6px rgba(47,107,255,0.8); }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="11" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="intro" class="abs" data-slot="intro">Every shot, <span class="grad">ready to use.</span></div>
+
+  <div id="wallcam" class="layer">
+    <div id="drift" class="layer">
+      <div id="wall" class="abs">
+      <div class="wt abs other" style="left:0px;top:0px"><img src="assets/city-skyline.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:384px;top:0px"><img src="assets/fjord-mist.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:768px;top:0px"><img src="assets/waves-aerial.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1152px;top:0px"><img src="assets/dune.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1536px;top:0px"><img src="assets/towers-up.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:1920px;top:0px"><img src="assets/sailboat.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:2304px;top:0px"><img src="assets/peak.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:0px;top:264px"><img src="assets/forest-lake.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:384px;top:264px"><img src="assets/palms-bay.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:768px;top:264px"><img src="assets/car-studio.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:1152px;top:264px"><img src="assets/moon-sea.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1536px;top:264px"><img src="assets/glass-house.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1920px;top:264px"><img src="assets/mountain-poster.jpg" alt="" /><video id="vclip" class="clip" src="assets/mountain-clip.mp4" data-start="1.0" data-duration="4" data-track-index="0" muted playsinline></video><div class="vtag"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+      <div class="wt abs other" style="left:2304px;top:264px"><img src="assets/city-street.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:0px;top:528px"><img src="assets/sailboat.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:384px;top:528px"><img src="assets/peak.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:768px;top:528px"><img src="assets/city-street.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" id="hero-tile" style="left:1152px;top:528px"><img src="assets/shore-figure.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1536px;top:528px"><img src="assets/fjord-mist.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:1920px;top:528px"><img src="assets/waves-aerial.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:2304px;top:528px"><img src="assets/dune.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:0px;top:792px"><img src="assets/towers-up.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:384px;top:792px"><img src="assets/moon-sea.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:768px;top:792px"><img src="assets/glass-house.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1152px;top:792px"><img src="assets/forest-lake.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:1536px;top:792px"><img src="assets/palms-bay.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1920px;top:792px"><img src="assets/city-skyline.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:2304px;top:792px"><img src="assets/car-studio.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:0px;top:1056px"><img src="assets/waves-aerial.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:384px;top:1056px"><img src="assets/dune.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:768px;top:1056px"><img src="assets/sailboat.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1152px;top:1056px"><img src="assets/peak.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:1536px;top:1056px"><img src="assets/city-street.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs coast" style="left:1920px;top:1056px"><img src="assets/moon-sea.webp" alt="" /><div class="ring"></div></div>
+      <div class="wt abs other" style="left:2304px;top:1056px"><img src="assets/fjord-mist.webp" alt="" /><div class="ring"></div></div>
+      </div>
+    </div>
+    <div id="veil" class="layer"></div>
+  </div>
+
+  <div id="card" class="abs">
+    <div id="card-eyebrow" class="abs" data-slot="library-name">Northstar Library</div>
+    <div id="card-title" class="abs" data-slot="library-count">12,000 photos <span class="grad">&amp; clips</span></div>
+    <div id="chips" class="abs">
+      <div class="chip" id="chip-hit"><span data-slot="chip-1">Coast</span><div class="on" data-slot="chip-1-on">Coast</div></div>
+      <div class="chip"><span data-slot="chip-2">Cities</span></div>
+      <div class="chip"><span data-slot="chip-3">Mountains</span></div>
+      <div class="chip"><span data-slot="chip-4">Night</span></div>
+      <div class="chip"><span data-slot="chip-5">Cars</span></div>
+    </div>
+  </div>
+
+  <div id="panel" class="abs"></div>
+  <div id="side" class="abs">
+    <div id="eyebrow" class="si"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L7 21"/></svg><span data-slot="detail-eyebrow">Coast · Photo</span></div>
+    <div id="title" class="si" data-slot="detail-title">Blue hour shore</div>
+    <div class="meta">
+      <div class="row si"><span class="k" data-slot="meta-1-k">Size</span><span class="v" data-slot="meta-1-v">6000 × 4000</span></div>
+      <div class="row si"><span class="k" data-slot="meta-2-k">License</span><span class="v" data-slot="meta-2-v">Commercial use</span></div>
+      <div class="row si"><span class="k" data-slot="meta-3-k">Format</span><span class="v" data-slot="meta-3-v">RAW + JPG</span></div>
+    </div>
+    <div id="dl" class="si">
+      <div id="dl-fill"></div>
+      <div class="dl-l" id="dl-a"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg><span data-slot="cta">Download 4K</span></div>
+      <div class="dl-l" id="dl-b"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-slot="cta-done">Downloaded</span></div>
+    </div>
+  </div>
+  <div id="hero" class="abs"><img src="assets/shore-figure.webp" alt="" /></div>
+  <div id="toast" class="abs"><div><div class="okdot"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="toast">Saved to your project</span></div></div>
+</div>
+
+<script>
+const DUR = 11;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3, frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return; if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+// ── 0–1.7 · intro headline rises word by word, then lifts as the wall arrives
+tl.fromTo(splitWords($('#intro')), { opacity: 0, y: 60, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.08 }, 0.1);
+tl.to('#intro', { opacity: 0, y: -120, filter: 'blur(12px)', duration: 0.5, ease: 'power3.in' }, 1.25);
+
+// ── 1.1–4.4 · tilted wall rises as one sheet and drifts up-left
+tl.set('#wallcam', { visibility: 'visible' }, 1.1);
+tl.fromTo('#drift', { x: 120, y: 1150 }, { x: 0, y: 0, duration: 1.29, ease: 'expo.out' }, 1.1);
+tl.to('#drift', { x: -90, y: -70, duration: 3.0, ease: 'none' }, 2.4);
+
+// ── 2.3–4.3 · library card lands, the "Coast" filter is picked, matching photos light up
+tl.to('#veil', { opacity: 1, duration: 0.6 }, 2.2);
+tl.fromTo('#card', { opacity: 0, y: 50, scale: 0.95 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'expo.out' }, 2.3);
+tl.fromTo('#card-eyebrow', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 2.4);
+tl.fromTo(splitWords($('#card-title')), { opacity: 0, y: 40, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.06 }, 2.45);
+tl.fromTo('.chip', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05 }, 2.7);
+tl.to('#chip-hit', { scale: 0.93, duration: 0.09, ease: 'power2.out' }, 3.3);
+tl.to('#chip-hit', { scale: 1, duration: 0.35, ease: 'back.out(3)' }, 3.39);
+tl.to('#chip-hit .on', { opacity: 1, duration: 0.2 }, 3.33);
+tl.to('.wt.other', { opacity: 0.22, filter: 'saturate(0.3)', duration: 0.5, ease: 'power2.out' }, 3.45);
+tl.to('.wt.coast .ring', { opacity: 1, duration: 0.3, ease: 'power2.out', stagger: 0.02 }, 3.45);
+tl.to('#card', { opacity: 0, y: -40, scale: 0.97, filter: 'blur(8px)', duration: 0.45, ease: 'power3.in' }, 4.05);
+tl.to('#veil', { opacity: 0, duration: 0.4 }, 4.1);
+
+// ── 4.3–5.15 · camera pushes into the hero photo until it fills the frame
+tl.fromTo('#wallcam', { scale: 1 }, { scale: 7.5, duration: 0.85, ease: 'expo.in', transformOrigin: '872px 470px' }, 4.3);
+tl.to('#hero-tile .ring', { opacity: 0, duration: 0.3 }, 4.3);
+
+// ── 5.15 · match cut to the flat photo, which settles into the detail panel
+tl.set('#hero', { visibility: 'visible' }, 5.15);
+tl.set('#wallcam', { visibility: 'hidden' }, 5.15);
+tl.fromTo('#hero img', { scale: 1.12 }, { scale: 1, duration: 1.4, ease: 'expo.out' }, 5.15);
+tl.fromTo('#hero', { x: 0, y: 0, width: 1920, height: 1080, borderRadius: 0 },
+  { x: 180, y: 160, width: 1040, height: 760, borderRadius: 24, duration: 1.0, ease: 'expo.inOut' }, 5.75);
+tl.fromTo('#panel', { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.8, ease: 'expo.out' }, 6.3);
+tl.fromTo('.si', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 6.45);
+
+// ── 8.0–9.4 · download is pressed, progress fills, confirmation toast drops in
+gsap.set('#dl-fill', { scaleX: 0 });
+gsap.set('#dl-b', { opacity: 0 });
+tl.to('#dl', { scale: 0.96, duration: 0.09, ease: 'power2.out' }, 8.0);
+tl.to('#dl', { scale: 1, duration: 0.35, ease: 'back.out(3)' }, 8.09);
+tl.to('#dl-fill', { scaleX: 1, duration: 0.9, ease: 'power2.inOut' }, 8.1);
+tl.to('#dl-a', { opacity: 0, y: -16, duration: 0.25, ease: 'power3.in' }, 8.9);
+tl.fromTo('#dl-b', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: 'expo.out' }, 9.05);
+tl.fromTo('#toast', { opacity: 0, y: -90 }, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out' }, 9.2);
+tl.fromTo('.okdot', { scale: 0 }, { scale: 1, duration: 0.45, ease: 'back.out(2.6)' }, 9.35);
+tl.fromTo('#hero img', { scale: 1 }, { scale: 1.05, duration: 4.4, ease: 'none', immediateRender: false }, 6.6);
+</script>
+</body>
+</html>

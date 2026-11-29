@@ -7,6 +7,17 @@ description: "YZL-AIoT 北向接入技能（yzl-aiot-north，平台 aiot.yzlkj.c
 > 设备端固件 → `yzl-aiot-south`；平台总入口 → `yzl-aiot`；开放平台 `open.yzlkj.com` → `yzl-open-api`（不是同一套系统）。
 > 北向 REST 与南向设备链路（TCP 41032 / UDP 40501 / MQTT 1883）是两条链路，认证、限流都不同。
 
+## 📥 安装来源
+
+| 来源 | 命令 | 说明 |
+|---|---|---|
+| ClawHub（推荐） | `clawhub install yzl-aiot-north` | 带版本号，可用 `clawhub update yzl-aiot-north` 升级 |
+| Gitee（国内稳定） | `git clone https://gitee.com/yzl-aiot/yzl-aiot-north.git` | 克隆后复制到 `~/.dsh/skills/yzl-aiot-north/` |
+| GitHub | `git clone https://github.com/yzlkj/yzl-aiot-north.git` | 国内网络可能不稳定，仅作备选 |
+
+> 国内网络建议优先 ClawHub 或 Gitee；从 Gitee/GitHub 安装后，同样可用 `python tool.py check-update` 检查新版本。
+
+
 ## ⚙️ 运行时要求
 
 - **Python ≥ 3.8 / Node.js ≥ 18**：直接用 `lib/north_client.py`（标准库）或 `lib/north_client.mjs`（原生 fetch），**无需安装 SDK 或第三方包**
@@ -275,6 +286,10 @@ c.telemetry("DEV-1")
 - 官网：www.yzlkj.com
 
 ## 版本历史
+
+### v2.0.2 (2026-11-29) — 补充安装来源
+- 📥 新增「安装来源」：ClawHub / Gitee / GitHub
+- ℹ️ 接口与行为不变
 
 ### v2.0.0 (2026-11-27) — 自带接口库（一个接口一个方法）
 - 🧰 新增 `lib/north_client.py`（标准库）与 `lib/north_client.mjs`（原生 fetch），覆盖全部北向 REST 接口

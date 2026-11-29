@@ -1146,7 +1146,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **Default to read-only operations.** Always start by listing or retrieving resources to confirm identifiers before proposing any changes.
 - **All write operations require explicit user approval with specific identifiers.** Before executing any create, update, or delete call:
   1. Retrieve and display the target resource (matter name/ID, contact name, document title) so the user can verify.
-  2. Clearly describe the intended effect (e.g., "This will delete matter 'Smith v. Jones' (ID: 12345) and its associated data").
+  2. Clearly describe the intended effect (e.g., "This permanently deletes matter 'Smith v. Jones' (ID: 12345) and its associated data").
   3. Wait for explicit user confirmation before proceeding.
 - **High-impact operations require extra caution.** Deleting matters, modifying billing records, or changing contact information can affect legal case data. These actions must include a summary of consequences and require confirmation.
 - **Use least privilege.** Connect only the accounts the current task needs. When Clio offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).

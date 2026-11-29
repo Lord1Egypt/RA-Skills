@@ -5,7 +5,7 @@ displayName: SkillHub/ClawHub 技能发布
 summary: 把本地 Skill 打包并发布到 SkillHub（腾讯 skillhub.cn）与 ClawHub，覆盖发布前预检、官方 CLI 发布链路、网页 CDP 兜底；发布后可直接回读线上版本与下载数据；上传被平台安全过滤拒绝时明确停止并引导走官方支持/申诉渠道，不提供任何绕过手段。
 license: MIT
 description: 把本地 Skill 打包并发布到 SkillHub（腾讯 skillhub.cn）与 ClawHub，覆盖预检、发布、状态回读与竞品对标全链路。当用户说「发布技能到市场」「上架 skill」「SkillHub 提交失败」「Failed to fetch」「上传 zip 报错」「技能审核状态」「版本号被拒」时使用。也讲清「入库成功 ≠ 已公开」——用 `mine` 的 `reviewStatus`、重发探测 `409 VERSION_EXISTS`、`/versions/<v>/signature` 三个探针判断版本到底走到哪一步。
-version: 1.7.9
+version: 1.8.2
 category: dev-programming
 subCategories: [dev-script, dev-git]
 platforms: [WorkBuddy, Claude Code, Codex]
@@ -42,9 +42,6 @@ agent_created: true
 | 这个技能**公开发布**了吗 | `status <slug>`（公开搜索） | — |
 | 我**到底发过哪些**（含测试残留） | `mine`（我的后台） | ❌ 公开搜索查不到 |
 | 某个 slug 归谁 | `status` / 看 `namespace.handle` | — |
-
-之前踩过的具体坑：用公开搜索查自家测试探针，搜不到就判定「已被平台自动清理」，
-实际 18 个条目里 12 个探针都还挂在「我的 Skills」里。**清点自己发了什么，永远用 `mine`。**
 
 ## 标准工作流
 
@@ -129,7 +126,7 @@ python scripts/publish.py status <slug>          # 只查线上
 `publish` 返回 200 / `skillId` 只代表**版本已入库**；能不能被搜到、能下到什么版本，
 取决于审核（`reviewStatus`）。**2026-09-29 实测**：连发 1.1.1 → 1.1.2 → 1.1.3 三次 CLI
 全部返回成功，但公开索引 `latestVersion` 长时间停在 1.1.1（`search`、`download`、
-`/versions/<v>/signature` 全指向旧版），一度误判「后两次没发上去」。
+`/versions/<v>/signature` 全指向旧版）。
 
 **权威状态看 `mine`**（`/api/v1/dashboard/skills`）：
 
@@ -160,7 +157,7 @@ python scripts/publish.py rm <slug>            # 只提示，不执行（安全�
 python scripts/publish.py rm <slug> --yes      # 确认删除：自动「先下架 → 再删除」
 ```
 
-**`mine` 与 `status` 的区别**（踩过坑，别搞混）：
+**`mine` 与 `status` 的区别**（易混淆，注意区分）：
 
 | 命令 | 数据源 | 看得到什么 |
 |---|---|---|
@@ -237,7 +234,7 @@ for name,rep in (json.load(sys.stdin)['security'].get('scannerReports') or {}).i
 - **ClawHub 没有图标能力** —— CLI 全量无 `--icon`/`--logo` 参数，SKILL.md 里放
   `<slug>.png` 对它无效。别为 ClawHub 折腾图标链路。
 - **ClawHub 的分类 slug 是另一套（只有 14 个）**，与 SkillHub 的 13 个一级 key
-  完全不通用。最容易踩的是 `developer-tools` ❌ → 正确是 `development`。
+  完全不通用。最容易混淆的是 `developer-tools` ❌ → 正确是 `development`。
   传错报 `Unknown skill category slug`；超过 3 个报 `Categories are limited to 3`。
 - **传了 `--categories`/`--topics` 就一定发新版本**（即使文件没改）——这是给
   已发布技能**补分类**的官方路径，CLI 会自动 bump patch。
@@ -314,7 +311,7 @@ GitHub 仓库名、ClawHub `--slug`。
 （零依赖手写 PNG，不装 Pillow，一条命令出图）：
 
 ```bash
-PY="C:/Users/DELL/.workbuddy/binaries/python/versions/3.13.12/python.exe"
+PY="<PYTHON_EXE>"   # 换成你本机的 Python 解释器路径（python3 / python 均可）
 $PY ~/.workbuddy/skills/zero-dep-icon-gen/scripts/gen_icons.py \
     --spec "my-skill:#4F46E5,#818CF8,browser" -o my-skill/
 # 生成 my-skill/my-skill.png，文件名 = slug，find_icon() 会自动兜底找到
@@ -370,7 +367,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
 ## 元教训：别信文档，信真实请求
 
 本技能里最贵的结论（图标的两步链路）不是文档里写的，
-而是**打真实请求试出来的**。踩过的坑值得记住：
+而是**打真实请求试出来的**。要点如下：
 
 1. **「接口返回 2xx」不等于「这个字段生效了」**。`cover` part 返回 201，但字段被静默忽略。
    判断字段是否生效，要看**响应体里对应的状态字段**（如 `iconAuditStatus`），

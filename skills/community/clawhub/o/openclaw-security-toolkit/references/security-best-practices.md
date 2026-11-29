@@ -90,9 +90,12 @@ export OPENAI_API_KEY="sk-xxxxx"
 
 | Pattern | Risk Level |
 |---------|------------|
-| `sk-*` (OpenAI) | Critical |
-| `AKIA*` (AWS) | Critical |
-| `cli_*` (Feishu App ID) | Medium |
+| `sk-*` / `sk-proj-*` (OpenAI) | Critical |
+| `AKIA*` / `ASIA*` (AWS) | Critical |
+| `LTAI*` (阿里云 AccessKey ID) | Critical |
+| `AKID*` (腾讯云 SecretId) | Critical |
+| 企业微信 / 钉钉机器人 Webhook | High |
+| `cli_*` (飞书 App ID) | Medium |
 | `-----BEGIN PRIVATE KEY-----` | Critical |
 
 ---
@@ -193,7 +196,7 @@ tail -f ~/.openclaw/logs/gateway.log
 
 Rotate tokens every 90 days:
 ```bash
-openclaw-security token rotate --fix
+openclaw-security token rotate --yes
 ```
 
 ---
@@ -204,7 +207,7 @@ openclaw-security token rotate --fix
 
 1. **Immediately rotate tokens**:
    ```bash
-   openclaw-security token rotate --fix
+   openclaw-security token rotate --yes
    openclaw gateway restart
    ```
 
@@ -275,4 +278,4 @@ openclaw gateway restart
 
 ---
 
-*Last updated: 2026-03-11*
+*Last updated: 2026-11-29*

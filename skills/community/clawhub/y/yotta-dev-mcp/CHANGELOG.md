@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.11 (2026-11-29)
+
+- 重建元开 Agent Plugin，修复 marketplace `shortDescription` 在词中断开的问题；插件版本继续与源技能版本同步。
+- MCP 工具、参数、返回结构与默认只读边界不变；0.2.10 可直接升级。
+
+## v0.2.10 (2026-11-28)
+
+- 官方 MCP Registry 元数据：`package.json` 新增 `mcpName`，`server.json` 描述收敛到 100 字符内并补 `title`，新增 `.github/workflows/publish-mcp.yml`。
+- MCP 工具、参数、返回结构与只读默认边界不变。
+
 ## v0.2.9 (2026-11-24)
 
 - 产品边界文案由 `YottaCode` 切换为 `YottaWeave`。

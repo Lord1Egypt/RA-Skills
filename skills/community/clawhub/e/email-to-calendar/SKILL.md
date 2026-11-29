@@ -1,6 +1,6 @@
 ---
 name: email-to-calendar
-version: 1.13.3
+version: 1.13.6
 description: Turn emails into Google Calendar events. Scans your Gmail inbox (or only forwarded emails) to extract meetings, appointments, RSVPs, and deadlines, then creates and updates calendar entries after you confirm. Reads Gmail and manages Google Calendar through the gog CLI; can send deadline-reminder emails, archive and label processed mail, delete events on undo, and stores event-tracking state locally (no external servers or telemetry). Features smart onboarding, duplicate detection, pending-invite reminders, 24-hour undo, silent activity logging, separate deadline reminder events, and provider abstraction. Use for forwarded-email-to-calendar, auto-creating events from your inbox, and extracting meetings and RSVP deadlines from email.
 ---
 
@@ -137,9 +137,9 @@ Apply event rules, then present with numbered selection:
 ```
 I found the following potential events:
 
-1. ~~ELAC Meeting (Feb 2, Monday at 8:15 AM)~~ - SKIP (matches ignore pattern)
+1. ~~Book Club Meeting (Feb 2, Monday at 7:00 PM)~~ - SKIP (matches ignore pattern)
 2. **Team Offsite (Feb 2-6, Sun-Thu)** - PENDING
-3. **Staff Development Day (Feb 12, Wednesday)** - AUTO-CREATE
+3. **Holiday Closure (Feb 12, Wednesday)** - AUTO-CREATE
 
 Reply with numbers to create (e.g., '2, 3'), 'all', or 'none'.
 ```
@@ -431,10 +431,10 @@ Events not immediately actioned are tracked for reminders:
 
 ```bash
 # Look up by email ID
-"$SCRIPTS_DIR/lookup_event.sh" --email-id "19c1c86dcc389443"
+"$SCRIPTS_DIR/lookup_event.sh" --email-id "18a1b2c3d4e5f607"
 
 # Look up by summary
-"$SCRIPTS_DIR/lookup_event.sh" --summary "Staff Development"
+"$SCRIPTS_DIR/lookup_event.sh" --summary "Holiday Closure"
 
 # List all tracked events
 "$SCRIPTS_DIR/lookup_event.sh" --list

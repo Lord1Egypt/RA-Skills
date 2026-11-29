@@ -1,0 +1,47 @@
+{
+  "glass": [
+    ".src",
+    "#out"
+  ],
+  "material": [
+    "#canvas",
+    "#board"
+  ],
+  "hide": [
+    "#wash",
+    "#ctitle .sub",
+    ".ax"
+  ],
+  "edits": [
+    [
+      "tl.to('#cam', { scale: 9, duration: 0.8, ease: 'expo.in' }, 5.2);",
+      "tl.to('#cam', { scale: 9, duration: 0.8, ease: 'expo.in' }, 5.2);\ntl.to('#hub', { opacity: 0, duration: 0.8, ease: 'sine.out' }, 5.2);"
+    ]
+  ],
+  "css": "#band { background: #F7F9FC !important; box-shadow: inset 0 0 0 1px var(--line); }\n.kpi { color: var(--ink); border-right-color: var(--line); }\n.kpi .k { color: var(--muted); }\n#canvas, #board { border-radius: 36px; }\n#chart { top: 262px; }",
+  "dropSlots": [
+    "canvas-sub",
+    "day-1",
+    "day-2",
+    "day-3",
+    "day-4",
+    "day-5",
+    "day-6",
+    "day-7"
+  ],
+  "media": [
+    {
+      "name": "source-logos",
+      "selector": ".src .lg img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 5,
+      "note": "third-party data source logos wired into the hub"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "node canvas and dashboard are HTML; texts are slots"
+    }
+  ]
+}

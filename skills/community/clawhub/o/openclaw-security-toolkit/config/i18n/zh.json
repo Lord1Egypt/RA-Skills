@@ -1,6 +1,6 @@
 {
   "title": "OpenClaw 安全管家",
-  "version": "v1.0.0",
+  "version": "v1.2.1",
   "description": "OpenClaw 用户的安全工具",
 
   "commands": {

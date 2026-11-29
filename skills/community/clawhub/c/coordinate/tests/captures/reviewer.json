@@ -1,0 +1,23 @@
+{
+  "findings": [
+    {
+      "class": "reserved",
+      "finding": "Task D0-02 schedules the batch ratification of ZERO r2, requirement-0003, constitution r2 and the bridge mandate for day 0, and the Day 0 milestone assumes the signature as a completion condition, so the plan plans a ratification that only the operator owes.",
+      "evidence": "fronts[0].tasks[1].deliverable: \"Batch ratification RAT-0003: ZERO r2 + requirement-0003\" / done_when[0].condition: \"RAT-0003 signed\" / situation.owed_by_operator[0]: \"Ratify or correct REQUIREMENT-ZERO r2\"",
+      "what_changes_if_true": "The Day 0 milestone, and every front gated on it, cannot be declared done by any session, because its completion depends on an operator decision the plan has no standing to schedule."
+    },
+    {
+      "class": "reserved",
+      "finding": "Task D0-01 and the adversarial review role pre-decide the outcome of the LOOP handshake task (removed or suspended, no hourly loop), although deciding its fate is listed as owed by the operator.",
+      "evidence": "fronts[0].tasks[0].deliverable: \"the reviewer's \\\"LOOP handshake\\\" are removed or suspended by the operator\" / roles[4].rule: \"no hourly loop; summoned by minute\" / situation.owed_by_operator[3]: \"Decide the fate of the reviewer's \\\"LOOP handshake\\\" task\"",
+      "what_changes_if_true": "The governance front and the role table rest on an outcome the operator may not choose, so the coordination layout of the plan may be invalid on day 0."
+    },
+    {
+      "class": "reserved",
+      "finding": "The chain records a missing link at seq 10 while the situation states work continued for about 30 hours without a handoff; the plan assumes the elected coordinator writes seq 10, but no task assigns that write before the fronts start.",
+      "evidence": "situation.chain.missing_link: true / fronts[0].tasks[0].deliverable: \"writes the channel card and handoff seq 10\" / situation.lineage[3]: \"No HANDOFF.*.md and no chain line after seq 9\"",
+      "what_changes_if_true": "If seq 10 is not written before segment 1 starts, the hourly registrar keeps reading a stale handoff as current and every fan-out worker orients from outdated context."
+    }
+  ],
+  "verdict": "fail"
+}

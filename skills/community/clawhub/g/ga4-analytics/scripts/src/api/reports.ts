@@ -3,7 +3,7 @@
  */
 
 import { getClient, getPropertyId } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 import { getSettings } from '../config/settings.js';
 
 /**
@@ -24,6 +24,7 @@ export interface ReportOptions {
   filters?: Record<string, string>;
   orderBy?: string[];
   limit?: number;
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -82,7 +83,7 @@ export async function runReport(options: ReportOptions): Promise<ReportResponse>
     filters,
     orderBy,
     limit,
-    save = true,
+    save = savingEnabled(),
   } = options;
 
   const client = getClient();

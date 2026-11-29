@@ -1,0 +1,75 @@
+{
+  "slug": "bs-launchmotion-ui-warp-tunnel-verbs",
+  "title": "Warp Tunnel",
+  "mode": "dark",
+  "durationSeconds": 9.2,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "eyebrow": "One teammate, three jobs",
+    "verb-1": "Plan",
+    "verb-2": "Build",
+    "verb-3": "Launch",
+    "name": "Meet Northstar",
+    "pill-1": "Maps the roadmap",
+    "pill-2": "Writes the code",
+    "pill-3": "Ships on schedule",
+    "works-label": "Works with"
+  },
+  "limits": {
+    "eyebrow": 30,
+    "verb-1": 8,
+    "verb-2": 8,
+    "verb-3": 8,
+    "name": 16,
+    "pill-1": 20,
+    "pill-2": 20,
+    "pill-3": 20,
+    "works-label": 14
+  },
+  "notes": {
+    "verb-1": "one word, very large",
+    "name": "product name is the blue gradient span"
+  },
+  "logos": [
+    "notion",
+    "figma",
+    "github",
+    "vercel"
+  ],
+  "media": [
+    {
+      "name": "warp-footage",
+      "selector": ".warp video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "count": 3,
+      "note": "three full-frame tunnel clips behind the verbs (posters in .warp img); grayscale in every theme"
+    },
+    {
+      "name": "orb-footage",
+      "selector": "#orbL video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "glowing orb that shrinks above the product name (poster in #orbL img; screen-blended over black); grayscale in every theme because it starts full-frame"
+    },
+    {
+      "name": "integration-logos",
+      "selector": ".app img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 4,
+      "note": "third-party marks in the works-with row"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

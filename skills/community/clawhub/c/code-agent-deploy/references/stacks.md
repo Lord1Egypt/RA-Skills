@@ -1,4 +1,4 @@
-# Stack conventions: Java, Python and the database service
+# Stack conventions: static sites, Java, Python, Go, Rust and the database service
 
 For Node.js projects see the [example project](example-nextjs-sqlite/). Other stacks are made ready as described here; the general requirements (listen on `0.0.0.0:$PORT`, a health check endpoint, a read-only root filesystem, `USER 10001`, declared storage) do not change. Base image names and the runtime constraints are in [base images](base-images.md).
 
@@ -95,3 +95,132 @@ CMD ["sh", "-c", "gunicorn -b 0.0.0.0:${PORT} app:app"]
 - Serve with a production server (gunicorn, uvicorn) listening on `0.0.0.0:$PORT`, not with the framework's development server.
 - Django: `ALLOWED_HOSTS` includes the host of the application's address; `DATABASES` reads `DATABASE_URL` with `dj-database-url`; static files are collected in the build stage with `collectstatic` and served by WhiteNoise; `python manage.py migrate` runs first in the start command.
 - Under a read-only root filesystem Python cannot write `__pycache__` (turned off with `PYTHONDONTWRITEBYTECODE=1`); caches and temporary files go to `/tmp` or to declared storage.
+
+## Go
+
+~~~dockerfile
+FROM go-1.24 AS build
+WORKDIR /src
+ENV GOPROXY=https://goproxy.cn,direct CGO_ENABLED=0
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN go build -trimpath -ldflags="-s -w" -o /out/server .
+
+FROM debian-12
+WORKDIR /app
+COPY --from=build /out/server /app/server
+USER 10001
+CMD ["/app/server"]
+~~~
+
+- Modules come from goproxy.cn (`GOPROXY`); proxy.golang.org is slow or unreachable from mainland China. Private modules would need credentials in the build, which cannot be put into the image: report it to the user.
+- The `go` line of go.mod decides the version: go-1.24 builds a module that asks for 1.24 or lower. When it asks for a newer one, use the public image `golang:<that version>-bookworm` for the build stage and tell the user; do not lower the version in go.mod.
+- `go build` names the main package's directory (`.`, or `./cmd/<name>` in a project laid out that way).
+- With `CGO_ENABLED=0` the binary is static, and the pure-Go SQLite driver (`modernc.org/sqlite`) works as it is. A cgo driver (`mattn/go-sqlite3`) needs `CGO_ENABLED=1`; go-1.24 has gcc, and the binary runs on debian-12 as it is.
+- `debian-12` has no CA certificates: when the service calls HTTPS addresses, copy them from the build stage (`COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/`).
+- Listen on `":" + os.Getenv("PORT")` (with the local port as the default); the health check endpoint answers 200 and is not behind auth middleware.
+
+## Rust
+
+~~~dockerfile
+FROM rust-1.100 AS build
+WORKDIR /src
+RUN printf '[source.crates-io]\nreplace-with = "rsproxy"\n[source.rsproxy]\nregistry = "sparse+https://rsproxy.cn/index/"\n' > $CARGO_HOME/config.toml
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked && cp target/release/<binary> /out-server
+
+FROM debian-12
+WORKDIR /app
+COPY --from=build /out-server /app/server
+USER 10001
+CMD ["/app/server"]
+~~~
+
+- Crates come from rsproxy.cn: the Dockerfile writes the source replacement into `$CARGO_HOME/config.toml` of the build stage, so the project's own `.cargo/config.toml` and local development are left alone. crates.io itself can be slow from mainland China.
+- The two cache mounts keep downloaded crates and compiled dependencies between builds of the same project (each project has a cache of its own); without them every build compiles every dependency again. Because `target` is a cache mount, the binary is copied out within the same `RUN`. `<binary>` is the package name (or the `[[bin]]` name) in Cargo.toml.
+- With Cargo.lock in the project keep `--locked`; without it leave `--locked` out. The `rust-version` in Cargo.toml decides the version the way go.mod does above: when it is newer than 1.100, use the public image `rust:<that version>-bookworm`.
+- rust-1.100 is the full Debian 12 image: gcc, pkg-config and libssl-dev are there, so `openssl-sys`, `rusqlite` with `bundled` and other crates that compile C build as they are. A binary that links OpenSSL needs `libssl3` installed in the debian-12 runtime stage (switch the apt source first, see base images); one that calls HTTPS addresses needs the CA certificates, copied from the build stage as for Go. rustls (for example reqwest's `rustls-tls`) avoids the OpenSSL part.
+- A release build of a large project takes minutes and a good deal of memory; when the build hits its time limit, tell the user rather than lowering the optimisation level on your own.
+- Listen on `0.0.0.0` and the port from `PORT`; read the database from `DATABASE_URL` (sqlx, diesel and sea-orm all take a URL), and a SQLite file path from a variable whose local default is the path used before.
+
+## Static sites (plain HTML, or a frontend built with Vite, React, Vue and the like)
+
+A site that is only files (HTML, CSS, JavaScript, images) with no server code of its own is served by nginx. The project gets an `nginx.conf` that replaces the image's own: the one in the image runs as root, writes under `/var/cache/nginx` and listens on 80, none of which works here.
+
+~~~nginx
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /dev/stdout;
+    sendfile on;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    client_body_temp_path /tmp/client_temp;
+    proxy_temp_path /tmp/proxy_temp;
+    fastcgi_temp_path /tmp/fastcgi_temp;
+    uwsgi_temp_path /tmp/uwsgi_temp;
+    scgi_temp_path /tmp/scgi_temp;
+
+    server {
+        listen 8080;
+        root /usr/share/nginx/html;
+
+        location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location / {
+            try_files $uri $uri.html $uri/ =404;
+        }
+    }
+}
+~~~
+
+Plain HTML, the files copied as they are:
+
+~~~dockerfile
+FROM nginx-1.30
+COPY nginx.conf /etc/nginx/nginx.conf
+COPY site/ /usr/share/nginx/html/
+USER 10001
+ENTRYPOINT []
+CMD ["nginx", "-g", "daemon off;"]
+~~~
+
+A frontend that has a build step: build with `node-base` (the npm registry as in base images), copy only the output:
+
+~~~dockerfile
+FROM node-base AS build
+WORKDIR /src
+COPY package*.json .npmrc ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginx-1.30
+COPY nginx.conf /etc/nginx/nginx.conf
+COPY --from=build /src/dist/ /usr/share/nginx/html/
+USER 10001
+ENTRYPOINT []
+CMD ["nginx", "-g", "daemon off;"]
+~~~
+
+- `ENTRYPOINT []` skips the image's start scripts, which try to rewrite files under `/etc/nginx` (read-only at run time). Temporary files and the pid file go to `/tmp`, which is writable; the site needs no declared storage.
+- The output directory is whatever the build writes: `dist` for Vite, `build` for Create React App, `out` for a Next.js `output: 'export'`. Copy that directory, not the project.
+- A single-page application with client-side routes (React Router, Vue Router in history mode) has to answer every path with index.html: `try_files $uri $uri/ /index.html;`. A site of separate pages keeps `$uri.html` so that `/about` finds about.html, and answers 404 for what is not there.
+- Files with a hash in their name (Vite's `assets/`) can be cached for long: add `location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }`. Leave index.html without it, or a new deployment is not seen.
+- Addresses of backend APIs that the browser calls are build-time values (Vite reads `VITE_*`): declare them in buildEnv with `ARG` / `ENV` in the build stage; changing one needs a new deployment. Never put a secret into a static site: everything in it is public.
+- In the manifest: containerPort 8080, healthcheckPath `/healthz`, and memory 128m is plenty.

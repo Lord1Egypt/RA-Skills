@@ -29,6 +29,13 @@ use them stay broken by design until rewritten — note that explicitly.
 
 ## Rollback
 
-The migration edits a git working tree. If a flip makes things worse and the
-deltas are not worth chasing, revert with `git checkout` of `app.json` and any
-touched page `.json` (stated in every generated MIGRATION-MAP).
+Record the baseline and the exact migration-only diff in the isolated checkout.
+Never roll back automatically. If rollback is requested, inspect the current
+staged and unstaged diffs, and show an inverse proposal limited to the recorded
+migration hunks. Preserve unrelated edits even in the same file, plus all staged
+work and untracked files. If a hunk overlaps other edits, the baseline is missing,
+or ownership is unclear, make no changes and ask the user to resolve it.
+
+If the proposal was never integrated, leave the original checkout untouched.
+Do not replace whole files, reset the repository, alter the index, or delete
+the isolated checkout as part of rollback.

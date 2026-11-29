@@ -3,7 +3,7 @@
  */
 
 import { getClient, getPropertyId } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 
 /**
  * Realtime report response structure
@@ -21,7 +21,7 @@ export interface RealtimeResponse {
 /**
  * Get current active users
  */
-export async function getActiveUsers(save = true): Promise<RealtimeResponse> {
+export async function getActiveUsers(save = savingEnabled()): Promise<RealtimeResponse> {
   const client = getClient();
   const property = getPropertyId();
 
@@ -41,7 +41,7 @@ export async function getActiveUsers(save = true): Promise<RealtimeResponse> {
 /**
  * Get current event data
  */
-export async function getRealtimeEvents(save = true): Promise<RealtimeResponse> {
+export async function getRealtimeEvents(save = savingEnabled()): Promise<RealtimeResponse> {
   const client = getClient();
   const property = getPropertyId();
 
@@ -61,7 +61,7 @@ export async function getRealtimeEvents(save = true): Promise<RealtimeResponse> 
 /**
  * Get currently viewed pages
  */
-export async function getRealtimePages(save = true): Promise<RealtimeResponse> {
+export async function getRealtimePages(save = savingEnabled()): Promise<RealtimeResponse> {
   const client = getClient();
   const property = getPropertyId();
 
@@ -81,7 +81,7 @@ export async function getRealtimePages(save = true): Promise<RealtimeResponse> {
 /**
  * Get realtime traffic sources
  */
-export async function getRealtimeSources(save = true): Promise<RealtimeResponse> {
+export async function getRealtimeSources(save = savingEnabled()): Promise<RealtimeResponse> {
   const client = getClient();
   const property = getPropertyId();
 

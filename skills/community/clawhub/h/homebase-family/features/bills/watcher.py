@@ -114,6 +114,7 @@ class BillsWatcher:
 
     def __init__(self, base_path: str = "."):
         self.base_path = base_path
+        self.unread_ids: List[str] = []   # set by fetch_emails
         self.config_file = os.path.join(base_path, "config.json")
         self.processed_ids_file = os.path.join(
             base_path, "household", "bills_processed.json"
@@ -300,6 +301,8 @@ class BillsWatcher:
         message_ids = gmail.search(query, max_results=max_results, all_pages=True)
 
         candidates: List[Dict] = []
+        self.unread_ids = []
+        first_error = ""
         for msg_id in message_ids:
             if skip_processed and msg_id in self.processed_ids:
                 continue
@@ -308,6 +311,8 @@ class BillsWatcher:
                 full = gmail.get_message(msg_id)
             except Exception as e:
                 print(f"[bills] Gmail get failed for {msg_id}: {e}", file=sys.stderr)
+                self.unread_ids.append(msg_id)
+                first_error = first_error or str(e)
                 continue
 
             headers = full.get("payload", {}).get("headers", [])
@@ -332,6 +337,15 @@ class BillsWatcher:
                     "_payload": full.get("payload", {}),
                 }
             )
+
+        # Unprocessed bills exist and not one could be read: that is a failed
+        # run, not a quiet day. Returning [] here reported `no_new_emails`
+        # with the only trace on stderr. Unread ids are never marked, so they
+        # come back on the next run either way; this makes the failure seen.
+        if self.unread_ids and not candidates:
+            raise RuntimeError(
+                f"could not read {len(self.unread_ids)} unprocessed bill "
+                f"email(s): {first_error[:200]}")
 
         candidates.sort(key=lambda e: e["_ts"])
         picked = candidates if take is None else candidates[:take]

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Portfolio Ring</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #050506; --surface: #0E0F12; --raised: #16171B; --hair: rgba(255,255,255,0.09); --ink: #F5F7FA; --muted: #8B93A1;
+  --blue: #2F6BFF; --blue-1: #EAF1FF; --blue-2: #C9DAFF; --blue-3: #8FB2FF; --blue-4: #4D8DFF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.num { font-variant-numeric: tabular-nums; }
+#grid { background-image: linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1000px 620px at 50% 50%, black, transparent 78%); mask-image: radial-gradient(1000px 620px at 50% 50%, black, transparent 78%); opacity: 0; }
+#bloom { left: 460px; top: 140px; width: 1000px; height: 800px; background: radial-gradient(closest-side, rgba(47,107,255,0.22), transparent); }
+
+#scene { perspective: 2600px; }
+#dev { left: 720px; top: 110px; width: 480px; height: 860px; transform-style: preserve-3d; }
+.slab { position: absolute; inset: 0; border-radius: 68px; backface-visibility: hidden; }
+.edge { position: absolute; inset: 0; border-radius: 68px; background: linear-gradient(90deg, #2A2D33, #5A5F68 40%, #2A2D33 70%, #17181C); }
+#front { background: linear-gradient(150deg, #6B7079, #2B2E34 30%, #1C1E22 70%, #50555D); transform: translateZ(16px); padding: 14px;
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.18); }
+#screen { position: relative; width: 100%; height: 100%; border-radius: 56px; background: #07080A; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+#back { transform: rotateY(180deg) translateZ(16px); background: linear-gradient(140deg, #4A4E56 0%, #24262B 45%, #1A1B1F 70%, #3B3F46 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.16); }
+#lens { left: 52px; top: 52px; width: 76px; height: 76px; border-radius: 50%; background: radial-gradient(circle at 40% 38%, #3A4A7A 0%, #0B0E18 50%, #000 70%);
+  box-shadow: 0 0 0 6px #2A2C31, 0 0 0 8px rgba(255,255,255,0.12); }
+#emblem { left: 150px; top: 340px; width: 180px; height: 180px; }
+#engrave { left: 0; top: 560px; width: 480px; text-align: center; font-size: 24px; letter-spacing: 0.4em; color: rgba(255,255,255,0.32); font-weight: 600; }
+
+/* screen UI */
+#s-top { left: 36px; top: 36px; right: 36px; display: flex; justify-content: space-between; align-items: center; font-size: 20px; color: var(--muted); }
+#s-top .lock { display: flex; align-items: center; gap: 8px; color: var(--blue-3); font-weight: 500; }
+#ring { left: 50px; top: 96px; width: 352px; height: 352px; overflow: visible; }
+#ring circle { fill: none; stroke-width: 26; stroke-linecap: round; }
+#glowring { filter: drop-shadow(0 0 14px rgba(77,141,255,0.85)) drop-shadow(0 0 40px rgba(47,107,255,0.6)); }
+#bal-k { left: 0; top: 214px; width: 452px; text-align: center; font-size: 20px; color: var(--muted); }
+#bal { left: 0; top: 244px; width: 452px; text-align: center; font-size: 54px; line-height: 62px; font-weight: 600; letter-spacing: -0.04em; }
+#bal small { font-size: 32px; color: var(--muted); }
+#bal-ch { left: 0; top: 318px; width: 452px; display: flex; justify-content: center; }
+#bal-ch span { height: 34px; padding: 0 12px; border-radius: 999px; background: rgba(47,107,255,0.16); color: var(--blue-3); font-size: 18px; font-weight: 600; line-height: 34px; }
+.leg { left: 44px; width: 364px; height: 52px; display: flex; align-items: center; gap: 12px; font-size: 21px; color: #C7CDD8; }
+.leg b { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.leg .v { margin-left: auto; color: var(--ink); font-weight: 600; }
+.tile { top: 676px; width: 176px; height: 118px; border-radius: 26px; background: #14161B; border: 1px solid var(--hair); padding: 18px; font-size: 21px; font-weight: 500; }
+.tile .ic { width: 40px; height: 40px; border-radius: 12px; background: rgba(47,107,255,0.18); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+#t-sign { opacity: 0; }
+
+/* copy */
+#eyebrow { left: 1060px; top: 296px; opacity: 0; }
+#eyebrow div { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border-radius: 999px; background: var(--raised); border: 1px solid var(--hair);
+  font-size: 22px; font-weight: 500; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+#head { left: 1060px; top: 376px; width: 760px; font-size: 100px; line-height: 108px; font-weight: 600; letter-spacing: -0.045em; }
+#head .w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, #EAF1FF 0%, #8FB2FF 45%, #4D8DFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.feat { left: 1060px; display: flex; align-items: center; gap: 18px; font-size: 30px; color: #C7CDD8; letter-spacing: -0.015em; opacity: 0; }
+.feat .ic { width: 52px; height: 52px; border-radius: 16px; background: rgba(47,107,255,0.14); border: 1px solid rgba(143,178,255,0.22); display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="6.8" data-width="1920" data-height="1080">
+  <div id="grid" class="layer"></div>
+  <div id="bloom" class="abs"></div>
+
+  <div id="scene" class="layer">
+    <div id="dev" class="abs">
+      <div class="edge" style="transform:translateZ(-12px)"></div>
+      <div class="edge" style="transform:translateZ(-6px)"></div>
+      <div class="edge" style="transform:translateZ(0px)"></div>
+      <div class="edge" style="transform:translateZ(6px)"></div>
+      <div class="edge" style="transform:translateZ(12px)"></div>
+      <div id="back" class="slab">
+        <div id="lens" class="abs"></div>
+        <svg id="emblem" class="abs" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3"/><circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3"/><path d="M50 30v20l12 8" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="4" stroke-linecap="round"/></svg>
+        <div id="engrave" class="abs" data-slot="engrave">VAULT ONE</div>
+      </div>
+      <div id="front" class="slab"><div id="screen">
+        <div id="s-top" class="abs"><span data-slot="screen-title">Portfolio</span><span class="lock"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-slot="screen-status">Offline</span></span></div>
+        <svg id="ring" class="abs" viewBox="0 0 352 352">
+          <circle cx="176" cy="176" r="150" stroke="rgba(255,255,255,0.07)" />
+          <g id="glowring" transform="rotate(-90 176 176)">
+            <circle class="seg" cx="176" cy="176" r="150" stroke="#2F6BFF" data-a="0" data-b="0.50" />
+            <circle class="seg" cx="176" cy="176" r="150" stroke="#8FB2FF" data-a="0.53" data-b="0.78" />
+            <circle class="seg" cx="176" cy="176" r="150" stroke="#EAF1FF" data-a="0.81" data-b="0.97" />
+          </g>
+        </svg>
+        <div id="bal-k" class="abs" data-slot="balance-label">Total balance</div>
+        <div id="bal" class="abs num"><span id="bal-n" data-slot="balance">$24,318</span><small data-slot="balance-cents">.40</small></div>
+        <div id="bal-ch" class="abs"><span class="num" data-slot="balance-change">+3.2% this week</span></div>
+        <div class="leg abs" style="top:470px"><b style="background:#2F6BFF"></b><span data-slot="hold-1">Stocks</span><span class="v num" data-slot="hold-1-value">$12,160</span></div>
+        <div class="leg abs" style="top:524px"><b style="background:#8FB2FF"></b><span data-slot="hold-2">Savings</span><span class="v num" data-slot="hold-2-value">$7,295</span></div>
+        <div class="leg abs" style="top:578px"><b style="background:#EAF1FF"></b><span data-slot="hold-3">Cash</span><span class="v num" data-slot="hold-3-value">$4,863</span></div>
+        <div class="tile abs" style="left:44px"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></div><span data-slot="tile-1">Send</span></div>
+        <div class="tile abs" style="left:232px" id="t-recv"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17M17 17H7V7"/></svg></div><span data-slot="tile-2">Receive</span></div>
+        <div class="tile abs" style="left:232px" id="t-sign"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="tile-2-after">Signed</span></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div id="eyebrow" class="abs"><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg><span data-slot="product">Vault One</span></div></div>
+  <div id="head" class="abs" data-slot="headline">Your portfolio. <span class="grad">Fully offline.</span></div>
+  <div class="feat abs" style="top:640px"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg></div><span data-slot="feature-1">Keys never leave the device</span></div>
+  <div class="feat abs" style="top:718px"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/></svg></div><span data-slot="feature-2">Approve with one press</span></div>
+  <div class="feat abs" style="top:796px"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2.01-1.47M2 8.82a15 15 0 0 1 4.18-2.65M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20"/></svg></div><span data-slot="feature-3">Live balance, no cloud</span></div>
+</div>
+
+<script>
+const DUR = 6.8;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+const C = 2 * Math.PI * 150;
+$$('.seg').forEach(c => { const a = +c.dataset.a, b = +c.dataset.b; c.style.strokeDasharray = `0 ${C}`; c.style.strokeDashoffset = -a * C; c._len = (b - a) * C; });
+const ringIn = (t) => $$('.seg').forEach((c, i) => { const o = { l: 0 };
+  tl.fromTo(o, { l: 0 }, { l: c._len, duration: 1.1, ease: 'expo.out', immediateRender: false, onUpdate: () => c.style.strokeDasharray = `${o.l} ${C}` }, t + i * 0.12); });
+
+const balEl = $('#bal-n'), BAL = parseFloat(balEl.textContent.replace(/[^\d.]/g, ''));
+const bo = { v: BAL * 0.6 };
+tl.fromTo(bo, { v: BAL * 0.6 }, { v: BAL, duration: 1.6, ease: 'power3.out', immediateRender: false, onUpdate: () => balEl.textContent = '$' + Math.round(bo.v).toLocaleString('en-US') }, 0.2);
+
+gsap.set('#dev', { transformOrigin: '50% 50%' });
+// open on a tilted macro of the ring
+gsap.set('#dev', { scale: 2.5, rotationX: 38, rotationY: -12, rotationZ: -24, x: 140, y: 420 });
+
+// ── S1 · 0–2.0 · macro on the glowing ring, camera pulls back to the whole device
+tl.fromTo('#bloom', { opacity: 0 }, { opacity: 1, duration: 1.4 }, 0);
+ringIn(0.05);
+tl.to('#dev', { scale: 0.92, rotationX: 14, rotationY: -26, rotationZ: -6, x: 0, y: 0, duration: 2.0, ease: 'expo.inOut' }, 0.15);
+tl.fromTo('#grid', { opacity: 0 }, { opacity: 1, duration: 1.0 }, 1.2);
+
+// ── S2 · 2.0–3.5 · it turns over to show the back, comes round face first
+tl.to('#dev', { rotationY: 168, rotationX: 8, rotationZ: 4, duration: 0.7, ease: 'power2.in' }, 2.0);
+tl.to('#dev', { rotationY: 198, rotationX: 9, rotationZ: 2, duration: 0.5, ease: 'none' }, 2.7);
+tl.to('#dev', { rotationY: 340, rotationX: 10, rotationZ: -3, duration: 0.8, ease: 'expo.out' }, 3.2);
+tl.to('#glowring', { filter: 'drop-shadow(0 0 0px rgba(77,141,255,0)) drop-shadow(0 0 0px rgba(47,107,255,0))', duration: 0.4 }, 2.6);
+tl.set('#t-recv', { opacity: 0 }, 2.9);
+tl.set('#t-sign', { opacity: 1 }, 2.9);
+
+// ── S3 · 3.4–6.8 · device eases left and back, the promise reads beside it
+tl.to('#dev', { x: -420, y: 10, scale: 0.86, rotationY: 342 + 8, rotationX: 6, rotationZ: 0, duration: 1.1, ease: 'expo.inOut' }, 3.85);
+tl.to('#bloom', { x: -420, duration: 1.1, ease: 'expo.inOut' }, 3.85);
+tl.to('#dev', { rotationY: 342 + 18, duration: 1.85, ease: 'power1.inOut' }, 4.95);
+tl.to('#glowring', { filter: 'drop-shadow(0 0 10px rgba(77,141,255,0.7)) drop-shadow(0 0 30px rgba(47,107,255,0.45))', duration: 0.8 }, 4.2);
+tl.fromTo('#eyebrow', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 4.25);
+const hw = []; [...$('#head').childNodes].forEach(n => { const isT = n.nodeType === 3; const f = document.createDocumentFragment();
+  n.textContent.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s+$/.test(p)) { f.append(' '); return; } const s = document.createElement('span'); s.className = 'w' + (isT ? '' : ' grad'); s.textContent = p; f.append(s); hw.push(s); });
+  $('#head').replaceChild(f, n); });
+tl.fromTo(hw, { opacity: 0, y: 30, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out', stagger: 0.08 }, 4.35);
+tl.fromTo('.feat', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.6, ease: 'expo.out', stagger: 0.12 }, 4.9);
+</script>
+</body>
+</html>

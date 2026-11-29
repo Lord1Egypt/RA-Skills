@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Prompt to Button</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.13), transparent 70%),
+                    radial-gradient(900px 600px at 105% 110%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); }
+
+#cam { transform-origin: 0 0; }
+#composer { left: 310px; top: 400px; width: 1300px; height: 280px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 30px 70px -28px rgba(29,78,216,0.28), 0 50px 130px -50px rgba(16,24,40,0.28); overflow: hidden; }
+#blue { left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(120deg, #4D8DFF 0%, #2F6BFF 45%, #1D4ED8 100%); opacity: 0; }
+#inner { left: 0; top: 0; width: 1300px; height: 280px; }
+#prompt { left: 48px; top: 44px; width: 1180px; font-size: 44px; line-height: 56px; letter-spacing: -0.025em; color: var(--ink); white-space: nowrap; }
+#typed { color: var(--ink); }
+#caret { display: inline-block; width: 3px; height: 46px; margin-left: 3px; vertical-align: -9px; background: var(--blue); border-radius: 2px; }
+.tool { top: 186px; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 22px 0 16px; border-radius: 999px;
+  background: #F7F9FC; border: 1px solid var(--line); font-size: 22px; font-weight: 500; color: var(--ink); }
+.tool img { width: 28px; height: 28px; }
+#send { left: 1196px; top: 178px; width: 72px; height: 72px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 24px -8px rgba(47,107,255,0.75), inset 0 1px 0 rgba(255,255,255,0.25); }
+#ripple { left: 1196px; top: 178px; width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--blue); opacity: 0; }
+#pill-label { left: 0; top: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 16px;
+  color: #fff; font-size: 34px; font-weight: 600; letter-spacing: -0.02em; opacity: 0; white-space: nowrap; }
+#shine { left: -40%; top: 0; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.28), transparent); opacity: 0; }
+#cursor { left: 1700px; top: 1000px; width: 44px; height: 52px; opacity: 0; transform-origin: 6px 4px; }
+
+#end-head { left: 0; top: 330px; width: 1920px; text-align: center; font-size: 100px; line-height: 112px; font-weight: 600; letter-spacing: -0.045em; }
+.w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 50%, #6E9BFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#end-sub { left: 0; top: 760px; width: 1920px; display: flex; justify-content: center; align-items: center; gap: 14px; opacity: 0;
+  font-size: 26px; color: var(--muted); letter-spacing: -0.01em; }
+#end-sub img { width: 30px; height: 30px; }
+#end-sub .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.4" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="cam" class="layer">
+    <div id="composer" class="abs">
+      <div id="blue" class="abs"></div>
+      <div id="inner" class="abs">
+        <div id="prompt" class="abs"><span id="typed"></span><span id="caret"></span></div>
+        <div class="tool abs" id="tool-a" style="left:40px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span data-slot="attach-label">3 photos</span></div>
+        <div class="tool abs" id="tool-b" style="left:228px"><img src="assets/gemini.svg" alt="" /><span data-slot="model">Gemini</span></div>
+        <div id="ripple" class="abs"></div>
+        <div id="send" class="abs"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+      </div>
+      <div id="shine" class="abs"></div>
+      <div id="pill-label" class="abs"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></svg><span data-slot="cta">Make my mockup</span></div>
+    </div>
+    <svg id="cursor" class="abs" viewBox="0 0 44 52"><path d="M4 3 L39 27 Q42 29.5 38.5 30.5 L25 33 L32 47 Q33 49.5 30.5 50.5 L27 52 Q24.5 53 23.5 50.5 L17 36.5 L7.5 45 Q4.5 47.5 4 43.5 Z" fill="#0B1220" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
+  </div>
+
+  <div id="end-head" class="abs" data-slot="headline">One sentence. <span class="grad">One mockup.</span></div>
+  <div id="end-sub" class="abs"><span data-slot="sub">Free to try</span><span class="dot"></span><img src="assets/gemini.svg" alt="" /><span data-slot="sub-model">Runs on Gemini</span></div>
+</div>
+
+<script>
+const PARAMS = { prompt: 'Combine my product photos into one clean mockup' };
+const DUR = 7.4;
+const $ = s => document.querySelector(s);
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+// ── camera that rides the caret, then pulls back to the whole composer
+const chars = Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(PARAMS.prompt), x => x.segment);
+const Z0 = 2.7;
+const COMP_L = 310, COMP_T = 400, PR_L = 48, PR_T = 44, LINE_C = 28;
+const T_TYPE = 0.4, D_TYPE = 3.0, T_PULL = 2.75, D_PULL = 1.25;
+const pullEase = gsap.parseEase('expo.inOut');
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// everything is derived from the playhead, so any seek order renders the same frame
+function render() {
+  const t = tl.time();
+  const n = Math.round(clamp01((t - T_TYPE) / D_TYPE) * chars.length);
+  const k = pullEase(clamp01((t - T_PULL) / D_PULL));
+  $('#typed').textContent = chars.slice(0, n).join('');
+  const caret = $('#caret');
+  const cx = COMP_L + PR_L + caret.offsetLeft + 2, cy = COMP_T + PR_T + LINE_C;
+  const lead = Math.min(1, n / 8);
+  const sx0 = 960 + 260 * lead, sy0 = 540;
+  const z = Math.pow(Z0, 1 - k);
+  const sx = sx0 + (cx - sx0) * k, sy = sy0 + (cy - sy0) * k;
+  gsap.set('#cam', { x: sx - cx * z, y: sy - cy * z, scale: z });
+}
+tl.to({ v: 0 }, { v: 1, duration: DUR, ease: 'none', onUpdate: render }, 0);
+tl.eventCallback('onUpdate', render);
+render();
+[[0.0, 1], [0.2, 0], [0.4, 1], [3.6, 0], [3.85, 1], [4.1, 0]].forEach(([t, o]) => tl.set('#caret', { opacity: o }, t));
+
+// toolbar chips settle in as the camera opens up
+tl.fromTo(['#tool-a', '#tool-b'], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.08 }, 3.35);
+tl.fromTo('#send', { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2.4)' }, 3.5);
+
+// ── 4.0–4.9 · cursor hands the action to send
+tl.set('#cursor', { opacity: 1 }, 4.0);
+tl.fromTo('#cursor', { x: 0, y: 0 }, { x: (COMP_L + 1232 - 4) - 1700, y: (COMP_T + 214 - 4) - 1000, duration: 0.7, ease: 'power3.inOut' }, 4.0);
+tl.to('#cursor', { scale: 0.82, duration: 0.08, ease: 'power2.out' }, 4.72);
+tl.to('#cursor', { scale: 1, duration: 0.16, ease: 'power2.out' }, 4.8);
+tl.to('#send', { scale: 0.88, duration: 0.08, ease: 'power2.out' }, 4.74);
+tl.to('#send', { scale: 1, duration: 0.2, ease: 'back.out(3)' }, 4.82);
+tl.fromTo('#ripple', { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 2.4, duration: 0.5, ease: 'expo.out', immediateRender: false }, 4.76);
+tl.to('#cursor', { opacity: 0, y: '+=40', duration: 0.35, ease: 'power3.in' }, 4.95);
+
+// ── 4.95–5.9 · composer folds into the action button
+tl.to('#inner', { opacity: 0, filter: 'blur(8px)', duration: 0.25, ease: 'power3.in' }, 4.95);
+tl.to('#blue', { opacity: 1, duration: 0.35, ease: 'power2.out' }, 5.0);
+tl.to('#composer', { width: 620, height: 112, borderRadius: 56, x: 340, y: 188, borderColor: 'rgba(47,107,255,0)', duration: 0.85, ease: 'expo.inOut',
+  boxShadow: '0 2px 4px rgba(16,24,40,0.04), 0 26px 50px -18px rgba(29,78,216,0.55), 0 40px 100px -40px rgba(16,24,40,0.3)' }, 5.0);
+tl.fromTo('#pill-label', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 5.6);
+tl.fromTo(splitWords($('#end-head')), { opacity: 0, y: 28, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 5.55);
+tl.fromTo('#end-sub', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 5.95);
+tl.set('#shine', { opacity: 1 }, 6.2);
+tl.fromTo('#shine', { x: 0 }, { x: 1600, duration: 0.9, ease: 'power2.inOut' }, 6.2);
+tl.fromTo('#composer', { scale: 1 }, { scale: 1.03, duration: 0.3, ease: 'power2.out', yoyo: true, repeat: 1 }, 6.25);
+</script>
+</body>
+</html>

@@ -2,6 +2,10 @@
 
 Complete instructions for setting up and configuring the Plutio skill for the first time.
 
+> **Credentials never go into chat or onto a command line.** Don't paste them into a message to
+> OpenClaw (chat transcripts and logs may be kept), and don't pass them as arguments (shell history
+> and process lists can expose them). Since version 2.0.0 the CLI refuses `--app-key` and `--secret`.
+
 ## Step 1: Get Your Plutio API Credentials
 
 1. Log in to your Plutio workspace (e.g., `https://yourname.plutio.com/`)
@@ -9,7 +13,7 @@ Complete instructions for setting up and configuring the Plutio skill for the fi
 3. Navigate to **API** (left sidebar)
 4. Click **Create New Application**
 5. Give it a name (e.g., "OpenClaw Integration")
-6. Copy and save:
+6. Copy and save, ideally straight into your password manager:
    - **Client ID** (also called App Key)
    - **Client Secret** (also called Secret Code)
 
@@ -17,64 +21,57 @@ Complete instructions for setting up and configuring the Plutio skill for the fi
 
 ---
 
+## How the CLI finds your credentials
+
+In this order:
+
+1. the environment variables `PLUTIO_APP_KEY` and `PLUTIO_SECRET`;
+2. stdin, if you add `--credentials-stdin`: two lines, the app key first, then the secret;
+3. a hidden prompt, when you run the CLI yourself in a terminal.
+
+If none of these is available (for example, the agent runs it without the variables), the CLI
+stops with exit code 2 instead of waiting. The subdomain comes from `--subdomain` or
+`PLUTIO_SUBDOMAIN`; it is not a secret.
+
+---
+
 ## Step 2: Configure in OpenClaw (Recommended)
 
-The easiest way to configure the Plutio skill is through OpenClaw chat.
+The skill declares `PLUTIO_SUBDOMAIN`, `PLUTIO_APP_KEY` and `PLUTIO_SECRET` in its metadata, with
+the last two marked as secrets. Enter them in the skill's settings in OpenClaw, or keep them in the
+gateway environment file and reference them in the skill entry as `"${PLUTIO_APP_KEY}"` and
+`"${PLUTIO_SECRET}"`. The agent then has them in its environment without anyone typing them in chat.
 
-### Via Matrix Chat
-
-Send a message to your OpenClaw assistant:
-
-```
-Setup Plutio skill with:
-- Subdomain: grewing
-- Client ID: YOUR_CLIENT_ID_HERE
-- Client Secret: YOUR_CLIENT_SECRET_HERE
-```
-
-The assistant will:
-1. Store credentials securely in Bitwarden or local storage
-2. Test the connection
-3. Cache the access token for future use
+If you ask the assistant to set up Plutio, it will point you to these settings. It will not ask you
+to send the credentials in a message.
 
 ---
 
 ## Step 3: Command-Line Setup (Alternative)
 
-If you prefer to configure via command line, follow the instructions for your platform.
+For using the CLI yourself in a terminal.
 
 ### macOS & Linux
 
-**Option A: Environment Variables (Session-only)**
+**Option A: Hidden prompt (nothing to set up)**
+
+Just run a command (see Step 4). Without the environment variables, the CLI asks for the app key
+and the secret without echoing them.
+
+**Option B: Environment variables for one session**
+
+`read -rs` reads without echo, so the values don't end up in your shell history:
 
 ```bash
 export PLUTIO_SUBDOMAIN="your-subdomain"
-export PLUTIO_APP_KEY="your-client-id"
-export PLUTIO_SECRET="your-client-secret"
+read -rsp "Plutio app key: " PLUTIO_APP_KEY && echo && export PLUTIO_APP_KEY
+read -rsp "Plutio secret: " PLUTIO_SECRET && echo && export PLUTIO_SECRET
 
-# Verify
-echo $PLUTIO_APP_KEY
+# Check that they are set, without printing them
+[ -n "$PLUTIO_APP_KEY" ] && [ -n "$PLUTIO_SECRET" ] && echo "Plutio credentials set"
 ```
 
-**Option B: Persistent Configuration (Recommended)**
-
-Add to your shell profile (`~/.zshrc`, `~/.bashrc`, or `~/.bash_profile`):
-
-```bash
-# Plutio API Credentials
-export PLUTIO_SUBDOMAIN="your-subdomain"
-export PLUTIO_APP_KEY="your-client-id"
-export PLUTIO_SECRET="your-client-secret"
-```
-
-Then reload:
-```bash
-source ~/.zshrc  # or ~/.bashrc depending on your shell
-```
-
-**Option C: Bitwarden (Most Secure)**
-
-Store in Bitwarden and retrieve:
+**Option C: Bitwarden**
 
 ```bash
 # Install Bitwarden CLI if not already installed
@@ -83,56 +80,46 @@ Store in Bitwarden and retrieve:
 # Unlock your vault
 export BW_SESSION=$(bw unlock --raw)
 
-# Retrieve credentials
+# Retrieve credentials into the environment (the arguments are item names, not secrets)
 export PLUTIO_APP_KEY=$(bw get password "Plutio API Key")
 export PLUTIO_SECRET=$(bw get password "Plutio API Secret")
 export PLUTIO_SUBDOMAIN="your-subdomain"
 ```
 
+Or pipe them straight into one command, without environment variables:
+
+```bash
+{ bw get password "Plutio API Key"; echo; bw get password "Plutio API Secret"; echo; } |
+  python3 ~/.openclaw/workspace/skills/plutio/scripts/plutio-cli.py --subdomain your-subdomain --credentials-stdin list-projects
+```
+
+Avoid putting the secrets in a shell profile (`~/.bashrc`, `~/.zshrc`): that stores them in plain
+text and hands them to every program you start.
+
 ---
 
 ### Windows (PowerShell 7)
 
-**Option A: Environment Variables (Session-only)**
+**Option A: Hidden prompt (nothing to set up)**
+
+Just run a command (see Step 4). Without the environment variables, the CLI asks for the app key
+and the secret without echoing them.
+
+**Option B: Environment variables for one session**
+
+`Read-Host -MaskInput` (PowerShell 7.1+) reads without echo, so the values don't end up in your
+history:
 
 ```powershell
 $env:PLUTIO_SUBDOMAIN = "your-subdomain"
-$env:PLUTIO_APP_KEY = "your-client-id"
-$env:PLUTIO_SECRET = "your-client-secret"
+$env:PLUTIO_APP_KEY = Read-Host -MaskInput 'Plutio app key'
+$env:PLUTIO_SECRET = Read-Host -MaskInput 'Plutio secret'
 
-# Verify
-Write-Host $env:PLUTIO_APP_KEY
+# Check that they are set, without printing them
+[bool]$env:PLUTIO_APP_KEY -and [bool]$env:PLUTIO_SECRET
 ```
 
-**Option B: Persistent Configuration (User Profile)**
-
-Add to your PowerShell profile:
-
-```powershell
-# Open your profile
-notepad $PROFILE
-```
-
-Add these lines:
-
-```powershell
-# Plutio API Credentials
-$env:PLUTIO_SUBDOMAIN = "your-subdomain"
-$env:PLUTIO_APP_KEY = "your-client-id"
-$env:PLUTIO_SECRET = "your-client-secret"
-```
-
-Save and reload:
-```powershell
-. $PROFILE
-```
-
-If you get an "ExecutionPolicy" error, run:
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-**Option C: Bitwarden (Most Secure)**
+**Option C: Bitwarden**
 
 ```powershell
 # Install Bitwarden CLI via Chocolatey or download from bitwarden.com/download
@@ -141,53 +128,38 @@ choco install bitwarden-cli
 # Unlock vault
 $env:BW_SESSION = & bw unlock --raw
 
-# Retrieve credentials
+# Retrieve credentials into the environment (the arguments are item names, not secrets)
 $env:PLUTIO_APP_KEY = & bw get password "Plutio API Key"
 $env:PLUTIO_SECRET = & bw get password "Plutio API Secret"
 $env:PLUTIO_SUBDOMAIN = "your-subdomain"
-
-# Verify
-Write-Host $env:PLUTIO_APP_KEY
 ```
 
-**Option D: Windows Credential Manager (Windows-native)**
-
-```powershell
-# Store credential
-$cred = Get-Credential -UserName "PlutioCLI" -Message "Enter your Plutio App Key"
-cmdkey /generic:"Plutio" /user:"PlutioCLI" /pass:$cred.GetNetworkCredential().Password
-
-# Retrieve later
-$stored = cmdkey /list | Select-String "Plutio"
-```
+Avoid putting the secrets in your PowerShell profile (`$PROFILE`): that stores them in plain text.
 
 ---
 
 ## Step 4: Test the Connection
 
-Once configured, test with a simple command:
+Once configured, test with a simple command. No credentials on the command line:
 
 ### macOS/Linux
 ```bash
-python3 ~/.openclaw/workspace/skills/plutio/scripts/plutio-cli.py list-projects \
-  --subdomain $PLUTIO_SUBDOMAIN \
-  --app-key $PLUTIO_APP_KEY \
-  --secret $PLUTIO_SECRET
+python3 ~/.openclaw/workspace/skills/plutio/scripts/plutio-cli.py list-projects
 ```
 
 ### Windows (PowerShell 7)
 ```powershell
-python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-projects `
-  --subdomain $env:PLUTIO_SUBDOMAIN `
-  --app-key $env:PLUTIO_APP_KEY `
-  --secret $env:PLUTIO_SECRET
+python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-projects
 ```
 
-**Expected output**: List of your Plutio projects
+**Expected output**: List of your Plutio projects. Add `--subdomain your-subdomain` if
+`PLUTIO_SUBDOMAIN` is not set.
 
 ---
 
 ## Step 5: Create an Alias (Optional, Saves Typing)
+
+The alias only shortens the path. Credentials still come from the environment or the prompt.
 
 ### macOS/Linux
 
@@ -199,7 +171,7 @@ alias plutio='python3 ~/.openclaw/workspace/skills/plutio/scripts/plutio-cli.py'
 
 Then reload and use:
 ```bash
-plutio list-projects --subdomain grewing --app-key $PLUTIO_APP_KEY --secret $PLUTIO_SECRET
+plutio list-projects
 ```
 
 ### Windows (PowerShell 7)
@@ -208,15 +180,14 @@ Add to your profile:
 
 ```powershell
 function Invoke-Plutio {
-  param([Parameter(ValueFromRemainingArguments=$true)]$Args)
-  python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py @Args
+  python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py @args
 }
 Set-Alias -Name plutio -Value Invoke-Plutio
 ```
 
 Then use:
 ```powershell
-plutio list-projects --subdomain grewing --app-key $env:PLUTIO_APP_KEY --secret $env:PLUTIO_SECRET
+plutio list-projects
 ```
 
 ---
@@ -228,10 +199,18 @@ plutio list-projects --subdomain grewing --app-key $env:PLUTIO_APP_KEY --secret 
 - ✅ Verify credentials are from the **same Plutio workspace**
 - ✅ Make sure credentials were copied completely (no extra spaces)
 
+### "No Plutio credentials available" (exit code 2)
+- ✅ Set `PLUTIO_APP_KEY` and `PLUTIO_SECRET` (Step 2 or 3), or run the command in a terminal to get the prompt
+- ✅ In automation, use `--credentials-stdin`
+
+### "--app-key is no longer supported"
+- ✅ You are using the pre-2.0.0 syntax. Remove `--app-key …` and `--secret …` from the command; set the environment variables instead
+
 ### "Module not found" or Python Error
 - ✅ Ensure Python 3 is installed: `python3 --version`
 - ✅ Verify the path to plutio-cli.py is correct
 - ✅ On Windows, use `python3` not `python`
+- ✅ No packages to install: the CLI uses only the Python standard library
 
 ### Token Cache Issues
 Token is cached locally for ~1 hour. To force a refresh:
@@ -249,46 +228,30 @@ Token is cached locally for ~1 hour. To force a refresh:
 ## Security Best Practices
 
 ### Do NOT:
-- ❌ Hardcode credentials in scripts
+- ❌ Paste credentials into a chat with the agent
+- ❌ Pass credentials as command-line arguments
+- ❌ Print them to check they are set (`echo $PLUTIO_SECRET`)
+- ❌ Hardcode credentials in scripts or shell profiles
 - ❌ Commit credentials to version control
 - ❌ Share credentials via email or chat (unencrypted)
-- ❌ Store in plain text files
 
 ### Do:
-- ✅ Use environment variables
-- ✅ Store in Bitwarden or OS credential manager
-- ✅ Use shell profiles for persistent setup
+- ✅ Use the skill's OpenClaw settings (secrets) or the gateway environment file
+- ✅ Store them in Bitwarden or another password manager
+- ✅ Use hidden prompts (`read -rs`, `Read-Host -MaskInput`, or the CLI's own prompt)
 - ✅ Rotate credentials periodically
 - ✅ Use different credentials for development vs. production (if possible)
 
 ### Credential Rotation
 
-If you suspect your credentials were compromised:
+If you suspect your credentials were compromised (for example, they were pasted into a chat):
 
 1. Log in to Plutio
 2. Go to **Settings** > **API**
 3. Delete the compromised application
 4. Create a new application with new Client ID/Secret
-5. Update your environment variables
+5. Update the values in OpenClaw or your password manager
 6. Delete old token cache
-
----
-
-## OpenClaw Auto-Configuration
-
-If you're using the Plutio skill through OpenClaw, you can ask your assistant to:
-
-```
-Configure Plutio skill with my credentials
-```
-
-The assistant will:
-1. Prompt for Client ID and Client Secret (securely)
-2. Store them in Bitwarden if available
-3. Test the connection
-4. Save configuration for future use
-
-This is the **recommended approach** for most users.
 
 ---
 
@@ -305,4 +268,4 @@ See [powershell-workflows.md](powershell-workflows.md) (PowerShell) or [examples
 
 ---
 
-*Last updated: 2026-03-01*
+*Last updated: 2026-11-29*

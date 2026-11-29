@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import resource
+import shutil
 import sys
 from pathlib import Path
 
@@ -58,6 +58,28 @@ def convert_one(src: Path, out: Path, args: argparse.Namespace) -> dict:
             "output": str(out),
             "note": "已存在，未变更；如需覆盖请加 --overwrite",
         }
+
+    # 新版本 DWG（AC1028+，如 2018 的 AC1032）不能用 ezdwg.to_dxf：它会一路吃内存，
+    # 撞上本脚本自己的 watchdog 被 SIGKILL（exit 137，日志一片空白，像是进程莫名其妙
+    # 没了）。这类交给 read_cad 的统一转换层，它会走 ODA。
+    _ver = ""
+    try:
+        with src.open("rb") as _fh:
+            _h = _fh.read(6)
+        if _h.startswith(b"AC"):
+            _ver = _h[2:6].decode("ascii", "replace")
+    except Exception:
+        _ver = ""
+    if _ver and _ver >= "1028":
+        from read_cad import convert_dwg_to_dxf
+        dxf, note = convert_dwg_to_dxf(src, out_version=args.dxf_version or "ACAD2018")
+        if not dxf:
+            return {"ok": False, "status": "failed", "input": str(src),
+                    "output": str(out), "note": f"AC{_ver}：{note}"}
+        if Path(dxf) != out:
+            shutil.copyfile(dxf, out)
+        return {"ok": True, "status": "converted", "input": str(src),
+                "output": str(out), "note": f"AC{_ver}，{note}"}
 
     from ezdwg.convert import to_dxf
 
@@ -195,13 +217,17 @@ def main() -> int:
             else:
                 print(f"input: {item['input']}")
                 print(f"output: {item['output']}")
-                print(
-                    "total_entities: {total}  written_entities: {written}  skipped_entities: {skipped}".format(
-                        total=item.get("total_entities"),
-                        written=item.get("written_entities"),
-                        skipped=item.get("skipped_entities"),
+                if item.get("total_entities") is None:
+                    # ODA 路径不逐实体统计，别打一排 None 让人以为转空了
+                    print(f"note: {item.get('note') or '已转换'}")
+                else:
+                    print(
+                        "total_entities: {total}  written_entities: {written}  skipped_entities: {skipped}".format(
+                            total=item.get("total_entities"),
+                            written=item.get("written_entities"),
+                            skipped=item.get("skipped_entities"),
+                        )
                     )
-                )
                 if item.get("skipped_by_type"):
                     print(f"skipped_by_type: {item['skipped_by_type']}")
     return 0 if all(item.get("ok", False) for item in results) else 2

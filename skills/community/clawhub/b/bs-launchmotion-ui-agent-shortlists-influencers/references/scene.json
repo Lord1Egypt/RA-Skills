@@ -1,0 +1,58 @@
+{
+  "grid": false,
+  "glass": [
+    "#kick",
+    "#toast"
+  ],
+  "material": [
+    "#panel"
+  ],
+  "tinted": [
+    "#approve"
+  ],
+  "relative": [
+    "#approve"
+  ],
+  "hide": [
+    "#psub",
+    "#psub2",
+    ".ni"
+  ],
+  "ambient": {
+    "blobs": [
+      [
+        1450,
+        260,
+        620
+      ],
+      [
+        380,
+        860,
+        540
+      ],
+      [
+        1250,
+        980,
+        420
+      ]
+    ]
+  },
+  "css": "#toast { color: var(--ink); }\n#ptitle2 { top: 41px !important; }\n.row { background: transparent; }\n#pf { background: rgba(250,251,253,0.6); }",
+  "dropSlots": [
+    "panel-sub",
+    "panel-sub-2",
+    "c1-niche",
+    "c2-niche",
+    "c3-niche",
+    "c4-niche",
+    "c5-niche",
+    "c6-niche"
+  ],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "shortlist panel, avatars and status chips are HTML; texts are slots"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_说明": "ZHC MCP 服务端接入样例。把 <ZHC_HOME> 替换为本机 ZHC 根目录的绝对路径（含 zhc.py 的那一层）。Windows 路径请用双反斜杠或正斜杠。",
+  "mcpServers": {
+    "zhc-agent": {
+      "command": "python",
+      "args": [
+        "<ZHC_HOME>/mcp/zhc_mcp_server.py"
+      ],
+      "env": {
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}

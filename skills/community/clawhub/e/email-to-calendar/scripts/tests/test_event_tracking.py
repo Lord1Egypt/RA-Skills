@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils import event_tracking
 
 
+# Validates: E2C-001
 class TestTrackEvent(unittest.TestCase):
     """Tests for track_event function."""
 
@@ -91,6 +92,7 @@ class TestTrackEvent(unittest.TestCase):
         self.assertEqual(event_ids, ["evt1", "evt2", "evt3"])
 
 
+# Validates: E2C-002
 class TestUpdateTrackedEvent(unittest.TestCase):
     """Tests for update_tracked_event function."""
 
@@ -143,6 +145,7 @@ class TestUpdateTrackedEvent(unittest.TestCase):
         self.assertEqual(cm.exception.code, 1)
 
 
+# Validates: E2C-003
 class TestDeleteTrackedEvent(unittest.TestCase):
     """Tests for delete_tracked_event function."""
 
@@ -182,6 +185,7 @@ class TestDeleteTrackedEvent(unittest.TestCase):
         event_tracking.delete_tracked_event("nonexistent")
 
 
+# Validates: E2C-004
 class TestLookupEvents(unittest.TestCase):
     """Tests for lookup_events function."""
 

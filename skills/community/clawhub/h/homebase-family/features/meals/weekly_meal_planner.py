@@ -218,17 +218,50 @@ def save_pending(plan: Dict, revision: int = 0) -> str:
     return week_of
 
 
+# Locked weeks older than this are dropped when another week is locked.
+KEEP_LOCKED_WEEKS_DAYS = 28
+
+
+def _read_locked() -> Dict:
+    try:
+        with open(LOCKED_FILE, "r") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _locked_weeks(data: Dict) -> Dict[str, Dict]:
+    """Every locked week in the file, keyed by week_of.
+
+    The file held ONE plan, so approving next week's on a Sunday erased the
+    rest of this week: the briefing found no plan for that Sunday and fell
+    back to suggestions. `weeks` keeps each week; the top-level fields stay
+    as the most recent lock, so a file written before `weeks` existed still
+    reads as one week."""
+    weeks = dict(data.get("weeks") or {})
+    if data.get("week_of") and data["week_of"] not in weeks:
+        weeks[data["week_of"]] = {k: data.get(k) for k in
+                                  ("locked_at", "locked_reason", "plan")}
+    return weeks
+
+
 def lock_plan(plan: Dict, reason: str = "family_approved",
               week_of: Optional[str] = None):
     os.makedirs(HOUSEHOLD_DIR, exist_ok=True)
 
-    locked_data = {
-        "week_of": week_of or _plan_week_start(datetime.now().date()),
+    week_of = week_of or _plan_week_start(datetime.now().date())
+    entry = {
         "locked_at": datetime.now().isoformat(),
         "locked_reason": reason,
         "plan": plan,
     }
-    write_json_atomic(LOCKED_FILE, locked_data)
+    weeks = _locked_weeks(_read_locked())
+    weeks[week_of] = entry
+    oldest = (datetime.now().date()
+              - timedelta(days=KEEP_LOCKED_WEEKS_DAYS)).strftime("%Y-%m-%d")
+    weeks = {w: e for w, e in sorted(weeks.items()) if w >= oldest}
+    write_json_atomic(LOCKED_FILE, {"week_of": week_of, **entry, "weeks": weeks})
 
     # Mark pending as approved
     if os.path.exists(PENDING_FILE):
@@ -263,6 +296,10 @@ def cmd_approve() -> str:
         return "No pending meal plan to approve."
 
     plan = pending["plan"]
+    if not isinstance(plan, dict) or not any(plan.values()):
+        # save_meal_plan refuses these now; a pending file from before that
+        # must not lock an empty week over nothing.
+        return "The pending meal plan is empty, so nothing was locked."
     lock_plan(plan, reason="family_approved", week_of=pending.get("week_of"))
     return format_plan_for_whatsapp(plan, is_final=True, week_of=pending.get("week_of"))
 
@@ -307,29 +344,18 @@ def cmd_revise(change_request: str) -> str:
 def get_meals_for_date(date_str: str) -> Optional[Dict]:
     """
     Returns the meal plan for `date_str` (YYYY-MM-DD) from the locked file,
-    if it exists and `date_str` falls within that plan's locked week.
+    if it exists and `date_str` falls within one of its locked weeks.
     """
     if not os.path.exists(LOCKED_FILE):
         return None
 
     try:
-        with open(LOCKED_FILE, "r") as f:
-            data = json.load(f)
-
-        week_of = data.get("week_of")
-        if not week_of:
-            return None
-
-        week_start = datetime.strptime(week_of, "%Y-%m-%d").date()
-        week_end = week_start + timedelta(days=6)
         target = datetime.strptime(date_str, "%Y-%m-%d").date()
-
-        if not (week_start <= target <= week_end):
-            return None
-
-        plan = data.get("plan", {})
-        day_name = target.strftime("%A").lower()
-        return plan.get(day_name)
+        for week_of, entry in _locked_weeks(_read_locked()).items():
+            week_start = datetime.strptime(week_of, "%Y-%m-%d").date()
+            if week_start <= target <= week_start + timedelta(days=6):
+                return (entry.get("plan") or {}).get(target.strftime("%A").lower())
+        return None
     except Exception:
         return None
 

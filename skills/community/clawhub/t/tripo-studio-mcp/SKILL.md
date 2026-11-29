@@ -44,13 +44,18 @@ Read `parts_known` and `part_names` from its response as evidence, never lookup
 arguments. Omit unspecified options; copy IDs, preset prefixes and URLs exactly.
 
 Submit once with a stable `idempotency_key`; retain the creating tool name, key
-and returned task ID. Same account/tool/key identifies the original operation,
+and returned task ID. Plan concurrency slots are limited (for example, 1 active
+task on Basic); pace multi-asset batches within available slots rather than
+firing parallel bursts, and do not try to cancel unconfirmed `admitting`
+records. Same account/tool/key identifies the original operation,
 not a free retry. Recover uncertain acceptance through that identity, never a
 replacement write or broad task list. A negative lookup leaves acceptance and
 charging unknown: report the blocker and result, then end without further calls
 or resubmission advice. Neither idempotency nor user confirmation proves no
 billing or resolves unknown acceptance. The error's `action` controls routing:
-only `recover_task` triggers recovery. `wait_for_service`, `correct_input` and
+only `recover_task` triggers recovery. A recovered `admission_unconfirmed=true`
+record does not confirm execution. After a definite rejection, report that
+rejection and the recovered record state without starting completion polling. `wait_for_service`, `correct_input` and
 report-only blockers stop even when `recovery_tool` metadata is present. If identity cannot be recovered from
 history, briefly ask only for the original task ID or original idempotency key
 (and creating tool when needed). Explain field names in the user's language;
@@ -66,7 +71,7 @@ Choose the last step for each branch before calling:
 | Submission only | Accepted task ID |
 | Lookup only | Lookup status, including pending |
 | Check original if submission is blocked | Original lookup response, including pending; no completion polling |
-| Clip name only | Successful `retarget_result.animation_clip` |
+| Retarget clip delivery | Successful `task.retarget_result` (`download_url`, `animation_clip`, `expires_at`) or `tripo_get_model_asset.animations` |
 | Requested blocker / `wait_for_service` | Current verified blocker, then end; no future retry offers or questions |
 
 For authorized completion, poll `tripo_get_model_task` or

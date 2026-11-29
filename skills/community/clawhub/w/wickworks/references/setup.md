@@ -24,7 +24,7 @@ writes, no destructive ops. But anyone who can reach the port can call it, so:
 ### docker run
 
 ```bash
-docker run --rm -p 127.0.0.1:8000:8000 psyb0t/wickworks:latest
+docker run --rm -p 127.0.0.1:8000:8000 psyb0t/wickworks:v0.7.3@sha256:dffa8b72bacc93934ab64e5ce1a0b9fab0d2cb863a4c028237a1727b2c101418
 # listens on :8000; GET /health to check
 ```
 
@@ -33,7 +33,7 @@ docker run --rm -p 127.0.0.1:8000:8000 psyb0t/wickworks:latest
 ```yaml
 services:
   wickworks:
-    image: psyb0t/wickworks:latest
+    image: psyb0t/wickworks:v0.7.3@sha256:dffa8b72bacc93934ab64e5ce1a0b9fab0d2cb863a4c028237a1727b2c101418
     restart: unless-stopped
     ports:
       - "127.0.0.1:8000:8000"

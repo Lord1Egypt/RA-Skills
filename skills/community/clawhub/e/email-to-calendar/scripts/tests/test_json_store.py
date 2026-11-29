@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils.json_store import load_json, save_json, ensure_dir
 
 
+# Validates: E2C-060
 class TestEnsureDir(unittest.TestCase):
     """Tests for ensure_dir function."""
 
@@ -38,6 +39,7 @@ class TestEnsureDir(unittest.TestCase):
         ensure_dir(filepath)  # Should not raise
 
 
+# Validates: E2C-060
 class TestLoadJson(unittest.TestCase):
     """Tests for load_json function."""
 
@@ -115,6 +117,7 @@ class TestLoadJson(unittest.TestCase):
         self.assertEqual(result, test_data)
 
 
+# Validates: E2C-060
 class TestSaveJson(unittest.TestCase):
     """Tests for save_json function."""
 

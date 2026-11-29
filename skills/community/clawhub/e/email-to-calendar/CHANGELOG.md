@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.13.6] - 2026-11-28
+
+### Changed
+- **Examples**: the sample events and patterns in `SKILL.md`, `SETUP.md` and the
+  `update_invite_status.sh` usage comment are invented generic ones, and the sample email ID is
+  a made-up value.
+
+## [1.13.5] - 2026-11-28
+
+### Added
+- **Provider-layer tests**: `test_calendar_ops.py` and `test_email_ops.py` run `calendar_ops.py`,
+  `email_ops.py`, `create_event.sh`, `calendar_search.sh` and `email_modify.sh` against a
+  stand-in `gog` on a temporary `PATH`. They check that arguments with quotes, spaces and
+  `$(...)` reach `gog` unchanged and are never run by a shell, and that `--send-updates all` is
+  added only when the installed `gog` supports it (E2C-070, E2C-071). The new files are listed
+  in `.clawhubignore`, so the published skill does not ship them.
+
+## [1.13.4] - 2026-11-28
+
+### Changed
+- **Development process**: `CLAUDE.md` (with `AGENTS.md` linked to it) holds the Definition of
+  Done, moved out of `CONTRIBUTING.md`; `docs/` adds requirements (E2C-001..E2C-080), an
+  architecture overview, three ADRs and lessons; CI runs the test suite on every pull request
+  and weekly. The default branch is now `main`.
+- **`.clawhubignore`**: keeps the development files (`CLAUDE.md`, `AGENTS.md`, `docs/`,
+  `script/`) out of the published skill.
+- **SETUP.md**: the onboarding example shows `you@example.com` instead of a real address.
+- **CONTRIBUTING.md**: no hard-coded install path; commits stage only the changed files.
+
 ## [1.13.3] - 2026-06-30
 
 ### Added

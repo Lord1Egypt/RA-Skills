@@ -14,13 +14,13 @@
 
 ```bash
 # 推荐：先由 cad_scan 出详情 JSON（含块引用），再识图
-scripts/cad_scan.sh 总平面图.dwg --with-mtext --with-insert \
+python3 scripts/run_cad.py cad_scan 总平面图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer --detail-json 总平面详情.json --format json -o 总平面扫描
-scripts/cad_crane_geometry.sh 总平面详情.json --source-drawing 总平面图.dwg \
+python3 scripts/run_cad.py cad_crane_geometry 总平面详情.json --source-drawing 总平面图.dwg \
   --drawing-unit mm --out-dir 塔吊识图
 
 # 也可直接给 DXF/DWG；DWG 仍由本技能内部调 cad_scan，不自写解析器
-scripts/cad_crane_geometry.sh 总平面图.dxf --drawing-unit mm --out-dir 塔吊识图
+python3 scripts/run_cad.py cad_crane_geometry 总平面图.dxf --drawing-unit mm --out-dir 塔吊识图
 ```
 
 - 块名/图层不在默认规则内时，追加 `--block "MY-CRANE"`、`--layer "塔吊布置"`（按字面量匹配，可重复或逗号分隔）。

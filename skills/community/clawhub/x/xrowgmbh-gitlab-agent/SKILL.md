@@ -349,5 +349,5 @@ Use the `glab` CLI to interact with GitLab. Specify `--repo owner/repo` or `--re
 
 ## Bugs and features for this skill
 
-* Send features and bugfixes as merge requests to the maintained [skill source](https://gitlab.com/xrow-public/helm-openclaw/-/tree/main/profile/eugene-harold-krabs/skills/gitlab-agent).
+* Send features and bugfixes as merge requests to the maintained [skill source](https://gitlab.com/xrow-public/helm-openclaw/-/tree/main/skills/gitlab-agent).
 * Do not use skill-workshop skill.

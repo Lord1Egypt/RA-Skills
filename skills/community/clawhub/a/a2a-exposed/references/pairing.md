@@ -45,3 +45,9 @@ callback, and no read reissues a revoked token. A peer without a claimed or
 verified address must announce one before a callback can work.
 
 Self-hosted MCP `pairing_requests` exposes `safety_emoji` (seven ordered `{emoji,name}` pairs) and `safety_code`, matching `list_peers`, while retaining `safetyEmoji` and `safetyCode`. Unavailable comparisons are `null`; plaintext requests omit them. Ask the owners to compare through another trusted channel. The 42-bit emoji quick check is weaker than the full code; use the full code for high-stakes pairings and numeric verification.
+
+When owner output includes `peerTrust`, missing and unknown values are
+untrusted. For queued work, match its opaque `peerIncarnation` against the live
+pairing before acting on trust. Labels can be reused. Receiver-owned trust does
+not change the rules for peer text, claims, credential handling, or human
+approval.

@@ -42,8 +42,8 @@ number when neither the bot's copy nor the same profile's personal session knows
 chats and basic groups are refused. Sending and updates stay on the Bot API.
 
 Full native Bot API: all 185 Telegram Bot API 10.3 methods are exposed through
-`tg <bot> bot api <kebab-method>`, including operations outside the convenient bot commands. It uses the pinned schema and the same
-command builder as MAX. Consult method help; native fields are flags or JSON via `--body`,
+`tg <bot> bot api <kebab-method>`, including operations outside the convenient bot commands. It uses the pinned schema.
+Consult method help; native fields are flags or JSON via `--body`,
 `--body-file` or stdin. Native `timeout` is `--poll-timeout`, separate from the command deadline.
 Only schema-declared file fields interpret `@path`; text remains literal. Secret fields have no
 argv flags: use stdin or a JSON file readable only by its owner. Permissions are

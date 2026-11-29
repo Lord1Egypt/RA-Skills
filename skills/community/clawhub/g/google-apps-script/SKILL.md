@@ -1,7 +1,7 @@
 ---
 name: google-apps-script
 description: |
-  Google Apps Script API integration with managed OAuth. Manage Apps Script projects, deployments, versions, and execute script functions.
+  Google Apps Script API integration with managed OAuth. List Apps Script projects (found through a Google Drive file search), create projects and read or replace their content and metrics, create and read versions, manage deployments, list user and script processes, and run script functions.
   Use this skill when users want to create or update Apps Script projects, manage deployments and versions, run script functions remotely, or monitor script execution processes.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Requires network access and valid Maton API key.

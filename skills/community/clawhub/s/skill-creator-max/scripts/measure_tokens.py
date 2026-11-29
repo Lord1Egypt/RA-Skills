@@ -42,7 +42,7 @@ try:
     import tiktoken
 except ImportError:
     sys.stderr.write(
-        "error: tiktoken is required. install with:  pip install tiktoken\n"
+        "optional token measurement unavailable: tiktoken is not in this environment; no installation attempted.\n"
     )
     sys.exit(2)
 

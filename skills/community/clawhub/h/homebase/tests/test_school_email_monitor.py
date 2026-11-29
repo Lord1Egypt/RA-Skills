@@ -147,6 +147,45 @@ class TestAuthFailureAlert:
             m.fetch_recent_school_emails()
         assert m._is_auth_error_notified() is False
 
+    # The gog error from the 2026-10-12 16:07 and 10-13 08:07 runs, trimmed.
+    DIAL_TCP = ('gog gmail messages search failed (rc=1): Get "https://gmail.'
+                'googleapis.com/gmail/v1/users/me/messages?alt=json": round '
+                'trip: dial tcp [2607:f8b0:4007::200a]:443: connect: no route')
+
+    def test_a_network_blip_is_not_an_auth_failure(self, tmp_path):
+        """Regression: a request that never reached Google DMed the owner
+        "Gmail auth" twice in two days and spent the one-shot family alert."""
+        m = _make_monitor(tmp_path)
+        with self._fetchable(m), \
+             patch("core.gmail.search", side_effect=Exception(self.DIAL_TCP)):
+            assert m.fetch_recent_school_emails() == []
+        assert m.auth_status == "unreachable"
+        assert m.auth_message is None
+        assert m._is_auth_error_notified() is False
+
+    def test_a_token_refresh_blip_behind_a_long_url_is_not_auth(self, tmp_path):
+        """Regression, 2026-10-28 08:07: the dial failure sat after a ~250-char
+        URL, the gog wrapper's cap cut it off, and the owner was DMed "Gmail
+        auth" for a token that worked on the next try. Goes through the real
+        wrapper rather than patching `search`, because the cut happened there."""
+        from tests.test_gmail import REFRESH_DIAL_FAILURE
+        m = _make_monitor(tmp_path)
+        failed = MagicMock(stdout="", stderr=REFRESH_DIAL_FAILURE, returncode=1)
+        with self._fetchable(m), patch("subprocess.run", return_value=failed):
+            assert m.fetch_recent_school_emails() == []
+        assert m.auth_status == "unreachable"
+        assert m._is_auth_error_notified() is False
+
+    def test_an_unrecognised_error_still_counts_as_auth(self, tmp_path):
+        """The network check is an allowlist: anything it does not recognise
+        keeps the alarm rather than being waved through as a blip."""
+        m = _make_monitor(tmp_path)
+        with self._fetchable(m), \
+             patch("core.gmail.search",
+                   side_effect=Exception("oauth2: invalid_grant")):
+            m.fetch_recent_school_emails()
+        assert m.auth_status == "auth_failed"
+
     def test_a_failed_fetch_is_not_an_empty_inbox(self, tmp_path):
         """[] with no status is how a broken token looked like a quiet day —
         the same silent-drop family as the `none` bucket and has:attachment."""
@@ -343,6 +382,57 @@ class TestFetchSkipProcessed:
         assert len(emails) == 0
         assert "summary_msg" in m.processed_ids
 
+    def _one_message(self, msg_id, subject, body):
+        return {
+            "id": msg_id,
+            "payload": {
+                "headers": [
+                    {"name": "Subject", "value": subject},
+                    {"name": "From", "value": "school@school.example.com"},
+                    {"name": "Date", "value": "Mon, 13 Apr 2026 10:00:00 -0700"},
+                ],
+                "mimeType": "text/plain",
+                "body": {"data": _b64_encode_text(body)},
+            },
+        }
+
+    def test_event_mentioning_check_in_is_not_discarded(self, tmp_path):
+        """Regression: the routine filter used to search the body for
+        "check-in", and marking processed made that permanent."""
+        m = _make_monitor(tmp_path)
+        invite = self._one_message(
+            "party", "Harvest party invitation",
+            "Join us Friday at 3pm! Check-in at the front desk.")
+        with patch("core.gmail.search", return_value=["party"]), \
+             patch("core.gmail.get_message", return_value=invite), \
+             patch("core.config_loader.config") as mock_cfg:
+            mock_cfg.school_email_query = "from:school.example.com"
+            emails = m.fetch_recent_school_emails(skip_processed=True)
+        assert [e["id"] for e in emails] == ["party"]
+        assert "party" not in m.processed_ids
+
+    def test_search_reads_every_page(self, tmp_path):
+        m = _make_monitor(tmp_path)
+        with patch("core.gmail.search", return_value=[]) as search, \
+             patch("core.config_loader.config") as mock_cfg:
+            mock_cfg.school_email_query = "from:school.example.com"
+            m.fetch_recent_school_emails()
+        assert search.call_args.kwargs.get("all_pages") is True
+
+    def test_long_body_is_flagged_truncated(self, tmp_path):
+        m = _make_monitor(tmp_path)  # email_body_context_limit: 2000
+        long_one = self._one_message("long", "Quick Note", "x" * 2500)
+        short_one = self._one_message("short", "Quick Note", "x" * 100)
+        by_id = {"long": long_one, "short": short_one}
+        with patch("core.gmail.search", return_value=["long", "short"]), \
+             patch("core.gmail.get_message", side_effect=lambda i, fmt="full": by_id[i]), \
+             patch("core.config_loader.config") as mock_cfg:
+            mock_cfg.school_email_query = "from:school.example.com"
+            emails = {e["id"]: e for e in m.fetch_recent_school_emails()}
+        assert len(emails["long"]["body"]) == 2000
+        assert emails["long"]["body_truncated"] is True
+        assert emails["short"]["body_truncated"] is False
+
     def test_actionable_email_not_marked_processed_on_fetch(self, tmp_path):
         """Regression: fetching an actionable email must NOT mark it processed.
         Only mark_email_synced() may do that — otherwise an agent that bails
@@ -380,6 +470,35 @@ class TestToolsFetchUsesSkipProcessed:
             "tools.py fetch_school_emails must call fetch_recent_school_emails(skip_processed=True)"
         assert "skip_processed=False" not in source, \
             "tools.py must NOT use skip_processed=False (causes duplicate processing)"
+
+
+class TestToolsFetchAttachmentText:
+    def _fetch(self, tmp_path, pdf_texts, doc_texts):
+        email = {"id": "m1", "subject": "Newsletter", "sender": "s", "date": "d",
+                 "body": "b", "body_truncated": False,
+                 "has_pdf_attachment": True, "_payload": {}}
+        import tools
+        with patch("tools.SKILL_DIR", str(tmp_path)), \
+             patch.object(SchoolEmailMonitor, "fetch_recent_school_emails",
+                          return_value=[email]), \
+             patch("core.pdf_attachments.extract_pdf_attachments",
+                   return_value=pdf_texts), \
+             patch("core.docx_attachments.extract_docx_attachments",
+                   return_value=doc_texts):
+            return json.loads(tools.fetch_school_emails())[0]
+
+    def test_word_text_survives_a_long_pdf(self, tmp_path):
+        """At a shared 4,000 cap a newsletter PDF used up the budget and the
+        Word attachment after it never reached the model."""
+        out = self._fetch(tmp_path, ["p" * 5000], ["PICTURE DAY Nov 3"])
+        assert "PICTURE DAY Nov 3" in out["pdf_text"]
+        assert out["pdf_truncated"] is False
+
+    def test_over_the_cap_is_flagged(self, tmp_path):
+        import tools
+        out = self._fetch(tmp_path, ["p" * (tools.ATTACHMENT_TEXT_LIMIT + 1)], [])
+        assert len(out["pdf_text"]) == tools.ATTACHMENT_TEXT_LIMIT
+        assert out["pdf_truncated"] is True
 
 
 # ─── mark_email_synced gates re-fetch ────────────────────────────────────────
@@ -523,3 +642,73 @@ class TestToolsAuthBranch:
         with patch("features.school.school_email_monitor.SchoolEmailMonitor",
                    return_value=m):
             assert _json.loads(tools.fetch_school_emails()) == []
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestOneUnreadableMessage:
+    """E2: a readable field-day notice and a message that could not be read.
+    The batch was discarded and reported as an auth failure."""
+
+    NOTICE = {
+        "id": "ok1", "internalDate": "0",
+        "payload": {
+            "mimeType": "text/plain",
+            "headers": [{"name": "Subject", "value": "Field day Friday"},
+                        {"name": "From", "value": "office@school.example.com"}],
+            "body": {"data": _b64_encode_text("Wear sneakers.")},
+        },
+    }
+
+    def _fetch(self, tmp_path, get):
+        m = _make_monitor(tmp_path)
+        with patch("core.config_loader.config") as cfg, \
+             patch("core.gmail.search", return_value=["gone", "ok1"]), \
+             patch("core.gmail.get_message", side_effect=get):
+            cfg.school_email_query = "from:school@example.com"
+            return m, m.fetch_recent_school_emails()
+
+    def test_readable_message_is_still_delivered(self, tmp_path):
+        def get(mid, fmt="full"):
+            if mid == "gone":
+                raise Exception("gog gmail get failed (rc=1): 404 Not Found")
+            return self.NOTICE
+        m, emails = self._fetch(tmp_path, get)
+        assert [e["subject"] for e in emails] == ["Field day Friday"]
+        assert m.unread_ids == ["gone"]
+        assert m.auth_status is None
+        assert m.auth_message is None
+        assert "gone" not in m.processed_ids
+
+    def test_all_unreadable_is_a_read_failure_not_auth(self, tmp_path):
+        def get(mid, fmt="full"):
+            raise Exception("gog gmail get failed (rc=1): 404 Not Found")
+        m, emails = self._fetch(tmp_path, get)
+        assert emails == []
+        assert m.auth_status == "read_failed"
+        assert "could not read 2 school email" in m.auth_detail
+        assert m.auth_message is None
+        assert m._is_auth_error_notified() is False
+
+    def test_all_unreadable_on_the_network_is_unreachable(self, tmp_path):
+        def get(mid, fmt="full"):
+            raise Exception("gog timed out after 120s: gmail get")
+        m, _ = self._fetch(tmp_path, get)
+        assert m.auth_status == "unreachable"
+
+    def test_tool_reports_read_failed(self, tmp_path):
+        import json as _json
+        import tools
+
+        def get(mid, fmt="full"):
+            raise Exception("404 Not Found")
+        with patch.object(tools, "SKILL_DIR", str(tmp_path)), \
+             patch("features.school.school_email_monitor.SchoolEmailMonitor",
+                   side_effect=lambda base: _make_monitor(tmp_path)), \
+             patch("core.config_loader.config") as cfg, \
+             patch("core.gmail.search", return_value=["gone"]), \
+             patch("core.gmail.get_message", side_effect=get):
+            cfg.school_email_query = "from:school@example.com"
+            out = _json.loads(tools.fetch_school_emails())
+        assert out["status"] == "read_failed"
+        assert "summary" not in out          # no reauth advice

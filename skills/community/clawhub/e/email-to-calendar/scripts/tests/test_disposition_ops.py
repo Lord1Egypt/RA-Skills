@@ -18,6 +18,7 @@ from utils.disposition_ops import (
 )
 
 
+# Validates: E2C-030
 class TestGetDispositionSettings(unittest.TestCase):
     """Tests for get_disposition_settings function."""
 
@@ -83,6 +84,7 @@ class TestGetDispositionSettings(unittest.TestCase):
         self.assertTrue(settings["auto_dispose_calendar_replies"])
 
 
+# Validates: E2C-030, E2C-031
 class TestDispositionEmail(unittest.TestCase):
     """Tests for disposition_email function."""
 
@@ -196,6 +198,7 @@ class TestDispositionEmail(unittest.TestCase):
         self.assertEqual(result["actions"], [])
 
 
+# Validates: E2C-032
 class TestIsCalendarReply(unittest.TestCase):
     """Tests for is_calendar_reply function."""
 

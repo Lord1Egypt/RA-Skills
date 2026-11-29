@@ -1,7 +1,7 @@
 ---
 name: linkedin-community-management
 description: |
-  LinkedIn Community Management API integration with managed OAuth. Manage organization pages, posts, comments, reactions, and analytics.
+  LinkedIn Community Management API integration with managed OAuth. Read the signed-in member and look up other LinkedIn members' basic profiles (name and headline) by ID; find and read organizations, their brands, and follower counts; create, update, reshare, and delete posts, including media and article posts; read, create, edit, and delete comments and replies; add, read, and delete reactions; and read organization follower, page, and share statistics.
   Use this skill when users want to create or manage LinkedIn posts, comment on posts, react to content, look up organizations, or retrieve follower/page/share statistics.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Requires network access and valid Maton API key.

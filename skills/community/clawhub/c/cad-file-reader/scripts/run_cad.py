@@ -14,9 +14,12 @@
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import re
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 
@@ -62,17 +65,63 @@ def _prefer_runtime_python() -> str | None:
     return None
 
 
+def _auto_install_vendor() -> bool:
+    """缺 vendor 时调 ensure_runtime 补齐，判定逻辑不在这里重写。
+
+    轻量包不带 vendor/（40 MB+，且 ezdwg 的原生扩展按平台编译），
+    所以首次运行必须能自己装——这是 SkillHub 版可用的前提。
+    返回 True 只表示脚本退出码为 0，调用方仍需再 bootstrap 一次确认。
+    """
+    if os.name == "nt":
+        runner = SCRIPTS_DIR / "ensure_runtime.cmd"
+        argv: list[str] | str = f'cmd /c ""{runner}" --quiet"'
+    else:
+        runner = SCRIPTS_DIR / "ensure_runtime.sh"
+        argv = ["bash", str(runner), "--quiet"]
+    if not runner.is_file():
+        return False
+    print(
+        "[run_cad] 未检测到 vendor（首次运行需联网），正在自动补齐…",
+        file=sys.stderr,
+    )
+    try:
+        done = subprocess.run(argv, timeout=900)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"[run_cad] 自动补齐 vendor 失败：{exc}", file=sys.stderr)
+        return False
+    return done.returncode == 0
+
+
+# 纯 Python 分发包（无 .sh/.cmd，如 SkillHub 轻量包）里，这些是库/内部模块，不是识图子命令。
+_NON_COMMAND_MODULES = {
+    "run_cad", "pyboot", "mem_guard", "cad_common", "safe_timeout", "platform_paths",
+    "i18n", "cad_contract", "cad_export", "cad_scan_cache", "cad_pdf_geometry",
+    "cad_statesync_core", "_demo_preview", "lint_cross_platform", "cad_release_scrub",
+    "cad_preflight",  # 无 CLI 入口，由 run_preflight.sh 调用
+}
+
+
 def list_subcommands() -> list[str]:
-    """与现有 run_cad.sh 一致的子命令集合：扫描薄转发 .sh 的 exec 行。"""
-    found: set[str] = set()
-    for sh in sorted(SCRIPTS_DIR.glob("*.sh")):
-        try:
-            text = sh.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        m = re.search(r'/(?:run_cad\.sh|run_cad\.py)"\s+([A-Za-z0-9_]+)', text)
-        if m:
-            found.add(m.group(1))
+    """子命令集合。
+
+    **命令名 = 启动器文件名**，这是唯一可靠的判据：
+    - 每个 `.sh` / `.cmd` 就是一条命令入口，文件名即用户敲的名字；
+    - `run_cad.py <名字>` 分发时找 `scripts/<名字>.py`，三者一致。
+
+    早期版本改为解析启动器里的 `exec` 行，结果漏了 26 个命令——凡是
+    「直接执行同名 .py」而不是「转发 run_cad.py <子命令>」的启动器（demo、doctor、
+    self_test、cad_validate、qto_* 等）全都列不出来。文件名不需要解析，也不会漏。
+
+    没有 `.sh`/`.cmd` 的纯 Python 包（SkillHub 轻量包）退回扫 `.py`，排除库模块。
+    三个来源取并集，因为都各有缺口：只扫 .sh/.cmd 会漏「只提供 .py」的入口
+    （drawing_relation / project_aggregate / rebar_grade 这类），只扫 .py 会漏
+    「只有 .sh 的转发器」。
+    """
+    found = {p.stem for p in SCRIPTS_DIR.glob("*.sh")}
+    found |= {p.stem for p in SCRIPTS_DIR.glob("*.cmd")}
+    found |= {p.stem for p in SCRIPTS_DIR.glob("*.py")}
+    # 黑名单对所有来源生效：run_cad 自己、cad_preflight 这类即使有同名 .sh 也不是子命令。
+    found -= _NON_COMMAND_MODULES
     return sorted(found)
 
 
@@ -86,10 +135,15 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
 
     # 自动切到更优解释器后再真正分发（先处理 --list，避免无谓换解释器）。
-    if not args or args[0] not in ("--list", "-h", "--help"):
-        better = _prefer_runtime_python()
-        if better:
-            os.execv(better, [better, str(Path(__file__).resolve())] + args)
+    # Windows 不做 execv：① Windows 的 os.execv 不走 POSIX 的“替换当前进程”，
+    # 而是启动子进程后返回，父进程会继续往下分发一遍（同一命令跑两次）；
+    # ② .py 在 Windows 上不是可执行文件，直接 execv 会失败。
+    # 换成“当前解释器直接跑”即可，pyboot.bootstrap 仍会补齐 PYTHONPATH/vendor。
+    if os.name == "posix":
+        if not args or args[0] not in ("--list", "-h", "--help"):
+            better = _prefer_runtime_python()
+            if better:
+                os.execv(better, [better, str(Path(__file__).resolve())] + args)
 
     if not args:
         _print_usage()
@@ -138,7 +192,20 @@ def main(argv: list[str] | None = None) -> int:
     # ---- 自举 + 看门狗 + 平台化依赖，全部内部启用 ----
     import pyboot
 
-    _boot = pyboot.bootstrap(require_vendor=True)  # vendor 缺失时 exit 3
+    # 缺 vendor 时自动补齐（CAD_AUTO_SETUP=0 关闭）。
+    # 放在这里而不是各启动器里，是因为薄转发 .sh/.cmd 全都经过 run_cad.py：
+    # 一处生效 = 63 个命令全部生效，也不会出现“某条命令忘了加自举”。
+    # guidance 先收进缓冲：自动补齐成功就没必要让人读一遍“怎么修”；
+    # 自动补齐失败或主动关闭时才原样打出来。
+    _guidance = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(_guidance):
+            _boot = pyboot.bootstrap(require_vendor=True)  # vendor 缺失时 exit 3
+    except SystemExit:
+        if os.environ.get("CAD_AUTO_SETUP", "1") == "0" or not _auto_install_vendor():
+            sys.stderr.write(_guidance.getvalue())
+            raise
+        _boot = pyboot.bootstrap(require_vendor=True)
 
     import mem_guard
     import platform_paths

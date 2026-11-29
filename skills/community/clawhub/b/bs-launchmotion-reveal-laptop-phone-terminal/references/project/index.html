@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Every Device</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root { --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-2: #C9DAFF; --blue-3: #8FB2FF; --font: "Inter LM", Inter, system-ui, sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.13), transparent 70%), radial-gradient(900px 600px at 105% 110%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, #6E9BFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#cam { transform-origin: 960px 453px; }
+
+/* laptop */
+#lap { left: 560px; top: 200px; width: 800px; height: 506px; border-radius: 24px; background: #0B1220; padding: 14px;
+  box-shadow: 0 40px 90px -40px rgba(16,24,40,0.45); }
+#scr { position: relative; width: 772px; height: 478px; border-radius: 12px; background: #fff; overflow: hidden; }
+#base { left: 490px; top: 704px; width: 940px; height: 30px; border-radius: 4px 4px 22px 22px; background: linear-gradient(180deg, #E9EDF3, #C9D0DA);
+  box-shadow: 0 24px 40px -20px rgba(16,24,40,0.45); }
+#notch { left: 890px; top: 704px; width: 140px; height: 10px; border-radius: 0 0 10px 10px; background: #B7C0CC; }
+#side { left: 0; top: 0; width: 170px; height: 478px; background: #F7F9FC; border-right: 1px solid var(--line); padding: 26px 0 0 22px; }
+.nav { display: flex; align-items: center; gap: 10px; height: 40px; font-size: 20px; color: var(--muted); }
+.nav.on { color: var(--blue-deep); font-weight: 600; }
+.nav i { display: block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+#task { left: 200px; top: 28px; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
+#state, #ph-s { display: grid !important; place-items: center; }
+.sw { grid-area: 1 / 1; }
+.dn { opacity: 0; }
+#mdl { left: 200px; top: 76px; height: 42px; padding: 0 14px 0 8px; border-radius: 999px; background: #F7F9FC; border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 500; }
+#mdl img { width: 24px; height: 24px; }
+#state { left: 590px; top: 30px; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-deep); font-size: 20px; font-weight: 600; display: flex; align-items: center; }
+.ls { left: 200px; height: 40px; display: flex; align-items: center; gap: 14px; font-size: 20px; color: var(--ink); }
+.ok { width: 28px; height: 28px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; flex: none; }
+.track { height: 10px; border-radius: 5px; background: #EEF2F7; overflow: hidden; }
+.fill { height: 100%; width: 100%; border-radius: 5px; background: linear-gradient(90deg, #1D4ED8, #4D8DFF); transform-origin: 0 50%; }
+#ptrack { left: 200px; top: 336px; width: 540px; }
+#plabel { left: 200px; top: 360px; font-size: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* phone */
+#ph { left: 1480px; top: 320px; width: 230px; height: 470px; border-radius: 44px; background: #0B1220; padding: 9px; box-shadow: 0 40px 80px -36px rgba(16,24,40,0.5); }
+#phs { position: relative; width: 212px; height: 452px; border-radius: 36px; background: #fff; overflow: hidden; }
+#isl { left: 76px; top: 12px; width: 60px; height: 18px; border-radius: 10px; background: #0B1220; }
+#ph-t { left: 18px; top: 60px; width: 180px; font-size: 22px; line-height: 27px; font-weight: 600; letter-spacing: -0.02em; }
+#ph-s { left: 18px; top: 98px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-deep); font-size: 20px; font-weight: 600; display: flex; align-items: center; }
+#ph-track { left: 18px; top: 150px; width: 176px; }
+.pl { left: 18px; height: 34px; display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.pl .ok { width: 22px; height: 22px; }
+#ph-btn { left: 18px; top: 382px; width: 176px; height: 48px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+
+/* satellites */
+#wires { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+#wires path { fill: none; stroke: #8FB2FF; stroke-width: 2; stroke-dasharray: 6 8; }
+.pulse { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 5px rgba(47,107,255,0.18); opacity: 0; }
+.sat { border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 26px 60px -28px rgba(16,24,40,0.35); opacity: 0; }
+#term { left: 80px; top: 150px; width: 400px; height: 220px; background: #0B1220; border-color: #0B1220; color: #E6ECF5; }
+#term .dots { position: absolute; left: 22px; top: 20px; display: flex; gap: 8px; }
+#term .dots i { display: block; width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.22); }
+.tl { position: absolute; left: 24px; font-size: 20px; line-height: 28px; font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -0.01em; white-space: nowrap; }
+.tl .p { color: #8FB2FF; }
+.tl .d { color: #8B93A1; }
+#chat { left: 80px; top: 470px; width: 400px; height: 236px; }
+.bub { position: absolute; padding: 12px 18px; border-radius: 20px; font-size: 20px; line-height: 27px; max-width: 320px; }
+#q { left: 22px; top: 52px; background: #F2F4F7; border-bottom-left-radius: 6px; }
+#a { right: 22px; top: 134px; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
+.who { position: absolute; left: 22px; top: 18px; font-size: 20px; color: var(--muted); font-weight: 500; }
+#pr { left: 1450px; top: 80px; width: 400px; height: 200px; }
+#pr .hd { position: absolute; left: 22px; top: 22px; display: flex; align-items: center; gap: 10px; font-size: 20px; color: var(--muted); font-weight: 500; }
+#pr .hd img { width: 24px; height: 24px; }
+#pr .tt { position: absolute; left: 22px; top: 60px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+#pr .ck { position: absolute; left: 22px; top: 102px; display: flex; align-items: center; gap: 10px; font-size: 20px; color: var(--ink); }
+#merge { left: 22px; top: 140px; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+
+#cap { left: 0; top: 822px; width: 1920px; text-align: center; font-size: 76px; line-height: 88px; font-weight: 600; letter-spacing: -0.045em; }
+#cap .w { display: inline-block; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="6.8" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="cam" class="layer">
+    <svg id="wires" class="abs" viewBox="0 0 1920 1080">
+      <path id="w1" d="M560 330 C520 330 520 260 480 260"/>
+      <path id="w2" d="M560 560 C520 560 520 588 480 588"/>
+      <path id="w3" d="M1360 300 C1420 300 1420 180 1450 180"/>
+      <path id="w4" d="M1360 560 C1420 560 1430 555 1480 555"/>
+    </svg>
+    <div id="lap" class="abs"><div id="scr">
+      <div id="side" class="abs"><div class="nav on"><i></i><span data-slot="nav-1">Tasks</span></div><div class="nav"><i></i><span data-slot="nav-2">Reviews</span></div><div class="nav"><i></i><span data-slot="nav-3">History</span></div></div>
+      <div id="task" class="abs" data-slot="task">Move billing to Rust</div>
+      <div id="state" class="abs"><span class="sw run" data-slot="status-running">Working</span><span class="sw dn" data-slot="status-done">Done</span></div>
+      <div id="mdl" class="abs"><img src="assets/deepseek-color.svg" alt="" /><span data-slot="model">DeepSeek</span></div>
+      <div class="ls abs" style="top:148px"><div class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="step-1">Read 128 files</span></div>
+      <div class="ls abs" style="top:198px"><div class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="step-2">Rewrote 14 modules</span></div>
+      <div class="ls abs" style="top:248px"><div class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="step-3">All 312 tests passing</span></div>
+      <div id="ptrack" class="abs track"><div class="fill" id="pfill"></div></div>
+      <div id="plabel" class="abs" data-slot="progress">Pull request opened</div>
+    </div></div>
+    <div id="base" class="abs"></div><div id="notch" class="abs"></div>
+
+    <div id="ph" class="abs"><div id="phs">
+      <div id="isl" class="abs"></div>
+      <div id="ph-t" class="abs" data-slot="task-phone">Billing to Rust</div>
+      <div id="ph-s" class="abs"><span class="sw run" data-slot="status-phone">Working</span><span class="sw dn" data-slot="status-phone-done">Done</span></div>
+      <div id="ph-track" class="abs track"><div class="fill" id="phfill"></div></div>
+      <div class="pl abs" style="top:180px"><div class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="phone-1">Files read</span></div>
+      <div class="pl abs" style="top:220px"><div class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="phone-2">Code rewritten</span></div>
+      <div class="pl abs" style="top:260px"><div class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="phone-3">Tests passing</span></div>
+      <div id="ph-btn" class="abs" data-slot="phone-cta">Review changes</div>
+    </div></div>
+
+    <div id="term" class="abs sat"><div class="dots"><i></i><i></i><i></i></div>
+      <div class="tl" style="top:62px"><span class="p">$</span> <span data-slot="term-1">agent run migrate</span></div>
+      <div class="tl d" style="top:104px" data-slot="term-2">Rewriting 14 modules</div>
+      <div class="tl d" style="top:136px" data-slot="term-3">Running 312 tests</div>
+      <div class="tl" style="top:174px"><span class="p">✓</span> <span data-slot="term-4">All checks passed</span></div>
+    </div>
+    <div id="chat" class="abs sat"><div class="who" data-slot="chat-room">Team chat</div>
+      <div id="q" class="bub" data-slot="chat-ask">Can you update the docs too?</div>
+      <div id="a" class="bub" data-slot="chat-reply">Done, added to the PR.</div>
+    </div>
+    <div id="pr" class="abs sat">
+      <div class="hd"><img src="assets/github.svg" alt="" /><span data-slot="pr-source">GitHub · #482</span></div>
+      <div class="tt" data-slot="pr-title">Move billing to Rust</div>
+      <div class="ck"><div class="ok" style="width:24px;height:24px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span data-slot="pr-checks">Ready to merge</span></div>
+      <div id="merge" class="abs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span data-slot="pr-cta">Merge</span></div>
+    </div>
+    <div class="pulse abs" id="pu1"></div><div class="pulse abs" id="pu2"></div><div class="pulse abs" id="pu3"></div><div class="pulse abs" id="pu4"></div>
+  </div>
+
+  <div id="cap" class="abs" data-slot="caption">Pick it up <span class="grad">wherever you are.</span></div>
+</div>
+
+<script>
+const DUR = 6.8;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+// ── B1 · 0–1.6 · close on the laptop screen: the task runs
+tl.fromTo('#cam', { scale: 2.05, y: 87 }, { scale: 2.0, y: 87, duration: 1.5, ease: 'none' }, 0);
+tl.fromTo(['#task', '#state', '#mdl'], { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.06 }, 0.1);
+tl.fromTo('.ls', { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.5, ease: 'expo.out', stagger: 0.28 }, 0.45);
+tl.fromTo('.ls .ok', { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2.6)', stagger: 0.28 }, 0.55);
+tl.fromTo('#pfill', { scaleX: 0.05 }, { scaleX: 0.82, duration: 2.6, ease: 'power1.out' }, 0.3);
+tl.fromTo('#plabel', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 1.2);
+
+// ── B2 · 1.5–2.7 · pull back to the desk; the phone slides in showing the same task
+tl.to('#cam', { scale: 1, y: 0, duration: 1.1, ease: 'expo.inOut' }, 1.5);
+tl.fromTo('#ph', { opacity: 0, x: 160, rotation: 6 }, { opacity: 1, x: 0, rotation: 0, duration: 0.9, ease: 'expo.out' }, 2.05);
+tl.fromTo('#phfill', { scaleX: 0.3 }, { scaleX: 0.82, duration: 1.2, ease: 'power1.out' }, 2.2);
+tl.fromTo('.pl', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out', stagger: 0.08 }, 2.35);
+
+// ── B3 · 2.7–4.5 · wires draw out to the places the agent also works
+$$('#wires path').forEach((p, i) => {
+  const L = p.getTotalLength();
+  tl.fromTo(p, { strokeDashoffset: L, strokeDasharray: `${L} ${L}` }, { strokeDashoffset: 0, duration: 0.5, ease: 'power2.out' }, 2.75 + i * 0.12);
+  tl.set(p, { strokeDasharray: '6 8' }, 3.4 + i * 0.12);
+});
+[['#term', 2.9, -40, 0], ['#chat', 3.1, -40, 0], ['#pr', 3.3, 40, 0]].forEach(([id, t, x]) =>
+  tl.fromTo(id, { opacity: 0, x, y: 20, scale: 0.96 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.8, ease: 'expo.out' }, t));
+const PU = [['#pu1', '#w1', 1], ['#pu2', '#w2', 1], ['#pu3', '#w3', 1], ['#pu4', '#w4', 1]];
+PU.forEach(([dot, path], i) => {
+  const p = $(path), L = p.getTotalLength(), o = { t: 0 };
+  const place = () => { const pt = p.getPointAtLength(o.t * L); gsap.set(dot, { x: pt.x, y: pt.y }); };
+  tl.set(dot, { opacity: 1 }, 3.6 + i * 0.1);
+  tl.fromTo(o, { t: 0 }, { t: 1, duration: 0.6, ease: 'power1.inOut', onUpdate: place, immediateRender: false }, 3.6 + i * 0.1);
+  tl.to(dot, { opacity: 0, duration: 0.15 }, 4.1 + i * 0.1);
+  place();
+});
+
+// ── B4 · 4.0–6.8 · everything lands at once: done on every screen, caption rises
+tl.to(['#pfill', '#phfill'], { scaleX: 1, duration: 0.5, ease: 'expo.out' }, 4.2);
+tl.to('.sw.run', { opacity: 0, y: -10, duration: 0.2, ease: 'power2.in' }, 4.25);
+tl.to(['#state', '#ph-s'], { backgroundColor: '#2F6BFF', color: '#FFFFFF', duration: 0.3 }, 4.35);
+tl.fromTo('.sw.dn', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out' }, 4.4);
+tl.to(['#lap', '#ph'], { scale: 1.015, duration: 0.15, ease: 'power2.out', yoyo: true, repeat: 1 }, 4.35);
+tl.to('#merge', { backgroundColor: '#2F6BFF', duration: 0.3 }, 4.45);
+tl.to(['#cam'], { y: -40, duration: 1.0, ease: 'expo.inOut' }, 4.4);
+tl.fromTo(splitWords($('#cap')), { opacity: 0, y: 30, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 4.75);
+tl.fromTo('#cam', { scale: 1 }, { scale: 1.02, duration: 1.4, ease: 'none', immediateRender: false }, 5.4);
+</script>
+</body>
+</html>

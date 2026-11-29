@@ -22,6 +22,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from typing import Dict, List, Optional
 
@@ -124,24 +125,51 @@ def get_message(msg_id: str, fmt: str = "full") -> Dict:
     return payload.get("message") or payload
 
 
+# Gmail's own attachment limit; anything larger arrives as a Drive link, not
+# an attachment. Bounds the file read below.
+MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
+
+
 def get_attachment(msg_id: str, attachment_id: str) -> Optional[bytes]:
-    """Raw bytes of one attachment, or None if gog returned no content.
+    """Raw bytes of one attachment, or None if there is no content to read.
 
     gog always writes the attachment to a file, `--inline` or not: `--inline`
     only *also* returns it as base64. Left to its default, that file lands in
     gog's own gmail-attachments directory and stays there for good — every
     bill PDF and school flyer ever read (found 2026-11-27, flagged by
     ClawHub's scan). So each download goes to a private temp directory that is
-    deleted before this returns, and the bytes come from the JSON.
+    deleted before this returns.
 
-    Over gog's inline limit (3 MB by default) there is no base64, and this
-    returns None rather than a path the caller would treat as bytes; the file
-    is deleted with the directory either way.
+    The bytes come from the JSON when gog inlines them, and otherwise from
+    gog's file in that directory, read before it is deleted. Over gog's inline
+    limit (3 MB by default) there is no base64, and returning None there made
+    a large school flyer vanish from the response with nothing to say it
+    existed. Past MAX_ATTACHMENT_BYTES it is still None.
     """
     with tempfile.TemporaryDirectory(prefix="homebase-att-") as tmp:
         payload = _gog("gmail", "attachment", msg_id, attachment_id,
                        "--inline", "--out", tmp + os.sep)
-    data = payload.get("contentBase64") or payload.get("data")
-    if not data:
+        data = payload.get("contentBase64") or payload.get("data")
+        if data:
+            return base64.urlsafe_b64decode(data)
+        return _read_owned_file(tmp, payload.get("path"))
+
+
+def _read_owned_file(tmp: str, path: Optional[str]) -> Optional[bytes]:
+    """gog's downloaded file, only if it is inside `tmp` and within the cap."""
+    root = os.path.realpath(tmp) + os.sep
+    if path:
+        candidates = [path]
+    else:
+        candidates = [os.path.join(tmp, n) for n in os.listdir(tmp)]
+        if len(candidates) != 1:
+            return None
+    real = os.path.realpath(candidates[0])
+    if not real.startswith(root) or not os.path.isfile(real):
         return None
-    return base64.urlsafe_b64decode(data)
+    if os.path.getsize(real) > MAX_ATTACHMENT_BYTES:
+        print(f"[gmail] attachment over {MAX_ATTACHMENT_BYTES} bytes, not read",
+              file=sys.stderr)
+        return None
+    with open(real, "rb") as f:
+        return f.read(MAX_ATTACHMENT_BYTES + 1)[:MAX_ATTACHMENT_BYTES]

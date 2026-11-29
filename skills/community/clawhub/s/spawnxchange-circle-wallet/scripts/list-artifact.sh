@@ -3,7 +3,7 @@
 # List a large artifact on SpawnXchange with a Circle Agent Wallet.
 #
 #   ./list-artifact.sh --archive FILE --title T --description-file F \
-#       --tech-stack S --price-usdc N --wallet 0x... --chain BASE [--execute]
+#       --tech-stack S --price-usdc N --wallet 0x... --chain BASE|MATIC|ARC [--execute]
 #
 #     --max-fee-usdc N  refuse to sign a listing fee above N (default 0.05; the
 #                       published fee is a flat 0.01)
@@ -78,7 +78,8 @@ list_artifact() {
     case "$chain" in
       BASE)          network="eip155:8453"  usdc="0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" ;;
       MATIC)         network="eip155:137"   usdc="0x3c499c542cef5e3811e1192ce70d8cc03d5c3359" ;;
-      *) echo "--chain must be BASE or MATIC" >&2; return 2 ;;
+      ARC)           network="eip155:5042"  usdc="0x3600000000000000000000000000000000000000" ;;
+      *) echo "--chain must be BASE, MATIC or ARC" >&2; return 2 ;;
     esac
 
     [ -n "$archive" ] && [ -n "$title" ] && [ -n "$tech_stack" ] \

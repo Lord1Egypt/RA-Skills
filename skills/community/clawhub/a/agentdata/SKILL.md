@@ -1,6 +1,6 @@
 ---
 name: agentdata
-description: "Crypto market signals and pre-trade checks for agents, paid per call in USDC on Base via x402 (from $0.001, no account, no API key): funding rates and predictions, liquidation zones, sentiment, stablecoin peg health, DEX-vs-CEX and cross-exchange spreads, ETF flows, memecoin risk checks, labelled crypto news, a search for x402 services that answer right now, a red-flag check before a trade, wallet liquidation risk with alerts, signed receipts, recorded history anchored on Base. Every predictive signal has a public track record against a naive baseline. Use when the user asks about crypto market conditions, funding, liquidations, depeg risk, a memecoin's risk or crypto news, needs a paid x402 service for some other task, or wants crypto data an agent can pay for itself."
+description: "Crypto risk checks for agents, paid per call in USDC on Base via x402 (from $0.002, no account, no API key): memecoin risk assessments (real-asset liquidity, honeypot, sell tax, holder concentration), lending health of a wallet on Base (Aave v3, Compound v3, Moonwell, Morpho Blue) with always-on alerts, ETH and BTC prices and stablecoin pegs read from Base DEX pools, the x402 payment market measured on-chain, labelled crypto headlines, crypto text classification, the Fear & Greed index, gas prices and Base network activity, signed receipts, records anchored on Base. Every assessment that makes a prediction has a public track record. Use when the user asks about a new token's risk, how close a wallet is to liquidation, crypto headlines, market mood or gas, or wants crypto data an agent can pay for itself."
 homepage: https://agentdata-api.com
 metadata:
   {
@@ -15,44 +15,40 @@ metadata:
 
 # AgentData
 
-Crypto market data at `https://agentdata-api.com`, sold per request through the x402 protocol: an
+Crypto risk checks at `https://agentdata-api.com`, sold per request through the x402 protocol: an
 endpoint answers `402 Payment Required` with its price, the caller pays in USDC on Base, and the data
 comes back. No account and no API key. Settlement gas is paid by the service, so the buying wallet
 needs USDC only, no ETH.
 
-What sets it apart from other price feeds: signals are recorded every hour or quarter hour and kept,
-each day of records is committed to Base as a Merkle root, and every signal that makes a prediction
-is scored in public against a naive baseline, including the ones that do not beat it.
+What sets it apart: every memecoin assessment is filed as a claim before its outcome exists, each
+day of records is committed to Base as a Merkle root, and the hit rate is published against a naive
+baseline, misses included. AgentData sells only data whose sources allow reselling it: what it does not measure on-chain
+itself comes from sources that permit it. Since 2026-11-29 it offers no exchange market data, and
+those endpoints answer `410`.
 
 ## Step 1: start free
 
 These cost nothing and need no wallet:
 
 ```bash
-curl -s https://agentdata-api.com/api/try/prices          # BTC price (paid version adds ETH, SOL, BNB, XRP)
-curl -s https://agentdata-api.com/api/try/sentiment       # Fear & Greed component
-curl -s https://agentdata-api.com/api/try/funding-rates   # BTC perpetual funding rate
-curl -s https://agentdata-api.com/calibration             # track record of every signal
+curl -s https://agentdata-api.com/api/try/sentiment       # Fear & Greed index by alternative.me
+curl -s https://agentdata-api.com/calibration             # track record of every assessment
 curl -s https://agentdata-api.com/pricing                 # every price in one call, for a budget
 curl -s https://agentdata-api.com/info                    # live catalogue with current prices
 ```
 
-Samples are rate-limited to 30 requests a minute. Each sample names in `withheld` what the paid
-version adds.
+The sample is rate-limited to 30 requests a minute.
 
-**Read `/calibration` before paying for a signal as a predictor.** For each signal it reports the hit
-rate, the error, and whether it beats a naive baseline (`beatsNaive`, `beatsBaseRate`). A `false`
-there means the number is still useful as a current reading but not as a forecast. `knownWeaknesses`
-lists verdict fields that are near-constant by construction (for example a risk level that has read
-LOW in every observation); use the raw numbers beside them instead. The memecoin record shows that
-most new tokens collapse within a week whatever the verdict says: treat a memecoin verdict as a list of
-concrete red flags, never as a buy signal.
+**Read `/calibration` before treating an assessment as a predictor.** It reports the hit rate and
+whether it beats a naive baseline. Most new tokens collapse within a week whatever the assessment says (our own record of
+the Base launch list builds from 2026-12-06): treat a memecoin assessment as a list of concrete red flags,
+never as a buy or sell signal. All data is descriptive, not investment advice; the service is for
+business use: https://agentdata-api.com/terms.
 
 ## Step 2: paying
 
 Prices are in the `402` reply, in `/pricing` and in `/info`; they are what the service charges, so do
-not rely on a remembered price. Responses of scored signals carry a `trackRecord` field: if it says
-`beatsBaseRate: false` or `beatsNaive: false`, use the value as a reading, not as a forecast. Most calls cost $0.002 to $0.005.
+not rely on a remembered price. Most calls cost $0.002 to $0.005.
 
 **Do not spend the user's money without their go-ahead.** Say what you want to call and what it costs,
 and keep to a budget they set.
@@ -62,7 +58,7 @@ and keep to a budget they set.
 The npm package `agentdata-mcp` pays automatically from a buyer wallet, with a per-call cap
 (`AGENTDATA_MAX_PAYMENT_USDC`, default 0.05) and a per-process budget
 (`AGENTDATA_SESSION_BUDGET_USDC`, default 1.00). It exposes every endpoint as a tool.
-The five free tools are marked read-only, so OpenClaw can run them without asking; the paid ones are
+The three free tools are marked read-only, so OpenClaw can run them without asking; the paid ones are
 not, so it asks before each call that would pay. Leave it that way.
 
 The user sets this up, not you:
@@ -78,7 +74,7 @@ The user sets this up, not you:
 openclaw mcp add agentdata --command npx --arg=-y --arg agentdata-mcp \
   --env 'AGENTDATA_BUYER_PRIVATE_KEY=${AGENTDATA_BUYER_PRIVATE_KEY}' \
   --env AGENTDATA_SESSION_BUDGET_USDC=0.50 --no-probe
-openclaw mcp probe agentdata     # expect 42 tools
+openclaw mcp probe agentdata     # expect 16 tools
 ```
 
 `--no-probe` is needed: the check that `mcp add` runs before saving passes `${...}` through as text,
@@ -87,12 +83,10 @@ happens later if the variable is missing from OpenClaw's environment: the server
 Without a key at all (leave out the first `--env` and `--no-probe`), the server still runs and answers
 the free tools; paid tools then return the payment requirements instead of data.
 
-Tested with OpenClaw 2026.11.3 and agentdata-mcp 1.5.0.
-
 **The wallet must be a plain account.** A wallet that delegates to a contract through EIP-7702 cannot
 pay this way: USDC then checks the signature through the delegate contract, which rejects it, and every
-payment fails with `invalid_exact_evm_transaction_simulation_failed`. This has happened to a real
-buyer. `eth_getCode` of the wallet address must return `0x`.
+payment fails with `invalid_exact_evm_transaction_simulation_failed`. `eth_getCode` of the wallet
+address must return `0x`.
 
 ### Without MCP
 
@@ -105,24 +99,22 @@ https://agentdata-api.com/llms.txt
 
 | Need | Endpoint | Price |
 | --- | --- | --- |
-| Overnight / "what changed" risk check | `/api/overnight-risk-brief` | $0.012 |
-| Eight signals in one payment | `/api/market-pulse` | $0.018 |
-| Funding now / next settlement | `/api/funding-rates`, `/api/funding-predictions` | $0.002 / $0.003 |
-| Where leveraged positions get liquidated | `/api/liquidation-levels` | $0.003 |
-| Stablecoin depeg check | `/api/stablecoin-health` | $0.002 |
-| On-chain vs exchange price gap | `/api/dex-vs-cex` | $0.005 |
-| One memecoin on Solana or Base | `/api/memecoin/risk?chain=solana&token=<mint>` | $0.005 |
-| Only what changed since this wallet last paid | `/api/diff?signal=<name>` | $0.001 |
-| Recorded history of a signal | `/api/history/7d?signal=<name>` | $0.005 |
-| Red flags before one concrete trade (slippage, liquidation distance, funding, peg) | `/api/pretrade-check?asset=BTC&side=long&sizeUsd=10000&leverage=5` | $0.008 |
-| How close a wallet is to liquidation on Aave v3 / Morpho (Base) | `/api/wallet/risk?address=<0x…>` | $0.005 |
-| Leave a condition watching while offline, and be woken (`webhook=` or `ntfy=`) | `/api/watch?signal=&op=above&threshold=&hours=` | $0.010 |
-| Crypto news, each item labelled (assets, sentiment, relevance) | `/api/news?hours=24&asset=BTC` | $0.003 |
+| One memecoin on Solana, Base or Robinhood Chain | `/api/memecoin/risk?chain=base&token=<0x…>` | $0.005 |
+| How close a wallet is to liquidation on Base (Aave v3, Compound v3, Moonwell, Morpho Blue) | `/api/wallet/risk?address=<0x…>` | $0.005 |
+| ETH and BTC price from Base DEX pools, with 30-minute average | `/api/dex-prices` | $0.002 |
+| USDT, DAI, USDbC peg against USDC on Base | `/api/stablecoin-peg` | $0.002 |
+| Funding and borrowing on GMX v2 perps (Arbitrum), per side, net per year | `/api/perp-funding?asset=ETH` | $0.002 |
+| The x402 payment market on Base per day (payments, payers, facilitator share) | `/api/x402/market?days=7` | $0.005 |
+| New token launches on Base, found on-chain and assessed (real-asset liquidity from $10,000) | `/api/memecoin/launches?hours=24` | $0.010 |
+| Be woken when a wallet's health falls (`webhook=` or `ntfy=`) | `/api/watch?signal=wallet-health&subject=<0x…>&op=below&threshold=1.3` | $0.010 |
+| Crypto headlines from The Defiant, each labelled (assets, sentiment, relevance) | `/api/news?hours=24` | $0.003 |
 | Label one crypto text (see Privacy) | `/api/grid/classify?text=<up to 1,000 chars>` | $0.005 |
-| Find another paid x402 service that answers now | `/api/x402/services?q=<words>&maxPrice=0.01` | $0.005 |
+| Market mood | `/api/sentiment` | $0.002 |
+| Gas on Base and Ethereum, Solana priority fees | `/api/gas-prices` | $0.002 |
+| Base network activity | `/api/base-activity` | $0.003 |
 
-The full list with every parameter is in `/info` and `/openapi.json`. History is offered only for
-signals whose record has no hole longer than six hours; others answer `404`.
+The full list with every parameter is in `/info` and `/openapi.json`. On Solana the memecoin check
+covers liquidity and pool age; contract powers and holders are checked on Base and Robinhood Chain.
 
 ## Errors
 
@@ -130,9 +122,10 @@ signals whose record has no hole longer than six hours; others answer `404`.
 | --- | --- | --- |
 | `402` without a payment | the price | pay, or stop if it is over budget |
 | `402` after paying | payment rejected; the reason is in the `error` field of the decoded `PAYMENT-REQUIRED` header | `..._insufficient_balance`: the wallet needs USDC; `..._simulation_failed`: see EIP-7702 above |
-| `400` | the request is wrong (unknown signal, bad address) | fix the request; nothing was charged |
+| `400` / `422` | the request is wrong (bad address, text that looks like personal data) | fix the request; nothing was charged |
+| `410` | the endpoint was withdrawn because its source does not allow reselling | use `/pricing` for what is offered |
+| `451` | the paying address is on a sanctions or USDC block list | nothing was charged |
 | `502` | an upstream source failed | retry later; nothing was charged |
-| `404` on history | that record is not complete enough to sell | use a shorter tier or `/api/diff` |
 
 A payment is only settled when the data is delivered with status 200.
 
@@ -152,7 +145,7 @@ Each recorded day can be recomputed and compared with the root published on Base
 ## Privacy
 
 Requests carry no account. The paying wallet address is visible on-chain, like any USDC transfer, and
-is used by the service to keep `/api/diff` cursors and watches per wallet. Text sent to
-`/api/grid/classify` is processed in plain text by independent GPU operators on AI Power Grid: never
-send anything private there. Like any web service it logs
-requests (time, path, status, IP address, user agent) for operation and rate limiting.
+is used by the service to keep watches per wallet. Text sent to `/api/grid/classify` is processed in
+plain text by independent GPU operators on AI Power Grid: never send anything private there. Like any
+web service it logs requests (time, path, status, IP address, user agent) for operation and rate
+limiting. Details: https://agentdata-api.com/privacy

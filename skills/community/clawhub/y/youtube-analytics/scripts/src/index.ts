@@ -16,14 +16,14 @@ export * from './api/search.js';
 
 // Re-export core utilities
 export { getClient, getApiKey, resetClient } from './core/client.js';
-export { saveResult, loadResult, listResults, getLatestResult } from './core/storage.js';
+export { saveResult, loadResult, listResults, getLatestResult, savingEnabled, RESULT_CATEGORIES } from './core/storage.js';
 export { getSettings, validateSettings } from './config/settings.js';
 
 // Import for orchestration functions
 import { getChannel, getChannelStats, getMultipleChannels } from './api/channels.js';
 import { getVideo, getVideoStats, getMultipleVideos, getChannelVideos } from './api/videos.js';
 import { searchVideos } from './api/search.js';
-import { saveResult } from './core/storage.js';
+import { saveResult, savingEnabled } from './core/storage.js';
 
 // ============================================================================
 // HIGH-LEVEL ORCHESTRATION FUNCTIONS
@@ -74,7 +74,7 @@ export async function analyzeChannel(channelId: string): Promise<ChannelAnalysis
   };
 
   // Save with channel name as filename
-  saveResult(result, 'channels', 'channel_analysis', channel.title);
+  if (savingEnabled()) saveResult(result, 'channels', 'channel_analysis', channel.title);
 
   console.log('✅ Channel analysis complete\n');
   return result;
@@ -115,7 +115,7 @@ export async function compareChannels(channelIds: string[]) {
     },
   };
 
-  saveResult(result, 'channels', 'channel_comparison');
+  if (savingEnabled()) saveResult(result, 'channels', 'channel_comparison');
 
   console.log('✅ Channel comparison complete\n');
   return result;
@@ -162,7 +162,7 @@ export async function analyzeVideo(videoId: string): Promise<VideoAnalysis> {
   };
 
   // Save with video title as filename
-  saveResult(result, 'videos', 'video_analysis', video.title);
+  if (savingEnabled()) saveResult(result, 'videos', 'video_analysis', video.title);
 
   console.log('✅ Video analysis complete\n');
   return result;
@@ -206,7 +206,7 @@ export async function searchAndAnalyze(query: string, maxResults = 10) {
   };
 
   const sanitizedQuery = query.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30);
-  saveResult(result, 'search', 'search_analysis', sanitizedQuery);
+  if (savingEnabled()) saveResult(result, 'search', 'search_analysis', sanitizedQuery);
 
   console.log('✅ Search analysis complete\n');
   return result;

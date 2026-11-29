@@ -7,10 +7,10 @@
   ],
   "skills": {
     "yotta-anti-shallow": {
-      "version": "1.4.4",
-      "treeHash": "sha256:259c5d63a97bfc2ac24bca1b15e78056d3f921dbf7f62b7f779683c78c5d68be",
+      "version": "1.4.5",
+      "treeHash": "sha256:2e3a734487663ed966fadc62dbe1665995f3f97ab04b326985cab796321ff663",
       "files": 8,
-      "bytes": 223460,
+      "bytes": 223668,
       "mode": "strict",
       "exceptions": [
         {
@@ -209,10 +209,10 @@
       ]
     },
     "yotta-memory": {
-      "version": "0.24.5",
-      "treeHash": "sha256:89b8d54266734fa5b59920eb7176af4a9179652ce6ed568f53d8219e94896c57",
-      "files": 18,
-      "bytes": 1452501,
+      "version": "1.0.3",
+      "treeHash": "sha256:a99be7b2a2654f1029422f1ff27d9a4e38b3e7c0ff6e4ee04517e6875db9f35a",
+      "files": 21,
+      "bytes": 1305028,
       "mode": "strict",
       "exceptions": [
         {

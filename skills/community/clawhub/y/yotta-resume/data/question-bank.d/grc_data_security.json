@@ -1,0 +1,768 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "grc_data_security",
+  "questions": [
+    {
+      "question_id": "sec-grc-knowledge-001",
+      "role_family": "grc_data_security",
+      "level": "junior",
+      "dimension": "适用要求",
+      "kind": "knowledge",
+      "prompt": "请解释“法规、标准和合同要求的适用性识别”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "2091e58d576a090e73ace0d100633de4dc0df1a9842d87d5ae2dd175d3a30ff8"
+    },
+    {
+      "question_id": "sec-grc-knowledge-002",
+      "role_family": "grc_data_security",
+      "level": "junior",
+      "dimension": "控制映射",
+      "kind": "knowledge",
+      "prompt": "请解释“控制要求到技术和流程控制的映射”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8ae179650e16ea5cd94389d025aa052715bb24afa22f445ad83df8efe02b3844"
+    },
+    {
+      "question_id": "sec-grc-knowledge-003",
+      "role_family": "grc_data_security",
+      "level": "junior",
+      "dimension": "风险评估",
+      "kind": "knowledge",
+      "prompt": "请解释“风险场景、影响、可能性和证据”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "998d491e435a7c48125c35a7e84c7d261211438d1ab7fe5e0655c09253e6542a"
+    },
+    {
+      "question_id": "sec-grc-knowledge-004",
+      "role_family": "grc_data_security",
+      "level": "junior",
+      "dimension": "风险接受",
+      "kind": "knowledge",
+      "prompt": "请解释“残余风险、接受权限和复审”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "84bc3f0bff797100aad4a180aa1edda24ebd1fb8fd72c8341d91ac7f9392efc7"
+    },
+    {
+      "question_id": "sec-grc-knowledge-005",
+      "role_family": "grc_data_security",
+      "level": "junior",
+      "dimension": "供应商风险",
+      "kind": "knowledge",
+      "prompt": "请解释“供应商依赖、评估和持续监控”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "daf201e586db051b5176b49d347b80a711994068c56c148fa87354d78cd948d3"
+    },
+    {
+      "question_id": "sec-grc-knowledge-006",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "数据分级",
+      "kind": "knowledge",
+      "prompt": "请围绕“数据分类分级的依据和例外”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "00dc29318735e33a9a9dd572917778b004e36a0c3fae2ddda42dc05245309ced"
+    },
+    {
+      "question_id": "sec-grc-knowledge-007",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "访问边界",
+      "kind": "knowledge",
+      "prompt": "请围绕“数据访问、最小权限和业务角色”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ec75d0ebbd17ad2fd6d73931e324ce38e3a4ed6e02fea29ea5223b251516bfd4"
+    },
+    {
+      "question_id": "sec-grc-knowledge-008",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "留存删除",
+      "kind": "knowledge",
+      "prompt": "请围绕“留存周期、删除请求和证明”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "298a223eb107df142a1dee992cca0f32e4a3d315905723dd9a04a1c79610fc62"
+    },
+    {
+      "question_id": "sec-grc-knowledge-009",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "跨境事实",
+      "kind": "knowledge",
+      "prompt": "请围绕“跨境数据流、接收方和事实台账”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1c9a946b30563c05d7d073e382dc2eb99bd963f05736400e7e39f68ce3eb472b"
+    },
+    {
+      "question_id": "sec-grc-knowledge-010",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "个人请求",
+      "kind": "knowledge",
+      "prompt": "请围绕“个人信息请求、身份核验和时限”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "30b21b5254cbfd9d7c30ae0b93ca7fe4ec7b35697ca279a2644678b8e66e1866"
+    },
+    {
+      "question_id": "sec-grc-knowledge-011",
+      "role_family": "grc_data_security",
+      "level": "senior",
+      "dimension": "审计准备",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“审计证据包和事实口径”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "8cb895b57f99702593915001fab87c619e2d330bb6335b9b48e5640da2193e65"
+    },
+    {
+      "question_id": "sec-grc-knowledge-012",
+      "role_family": "grc_data_security",
+      "level": "senior",
+      "dimension": "整改闭环",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“审计发现、整改和复核证据”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9928d8ccc71760cbedd9ed082c140b4492a11c1c38a895271f6b35e58ef7778a"
+    },
+    {
+      "question_id": "sec-grc-knowledge-013",
+      "role_family": "grc_data_security",
+      "level": "senior",
+      "dimension": "例外管理",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“控制例外、补偿控制和到期复审”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1155dfa66f33e8aa9b31c932ea9d7098d39f0f64831ca9bc879e413a0a8eb105"
+    },
+    {
+      "question_id": "sec-grc-knowledge-014",
+      "role_family": "grc_data_security",
+      "level": "senior",
+      "dimension": "连续性依赖",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“业务连续性和关键供应商依赖”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "cf78baaab4da0fc5b91618e205e5a96ff0f1a177c7075f7b2249b582c5b96285"
+    },
+    {
+      "question_id": "sec-grc-knowledge-015",
+      "role_family": "grc_data_security",
+      "level": "senior",
+      "dimension": "策略可执行",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“安全策略的可执行性和责任”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a1dbc143b190ad2f04a158a79dae5d0b789d21552ae49c4ed75837a1c4cb094a"
+    },
+    {
+      "question_id": "sec-grc-knowledge-016",
+      "role_family": "grc_data_security",
+      "level": "lead",
+      "dimension": "责任矩阵",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“组织角色、决策权和责任矩阵”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "6823e126855d9d3bbc074feb09a518ca2ae6450eb063c1269d0ab8239df27582"
+    },
+    {
+      "question_id": "sec-grc-knowledge-017",
+      "role_family": "grc_data_security",
+      "level": "lead",
+      "dimension": "培训度量",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“安全培训内容和有效性度量”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f4e8b0dc167970a68607a1e1db797822839e7a3f3a3276c8adc7fca8dacd88a9"
+    },
+    {
+      "question_id": "sec-grc-knowledge-018",
+      "role_family": "grc_data_security",
+      "level": "lead",
+      "dimension": "治理报告",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“治理指标、董事会报告和决策依据”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "11be770f73442130e6d9f33f75fd3a909e21e5375cd1fe6e7ce431d5c50256f1"
+    },
+    {
+      "question_id": "sec-grc-knowledge-019",
+      "role_family": "grc_data_security",
+      "level": "lead",
+      "dimension": "变更跟踪",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“法规、标准和合同变化的跟踪”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "03a09fbf27124949363ae2794b58037e867d1622e5a4881854d328bc642d4f86"
+    },
+    {
+      "question_id": "sec-grc-knowledge-020",
+      "role_family": "grc_data_security",
+      "level": "lead",
+      "dimension": "事件治理",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“事件后的治理改进和控制更新”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "08a2a50b775a54cd7e4b47cf2770d94f2c4fd68b9a38f8a17c631c3810155673"
+    },
+    {
+      "question_id": "sec-grc-resume-001",
+      "role_family": "grc_data_security",
+      "level": "junior",
+      "dimension": "适用框架",
+      "kind": "resume_followup",
+      "prompt": "请说明一次风险或合规项目实际适用的框架、条款或控制要求，并区分事实与推断。",
+      "expected_evidence": [
+        "适用框架",
+        "控制要求",
+        "事实边界"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f3d120c1048048c073b199b6dd0af5daa7ae75d7edaeea5911e93446b5b02e5a"
+    },
+    {
+      "question_id": "sec-grc-resume-002",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "控制范围",
+      "kind": "resume_followup",
+      "prompt": "请说明你负责的控制范围、排除范围和依赖团队，避免把团队成果写成本人主导。",
+      "expected_evidence": [
+        "控制范围",
+        "排除范围",
+        "依赖团队",
+        "个人责任"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "d59a876786cec4f2e2bd7f6c74811e5c587733b3e0370f93aaf3802d745cfe90"
+    },
+    {
+      "question_id": "sec-grc-resume-003",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "整改闭环",
+      "kind": "resume_followup",
+      "prompt": "请说明一次整改从差距识别到关闭的证据链，包括责任人、期限和复核结果。",
+      "expected_evidence": [
+        "差距",
+        "责任人",
+        "期限",
+        "复核结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "c5d9b09fc19670cc56ad0a254e1097cf4343d81986fd33090e76f050db151a08"
+    },
+    {
+      "question_id": "sec-grc-resume-004",
+      "role_family": "grc_data_security",
+      "level": "senior",
+      "dimension": "数据分级",
+      "kind": "resume_followup",
+      "prompt": "请说明一次数据分类分级项目的对象、分级依据、访问控制和遗留例外。",
+      "expected_evidence": [
+        "数据对象",
+        "分级依据",
+        "访问控制",
+        "例外"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "32d12ebccc8b069bff68994d55a5bee59cc37e889c73ee6c1d7ff6d412e17428"
+    },
+    {
+      "question_id": "sec-grc-resume-005",
+      "role_family": "grc_data_security",
+      "level": "lead",
+      "dimension": "残余风险",
+      "kind": "resume_followup",
+      "prompt": "请说明你如何记录残余风险、谁有权接受、如何复审，以及哪些结论不能由你单独给出。",
+      "expected_evidence": [
+        "残余风险",
+        "接受权限",
+        "复审周期",
+        "结论边界"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "40f8ccdcd8f31b9b7159cae4ce3ae5b4ce43a48b12761793e912b27c9ee23de3"
+    },
+    {
+      "question_id": "sec-grc-scenario-001",
+      "role_family": "grc_data_security",
+      "level": "mid",
+      "dimension": "新字段上线",
+      "kind": "scenario",
+      "prompt": "业务准备上线包含个人信息的新数据字段。请说明分类分级、访问角色、留存删除、跨境事实和审批边界。",
+      "expected_evidence": [
+        "数据字段",
+        "分类分级",
+        "访问角色",
+        "留存删除",
+        "跨境事实"
+      ],
+      "followups": [
+        "哪些判断必须由法务、业务负责人或安全负责人确认？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "46de6109966b9fc876b5d7c71f1ad67ac3df9c8389684909ca2f59dfb6090f38"
+    },
+    {
+      "question_id": "sec-grc-scenario-002",
+      "role_family": "grc_data_security",
+      "level": "senior",
+      "dimension": "供应商审计",
+      "kind": "scenario",
+      "prompt": "关键供应商发生安全事件，但影响范围尚不明确。请说明事实核验、合同义务、风险隔离和复审计划。",
+      "expected_evidence": [
+        "事实核验",
+        "合同义务",
+        "风险隔离",
+        "复审计划"
+      ],
+      "followups": [
+        "你如何处理供应商声明与自有证据之间的冲突？"
+      ],
+      "answer_boundary": "只讨论风险、控制和合规事实，不输出法律结论或替代正式审批。",
+      "source_refs": [
+        "nist-csf-2-0",
+        "nist-nice-2-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "ff654ded07cf87b915b129d2424d04e249557082dc843ae889c62db99ec8595e"
+    }
+  ]
+}

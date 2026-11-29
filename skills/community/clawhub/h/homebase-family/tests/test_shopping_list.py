@@ -182,3 +182,25 @@ class TestClearOperations:
         sl.add("C", 1)
         sl.clear()
         assert sl.is_empty()
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestBlankNames:
+    """G1: removing " " matched every item ("" is in every name) and deleted
+    the first one, reporting success."""
+
+    def test_blank_removal_deletes_nothing(self, tmp_path):
+        sl = ShoppingList(str(tmp_path))
+        sl.add("milk")
+        for blank in ("", " ", "\t"):
+            assert sl.remove(blank) is False
+        assert [i["name"] for i in ShoppingList(str(tmp_path)).get_all()] == ["Milk"]
+
+    def test_tools_report_nothing_for_blanks(self, tmp_path):
+        import tools
+        with patch.object(tools, "SKILL_DIR", str(tmp_path)):
+            tools.add_to_grocery_list(["milk"])
+            assert tools.remove_from_grocery_list([" "]) == "🤔 Nothing to remove."
+            assert tools.add_to_grocery_list(["  "]) == "🤔 Nothing to add."
+        assert [i["name"] for i in ShoppingList(str(tmp_path)).get_all()] == ["Milk"]

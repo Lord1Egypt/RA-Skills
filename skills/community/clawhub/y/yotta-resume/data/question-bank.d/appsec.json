@@ -1,0 +1,815 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "appsec",
+  "questions": [
+    {
+      "question_id": "sec-appsec-knowledge-001",
+      "role_family": "appsec",
+      "level": "junior",
+      "dimension": "威胁建模",
+      "kind": "knowledge",
+      "prompt": "请解释“威胁建模的资产、参与者和信任边界”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "bce56c214e6fdacbef14ff2917fc404600c8f8450eeb3913280217c46d426151"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-002",
+      "role_family": "appsec",
+      "level": "junior",
+      "dimension": "数据流",
+      "kind": "knowledge",
+      "prompt": "请解释“数据流、信任边界和攻击面表达”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "eedb090e725ee7b3031e50790f652ee25d014071fe48d1d3e6d6f20a84a001a8"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-003",
+      "role_family": "appsec",
+      "level": "junior",
+      "dimension": "身份认证",
+      "kind": "knowledge",
+      "prompt": "请解释“身份认证设计和失败路径”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "0a4ca339048ea5d4a28a8447c5b3737e014502617abf290d1052bb641c1adbfc"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-004",
+      "role_family": "appsec",
+      "level": "junior",
+      "dimension": "授权设计",
+      "kind": "knowledge",
+      "prompt": "请解释“对象级授权、角色和越权防护”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b9d5ae64e74dcc9dd3216fb343de537f823780e6a835e13efcff317373318051"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-005",
+      "role_family": "appsec",
+      "level": "junior",
+      "dimension": "注入防护",
+      "kind": "knowledge",
+      "prompt": "请解释“输入处理、参数化和注入验证”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a12900151c5b5e6f4ce487bbfd408fb4ac90cd301d073755e88f6ed430d26ef0"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-006",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "文件上传",
+      "kind": "knowledge",
+      "prompt": "请围绕“文件上传的校验、隔离和回滚”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "70f0034e075102b8d27e1d616aeb3e2fc58aa35ec8c6c330d8682501f81174ee"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-007",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "反序列化",
+      "kind": "knowledge",
+      "prompt": "请围绕“反序列化风险识别和输入范围”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "fa0748d10911c4b53e6215eb3874a4670c9737ac54cca227d825f8c7dc4f1643"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-008",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "SSRF",
+      "kind": "knowledge",
+      "prompt": "请围绕“服务端请求伪造的网络边界控制”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "d5084be46cb158903237e087dc1f9f1bc1ca83b815f7aac01a7966137d6f9e3d"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-009",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "密钥配置",
+      "kind": "knowledge",
+      "prompt": "请围绕“密钥、配置和敏感参数管理”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1a17cc0eb30830d2f6f1c0c6a5e67b505b6602ed170deb6c4731182608df8f65"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-010",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "依赖安全",
+      "kind": "knowledge",
+      "prompt": "请围绕“依赖、构建和供应链安全”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1b91ee2e79e126ba312b9219fea0b0b3248ce2eba7fcac8a546293b05fe0c057"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-011",
+      "role_family": "appsec",
+      "level": "senior",
+      "dimension": "SAST 分诊",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“SAST 告警分诊和误报边界”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "80e2fc9df86ca54d4dce9f0df84ae15b8f7502eedad53d7afa44cc3faf7a3576"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-012",
+      "role_family": "appsec",
+      "level": "senior",
+      "dimension": "DAST 复现",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“DAST 发现的人工复现和证据”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e1f9a3d9baad517d4090fe4270fa5ee828ef66a37a10c9237ae7bc1550950871"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-013",
+      "role_family": "appsec",
+      "level": "senior",
+      "dimension": "SCA 修复",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“SCA 漏洞的修复优先级和升级条件”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "aded8c4a55172629c0f48d90fc8581c3e7d0e3f587a9872988ff74f86db99ffd"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-014",
+      "role_family": "appsec",
+      "level": "senior",
+      "dimension": "SDLC 门禁",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“安全需求和 SDLC 门禁设计”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a9fc7905d1149509853391432c17dbb90bfdb54d1dbe74d288d3f4144532676b"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-015",
+      "role_family": "appsec",
+      "level": "senior",
+      "dimension": "代码审计",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“代码审计范围、方法和证据”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "b5afc5133342e7b7c0313c2ea28c271dae3d701275a9f06bf8b72d1cdde8b857"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-016",
+      "role_family": "appsec",
+      "level": "lead",
+      "dimension": "修复兼容",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“安全修复与接口兼容性的取舍”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "ef4abfe83aae89799e8b71121268602d86d4f9f8a4a6151d32942aaec0799f3c"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-017",
+      "role_family": "appsec",
+      "level": "lead",
+      "dimension": "需求验收",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“安全需求的可测试验收条件”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "2514b45a7e486457d07182fe81059c7113d7e3370c88dfb368d96f5ee4056838"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-018",
+      "role_family": "appsec",
+      "level": "lead",
+      "dimension": "漏洞回归",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“漏洞回归、复测和关闭标准”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e6a83f341e9a49676eeb633562af47d1cc32a5f0553e0f789b274c185e243fa8"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-019",
+      "role_family": "appsec",
+      "level": "lead",
+      "dimension": "质量指标",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“安全指标、逃逸率和质量趋势”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e5273411189651c66648d8d01f5ff27e9c1ddaa562a108b1733404e38a17f24c"
+    },
+    {
+      "question_id": "sec-appsec-knowledge-020",
+      "role_family": "appsec",
+      "level": "lead",
+      "dimension": "评审治理",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“安全评审文化、例外和争议处理”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "42d6c9ad178344c644098ada705b95a9313cc9e31ac50d9f2eacd4634eceb761"
+    },
+    {
+      "question_id": "sec-appsec-resume-001",
+      "role_family": "appsec",
+      "level": "junior",
+      "dimension": "应用范围",
+      "kind": "resume_followup",
+      "prompt": "请说明代码审计覆盖的应用、技术栈、代码规模和不在范围内的系统。",
+      "expected_evidence": [
+        "应用范围",
+        "技术栈",
+        "代码规模",
+        "排除范围"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "c780973c181ca66bc6a2dad30aaad5517d89307929b0603d48e3524da5a9edd5"
+    },
+    {
+      "question_id": "sec-appsec-resume-002",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "审计方法",
+      "kind": "resume_followup",
+      "prompt": "请说明你实际使用的威胁建模、SAST、人工审计和动态验证方法及各自作用。",
+      "expected_evidence": [
+        "威胁建模",
+        "SAST",
+        "人工审计",
+        "动态验证"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "09b2570c2ce9db939c8c3ecdf5d961ea3c4a1860a52875481e17126c0865c50e"
+    },
+    {
+      "question_id": "sec-appsec-resume-003",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "漏洞类型",
+      "kind": "resume_followup",
+      "prompt": "请把“修复很多漏洞”改写为问题类型、风险等级、修复责任、修复率和统计时间窗。",
+      "expected_evidence": [
+        "问题类型",
+        "风险等级",
+        "修复责任",
+        "修复率",
+        "时间窗"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "d7953ef755c907448c5e934bf2305998096fffb9f434f8b950d4eea8df13f830"
+    },
+    {
+      "question_id": "sec-appsec-resume-004",
+      "role_family": "appsec",
+      "level": "senior",
+      "dimension": "复测证据",
+      "kind": "resume_followup",
+      "prompt": "请说明一个漏洞从发现到关闭的证据链，包括复现、修复、复测和关闭确认。",
+      "expected_evidence": [
+        "复现",
+        "修复",
+        "复测",
+        "关闭确认"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9ebd41e16ad90d76b9b795c820de8d776f2bc892724eb7ff6e6731e968c9b5d7"
+    },
+    {
+      "question_id": "sec-appsec-resume-005",
+      "role_family": "appsec",
+      "level": "lead",
+      "dimension": "安全左移",
+      "kind": "resume_followup",
+      "prompt": "请说明你在需求、设计、开发或发布阶段实际推动过的一项安全机制及其效果。",
+      "expected_evidence": [
+        "阶段",
+        "安全机制",
+        "个人动作",
+        "效果证据"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "726dcc414bf9f7fc111c765cde02e7fb6c883939a2eab1e483b7ac348391d4ae"
+    },
+    {
+      "question_id": "sec-appsec-scenario-001",
+      "role_family": "appsec",
+      "level": "mid",
+      "dimension": "风险上线",
+      "kind": "scenario",
+      "prompt": "上线前发现一个中危漏洞，修复会影响核心接口兼容性。请说明风险判断、补偿控制、批准链和复测计划。",
+      "expected_evidence": [
+        "业务影响",
+        "可利用条件",
+        "补偿控制",
+        "批准链",
+        "复测计划"
+      ],
+      "followups": [
+        "你如何避免把风险接受写成漏洞已修复？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "c724e6b1dddb47e69c3ebe91caa505354610d2674df10286c10e61bf7abe113f"
+    },
+    {
+      "question_id": "sec-appsec-scenario-002",
+      "role_family": "appsec",
+      "level": "senior",
+      "dimension": "依赖漏洞",
+      "kind": "scenario",
+      "prompt": "构建扫描发现高风险依赖漏洞，但升级会破坏旧接口。请说明修复优先级、隔离措施、兼容性验证和退出计划。",
+      "expected_evidence": [
+        "依赖范围",
+        "可利用条件",
+        "隔离措施",
+        "兼容性验证",
+        "退出计划"
+      ],
+      "followups": [
+        "你如何证明临时隔离措施不会长期替代修复？"
+      ],
+      "answer_boundary": "只讨论自有代码和获授权应用的安全设计、验证和修复。",
+      "source_refs": [
+        "owasp-top10-2025",
+        "owasp-wstg",
+        "cwe-top25-2025",
+        "nist-csf-2-0"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "e30e41279018ae4c8387c1ac6bac1107378d7244b3234bf3634f142ec314b2f4"
+    }
+  ]
+}

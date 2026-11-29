@@ -1,16 +1,49 @@
 ---
 name: youtube-analytics
-description: "YouTube Data API v3 analytics toolkit. Analyze YouTube channels, videos, and search results. Use when the user asks to: check YouTube channel stats, analyze video performance, compare channels, search for videos, get subscriber counts, view engagement metrics, find trending videos, get channel uploads, or analyze YouTube competition. Requires a YouTube Data API v3 key from Google Cloud Console."
+description: "YouTube Data API v3 analytics toolkit: channel stats, video performance, channel comparisons, video and channel search, and recent uploads. Use when the user asks to analyze or compare YouTube channels or videos, or search YouTube. Read-only: uses the user's YouTube Data API key from .env and only public YouTube data. Saves nothing to disk unless SAVE_RESULTS=true."
+version: 1.1.1
+homepage: https://github.com/adamkristopher/clawhub-skills/tree/main/youtube-analytics
+metadata:
+  openclaw:
+    homepage: https://github.com/adamkristopher/clawhub-skills/tree/main/youtube-analytics
+    primaryEnv: YOUTUBE_API_KEY
+    requires:
+      bins:
+        - node
+        - npm
+      env:
+        - YOUTUBE_API_KEY
+    envVars:
+      - name: YOUTUBE_API_KEY
+        required: true
+        description: YouTube Data API v3 key. Restrict it to the YouTube Data API in Google Cloud Console. Sent only to googleapis.com.
+      - name: YOUTUBE_DEFAULT_MAX_RESULTS
+        required: false
+        description: Default number of results for list queries (default 50).
+      - name: SAVE_RESULTS
+        required: false
+        description: The only way to turn saving on - set to true to save results as JSON under ./results. Off by default. A call's save false can still skip saving.
+      - name: RESULTS_DIR
+        required: false
+        description: Where saved results go if SAVE_RESULTS is true. Default ./results in the working directory.
 ---
 
 # YouTube Analytics Toolkit
 
+## What this skill does with your data
+
+- **Network:** calls the YouTube Data API v3 (`https://www.googleapis.com/youtube/v3`) only. Read-only: it never posts, edits or deletes anything.
+- **What's sent:** the channel IDs, video IDs and search terms you ask about, plus your API key. Results are public YouTube data.
+- **Credentials:** `YOUTUBE_API_KEY` from `.env` in the working directory. In Google Cloud Console, restrict the key to the YouTube Data API v3 (and, ideally, to your IP). Keep `.env` out of version control.
+- **Quota:** each call uses your Google Cloud project's YouTube API quota.
+- **Files:** nothing is written unless you set `SAVE_RESULTS=true`; no function argument can turn saving on. Saved files are readable only by you (0600) and can only go in the `results/` folders listed below.
+
 ## Setup
 
-Install dependencies:
+Install the pinned dependencies from the lockfile:
 
 ```bash
-cd scripts && npm install
+cd scripts && npm ci --ignore-scripts
 ```
 
 Configure credentials by creating a `.env` file in the project root:
@@ -18,6 +51,8 @@ Configure credentials by creating a `.env` file in the project root:
 ```
 YOUTUBE_API_KEY=AIzaSy...your-api-key
 YOUTUBE_DEFAULT_MAX_RESULTS=50
+# Optional: keep results on disk
+# SAVE_RESULTS=true
 ```
 
 **Prerequisites**: A Google Cloud project with the YouTube Data API v3 enabled. Get your API key from the [Google Cloud Console](https://console.cloud.google.com/apis/credentials).
@@ -43,26 +78,23 @@ import { analyzeChannel, searchAndAnalyze } from './scripts/src/index.js';
 const analysis = await analyzeChannel('UCxxxxxxxx');
 ```
 
-Or run directly with tsx:
+Or run it with the project's pinned tsx (installed by `npm ci`):
 
 ```bash
-npx tsx scripts/src/index.ts
+cd scripts && npm start
 ```
 
 ## Workflow Pattern
 
-Every analysis follows three phases:
+Every analysis follows two phases:
 
 ### 1. Analyze
-Run API functions. Each call hits the YouTube Data API and returns structured data.
+Run API functions. Each call hits the YouTube Data API and returns structured data to you. Nothing is written to disk.
 
-### 2. Auto-Save
-All results automatically save as JSON files to `results/{category}/`. File naming patterns:
-- Named results: `{sanitized_name}.json`
-- Auto-generated: `YYYYMMDD_HHMMSS__{operation}.json`
+### 2. Summarize
+Summarize the returned data for the user: tables, comparisons and insights. Write a summary file only if the user asks for one.
 
-### 3. Summarize
-After analysis, read the saved JSON files and create a markdown summary in `results/summaries/` with data tables, comparisons, and insights.
+**Saving (opt-in):** only with `SAVE_RESULTS=true` in `.env` are results also saved as JSON in `results/{category}/`: named results as `{sanitized_name}.json`, others as `YYYYMMDD_HHMMSS__{operation}.json`.
 
 ## High-Level Functions
 
@@ -101,9 +133,9 @@ For granular control, import specific functions from the API modules. See [refer
 | `searchVideos(query, options?)` | Search for videos |
 | `searchChannels(query, options?)` | Search for channels |
 
-## Results Storage
+## Results Storage (only if you opt in)
 
-Results auto-save to `results/` with this structure:
+Off by default. Only with `SAVE_RESULTS=true` are results saved to `results/` (or `RESULTS_DIR`) with this structure. Categories are fixed (`channels`, `videos`, `search`, `summaries`): other names are refused, and `loadResult` only reads files inside `results/`.
 
 ```
 results/
@@ -131,7 +163,7 @@ const latest = getLatestResult('channels', 'channel_analysis');
 ## Tips
 
 1. **Use channel IDs** — Channel IDs start with `UC` (e.g., `UCxxxxxxxx`). You can find them in the channel URL or page source.
-2. **Request summaries** — After pulling data, ask for a markdown summary with tables and insights.
+2. **Request summaries** — After pulling data, ask for a markdown summary with tables and insights (saved to `results/summaries/` only if you ask).
 3. **Compare channels** — Use `compareChannels()` to benchmark competitors side by side.
 4. **Batch requests** — Use `getMultipleChannels()` or `getMultipleVideos()` for efficient batch lookups.
 5. **Search + analyze** — `searchAndAnalyze()` combines search with full video stats in one call.

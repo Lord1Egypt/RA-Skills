@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Hard-Cut Montage</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root { --bg: #050506; --surface: #0E0F12; --raised: #16171B; --hair: rgba(255,255,255,0.09); --ink: #F5F7FA; --muted: #8B93A1;
+  --blue: #2F6BFF; --blue-2: #4D8DFF; --blue-3: #8FB2FF; --blue-deep: #1D4ED8; --font: "Inter LM", Inter, system-ui, sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.src { display: none; }
+#grid { background-image: linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1000px 640px at 50% 50%, black, transparent 78%); mask-image: radial-gradient(1000px 640px at 50% 50%, black, transparent 78%); }
+#bloom { background: radial-gradient(900px 520px at 50% 62%, rgba(47,107,255,0.18), transparent 70%); }
+#title { left: 0; top: 78px; width: 1920px; height: 130px; overflow: hidden; text-align: center; font-size: 104px; line-height: 124px; font-weight: 600; letter-spacing: -0.045em; white-space: nowrap; }
+#title .w { display: inline-block; }
+.grad { color: var(--blue-3); }
+#frame { left: 210px; top: 250px; width: 1500px; height: 720px; border-radius: 28px; overflow: hidden; background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hair), 0 40px 120px -40px rgba(47,107,255,0.35); clip-path: inset(50% 0% 50% 0% round 28px); }
+.shot { position: absolute; inset: 0; visibility: hidden; }
+.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+#shade { position: absolute; left: 0; bottom: 0; width: 100%; height: 200px; background: linear-gradient(180deg, transparent, rgba(5,5,6,0.78)); }
+#tiles { position: absolute; inset: 0; }
+.tile { position: absolute; width: 72px; height: 72px; background: rgba(47,107,255,0.82); mix-blend-mode: screen; visibility: hidden; }
+.tile.k { background: #050506; mix-blend-mode: normal; }
+#hud { position: absolute; left: 40px; right: 40px; bottom: 30px; height: 40px; display: flex; align-items: center; gap: 28px; font-size: 22px; color: rgba(245,247,250,0.85); }
+#count { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+#segs { flex: 1; display: flex; gap: 6px; }
+#segs b { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.18); }
+#segs b.on { background: var(--blue-2); }
+#label { width: 300px; text-align: right; white-space: nowrap; font-weight: 500; }
+#caret { display: inline-block; width: 2px; height: 22px; margin-left: 3px; vertical-align: -4px; background: var(--blue-3); }
+.corner { position: absolute; width: 30px; height: 30px; border: 0 solid rgba(255,255,255,0.7); }
+.corner.a { left: 26px; top: 26px; border-left-width: 2px; border-top-width: 2px; }
+.corner.b { right: 26px; top: 26px; border-right-width: 2px; border-top-width: 2px; }
+.box { position: absolute; border: 3px solid var(--blue-2); border-radius: 10px; visibility: hidden; box-shadow: 0 0 0 1px rgba(5,5,6,0.25), 0 0 30px rgba(77,141,255,0.35); }
+.box span { position: absolute; left: -3px; top: -44px; height: 38px; padding: 0 14px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 21px; font-weight: 600; line-height: 38px; white-space: nowrap; }
+.box i { position: absolute; inset: 0; background: rgba(77,141,255,0.10); }
+#sh14 { background: #060B0F; }
+#sh14 img { inset: auto; left: 370px; top: -150px; width: 760px; height: 760px; }
+#b1 { left: 630px; top: 200px; width: 500px; height: 480px; }
+#b2 { left: 680px; top: 345px; width: 400px; height: 130px; }
+#b3 { left: 400px; top: 60px; width: 200px; height: 220px; }
+#cta { left: 0; top: 1000px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.2" data-width="1920" data-height="1080">
+  <div id="grid" class="layer"></div>
+  <div id="bloom" class="layer"></div>
+  <span class="src" id="lb0" data-slot="shot-1">Night sea</span><span class="src" id="lb1" data-slot="shot-2">Glass towers</span><span class="src" id="lb2" data-slot="shot-3">Hand study</span><span class="src" id="lb3" data-slot="shot-4">Dune</span><span class="src" id="lb4" data-slot="shot-5">City at night</span><span class="src" id="lb5" data-slot="shot-6">Engraving</span><span class="src" id="lb6" data-slot="shot-7">Open water</span><span class="src" id="lb7" data-slot="shot-8">Anatomy sketch</span><span class="src" id="lb8" data-slot="shot-9">Coast road</span><span class="src" id="lb9" data-slot="shot-10">Still fjord</span><span class="src" id="lb10" data-slot="shot-11">Studio car</span><span class="src" id="lb11" data-slot="shot-12">Cliff house</span><span class="src" id="lb12" data-slot="shot-13">Lake forest</span><span class="src" id="lb13" data-slot="shot-14">On the shore</span><span class="src" id="lb14" data-slot="shot-15">Marble bust</span>
+  <div id="title" class="abs" data-slot="headline">What will you <span class="grad">make next?</span></div>
+  <div id="frame" class="abs">
+<div class="shot" id="sh0"><img src="assets/moon.webp" alt="" /></div>
+<div class="shot" id="sh1"><img src="assets/towers.webp" alt="" /></div>
+<div class="shot" id="sh2"><img src="assets/sketch-hands.webp" alt="" /></div>
+<div class="shot" id="sh3"><img src="assets/dune.webp" alt="" /></div>
+<div class="shot" id="sh4"><img src="assets/street.webp" alt="" /></div>
+<div class="shot" id="sh5"><img src="assets/prayer.webp" alt="" /></div>
+<div class="shot" id="sh6"><img src="assets/sail.webp" alt="" /></div>
+<div class="shot" id="sh7"><img src="assets/study.webp" alt="" /></div>
+<div class="shot" id="sh8"><img src="assets/palms.webp" alt="" /></div>
+<div class="shot" id="sh9"><img src="assets/fjord.webp" alt="" /></div>
+<div class="shot" id="sh10"><img src="assets/coupe.webp" alt="" /></div>
+<div class="shot" id="sh11"><img src="assets/house.webp" alt="" /></div>
+<div class="shot" id="sh12"><img src="assets/forest.webp" alt="" /></div>
+<div class="shot" id="sh13"><img src="assets/shore.webp" alt="" /></div>
+<div class="shot" id="sh14"><img src="assets/bust.webp" alt="" /><div class="box" id="b1"><i></i><span data-slot="detect-1">Face · 99%</span></div><div class="box" id="b2"><i></i><span data-slot="detect-2">Eyes · 97%</span></div><div class="box" id="b3"><i></i><span data-slot="detect-3">Marble · 94%</span></div></div>
+    <div id="shade"></div>
+    <div id="tiles"></div>
+    <div class="corner a"></div><div class="corner b"></div>
+    <div id="hud"><span id="count">01 / 15</span><span id="segs"></span><span id="label"><span id="typed"></span><span id="caret"></span></span></div>
+  </div>
+</div>
+<script>
+const DUR = 7.2;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+const shots = $$('.shot'), N = shots.length;
+shots.forEach(() => $('#segs').append(document.createElement('b')));
+const segs = $$('#segs b');
+
+// ── 0–0.9 · frame opens from a horizontal line
+tl.fromTo('#frame', { clipPath: 'inset(50% 0% 50% 0% round 28px)' }, { clipPath: 'inset(0% 0% 0% 0% round 28px)', duration: 0.9, ease: 'expo.inOut' }, 0.15);
+
+// ── title words rise one at a time from behind the fixed lower edge, then never move
+const words = splitWords($('#title'));
+gsap.set(words, { yPercent: 110 });
+words.forEach((w, i) => {
+  const t = 0.55 + i * 0.32;
+  tl.to(w, { yPercent: 0, duration: 0.55, ease: 'expo.out' }, t);
+  tl.fromTo(w, { opacity: 0.35 }, { opacity: 1, duration: 0.25, ease: 'none' }, t);
+});
+
+// ── 0.9–5.3 · hard-cut montage, each shot pushes in slowly
+const CUT0 = 0.75, STEP = 0.32;
+const T = i => CUT0 + i * STEP;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const tilesEl = $('#tiles');
+const pad = n => String(n).padStart(2, '0');
+shots.forEach((s, i) => {
+  const t = T(i), last = i === N - 1;
+  const end = last ? DUR : T(i + 1);
+  tl.set(s, { visibility: 'visible' }, t);
+  if (!last) tl.set(s, { visibility: 'hidden' }, end);
+  tl.fromTo(s.querySelector('img'), { scale: 1.0 }, { scale: last ? 1.05 : 1.07, duration: end - t + 0.05, ease: last ? 'power1.out' : 'none', transformOrigin: last ? '50% 45%' : `${30 + rnd() * 40}% ${30 + rnd() * 40}%` }, t);
+  tl.set('#count', { textContent: `${pad(i + 1)} / ${pad(N)}` }, t);
+  tl.set(segs[i], { className: 'on' }, t);
+  // typed label for every shot
+  const txt = $('#lb' + i).textContent, o = { n: 0 };
+  tl.fromTo(o, { n: 0 }, { n: txt.length, duration: Math.min(0.22, STEP * 0.7), ease: 'none', immediateRender: false,
+    onUpdate() { $('#typed').textContent = txt.slice(0, Math.round(o.n)); } }, t);
+  // square glitch tiles flash for two frames on most cuts
+  if (i > 0 && !last && i % 3 !== 2) {
+    for (let k = 0; k < 5; k++) {
+      const d = document.createElement('div'); d.className = 'tile' + (k % 3 === 2 ? ' k' : '');
+      d.style.left = Math.round(rnd() * 20) * 72 + 'px'; d.style.top = Math.round(rnd() * 9) * 72 + 'px';
+      tilesEl.append(d);
+      tl.set(d, { visibility: 'visible' }, t);
+      tl.set(d, { visibility: 'hidden' }, t + 0.067 * (1 + (k % 2)));
+    }
+  }
+});
+
+// ── 5.3–7.2 · final shot holds; detection boxes cut on one by one
+const TL = T(N - 1);
+['#b1', '#b2', '#b3'].forEach((b, i) => {
+  const t = TL + 0.35 + i * 0.3;
+  tl.set(b, { visibility: 'visible' }, t);
+  tl.fromTo(b, { scale: 1.12, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'expo.out' }, t);
+  tl.fromTo(b + ' span', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.3, ease: 'power2.out' }, t + 0.08);
+});
+[[0.75, 1], [TL + 0.3, 1], [TL + 0.55, 0], [TL + 0.8, 1], [TL + 1.05, 0], [TL + 1.3, 1], [TL + 1.55, 0]].forEach(([t, o]) => tl.set('#caret', { opacity: o }, t));
+tl.to('#bloom', { opacity: 0.6, duration: 0.6, yoyo: true, repeat: 1, ease: 'sine.inOut' }, TL);
+</script>
+</body>
+</html>

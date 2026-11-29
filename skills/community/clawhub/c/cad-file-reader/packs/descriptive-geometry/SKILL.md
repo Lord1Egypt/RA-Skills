@@ -19,8 +19,7 @@
 
 ## 快速审计
 
-```bash
-scripts/cad_descriptive_geometry.sh 图纸详情.json --out-dir 描述几何
+```python3 scripts/run_cad.py cad_descriptive_geometry 图纸详情.json --out-dir 描述几何
 ```
 
 输入是 `cad_scan.sh ... --detail-json 图纸详情.json` 产生的详情文件。  

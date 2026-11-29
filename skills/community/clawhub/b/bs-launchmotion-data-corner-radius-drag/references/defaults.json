@@ -1,0 +1,83 @@
+{
+  "slug": "bs-launchmotion-data-corner-radius-drag",
+  "title": "Corner Radius Drag",
+  "mode": "dark",
+  "durationSeconds": 7.7,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "card-1-label": "Corner radius",
+    "card-1-value": "40 px",
+    "card-2": "New shape library",
+    "card-3-label": "Auto layout",
+    "card-4": "Smarter guides",
+    "card-5-label": "Version",
+    "card-5-value": "2.4",
+    "card-6": "Private by default",
+    "card-7-label": "Snap to grid",
+    "card-8": "Sharper exports",
+    "badge": "New release",
+    "title": "Spring release",
+    "subtitle": "Rounder, faster and calmer to use",
+    "readout-label": "Corner radius",
+    "readout-unit": "px",
+    "badge-small": "New",
+    "title-small": "Spring release",
+    "cta": "See what's new",
+    "radius": "40"
+  },
+  "limits": {
+    "card-1-label": 17,
+    "card-1-value": 9,
+    "card-2": 21,
+    "card-3-label": 15,
+    "card-4": 18,
+    "card-5-label": 11,
+    "card-5-value": 7,
+    "card-6": 22,
+    "card-7-label": 16,
+    "card-8": 19,
+    "badge": 15,
+    "title": 16,
+    "subtitle": 41,
+    "readout-label": 17,
+    "readout-unit": 6,
+    "badge-small": 7,
+    "title-small": 16,
+    "cta": 18,
+    "radius": 3
+  },
+  "notes": {
+    "title-small": "grid-view copy of title; keep equal to title",
+    "radius": "PARAMS.radius; final corner radius readout"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "hero-photos",
+      "selector": "#photos img",
+      "kind": "photo",
+      "aspect": "1280:720",
+      "count": 3,
+      "note": "three photos that swap inside the hero card (lake, peak, sail)"
+    },
+    {
+      "name": "grid-images",
+      "selector": ".cell img",
+      "kind": "photo",
+      "aspect": "520:292",
+      "count": 4,
+      "note": "image cells around the hero; crystal, compass and shield are blue illustrations shown grayscale in every theme (together they cover about a fifth of the frame), peak is a photo"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

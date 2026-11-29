@@ -1,0 +1,33 @@
+{
+  "glass": [
+    "#credit .chip"
+  ],
+  "relative": [
+    "#credit .chip"
+  ],
+  "material": [
+    "#cta"
+  ],
+  "tinted": [
+    "#bp"
+  ],
+  "hide": [
+    "#ctas",
+    "#credit .m"
+  ],
+  "css": "#cta { top: 330px; height: 420px; border-radius: 40px; }\n#btns { top: 270px; }\n#credit .chip { padding-right: 28px; }",
+  "dropSlots": [
+    "cta-sub",
+    "credit-role"
+  ],
+  "media": [
+    {
+      "name": "gallery-photos",
+      "selector": ".plate img",
+      "kind": "photo",
+      "aspect": "1:1",
+      "count": 15,
+      "note": "5x3 portfolio board; the centre plate (8th in PHOTOS order) opens full-bleed before the camera pulls back"
+    }
+  ]
+}

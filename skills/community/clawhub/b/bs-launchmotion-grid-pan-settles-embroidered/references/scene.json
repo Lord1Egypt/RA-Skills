@@ -1,0 +1,36 @@
+{
+  "hide": [
+    ".lab .c"
+  ],
+  "dropSlots": [
+    "caption-1",
+    "caption-2",
+    "caption-3",
+    "caption-4"
+  ],
+  "media": [
+    {
+      "name": "style-plates",
+      "selector": ".plate > img",
+      "kind": "photo",
+      "aspect": "1:1",
+      "count": 4,
+      "note": "four backdrop plates the plane flies across (pixel-art scene, peak, coast, shore); the blue pixel-art plate is shown in neutral gray in every theme so it does not become a large accent panel"
+    }
+  ],
+  "css": ".plate[data-style=\"pixel\"] > img { filter: grayscale(1) brightness(1.2) contrast(0.9); }\n#emb-disc { background: radial-gradient(circle at 35% 28%, #FFFFFF 0%, #F6F7F9 55%, #E8EBF0 100%) !important; box-shadow: inset 0 -18px 40px rgba(20,20,30,0.07), inset 0 10px 30px rgba(255,255,255,0.8) !important; }\n#emb-shadow { box-shadow: 0 50px 100px -30px rgba(16,24,40,0.30) !important; }\n#emb svg.st circle:nth-child(1) { stroke: var(--lm-accent); opacity: 0.55; }\n#emb svg.st circle:nth-child(2) { stroke: rgba(20,20,30,0.08); }\n#emb-plane polygon { fill: var(--lm-accent); }\n#emb-plane polygon:nth-child(2) { fill-opacity: 0.55; }\n#emb-plane polygon:nth-child(3) { fill-opacity: 0.78; }",
+  "edits": [
+    [
+      "<polygon points=\"${pts(TOP)}\" fill=\"#FFFFFF\"/>",
+      "<polygon points=\"${pts(TOP)}\" fill=\"white\"/>"
+    ],
+    [
+      "<g stroke=\"#FFFFFF\" stroke-width=\"2.2\">",
+      "<g stroke=\"white\" stroke-width=\"2.2\">"
+    ],
+    [
+      "<polygon points=\"290,70 10,22 104,96\" fill=\"#FFFFFF\"/>",
+      "<polygon points=\"290,70 10,22 104,96\" fill=\"white\"/>"
+    ]
+  ]
+}

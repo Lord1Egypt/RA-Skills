@@ -1,0 +1,41 @@
+{
+  "glass": [
+    ".badge",
+    "#range"
+  ],
+  "material": [
+    "#frame"
+  ],
+  "hide": [
+    "#sub",
+    ".cs"
+  ],
+  "css": "#disc { background: radial-gradient(circle, #FFFFFF 0%, #F7F8FA 55%, rgba(247,248,250,0) 72%) !important; }\n#frame { border-radius: 34px; }",
+  "dropSlots": [
+    "sub",
+    "chart-sub"
+  ],
+  "media": [
+    {
+      "name": "orbit-logos",
+      "selector": ".badge img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 6,
+      "note": "third-party model marks orbiting the headline"
+    },
+    {
+      "name": "share-logos",
+      "selector": ".mrow img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 5,
+      "note": "model marks in the share-by-model card"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "dashboard is HTML; texts and numbers are slots"
+    }
+  ]
+}

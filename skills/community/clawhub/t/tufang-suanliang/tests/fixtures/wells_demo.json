@@ -1,0 +1,74 @@
+{
+  "wells": [
+    {
+      "id": "W1",
+      "chainage": 40,
+      "length": 3.0,
+      "a": 2.2,
+      "b": 1.6,
+      "depth": 2.72,
+      "k": 0.33,
+      "count": 1
+    },
+    {
+      "id": "W2",
+      "chainage": 80,
+      "length": 3.0,
+      "a": 2.2,
+      "b": 1.6,
+      "depth": 2.94,
+      "k": 0.33,
+      "count": 1
+    },
+    {
+      "id": "W3",
+      "chainage": 120,
+      "length": 3.0,
+      "a": 2.2,
+      "b": 1.6,
+      "depth": 3.03,
+      "k": 0.33,
+      "count": 1
+    },
+    {
+      "id": "W4",
+      "chainage": 160,
+      "length": 3.0,
+      "a": 2.2,
+      "b": 1.6,
+      "depth": 2.97,
+      "k": 0.33,
+      "count": 1
+    },
+    {
+      "id": "W5",
+      "chainage": 200,
+      "length": 3.0,
+      "a": 2.2,
+      "b": 1.6,
+      "depth": 2.78,
+      "k": 0.33,
+      "count": 1
+    },
+    {
+      "id": "W6",
+      "chainage": 240,
+      "length": 3.0,
+      "a": 2.2,
+      "b": 1.6,
+      "depth": 2.51,
+      "k": 0.33,
+      "count": 1
+    },
+    {
+      "id": "W7",
+      "chainage": 280,
+      "length": 3.0,
+      "a": 2.2,
+      "b": 1.6,
+      "depth": 2.21,
+      "k": 0.33,
+      "count": 1
+    }
+  ]
+}

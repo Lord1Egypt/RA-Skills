@@ -3,12 +3,13 @@
  */
 
 import { getClient } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 
 /**
  * Channel options
  */
 export interface ChannelOptions {
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -52,7 +53,7 @@ export interface ChannelStats {
  * @returns Channel data
  */
 export async function getChannel(channelId: string, options: ChannelOptions = {}): Promise<ChannelResponse> {
-  const { save = true } = options;
+  const { save = savingEnabled() } = options;
 
   const client = getClient();
 
@@ -113,7 +114,7 @@ export async function getChannelStats(channelId: string): Promise<ChannelStats> 
  * @returns Array of channel data
  */
 export async function getMultipleChannels(channelIds: string[], options: ChannelOptions = {}): Promise<ChannelResponse[]> {
-  const { save = true } = options;
+  const { save = savingEnabled() } = options;
 
   const client = getClient();
 

@@ -1,0 +1,350 @@
+{
+  "boreholes": [
+    {
+      "id": "ZK1",
+      "x": 39499952.911,
+      "y": 3999998.665,
+      "collar_z": 50.03,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 49.65,
+          "bottom_z": 48.05,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 48.05,
+          "bottom_z": 44.45,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 44.45,
+          "bottom_z": 41.65,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 41.65,
+          "bottom_z": 40.15,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    },
+    {
+      "id": "ZK2",
+      "x": 39500012.927,
+      "y": 4000002.891,
+      "collar_z": 50.0,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 50.08,
+          "bottom_z": 48.48,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 48.48,
+          "bottom_z": 44.88,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 44.88,
+          "bottom_z": 42.08,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 42.08,
+          "bottom_z": 40.58,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    },
+    {
+      "id": "ZK3",
+      "x": 39500070.939,
+      "y": 4000001.032,
+      "collar_z": 49.97,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 50.64,
+          "bottom_z": 49.04,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 49.04,
+          "bottom_z": 45.44,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 45.44,
+          "bottom_z": 42.64,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 42.64,
+          "bottom_z": 41.14,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    },
+    {
+      "id": "ZK4",
+      "x": 39500131.656,
+      "y": 4000002.884,
+      "collar_z": 49.99,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 51.13,
+          "bottom_z": 49.53,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 49.53,
+          "bottom_z": 45.93,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 45.93,
+          "bottom_z": 43.13,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 43.13,
+          "bottom_z": 41.63,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    },
+    {
+      "id": "ZK5",
+      "x": 39499948.086,
+      "y": 4000030.113,
+      "collar_z": 50.09,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 49.73,
+          "bottom_z": 48.13,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 48.13,
+          "bottom_z": 44.53,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 44.53,
+          "bottom_z": 41.73,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 41.73,
+          "bottom_z": 40.23,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    },
+    {
+      "id": "ZK6",
+      "x": 39500011.055,
+      "y": 4000031.195,
+      "collar_z": 49.91,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 50.22,
+          "bottom_z": 48.62,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 48.62,
+          "bottom_z": 45.02,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 45.02,
+          "bottom_z": 42.22,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 42.22,
+          "bottom_z": 40.72,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    },
+    {
+      "id": "ZK7",
+      "x": 39500072.779,
+      "y": 4000029.644,
+      "collar_z": 50.02,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 50.64,
+          "bottom_z": 49.04,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 49.04,
+          "bottom_z": 45.44,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 45.44,
+          "bottom_z": 42.64,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 42.64,
+          "bottom_z": 41.14,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    },
+    {
+      "id": "ZK8",
+      "x": 39500130.972,
+      "y": 4000031.817,
+      "collar_z": 49.96,
+      "survey_date": "2026-09-20",
+      "has_coords": true,
+      "strata": [
+        {
+          "no": 1,
+          "top_z": 51.14,
+          "bottom_z": 49.54,
+          "soil_class": "素填土",
+          "description": "松散，含建筑垃圾",
+          "spt_n": 4
+        },
+        {
+          "no": 2,
+          "top_z": 49.54,
+          "bottom_z": 45.94,
+          "soil_class": "黏性土",
+          "description": "可塑",
+          "spt_n": 9
+        },
+        {
+          "no": 3,
+          "top_z": 45.94,
+          "bottom_z": 43.14,
+          "soil_class": "砂土",
+          "description": "中密，饱和",
+          "spt_n": 22
+        },
+        {
+          "no": 4,
+          "top_z": 43.14,
+          "bottom_z": 41.64,
+          "soil_class": "软石",
+          "description": "强风化泥岩",
+          "spt_n": null
+        }
+      ]
+    }
+  ],
+  "groundwater": {
+    "level_z": 46.55,
+    "observed_date": "2026-03-13",
+    "type": "潜水",
+    "note": "赋存于砂土层"
+  },
+  "site_history": {
+    "description": "场地经整平后补充勘察。",
+    "survey_date": "2026-09-20"
+  }
+}

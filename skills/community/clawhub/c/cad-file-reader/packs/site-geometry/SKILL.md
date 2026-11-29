@@ -9,10 +9,9 @@
 - 需要给场地土方、道路、管网算量提供带坐标、标高、桩号和原文证据的中间数据。
 
 ## 快速审计
-```bash
-scripts/cad_scan.sh 总图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 总图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer --detail-json 总图详情.json --format json -o 总图扫描
-scripts/cad_site_geometry.sh 总图详情.json --out-dir 场地识图
+python3 scripts/run_cad.py cad_site_geometry 总图详情.json --out-dir 场地识图
 ```
 
 输入必须是 `cad_scan --with-mtext --with-insert --with-geom --with-geom-layer` 的详情 JSON。

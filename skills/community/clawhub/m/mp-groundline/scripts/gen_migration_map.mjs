@@ -12,7 +12,7 @@ import { realpathSync } from "node:fs";
 import { scan } from "./scan.mjs";
 
 const ACTION_LABEL = {
-  mechanical: "MECHANICAL — applied automatically by the migration",
+  mechanical: "MECHANICAL — proposed deterministic edit; apply only in the authorized isolated checkout",
   keep: "KEEP — workaround still renders under WebView; leave as-is",
   verify: "VERIFY — may differ under WebView; confirm before/after with vince-mp",
   rewrite: "REWRITE — Skyline-exclusive, no WebView equivalent; manual rewrite"
@@ -216,7 +216,7 @@ export function generate(scanResult) {
     push(`- **${k}** — ${ACTION_LABEL[k]}`);
   }
   push("");
-  push("**Rollback:** the migration edits a git working tree. Revert = `git checkout` of `app.json` and any touched page `.json`.");
+  push("**Rollback (never automatic):** compare the current staged and unstaged diffs with the recorded migration-only diff. Propose reversing only the migration hunks; preserve other edits and staged work. If hunks overlap or ownership is unclear, stop and ask the user. See `rules/minimal-fix-protocol.md`.");
   push("");
 
   return lines.join("\n");
@@ -248,4 +248,5 @@ if (isMain) {
     }
   }
   process.stdout.write(generate(result) + "\n");
+  if (!result?.ok) process.exitCode = 1;
 }

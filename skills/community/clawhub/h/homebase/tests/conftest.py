@@ -30,8 +30,8 @@ MINIMAL_CONFIG = {
     "model": "qwen-test:latest",
     "location": {
         "city": "Test City, CA",
-        "latitude": 33.6846,
-        "longitude": -117.8265,
+        "latitude": 34.0500,
+        "longitude": -118.2400,
         "timezone": "America/Los_Angeles"
     },
     "whatsapp": {
@@ -89,7 +89,7 @@ MINIMAL_CONFIG = {
         "email_addresses": ["info@testschool.com"]
     },
     "stores": {
-        "indian": ["Spencer's", "Ninas"],
+        "indian": ["Spencer's", "Patel Brothers"],
         "bulk": ["Costco"]
     },
     "meals": {

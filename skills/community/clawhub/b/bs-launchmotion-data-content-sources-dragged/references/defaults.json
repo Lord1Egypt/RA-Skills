@@ -1,0 +1,77 @@
+{
+  "slug": "bs-launchmotion-data-content-sources-dragged",
+  "title": "Wired Sources",
+  "mode": "light",
+  "durationSeconds": 9.2,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "headline": "All your sources. One view.",
+    "canvas-title": "Sources",
+    "src-1": "Notion",
+    "src-2": "Figma",
+    "src-3": "GitHub",
+    "src-4": "Google",
+    "src-5": "Meta",
+    "brand": "Relay",
+    "output": "Dashboard",
+    "ready": "You’re ready to go.",
+    "kpi-1": "Visitors",
+    "kpi-2": "Sign-ups",
+    "kpi-3": "Revenue"
+  },
+  "limits": {
+    "headline": 30,
+    "canvas-title": 14,
+    "src-1": 12,
+    "src-2": 12,
+    "src-3": 12,
+    "src-4": 12,
+    "src-5": 12,
+    "brand": 14,
+    "output": 14,
+    "ready": 24,
+    "kpi-1": 14,
+    "kpi-2": 14,
+    "kpi-3": 14
+  },
+  "notes": {
+    "headline": "last two words render in the blue gradient span",
+    "ready": "last two words render in the blue gradient span",
+    "kpi-1": "value from data-to=48.2 (k)",
+    "kpi-2": "value from data-to=3140",
+    "kpi-3": "value from data-to=12.4 ($k)"
+  },
+  "logos": [
+    "notion",
+    "figma",
+    "github",
+    "google",
+    "meta"
+  ],
+  "media": [
+    {
+      "name": "source-logos",
+      "selector": ".src .lg img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 5,
+      "note": "third-party data source logos wired into the hub"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "node canvas and dashboard are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

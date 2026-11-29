@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Corner Radius Drag</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #050506; --surface: #0E0F12; --raised: #16171B; --hair: rgba(255,255,255,0.09); --ink: #F5F7FA; --muted: #8B93A1;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-glow: #8FB2FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#grid { background-image: linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1000px 640px at 50% 50%, black, transparent 78%); mask-image: radial-gradient(1000px 640px at 50% 50%, black, transparent 78%); }
+#bloom { background: radial-gradient(800px 520px at 50% 50%, rgba(47,107,255,0.18), transparent 70%); opacity: 0; }
+
+#cam { transform-origin: 0 0; }
+#card { left: 320px; top: 180px; width: 1280px; height: 720px; border-radius: 0px; background: var(--surface); border: 2px solid rgba(143,178,255,0.75); overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+#photos img { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; object-fit: cover; opacity: 0; }
+#shade { left: 0; top: 0; width: 1280px; height: 720px; opacity: 0;
+  background: linear-gradient(180deg, rgba(5,5,6,0.35) 0%, rgba(5,5,6,0) 35%, rgba(5,5,6,0) 50%, rgba(5,5,6,0.7) 100%); }
+.gl { background: rgba(143,178,255,0.55); opacity: 0; }
+.gdot { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 4px; background: #fff; border: 2.5px solid var(--blue); opacity: 0; }
+#handle { left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; border: 3px solid var(--blue);
+  box-shadow: 0 0 0 6px rgba(47,107,255,0.25), 0 0 18px rgba(47,107,255,0.8); opacity: 0; }
+#chipA { left: 64px; top: 56px; height: 54px; padding: 0 24px; border-radius: 999px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+  backdrop-filter: blur(10px); font-size: 26px; font-weight: 600; color: #fff; display: flex; align-items: center; opacity: 0; }
+#titleA { left: 64px; top: 470px; font-size: 128px; line-height: 136px; font-weight: 600; letter-spacing: -0.05em; color: #fff; white-space: nowrap; }
+#titleA .w { display: inline-block; opacity: 0; }
+#subA { left: 68px; top: 618px; font-size: 34px; font-weight: 500; color: rgba(255,255,255,0.82); letter-spacing: -0.01em; opacity: 0; }
+
+#readout { left: 1150px; top: 420px; padding: 30px 36px; border-radius: 26px; background: var(--raised); border: 1px solid var(--hair);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 30px 60px -30px rgba(0,0,0,0.8); opacity: 0; }
+#readout .k { font-size: 26px; color: var(--muted); font-weight: 500; }
+#readout .v { margin-top: 6px; font-size: 96px; line-height: 104px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+#readout .v small { font-size: 40px; color: var(--muted); font-weight: 500; margin-left: 8px; }
+#rbar { position: relative; width: 320px; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.08); margin-top: 16px; }
+#rbar i { position: absolute; left: 0; top: 0; width: 320px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #8FB2FF, #2F6BFF); transform-origin: 0 50%; display: block; }
+
+/* grid */
+.cell { width: 520px; height: 292px; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--hair); opacity: 0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+.cell img { position: absolute; left: 0; top: 0; width: 520px; height: 292px; object-fit: cover; }
+.cell .cap { position: absolute; left: 0; bottom: 0; width: 520px; padding: 50px 28px 22px; font-size: 26px; font-weight: 600; color: #fff; letter-spacing: -0.015em;
+  background: linear-gradient(180deg, rgba(5,5,6,0), rgba(5,5,6,0.72)); }
+.ui { padding: 28px; }
+.ui .k { font-size: 24px; color: var(--muted); font-weight: 500; }
+.ui .big { margin-top: 10px; font-size: 64px; line-height: 72px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.ui .sub { margin-top: 8px; font-size: 24px; color: var(--muted); }
+.ui .ico { position: absolute; right: 28px; top: 28px; width: 56px; height: 56px; border-radius: 16px; background: rgba(47,107,255,0.16); border: 1px solid rgba(143,178,255,0.25); display: flex; align-items: center; justify-content: center; }
+.bars { position: absolute; left: 28px; right: 28px; bottom: 30px; display: flex; flex-direction: column; gap: 12px; }
+.bars i { display: block; height: 22px; border-radius: 8px; background: rgba(255,255,255,0.08); }
+.bars i.on { background: linear-gradient(90deg, #2F6BFF, #8FB2FF); }
+.tog { position: absolute; right: 28px; bottom: 32px; width: 92px; height: 52px; border-radius: 26px; background: var(--blue); }
+.tog i { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border-radius: 50%; background: #fff; display: block; }
+
+#centerB { left: 700px; top: 394px; width: 520px; height: 292px; opacity: 0; }
+#chipB { left: 22px; top: 20px; height: 38px; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); font-size: 20px; font-weight: 600; color: #fff; display: flex; align-items: center; }
+#titleB { left: 24px; top: 212px; font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -0.035em; color: #fff; white-space: nowrap; }
+#btnB { right: 22px; top: 214px; height: 48px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0B1220; font-size: 21px; font-weight: 600; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#cursor { left: 0; top: 0; width: 44px; height: 52px; opacity: 0; transform-origin: 6px 4px; z-index: 6; }
+#ring { left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 3px solid #8FB2FF; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.7" data-width="1920" data-height="1080">
+  <div id="grid" class="layer"></div>
+  <div id="bloom" class="layer"></div>
+
+  <!-- 3x3 grid (surrounding cards) -->
+  <div id="cells">
+    <div class="cell abs ui" style="left:148px;top:70px"><div class="k" data-slot="card-1-label">Corner radius</div><div class="big" data-slot="card-1-value">40 px</div><div class="sub" data-slot="card-1-sub">On every card</div>
+      <div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10a6 6 0 0 1 6-6h10"/></svg></div></div>
+    <div class="cell abs" style="left:700px;top:70px"><img src="assets/crystal.webp" alt="" /><div class="cap" data-slot="card-2">New shape library</div></div>
+    <div class="cell abs ui" style="left:1252px;top:70px"><div class="k" data-slot="card-3-label">Auto layout</div>
+      <div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg></div>
+      <div class="bars"><i class="on" style="width:88%"></i><i style="width:64%"></i><i style="width:76%"></i></div></div>
+    <div class="cell abs" style="left:148px;top:394px"><img src="assets/compass.webp" alt="" /><div class="cap" data-slot="card-4">Smarter guides</div></div>
+    <div class="cell abs ui" style="left:1252px;top:394px"><div class="k" data-slot="card-5-label">Version</div><div class="big" data-slot="card-5-value">2.4</div><div class="sub" data-slot="card-5-sub">Shipped today</div>
+      <div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></div></div>
+    <div class="cell abs" style="left:148px;top:718px"><img src="assets/shield.webp" alt="" /><div class="cap" data-slot="card-6">Private by default</div></div>
+    <div class="cell abs ui" style="left:700px;top:718px"><div class="k" data-slot="card-7-label">Snap to grid</div><div class="sub" style="margin-top:14px" data-slot="card-7-sub">Every edge lines up</div><div class="tog"><i></i></div></div>
+    <div class="cell abs" style="left:1252px;top:718px"><img src="assets/peak.webp" alt="" /><div class="cap" data-slot="card-8">Sharper exports</div></div>
+  </div>
+
+  <!-- hero card inside a camera -->
+  <div id="cam" class="layer">
+    <div id="card" class="abs">
+      <div id="photos"><img id="ph1" src="assets/lake.webp" alt="" /><img id="ph2" src="assets/peak.webp" alt="" /><img id="ph3" src="assets/sail.webp" alt="" /></div>
+      <div id="shade" class="abs"></div>
+      <div class="gl abs" style="left:0;top:240px;width:1280px;height:1.5px"></div>
+      <div class="gl abs" style="left:0;top:480px;width:1280px;height:1.5px"></div>
+      <div class="gl abs" style="left:426px;top:0;width:1.5px;height:720px"></div>
+      <div class="gl abs" style="left:853px;top:0;width:1.5px;height:720px"></div>
+      <div class="gdot abs" style="left:426px;top:240px"></div><div class="gdot abs" style="left:853px;top:240px"></div>
+      <div class="gdot abs" style="left:426px;top:480px"></div><div class="gdot abs" style="left:853px;top:480px"></div>
+      <div id="chipA" class="abs" data-slot="badge">New release</div>
+      <div id="titleA" class="abs" data-slot="title">Spring release</div>
+      <div id="subA" class="abs" data-slot="subtitle">Rounder, faster and calmer to use</div>
+      <div id="handle" class="abs"></div>
+    </div>
+  </div>
+
+  <div id="readout" class="abs"><div class="k" data-slot="readout-label">Corner radius</div><div class="v"><span id="rv">0</span><small data-slot="readout-unit">px</small></div><div id="rbar"><i></i></div></div>
+
+  <div id="centerB" class="abs">
+    <div id="chipB" class="abs" data-slot="badge-small">New</div>
+    <div id="titleB" class="abs" data-slot="title-small">Spring release</div>
+    <div id="btnB" class="abs"><span data-slot="cta">See what's new</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B1220" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </div>
+  <div id="ring" class="abs"></div>
+  <svg id="cursor" class="abs" viewBox="0 0 44 52"><path d="M4 3 L39 27 Q42 29.5 38.5 30.5 L25 33 L32 47 Q33 49.5 30.5 50.5 L27 52 Q24.5 53 23.5 50.5 L17 36.5 L7.5 45 Q4.5 47.5 4 43.5 Z" fill="#fff" stroke="#0B1220" stroke-width="2.4" stroke-linejoin="round"/></svg>
+</div>
+
+<script>
+const PARAMS = { radius: 40 };
+const DUR = 7.7;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+// camera starts zoomed on the card's top-left corner: card point (60,60) -> screen (800,560)
+const Z = 3.2;
+gsap.set('#cam', { scale: Z, x: 800 - 380 * Z, y: 560 - 240 * Z });
+gsap.set('#rbar i', { scaleX: 0 });
+
+// ── S1 · 0.0–2.1 · drag the corner handle, the corner rounds while the readout counts
+const R = { r: 0 };
+const drawR = () => {
+  gsap.set('#card', { borderRadius: R.r });
+  gsap.set('#handle', { x: 16 + R.r * 0.62, y: 16 + R.r * 0.62 });
+  $('#rv').textContent = Math.round(R.r);
+  gsap.set('#rbar i', { scaleX: R.r / PARAMS.radius });
+};
+drawR();
+tl.fromTo('#card', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 0.1);
+tl.fromTo('#handle', { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(3)' }, 0.35);
+tl.fromTo('#readout', { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' }, 0.4);
+tl.to(R, { r: PARAMS.radius, duration: 1.3, ease: 'power3.inOut', onUpdate: drawR }, 0.7);
+tl.to('#handle', { scale: 1.25, duration: 0.15, yoyo: true, repeat: 1, ease: 'power2.out' }, 0.82);
+
+// ── S2 · 2.1–4.6 · pull back to the whole card, photo and title fill it in
+tl.to('#readout', { opacity: 0, x: 30, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in' }, 2.05);
+tl.to('#handle', { opacity: 0, scale: 0.4, duration: 0.3, ease: 'power3.in' }, 2.1);
+tl.to('#cam', { scale: 1, x: 0, y: 0, duration: 1.0, ease: 'expo.inOut' }, 2.15);
+tl.to('#bloom', { opacity: 1, duration: 1.0, ease: 'power2.out' }, 2.4);
+tl.fromTo('#ph1', { opacity: 0, clipPath: 'inset(100% 0 0 0)' }, { opacity: 1, clipPath: 'inset(0% 0 0 0)', duration: 0.8, ease: 'expo.inOut' }, 2.75);
+tl.to('#card', { borderColor: 'rgba(255,255,255,0.12)', duration: 0.6 }, 2.9);
+tl.fromTo('.gl', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out', stagger: 0.05 }, 3.0);
+tl.fromTo('.gdot', { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(3)', stagger: 0.08 }, 3.15);
+tl.to(['.gl', '.gdot'], { opacity: 0, duration: 0.4, ease: 'power2.in' }, 4.05);
+tl.fromTo('#shade', { opacity: 0 }, { opacity: 1, duration: 0.6 }, 3.2);
+tl.fromTo('#chipA', { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 3.3);
+const tw = $('#titleA'); const ttxt = tw.textContent; tw.textContent = '';
+const tws = ttxt.split(' ').map((t, i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = t; tw.append(s); if (i < ttxt.split(' ').length - 1) tw.append(' '); return s; });
+tl.fromTo(tws, { opacity: 0, y: 40, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out', stagger: 0.1 }, 3.35);
+tl.fromTo('#subA', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 3.6);
+tl.set('#ph2', { opacity: 1 }, 3.75);
+tl.set('#ph3', { opacity: 1 }, 4.3);
+tl.fromTo('#card', { scale: 1 }, { scale: 1.03, transformOrigin: '50% 50%', duration: 1.3, ease: 'power1.inOut' }, 3.2);
+
+// ── S3 · 4.6–8.0 · the card pulls back into the centre of a 3x3 grid, cursor taps the call to action
+tl.to(['#chipA', '#titleA', '#subA'], { opacity: 0, duration: 0.25, ease: 'power2.in' }, 4.55);
+tl.to('#card', { scale: 520 / 1280, borderRadius: 40, duration: 0.95, ease: 'expo.inOut' }, 4.6);
+tl.to('#bloom', { opacity: 0.5, duration: 0.8 }, 4.8);
+const order = [3, 1, 4, 6, 0, 2, 5, 7];
+const cells = $$('.cell');
+order.forEach((ci, i) => tl.fromTo(cells[ci], { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.7, ease: 'expo.out' }, 5.0 + i * 0.07));
+tl.fromTo('#centerB', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 5.4);
+tl.set('#cursor', { opacity: 1, x: 1720, y: 1000 }, 5.7);
+tl.to('#cursor', { x: 1100, y: 636, duration: 0.85, ease: 'power3.inOut' }, 5.75);
+tl.to('#cursor', { scale: 0.84, duration: 0.08, ease: 'power2.out' }, 6.62);
+tl.to('#cursor', { scale: 1, duration: 0.16, ease: 'power2.out' }, 6.7);
+tl.to('#btnB', { scale: 0.94, duration: 0.08, ease: 'power2.out' }, 6.63);
+tl.to('#btnB', { scale: 1, backgroundColor: '#2F6BFF', color: '#fff', duration: 0.35, ease: 'back.out(3)' }, 6.71);
+tl.to('#btnB svg', { stroke: '#fff', duration: 0.2 }, 6.71);
+tl.fromTo('#ring', { opacity: 0.9, scale: 0.5, x: 1100, y: 638 }, { opacity: 0, scale: 2.2, x: 1100, y: 638, duration: 0.6, ease: 'expo.out', immediateRender: false }, 6.66);
+</script>
+</body>
+</html>

@@ -16,6 +16,9 @@ Generated from the API spec - do not edit by hand.
 | `/seller-profile` | $0.0036 per item (max 10) |
 | `/v2/seller-products` | $0.003 per call |
 | `/v2/seller-reviews` | $0.003 per call |
+| `/v2/demand/keyword` | $0.05 per answer |
+| `/v2/demand/trending` | $0.05 per answer |
+| `/v2/demand/product` | $0.05 per answer |
 
 Batch endpoints are billed per item. Without a key they are cheaper per item
 than the single-item equivalents; on a key a `/product` ASIN costs the same

@@ -463,8 +463,8 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `letterboxd_film_reviews`
 
 - **HTTP:** `GET /letterboxd/film/{slug}/reviews`
-- **What:** Get a Letterboxd film's popular reviews. Returns popular reviews for a Letterboxd film by `slug`, up to `limit` (default 10, max 50). Each review has the username, display name, rating from 0.5 to 5.0 when the reviewer gave one, liked flag, date, text, spoiler flag, and like and comment counts.
-- **Params:** `limit` (integer, optional) — Max reviews, default 10, max 50; `slug` (string, **required**) — Letterboxd film slug
+- **What:** Get a Letterboxd film's popular reviews. Returns reviews of a Letterboxd film by `slug`, one page of the film's reviews tab (12 a page), up to `limit` (default 10, max 50). `sort` is `activity` (review activity, default), `added` (newest first), `added-earliest`, `entry-rating` (highest rated first) or `entry-rating-lowest`. `rating` filters by the reviewer's star rating: one value from 0.5 to 5 in half stars, an inclusive range like `3-4.5`, or `none`. `page` pages through the tab; `has_next_page` says whether another page exists. Each review has the username, display name, rating from 0.5 to 5.0 when the reviewer gave one, liked flag, date, text, spoiler flag, and like and comment counts. All values are listed by `/letterboxd/options`.
+- **Params:** `limit` (integer, optional) — Max reviews, default 10, max 50; `page` (integer, optional) — Page number, default 1; `rating` (string, optional) — Reviewer rating: 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5 or 5; an inclusive range like 3-4.5; or none; `slug` (string, **required**) — Letterboxd film slug; `sort` (string, optional) — Sort, default activity
 
 ### `letterboxd_film_similar`
 

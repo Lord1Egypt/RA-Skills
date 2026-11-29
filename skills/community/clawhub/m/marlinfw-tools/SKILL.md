@@ -1,6 +1,6 @@
 ---
 name: marlinfw-tools
-description: "Inspects and carefully controls a USB-connected Marlin 3D printer (Creality Ender 3 and similar) through a locked-down Docker container: discovers stable serial paths, reads firmware, M503 settings, temperatures, position and endstops, records JSONL telemetry, lists SD card files, homes under supervision, applies one audited calibration setting, and runs a supervised first-layer SD test. Use when the user wants to read, calibrate, home or monitor a Marlin printer over serial."
+description: "Inspects and carefully controls a USB-connected Marlin 3D printer (Creality Ender 3 and similar) with the bundled wrapper script: discovers stable serial paths, reads firmware, M503 settings, temperatures, position and endstops, records JSONL telemetry, lists SD card files, homes under supervision, applies one audited calibration setting, and runs a supervised first-layer SD test. Use when the user wants to read, calibrate, home or monitor a Marlin printer over serial."
 license: WTFPL
 homepage: https://github.com/psyb0t/marlinfw-tools
 user-invocable: true
@@ -11,14 +11,18 @@ metadata:
       bins:
         - docker
 permissions:
-  filesystem: "Runs the bundled wrapper script, scripts/marlinfw-tools.sh. Writes only the report files you tee its output into."
-  shell: "Docker, through the bundled wrapper only. It pulls psyb0t/marlinfw-tools and runs it with no network, a read-only root, all capabilities dropped and exactly one printer device."
-  network: "Docker pulls the image from Docker Hub. The container itself runs with --network=none and talks only to the printer over USB serial."
+  filesystem: "Reads /dev/serial/by-id to list printers and opens the one printer device you name. Writes only the report files you tee the output into."
+  shell: "The bundled wrapper scripts/marlinfw-tools.sh only. With the user's approval for each, the commands home, send and sd-print-monitor move, heat or reconfigure the physical printer."
+  network: "None. The tool talks only to the printer over USB serial."
 ---
 
 # Marlin printer tools
 
-All operations go through `scripts/marlinfw-tools.sh`, relative to this skill's directory. It runs the `psyb0t/marlinfw-tools:latest` image with `--network=none`, a read-only root, all capabilities dropped, and only the one serial device you name. Set `MARLINFW_TOOLS_IMAGE` to use a different image, for example `marlinfw-tools:dev` after `make build` in a checkout of the repository.
+## Setup
+
+The tool must already be installed and the printer connected over USB. Installation and details are in the project README at https://github.com/psyb0t/marlinfw-tools. The only connection value you need is the printer's stable `/dev/serial/by-id/...` path, which `discover` returns.
+
+All operations go through `scripts/marlinfw-tools.sh`, relative to this skill's directory.
 
 ## Security & safety
 
@@ -28,7 +32,8 @@ All operations go through `scripts/marlinfw-tools.sh`, relative to this skill's 
 - `home` and `sd-print-monitor` also need `--confirm-supervised`: the user must be at the printer with the power switch in reach.
 - Serial telemetry cannot judge nozzle clearance, extrusion, adhesion, smoke or collisions. Never report physical safety from it.
 - On firmware that reports `Cap:EMERGENCY_PARSER:0`, serial `M524` cannot interrupt a blocking `M190`, `M109` or homing command. The user's physical stop is the only fast stop.
-- The tool never sends movement, heating, leveling, pin control, emergency stop, EEPROM load or reset, firmware update or arbitrary G-code. `send` accepts only `M92`, `M201`, `M203`, `M204`, `M205`, `M206`, `M301` and `M304`.
+- `send` accepts only `M92`, `M201`, `M203`, `M204`, `M205`, `M206`, `M301` and `M304`. The tool rejects every other command, including motion, heating, leveling, pin control, emergency stop, EEPROM load or reset and firmware update. With `--save` it then adds `M500`.
+- The only commands that move or heat the printer are the fixed sequences of `home` (`G28`, `M114`, `M119`) and `sd-print-monitor` (`M20`, `M155 S1`, `M23`, `M24`, then `M114`, `M119` and `M27` polling, and `M524`, `M104 S0`, `M140 S0`, `M155 S0` to stop and cool). Starting the SD file with `M24` makes the printer heat, home and move on its own, which is why that command needs the user at the printer.
 
 ## When to use
 
@@ -53,7 +58,7 @@ scripts/marlinfw-tools.sh inspect \
   | tee printer-inspect.json
 ```
 
-`inspect` sends `M115`, `M503`, `M105`, `M114` and `M119`. Keep `printer-inspect.json`: it is the rollback baseline for any later change. See [Marlin reports](references/marlin-reports.md) for what each section means and [device access](references/device-access.md) when the device is missing or busy.
+`inspect` sends `M115`, `M503`, `M105`, `M114` and `M119`. Keep `printer-inspect.json`: it is the rollback baseline for any later change. See [Marlin reports](references/marlin-reports.md) for what each section means. If the device is missing or busy, check for a data-capable USB cable and make sure no other program has the serial port open. The default baud rate is 115200 (`--baudrate` changes it).
 
 ```bash
 scripts/marlinfw-tools.sh sd-files --port /dev/serial/by-id/replace-with-printer-path

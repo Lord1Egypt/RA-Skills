@@ -1,7 +1,7 @@
 ---
 name: wordpress
 description: |
-  WordPress.com API integration with managed OAuth. Manage posts, pages, sites, and content.
+  WordPress.com API integration with managed OAuth. Read site information, embeds, and shortcodes; list, read, create, update, and delete posts and check reblog status; list and create pages and read page templates; read post likes and like or unlike a post; read post types and counts; list site users; and read and update the signed-in user's account settings and liked posts.
   Use this skill when users want to create, read, update, or delete WordPress.com posts, pages, or manage site content.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Requires network access and valid Maton API key.
@@ -108,7 +108,7 @@ maton connection create wordpress
 
 `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which WordPress.com endpoints the connection may call; see [Change Access Policy](#change-access-policy).
 
-[references/access-policy.md](references/access-policy.md) lists the access policy for read-only access and every reviewed endpoint, marked read or write (also at https://docs.maton.ai/wordpress#permissions).
+[references/access-policy.md](references/access-policy.md) lists the read-only access policy (its read endpoints are listed with descriptions at https://docs.maton.ai/wordpress#permissions).
 
 Refer to `maton connection create --help` for possible flags and values.
 
@@ -167,7 +167,7 @@ An access policy limits which WordPress.com endpoints a connection may call thro
 
 A call must match an allow rule and no deny rule. `method` is an HTTP method or `*`; `path` is relative to the app, where `*` or `{name}` matches one segment (in an allow rule, not one ending in a `:verb` custom method), a trailing `**` the rest, and `{id}:verb` a Google-style custom method. An optional `"when": {"graphql": "query"}` (or `"mutation"`) limits a GraphQL endpoint to that kind of operation. Pass the policy as JSON with `--access-policy`, or from a file with `--access-policy-file` (`-` for stdin); `--access-policy null` removes every restriction, as `"access_policy": null` does in the API.
 
-For read-only WordPress.com access, start from the policy in [references/access-policy.md](references/access-policy.md); it also lists every reviewed endpoint, for narrower or custom rules.
+For read-only WordPress.com access, start from the policy in [references/access-policy.md](references/access-policy.md), and change its rules for narrower or custom access.
 
 Refer to `maton connection update --help` for possible flags and values.
 

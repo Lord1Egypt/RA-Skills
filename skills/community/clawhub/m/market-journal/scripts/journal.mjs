@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Market journal: records directional BTC views and scores them later against what the price did.
 // Play money only. It places no orders and talks to no exchange.
-// The price is always fetched here from AgentData's free sample, never taken from the caller,
-// so a model cannot record a view at a price it made up.
+// The price is always fetched here from the chain, never taken from the caller,
+// so a model cannot record a view at a price it made up. Until 2026-11-29 it came
+// from AgentData's free sample, which was withdrawn; entries record their source.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-const PRICE_URL = "https://agentdata-api.com/api/try/prices";
 const STAKE_USD = 1000;      // play-money stake per directional view
 const FLAT_BAND = 0.01;      // "flat" is right when the price moved less than 1 % either way
 const MIN_SAMPLE = 30;       // below this the hit rate says nothing
@@ -37,33 +37,52 @@ function save(rows) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : ""));
 }
-const DATA = "https://agentdata-api.com/api/try";
-async function sample(name) {
-  let res;
-  try { res = await fetch(`${DATA}/${name}`, { headers: { "User-Agent": "market-journal" }, signal: AbortSignal.timeout(20000) }); }
-  catch (e) { fail("could not reach the data source: " + (e && e.message)); }
-  if (!res.ok) fail("data source answered " + res.status);
-  return (await res.json()).data || {};
+// BTC price read straight from the chain: the deepest cbBTC/USDC pool on Base
+// (Uniswap v3, 0.05 %; token0 USDC with 6 decimals, token1 cbBTC with 8), through
+// public Base RPC endpoints. No key, no account, no data vendor.
+const BASE_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com"];
+const CBBTC_USDC_POOL = "0xfBB6Eed8e7aa03B138556eeDaF5D271A5E1e43ef";
+async function btcOnChain() {
+  for (const url of BASE_RPCS) {
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: CBBTC_USDC_POOL, data: "0x3850c7bd" }, "latest"] }) });
+      const j = await res.json();
+      if (!j.result || j.result.length < 66) continue;
+      const sqrt = Number(BigInt("0x" + j.result.slice(2, 66))) / 2 ** 96;
+      const cbbtcPerUsdc = sqrt * sqrt * 10 ** (6 - 8);   // token1 per token0, decimal-adjusted
+      const p = 1 / cbbtcPerUsdc;
+      if (p > 0 && Number.isFinite(p)) return p;
+    } catch (e) { /* next endpoint */ }
+  }
+  return null;
+}
+// Fear & Greed Index by alternative.me (https://alternative.me/crypto/fear-and-greed-index/).
+async function fearGreed() {
+  try {
+    const res = await fetch("https://api.alternative.me/fng/?limit=8", { signal: AbortSignal.timeout(15000) });
+    const d = (await res.json()).data || [];
+    if (!d[0]) return null;
+    return { value: Number(d[0].value), label: d[0].value_classification, yesterday: d[1] ? Number(d[1].value) : null, last_week: d[7] ? Number(d[7].value) : null, source: "Fear & Greed Index by alternative.me" };
+  } catch (e) { return null; }
 }
 // The price always comes from here, never from the caller.
 async function price() {
-  const d = await sample("prices");
-  const p = d.BTCUSDT && Number(d.BTCUSDT.price);
-  if (!(p > 0)) fail("data source returned no BTC price");
-  return { price: p, source: "agentdata-free-sample" };
+  const p = await btcOnChain();
+  if (!(p > 0)) fail("could not read the BTC price from the Base chain");
+  return { price: p, source: "uniswap-v3-base-cbbtc-usdc" };
 }
 function now() { return Date.now(); }
 const pct = (x) => (x * 100).toFixed(2) + " %";
 
 if (cmd === "data") {
-  // what a view is formed on: BTC price, fear and greed, funding (AgentData free samples)
-  const [p, s, f] = await Promise.all([sample("prices"), sample("sentiment"), sample("funding-rates")]);
-  const fg = s.fearGreedIndex || {}, fr = f.BTC_USDT || {};
-  console.log(JSON.stringify({ ok: true, source: "AgentData free samples",
-    btc_usd: p.BTCUSDT && p.BTCUSDT.price,
-    fear_greed: fg.value != null ? { value: fg.value, label: fg.classification, yesterday: fg.yesterday, last_week: fg.lastWeek } : null,
-    btc_funding: fr.rate != null ? { rate: fr.rate, annualized: fr.annualized } : null,
-    not_included: "other coins, composite sentiment, other perpetuals, any history" }));
+  // what a view is formed on: the BTC price from the chain and the Fear & Greed Index
+  const [p, fg] = await Promise.all([btcOnChain(), fearGreed()]);
+  if (!(p > 0)) fail("could not read the BTC price from the Base chain");
+  console.log(JSON.stringify({ ok: true,
+    btc_usd: Math.round(p * 100) / 100, btc_source: "Uniswap v3 cbBTC/USDC pool on Base, read on-chain (USDC, not USD)",
+    fear_greed: fg,
+    not_included: "funding rates, other coins, any history" }));
 } else if (cmd === "view") {
   const direction = String(a.direction || "").toLowerCase();
   if (!["up", "down", "flat"].includes(direction)) fail("--direction must be up, down or flat");

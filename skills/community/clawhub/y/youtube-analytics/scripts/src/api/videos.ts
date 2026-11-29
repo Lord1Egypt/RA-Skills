@@ -3,13 +3,14 @@
  */
 
 import { getClient } from '../core/client.js';
-import { saveResult } from '../core/storage.js';
+import { saveResult, savingEnabled } from '../core/storage.js';
 import { getChannel } from './channels.js';
 
 /**
  * Video options
  */
 export interface VideoOptions {
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -18,6 +19,7 @@ export interface VideoOptions {
  */
 export interface ChannelVideosOptions {
   maxResults?: number;
+  /** false skips saving; results are saved only when SAVE_RESULTS=true */
   save?: boolean;
 }
 
@@ -62,7 +64,7 @@ export interface VideoStats {
  * @returns Video data
  */
 export async function getVideo(videoId: string, options: VideoOptions = {}): Promise<VideoResponse> {
-  const { save = true } = options;
+  const { save = savingEnabled() } = options;
 
   const client = getClient();
 
@@ -124,7 +126,7 @@ export async function getVideoStats(videoId: string): Promise<VideoStats> {
  * @returns Array of video data
  */
 export async function getMultipleVideos(videoIds: string[], options: VideoOptions = {}): Promise<VideoResponse[]> {
-  const { save = true } = options;
+  const { save = savingEnabled() } = options;
 
   const client = getClient();
 
@@ -165,7 +167,7 @@ export async function getMultipleVideos(videoIds: string[], options: VideoOption
  * @returns Array of video data
  */
 export async function getChannelVideos(channelId: string, options: ChannelVideosOptions = {}): Promise<VideoResponse[]> {
-  const { maxResults = 50, save = true } = options;
+  const { maxResults = 50, save = savingEnabled() } = options;
 
   const client = getClient();
 

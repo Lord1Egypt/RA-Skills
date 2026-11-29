@@ -1,0 +1,72 @@
+{
+  "slug": "bs-launchmotion-prompt-whip-submit-smear",
+  "title": "Prompt Whip-Pan",
+  "mode": "light",
+  "durationSeconds": 7.4,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "headline": "Something feels off?",
+    "headline-accent": "Just ask.",
+    "placeholder": "Ask anything",
+    "model": "Claude",
+    "line1": "My sleep has been off for two weeks.",
+    "line2": "What should I change first?",
+    "answer-from": "Claude",
+    "answer-title": "Start with these three",
+    "n1": "1",
+    "n2": "2",
+    "n3": "3",
+    "tip-1": "Wake up at the same time",
+    "tip-2": "No coffee after 2 pm",
+    "tip-3": "Put the phone away at 10"
+  },
+  "limits": {
+    "headline": 22,
+    "headline-accent": 14,
+    "placeholder": 20,
+    "model": 12,
+    "line1": 40,
+    "line2": 40,
+    "answer-from": 12,
+    "answer-title": 26,
+    "n1": 2,
+    "n2": 2,
+    "n3": 2,
+    "tip-1": 28,
+    "tip-2": 28,
+    "tip-3": 28
+  },
+  "notes": {
+    "line1": "PARAMS.line1, typed first line",
+    "line2": "PARAMS.line2, typed second line"
+  },
+  "logos": [
+    "claude"
+  ],
+  "media": [
+    {
+      "name": "model-logo",
+      "selector": ".chip img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 2,
+      "note": "AI model mark in the prompt bar chip and the answer chip"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "prompt bar and answer card are HTML; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

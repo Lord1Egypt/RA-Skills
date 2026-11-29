@@ -1154,7 +1154,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **Default to read-only operations.** Always start by listing or retrieving resources to confirm identifiers before proposing any changes.
 - **All write operations require explicit user approval with specific identifiers.** Before executing any POST, PATCH, or DELETE call:
   1. Retrieve and display the target resource (product title/ID, data source name, promotion ID) so the user can verify.
-  2. Clearly describe the intended effect (e.g., "This will delete product 'Blue Widget' (ID: online~en~US~SKU123) from your Merchant Center account").
+  2. Clearly describe the intended effect (e.g., "This deletes product 'Blue Widget' (ID: online~en~US~SKU123) from your Merchant Center account").
   3. Wait for explicit user confirmation before proceeding.
 - **High-impact operations require extra caution.** Modifying product listings, changing data source configurations, updating inventory, or altering account settings can affect live Google Shopping listings and business operations. These actions must include a summary of consequences and require confirmation.
 - **Use least privilege.** Connect only the accounts the current task needs. When Google Merchant Center offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).

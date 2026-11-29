@@ -1,0 +1,57 @@
+{
+  "glass": [
+    ".pill",
+    ".insight"
+  ],
+  "tinted": [
+    "#cta div"
+  ],
+  "relative": [
+    ".pill",
+    "#cta div"
+  ],
+  "hide": [
+    "#intro-sub",
+    "#range",
+    ".insight .s",
+    ".based"
+  ],
+  "css": ".insight { border-radius: 28px; }",
+  "dropSlots": [
+    "intro-sub",
+    "range",
+    "insight-1-sub",
+    "insight-2-sub",
+    "based-1",
+    "based-2"
+  ],
+  "media": [
+    {
+      "name": "agent-avatar",
+      "selector": ".avatar img",
+      "kind": "avatar",
+      "aspect": "1:1",
+      "count": 2,
+      "note": "agent / product mark in the scanning pill and the eyebrow pill"
+    },
+    {
+      "name": "competitor-ads",
+      "selector": ".card .media img, .card .media video",
+      "kind": "footage",
+      "aspect": "300:533",
+      "count": 5,
+      "note": "vertical competitor ads on the research board; #c1 and #c4 are the two winners"
+    },
+    {
+      "name": "remade-ads",
+      "selector": ".brand .media img, .brand .media video",
+      "kind": "footage",
+      "aspect": "340:604",
+      "count": 2,
+      "note": "the brand's remade vertical ads"
+    }
+  ],
+  "tintMedia": [
+    ".avatar img"
+  ]
+}

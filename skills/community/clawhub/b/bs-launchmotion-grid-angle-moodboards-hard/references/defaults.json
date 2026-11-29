@@ -1,0 +1,55 @@
+{
+  "slug": "bs-launchmotion-grid-angle-moodboards-hard",
+  "title": "Moodboard Snap",
+  "mode": "dark",
+  "durationSeconds": 8.6,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "title-1": "Find the feeling first.",
+    "mood-1": "Night",
+    "mood-2": "Calm",
+    "mood-3": "Cool blue",
+    "title-2": "Keep what fits.",
+    "title-3": "Mix any era.",
+    "board-title": "Blue hour campaign",
+    "cta": "Share board"
+  },
+  "limits": {
+    "title-1": 26,
+    "mood-1": 12,
+    "mood-2": 12,
+    "mood-3": 12,
+    "title-2": 18,
+    "title-3": 16,
+    "board-title": 24,
+    "cta": 14
+  },
+  "notes": {
+    "title-1": "two lines; second line wrapped in span.grad",
+    "mood-1": "selected chip",
+    "title-2": "last two words wrapped in span.grad",
+    "title-3": "last word wrapped in span.grad"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "moodboard-photos",
+      "selector": ".pc img",
+      "kind": "photo",
+      "aspect": "mixed (500:686, 860:484, 528:210 tiles)",
+      "count": 9,
+      "note": "nine reference images; boards 1-3 show them as large cards, the final board repeats all nine as 528x210 tiles (object-fit cover)"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

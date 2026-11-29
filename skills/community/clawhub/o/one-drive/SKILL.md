@@ -108,7 +108,7 @@ maton connection create one-drive
 
 `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which OneDrive endpoints the connection may call; see [Change Access Policy](#change-access-policy).
 
-[references/access-policy.md](references/access-policy.md) lists the access policy for read-only access and every reviewed endpoint, marked read or write (also at https://docs.maton.ai/one-drive#permissions).
+[references/access-policy.md](references/access-policy.md) lists the read-only access policy (its read endpoints are listed with descriptions at https://docs.maton.ai/one-drive#permissions).
 
 Refer to `maton connection create --help` for possible flags and values.
 
@@ -167,7 +167,7 @@ An access policy limits which OneDrive endpoints a connection may call through M
 
 A call must match an allow rule and no deny rule. `method` is an HTTP method or `*`; `path` is relative to the app, where `*` or `{name}` matches one segment (in an allow rule, not one ending in a `:verb` custom method), a trailing `**` the rest, and `{id}:verb` a Google-style custom method. An optional `"when": {"graphql": "query"}` (or `"mutation"`) limits a GraphQL endpoint to that kind of operation. Pass the policy as JSON with `--access-policy`, or from a file with `--access-policy-file` (`-` for stdin); `--access-policy null` removes every restriction, as `"access_policy": null` does in the API.
 
-For read-only OneDrive access, start from the policy in [references/access-policy.md](references/access-policy.md); it also lists every reviewed endpoint, for narrower or custom rules.
+For read-only OneDrive access, start from the policy in [references/access-policy.md](references/access-policy.md), and change its rules for narrower or custom access.
 
 Refer to `maton connection update --help` for possible flags and values.
 
@@ -1474,6 +1474,7 @@ Upload the file as sequential chunks. Each PUT carries a `Content-Range` header 
 import json
 import os
 import urllib.request
+from http import HTTPMethod
 
 UPLOAD_URL = "https://sn3302.up.1drv.com/up/..."  # uploadUrl from the Step 1 response
 FILE_PATH = "large-report.pdf"
@@ -1522,7 +1523,7 @@ with urllib.request.urlopen(UPLOAD_URL) as response:
     json.load(response)["nextExpectedRanges"]
 
 # Cancel the session - 204 No Content
-urllib.request.urlopen(urllib.request.Request(UPLOAD_URL, method="DELETE"))
+urllib.request.urlopen(urllib.request.Request(UPLOAD_URL, method=HTTPMethod.DELETE))
 ```
 
 Resume from the beginning of the first missing range. `nextExpectedRanges` does not necessarily list every gap, and its range ends are not a guide for chunk sizing — apply your own 320 KiB-multiple size from that offset.

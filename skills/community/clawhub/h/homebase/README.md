@@ -11,7 +11,7 @@ Clone, edit `config.json`, authorize Google in the `gog` CLI, run. Zero Python c
 **Calendar & Schedule**
 - Syncs Google Calendar into a local cache (`calendar_data/family_calendar.json`) through the `gog` CLI — 1 day back, 30 days forward, every `enabled` entry in `supported_calendars`
 - **No calendar tools.** All eight (`get_events_for_date`, `get_events_for_range`, `get_next_event`, `get_tomorrow_events`, `check_calendar_for_date`, `add_calendar_event`, `update_calendar_event`, `delete_calendar_event`) were deleted on 2026-09-07 when Google access moved to `gog`. The agent reads and writes the calendar with the `gog` skill directly; homebase owns household state only
-- The one calendar write left is `confirm_pending_school_events`, which creates school events the family has explicitly approved
+- Homebase only *reads* the calendar. The last write, the `confirm_pending_school_events` approval queue, was deleted on 2026-10-22 unused; the school runner adds school events with `gog` itself
 - Morning briefing data (`get_morning_briefing`) and school-window hourly weather + UV + air quality + sun times (`get_weather_context`)
 - Composition and delivery of the daily briefing happen OUTSIDE this skill — see "Morning briefing" below
 - Output validation catches missing data (wrong calendar, missing weather, missing kid meals) before it reaches the family
@@ -20,8 +20,8 @@ Clone, edit `config.json`, authorize Google in the `gog` CLI, run. Zero Python c
 
 **Meal Planning**
 - Per-child meal rules defined in `config.json` (breakfast options, lunch options, dietary restrictions)
-- Draft meal plan posted to the family WhatsApp group for approval; the agent applies revision requests, and the plan auto-locks after 2 revisions
-- **On-demand only.** The Saturday-draft / Sunday-9-PM-auto-lock cadence was a pair of OpenClaw cron jobs and went with them on 2026-08-17. The flow works whenever it is called; nothing schedules it
+- Draft meal plan posted to the family WhatsApp group for approval; the agent applies revision requests (up to 2), and the plan locks only when a family member approves it
+- **On-demand only.** The Saturday-draft cadence was an OpenClaw cron job and went with it on 2026-08-17; the Sunday-night timeout lock was removed on 2026-11-27. The flow works whenever it is called; nothing schedules it
 - Tracks what kids actually ate (learned daily via morning check-in)
 
 **School**
@@ -67,7 +67,7 @@ WhatsApp message
       ↓
   core/                   ← config_loader, gcal, gmail, pdf_attachments
   features/briefing/      ← morning_briefing, weather, daily_thought
-  features/calendar/      ← calendar_aggregator, calendar_manager
+  features/calendar/      ← calendar_aggregator
   features/school/        ← school_email_monitor, school_calendar_sync, snack_manager
   features/meals/         ← meal_tracker, weekly_meal_planner
   features/trips/         ← trip_detector, travel_window
@@ -92,13 +92,15 @@ The skill holds no credentials of its own; see `CHANGELOG.md`.
 
 - **Python 3.12+** (uses `zoneinfo` and `__future__` annotations)
 - **OpenClaw** installed and linked to a WhatsApp account — Homebase is a skill, not a standalone bot
-- **The `gog` CLI** (gogcli.sh), authenticated for Gmail + Calendar. This is a binary dependency, not a pip one, and it is the only path to Google. It owns the OAuth refresh token in the macOS Keychain; homebase stores no credential of its own.
+- **The `gog` CLI** (gogcli.sh), authenticated for Gmail + Calendar. This is a binary dependency, not a pip one, and it is the only path to Google. It owns the OAuth refresh token in the macOS credential store; homebase stores no credential of its own.
 
-Python dependencies live in [pyproject.toml](pyproject.toml). Install with:
+Python dependencies live in [pyproject.toml](pyproject.toml). They go in a
+`.venv` inside the skill folder, because that is the interpreter
+`bin/homebase.sh` runs (see Setup, step 1):
 
 ```bash
-pip install -e .            # core
-pip install -e ".[test]"    # + test runner
+.venv/bin/pip install -e .            # core
+.venv/bin/pip install -e ".[test]"    # + test runner
 ```
 
 Image classification (receipts, snack schedules) is handled by the OpenClaw agent's native vision capability, not by this skill. Python only matches caption keywords and routes images into buckets the agent can act on.
@@ -111,8 +113,15 @@ Image classification (receipts, snack schedules) is handled by the OpenClaw agen
 
 ```bash
 cd ~/.openclaw/workspace/skills/homebase
-pip install -e .
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
+bin/homebase.sh list        # smoke test: prints every tool name
 ```
+
+The venv must be `.venv` in this folder. `bin/homebase.sh`, which every
+caller uses, runs `.venv/bin/python3` and nothing else; an install into any
+other Python succeeds and still leaves every tool call failing with
+`❌ homebase venv missing`.
 
 ### 2. Configure `config.json`
 
@@ -143,8 +152,8 @@ gog auth status                     # verify
 ```
 
 That is the whole credential story. **Homebase stores no credential of its
-own** — no `.env`, no client id, no refresh token, no Keychain entry. `gog`
-owns the refresh token and mints an access token per invocation, and
+own** — no dotenv file, no client id, no refresh token, no OS credential store entry. `gog`
+owns the refresh token and mints a short-lived token per invocation, and
 `core/gcal.py` / `core/gmail.py` reach Google only by exec'ing it. See
 `CHANGELOG.md` for what this replaced.
 
@@ -172,7 +181,7 @@ openclaw gateway status --deep      # expect Runtime: running
 
 ```bash
 python tools.py get_morning_briefing '{}'
-python setup_check.py   # config + gog auth + live calendar read
+.venv/bin/python setup_check.py   # config + gog auth + live calendar read
 python -m pytest -q     # all tests should pass
 ```
 
@@ -225,7 +234,6 @@ gitignored — they live on your machine only:
 | `calendar_data/processed_email_ids.json` | Gmail message IDs already sent to WhatsApp |
 | `calendar_data/calendar_synced_ids.json` | Gmail message IDs already synced to calendar |
 | `calendar_data/auth_error_state.json` | School auth-error notify-once state |
-| `calendar_data/pending_school_events.json` | Proposed school events awaiting family confirmation |
 | `calendar_data/last_sync.json` | Calendar sync marker |
 | `household/shopping_list.json` | Per-store shopping list |
 | `household/meal_history.json` | What kids actually ate |
@@ -236,7 +244,7 @@ gitignored — they live on your machine only:
 | `household/restaurants.json` | Restaurant visit log and ratings |
 | `household/snack_schedule.json` | School snack schedule |
 | `household/health_config.json` | Kid weights for dosage calculations |
-| `household/health_log.json` | Append-only medication/fever/symptom log |
+| `household/health_log.json` | Medication/fever/symptom log (children's health data; correcting an assumed dose replaces that entry) |
 | `household/kid_profiles.json` | Per-child observation notes for trip prep |
 | `household/trip_prep_sent.json` | Sent trip prep messages (idempotency) |
 | `household/briefing_reliability.json` | 60-day morning briefing reliability tracker |
@@ -254,11 +262,10 @@ gitignored — they live on your machine only:
 | `references/agent.md` | Full tool reference — what to call for every request type |
 | `tools.py` | CLI tool library — `python3 tools.py <action> '<json>'` |
 | `core/config_loader.py` | Centralized config — all settings from `config.json` |
-| `core/gcal.py` | The only path to Google Calendar — shells out to the `gog` CLI, holds no credentials |
+| `core/gcal.py` | The only path to Google Calendar — shells out to the `gog` CLI, holds no credentials, read-only |
 | `core/gmail.py` | The only path to Gmail — same, read-only by construction |
 | `core/pdf_attachments.py` | MIME walk + `pypdf` text extraction for bill and school PDFs |
 | `features/calendar/calendar_aggregator.py` | Google Calendar → local cache sync (1 day back, 30 forward) |
-| `features/calendar/calendar_manager.py` | Calendar create/update/delete over `core/gcal.py`; owns the inclusive→exclusive all-day end-date conversion |
 | `features/school/school_email_monitor.py` | Gmail monitoring for school emails |
 | `features/school/school_calendar_sync.py` | Email/PDF → Google Calendar event sync |
 | `features/health/health_tracker.py` | Medication, fever, and symptom tracker |
@@ -287,7 +294,7 @@ calendar manager, `core/gcal.py`, trip detector, travel window, media watcher,
 the stdout contract, the docs-in-sync contract, and integration flows. All
 external dependencies are mocked — since 2026-09-07 the Google seam is a patch
 over `core.gcal` / `core.gmail` (i.e. over the `gog` subprocess) rather than
-over a Google client library. The keychain-secrets tests went with the module
+over a Google client library. The credential-store tests went with the module
 they covered.
 
 ## License

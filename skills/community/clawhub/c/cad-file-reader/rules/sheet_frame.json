@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "sheet_no_pattern": "^[A-Za-z]{1,4}-\\d{1,2}(?:-\\d{1,3})?$",
+  "index_detect": {
+    "x_tol": 800,
+    "min_count": 4,
+    "y_spacing_cv_max": 0.35,
+    "note": "图纸目录/清单里的图号来自同一条竖列：x 几乎相同、y 等距。命中即判为目录，不作为图签锚点。否则目录会生成一个虚假图幅。",
+    "min_anchor_spacing": 8000
+  },
+  "row_group": {
+    "y_tol": 8000,
+    "note": "图签通常成排布置；同一排的锚点 y 相差很小，按 y 容差分行。"
+  },
+  "sheet_shape": {
+    "height_over_width": 0.707,
+    "ratio_tolerance": 0.25,
+    "note": "图签一般位于图幅右下角，图幅高度按 A 系列比例 1:0.707 由横向间距估算。仅作范围估算，最终范围会与实际实体求交后收紧。"
+  },
+  "sheet_sizes_mm": [
+    [
+      1189,
+      841
+    ],
+    [
+      841,
+      594
+    ],
+    [
+      594,
+      420
+    ],
+    [
+      420,
+      297
+    ],
+    [
+      297,
+      210
+    ]
+  ],
+  "unit_per_mm_candidates": [
+    1,
+    10,
+    100
+  ],
+  "name_keywords": [
+    "图",
+    "表",
+    "大样",
+    "详图",
+    "布置",
+    "剖面",
+    "平面",
+    "立面",
+    "断面",
+    "示意",
+    "配筋",
+    "基础"
+  ],
+  "name_max_len": 26,
+  "name_search_radius": 60000,
+  "note": "锚点定位优先用图号文字（图签栏内、每张图一次）；没有图号时退回图签字段簇。分界取 anchor+title_block_margin，与到下一锚点的一半取小。两种锚点都拿不到就明确报『无法切分』并给出 --rect 人工指定方式，不静默按坐标空隙猜图幅。",
+  "title_block_margin": 3000,
+  "max_sheet_width": 120000,
+  "max_sheet_height": 90000,
+  "below_title_block_margin": 12000,
+  "min_sheet_extent": 15000
+}

@@ -15,9 +15,8 @@ Read when a first search found nothing useful, the owner gave known words, a dat
   `from:me` in the query). A search that stops at its time limit answers `query.time-limit`: run it again with
   `--timeout 60s` before trying other words.
   **For known words, use `tg personal search messages`**: the messages kept on this machine plus Telegram's own
-  search. Add `--backend archive` when the owner wants nothing to leave the machine. **Use `tg personal search all`
-  only when the owner asks to include their notes or imported Drive documents**: it adds both to the messages, in one
-  answer, each hit typed (`message`, `note`, `document`). Imported Drive documents retain their Google link and edit time; `--source drive:<profile>` selects a registered Drive profile. `tg personal chats documents list CHAT_ID` shows documents linked in stored messages. Mail is memo's (`memo search mail`). Narrow with `tg personal search messages`, `search notes`,
+  search. Add `--backend archive` when the owner wants nothing to leave the machine.
+  `tg personal chats documents list CHAT_ID` shows documents linked in stored messages. Narrow with
   `search conversations` (by meaning) or `search topics`; every search lives under `tg personal search`.
   One chat is `chat:<chat>` in the query, dates are `date>=2026-10-01` or `date:7d` in the query (`--since-time` for
   `search conversations`), and the messages around a hit are `tg personal messages context <hit ref>`.
@@ -41,11 +40,9 @@ Read when a first search found nothing useful, the owner gave known words, a dat
   meaning), [query language](https://github.com/WireCatLabs/tg-cli/blob/main/docs/query-language.md).
 
 - **`content:` narrows a search to the text of files, `transcript:` to voice transcripts, `filename:` to file
-  names.** Compare like with like: `tg personal search messages 'content:invoice'` with
-  `memo search messages 'content:invoice'`, a plain word with a plain word — never a plain word in one tool
-  with `content:` in the other.
-- **Every search answers `items[].ref` in its `--json` list.** `search all` adds `kind` to each item; more
-  hits are a `page.next` step. memo's searches answer the same way.
+  names.** Compare like with like: a plain word with a plain word, never a plain word in one search with
+  `content:` in the other.
+- **Every search answers `items[].ref` in its `--json` list.** More hits are a `page.next` step.
 
 - **Nothing relevant: search again in other words before saying it is not there.** A search finds the words
   it is given, and a paraphrase misses. Try the words the answer itself would contain (a document's title, the
@@ -120,7 +117,6 @@ The ids below are made up — use the real ones from the previous answer.
 ```sh
 tg personal search messages "invoice march" --json  # messages kept here, plus Telegram's own search
 tg personal search messages "invoice march" --backend archive --json  # this machine only; the query is not sent to Telegram
-tg personal search all "invoice march" --json      # only when the owner asks: adds their notes and Drive documents
 tg personal conversations links rebuild --chat -1001234567890 --json  # the threads inside a group, from what was kept; then list | show
 tg skill show link-conversations                   # only when the owner asks you to untangle a chat's threads yourself
 tg personal search conversations "<question>" --json  # by meaning and words: the first search for a question in the owner's words

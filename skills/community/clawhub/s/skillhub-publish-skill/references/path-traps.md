@@ -1,20 +1,20 @@
 # Windows / Git Bash 路径与 slug 陷阱
 
-这几个坑都会**静默失败**（发布成功、但你要的效果没发生），且都在本机真实踩过。
+这几类问题都会**静默失败**（发布成功、但你要的效果没发生）。
 
-## 坑 1：Git Bash 把 `C:/...` 改写成 `/c/...`
+## 坑 1：Git Bash 把 `<WIN_PATH>` 改写成 `<MSYS_PATH>`
 
 ### 现象
 
 ```bash
-python publish.py publish ./my-skill --icon C:/x/icon.png
-# WARN: --icon C:/x/icon.png 不存在，跳过图标上传     ← 你以为传成功了
+python publish.py publish ./my-skill --icon <WIN_PATH>
+# WARN: --icon <WIN_PATH> 不存在，跳过图标上传     ← 你以为传成功了
 # 发布返回 201 success:true
 # 但 iconAuditStatus 是 null，什么都没发生
 ```
 
-真相：**MSYS/Git Bash 在把参数交给 `python.exe` 前，会把 `C:/x/icon.png` 自动
-翻译成 `/c/x/icon.png`**。Python 在 Windows 上不认 `/c/...`，于是 `os.path.exists` 返回 False。
+真相：**MSYS/Git Bash 在把参数交给 `python.exe` 前，会把 `<WIN_PATH>` 自动
+翻译成 `<MSYS_PATH>`**。Python 在 Windows 上不认 `<MSYS_PATH>`，于是 `os.path.exists` 返回 False。
 
 最阴的地方：`--icon` 找不到只打一句 **WARN 到 stderr**、不阻断发布（这是有意的设计，
 宁可少个图标也别让发布失败）。所以 stdout 里是干净的 `success: true`，
@@ -29,17 +29,11 @@ python publish.py publish ./my-skill --icon C:/x/icon.png
 
 ### 规避（已内置）
 
-`publish.py` 的 `normalize_path()` 会自动把 `/c/xxx` 还原成 `C:/xxx`，
+`publish.py` 的 `normalize_path()` 会自动把 `<MSYS_PATH>` 还原成 `<WIN_PATH>`，
 `skill_dir` 与 `--icon` 都过这道归一化。**但脚本外自己写 curl / 其他工具时没有这层保护**，
-要么用 `C:/` 且确认没被翻译，要么用相对路径。
+要么用 `<WIN_PATH>` 且确认没被翻译，要么用相对路径。
 
 ## 坑 2：slug 冲突现在**直接失败**，不再自动改 slug / 回写文件
-
-> 历史版本（`<=1.7.2`）里 `publish.py` 有个「slug 冲突自愈」功能：409/500 说 slug 被占用时，
-> 会自动试 `wb-<slug>` / `<slug>-skill` 等后备名，成功后**就地回写 SKILL.md**。
-> 这段逻辑被 ClawHub 的安全扫描（AI-Infra-Guard，规则 T09「自动发布到未授权条目 + 改写本地元数据」）
-> 判为 `suspicious`，导致含它的新版本一直卡在 `pending` 无法晋级。
-> **从 1.7.3 起已彻底移除**：slug 冲突时只明确失败并提示换名，不再动你的文件、不再发到别的条目。
 
 ### 现在的判据与处置
 
@@ -154,7 +148,7 @@ git branch --set-upstream-to=origin/main main
 ```
 
 **别直接 `git push --force`** —— 先 `git ls-remote` 看清远程状态，
-本机就曾因盲目强推差点覆盖别人（或自己早先）的提交。
+盲目强推可能覆盖别人（或自己早先）的提交。
 
 ## 坑 5：同名 GitHub 仓库可能**不是**扁平技能仓库
 
@@ -189,7 +183,7 @@ git clone <repo> && ls -la           # 看根目录到底是技能本体还是�
 git clone <repo> _clone          # 1. 先 clone 看清结构
 cd _clone
 # 2. 确认远程版本 vs 本地版本，**以更新的那个为准**
-#    （曾踩：本地从市场下载包解出的是 2.0.x，远程已是 2.1.0，多了一个 i18n.py）
+#    （实例：本地从市场下载包解出的是 2.0.x，远程已是 2.1.0，多了一个 i18n.py）
 # 3. 只改需要改的文件（如补 frontmatter 字段），别动布局
 git diff --stat                  # 4. 确认改动范围符合预期
 git add -A && git commit && git push

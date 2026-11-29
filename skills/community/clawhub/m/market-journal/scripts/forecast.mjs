@@ -6,7 +6,6 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, resolve } from "node:path";
 
 const GAMMA = "https://gamma-api.polymarket.com";
-const AGENTDATA = "https://agentdata-api.com/api/try";
 const MIN_SAMPLE = 30;
 
 function args(argv) {
@@ -76,13 +75,41 @@ async function headlines(question, max) {
   return out.sort((x, y) => y.t - x.t).slice(0, max).map((x) => x.line);
 }
 
+// BTC price read straight from the chain: the deepest cbBTC/USDC pool on Base
+// (Uniswap v3, 0.05 %; token0 USDC with 6 decimals, token1 cbBTC with 8), through
+// public Base RPC endpoints. No key, no account, no data vendor.
+const BASE_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com"];
+const CBBTC_USDC_POOL = "0xfBB6Eed8e7aa03B138556eeDaF5D271A5E1e43ef";
+async function btcOnChain() {
+  for (const url of BASE_RPCS) {
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: CBBTC_USDC_POOL, data: "0x3850c7bd" }, "latest"] }) });
+      const j = await res.json();
+      if (!j.result || j.result.length < 66) continue;
+      const sqrt = Number(BigInt("0x" + j.result.slice(2, 66))) / 2 ** 96;
+      const cbbtcPerUsdc = sqrt * sqrt * 10 ** (6 - 8);   // token1 per token0, decimal-adjusted
+      const p = 1 / cbbtcPerUsdc;
+      if (p > 0 && Number.isFinite(p)) return p;
+    } catch (e) { /* next endpoint */ }
+  }
+  return null;
+}
+// Fear & Greed Index by alternative.me (https://alternative.me/crypto/fear-and-greed-index/).
+async function fearGreed() {
+  try {
+    const res = await fetch("https://api.alternative.me/fng/?limit=8", { signal: AbortSignal.timeout(15000) });
+    const d = (await res.json()).data || [];
+    if (!d[0]) return null;
+    return { value: Number(d[0].value), label: d[0].value_classification, yesterday: d[1] ? Number(d[1].value) : null, last_week: d[7] ? Number(d[7].value) : null, source: "Fear & Greed Index by alternative.me" };
+  } catch (e) { return null; }
+}
 async function cryptoContext() {
-  // free AgentData samples; a question about crypto prices is hard to judge without the current price
+  // a question about crypto prices is hard to judge without the current price
   const out = {};
-  try { const d = await getJson(AGENTDATA + "/prices"); out.btc_usd = d.data && d.data.BTCUSDT && d.data.BTCUSDT.price; } catch (e) {}
-  try { const d = await getJson(AGENTDATA + "/sentiment"); const f = d.data && d.data.fearGreedIndex; if (f && f.value != null) out.fear_greed = `${f.value} (${f.classification}), last week ${f.lastWeek}`; } catch (e) {}
-  try { const d = await getJson(AGENTDATA + "/funding-rates"); const f = d.data && d.data.BTC_USDT; if (f && f.rate != null) out.btc_funding_rate = f.rate; } catch (e) {}
-  return Object.keys(out).length ? { source: "AgentData free samples", ...out } : null;
+  const p = await btcOnChain(); if (p > 0) out.btc_usd = Math.round(p * 100) / 100;
+  const f = await fearGreed(); if (f) out.fear_greed = `${f.value} (${f.label}), last week ${f.last_week} (Fear & Greed Index by alternative.me)`;
+  return Object.keys(out).length ? { source: "BTC from the Base chain (Uniswap v3 cbBTC/USDC), Fear & Greed by alternative.me", ...out } : null;
 }
 
 if (cmd === "questions") {

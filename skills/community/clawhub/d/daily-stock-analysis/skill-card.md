@@ -1,50 +1,62 @@
-## Description: <br>
-Deterministic daily stock analysis skill for global equities. Use when users need daily analysis, next-trading-day close prediction, prior forecast review, rolling accuracy, and reliable markdown report output. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Deterministic daily stock analysis skill for global equities. Use when users need daily analysis, next-trading-day close prediction, prior forecast review, rolling accuracy, and reliable markdown report output.
 
-## Publisher: <br>
-[HeXavi8](https://clawhub.ai/user/HeXavi8) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
+## Publisher:
 
+[hexavi8](https://clawhub.ai/user/hexavi8)
 
-## Use Case: <br>
-External users and agent operators use this skill to produce repeatable daily equity analysis, next-trading-day close predictions, prior forecast reviews, and rolling accuracy summaries for global stocks. <br>
-
-### Deployment Geography for Use: <br>
-Global <br>
-
-## Known Risks and Mitigations: <br>
-Risk: The skill saves and reuses local stock-analysis reports in the selected working directory. <br>
-Mitigation: Use a dedicated project folder, keep sensitive personal or business data outside that folder, and rely on the skill's working-directory scope controls. <br>
-Risk: Legacy report migration can move existing report files after user approval. <br>
-Mitigation: Review the listed absolute file paths before approving migration; the documented migration path is explicit and non-destructive. <br>
-Risk: Financial predictions and recommendations can be incomplete or incorrect. <br>
-Mitigation: Treat outputs as research and informational material, cross-check critical market values with authoritative sources, and do not treat the report as investment advice or a return guarantee. <br>
+### License/Terms of Use:
 
 
-## Reference(s): <br>
-- [Workflow](references/workflow.md) <br>
-- [Report Template](references/report_template.md) <br>
-- [Metrics Definition](references/metrics.md) <br>
-- [Authoritative Information Sources](references/sources.md) <br>
-- [Search Query Templates](references/search_queries.md) <br>
-- [Minimal Compatibility Mode](references/minimal_mode.md) <br>
-- [Security and Privacy Rules](references/security.md) <br>
-- [Fundamental Analysis Reference](references/fundamental-analysis.md) <br>
-- [Technical Analysis Reference](references/technical-analysis.md) <br>
-- [Financial Metrics Reference](references/financial-metrics.md) <br>
+## Use Case:
 
+External users and analysts use this skill to create daily equity analysis reports with next-trading-day close forecasts, prior forecast review, rolling accuracy metrics, and self-improvement actions. It supports global equities while requiring users to verify market data from authoritative disclosure, market data, and news sources.
 
-## Skill Output: <br>
-**Output Type(s):** [Analysis, Markdown, Files, Shell commands, Guidance] <br>
-**Output Format:** [Markdown report files with YAML frontmatter, structured tables, script command usage, and concise run summaries] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Reports are saved under the configured working directory with versioned filenames; history reads are capped and prior predictions are reused for rolling accuracy.] <br>
+### Deployment Geography for Use:
 
-## Skill Version(s): <br>
-1.0.2 (source: server release metadata) <br>
+Global
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+## Known Risks and Mitigations:
+
+Risk: File-handling scripts may be tricked into writing or moving reports outside the intended workspace.
+
+Mitigation: Install only after review, use trusted ticker and date inputs, avoid migration on untrusted paths, and prefer a fixed version that validates filename components and rejects symlinked report directories.
+
+Risk: Market data or financial conclusions may be stale, conflicting, or misleading if sourced from a single provider.
+
+Mitigation: Cross-check critical values with at least two independent authoritative or high-quality sources and include source timestamps in each report.
+
+Risk: Generated stock forecasts may be mistaken for investment advice or a return guarantee.
+
+Mitigation: Preserve the required informational-use disclaimer and treat recommendations and forecasts as research inputs requiring independent review.
+
+## Reference(s):
+
+- [Daily Stock Analysis Skill Page](https://clawhub.ai/hexavi8/skills/daily-stock-analysis)
+- [Workflow](references/workflow.md)
+- [Report Template](references/report_template.md)
+- [Metrics Definition](references/metrics.md)
+- [Authoritative Information Sources](references/sources.md)
+- [Security and Privacy Rules](references/security.md)
+- [Minimal Compatibility Mode](references/minimal_mode.md)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, shell commands, guidance]
+
+**Output Format:** [Markdown report with YAML frontmatter and supporting shell commands for report planning and accuracy calculation]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Produces local daily-stock-analysis reports under the user-provided working directory, including recommendation, next-session close forecast, prior review metrics, rolling accuracy fields, improvement actions, source list, and investment-risk disclaimer.]
+
+## Skill Version(s):
+
+1.0.2 (source: ClawHub server release metadata)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

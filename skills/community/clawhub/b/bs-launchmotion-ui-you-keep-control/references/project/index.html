@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Autopilot Switch</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root { --bg: #050506; --surface: #0E0F12; --raised: #16171B; --hair: rgba(255,255,255,0.09); --ink: #F5F7FA; --muted: #8B93A1;
+  --blue: #2F6BFF; --blue-2: #4D8DFF; --blue-3: #8FB2FF; --blue-4: #C9DAFF; --font: "Inter LM", Inter, system-ui, sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#grid { background-image: linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(1000px 620px at 50% 50%, black, transparent 76%); mask-image: radial-gradient(1000px 620px at 50% 50%, black, transparent 76%); }
+#bloom { background: radial-gradient(700px 400px at 50% 50%, rgba(47,107,255,0.16), transparent 70%); opacity: 0; }
+.w { display: inline-block; }
+.blue { color: var(--blue-3); }
+
+/* S1 */
+#s1-line { left: 0; top: 390px; width: 1920px; text-align: center; font-size: 100px; line-height: 112px; font-weight: 600; letter-spacing: -0.04em; }
+#s1-chips { left: 0; top: 570px; width: 1920px; display: flex; justify-content: center; gap: 20px; }
+.chip { height: 76px; padding: 0 30px 0 18px; border-radius: 999px; background: var(--raised); border: 1px solid var(--hair); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 500; letter-spacing: -0.015em; color: #DCE3EE; opacity: 0; }
+.chip .ck { width: 38px; height: 38px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; }
+
+/* S2 */
+#s2 { visibility: hidden; }
+#claim { left: 150px; top: 300px; width: 820px; font-size: 128px; line-height: 132px; font-weight: 600; letter-spacing: -0.05em; }
+#claim .w { opacity: 0; }
+#claim-sub { left: 154px; top: 600px; width: 900px; font-size: 34px; line-height: 46px; color: var(--muted); letter-spacing: -0.015em; opacity: 0; }
+#shield { left: 1230px; top: 230px; width: 520px; height: 620px; border-radius: 40px; overflow: hidden;
+  background: linear-gradient(160deg, #8FB2FF 0%, #4D8DFF 30%, #2F6BFF 58%, #1638A8 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 40px 120px -30px rgba(47,107,255,0.6); display: flex; align-items: center; justify-content: center; }
+#shield::after { content: ""; position: absolute; inset: 0; background: radial-gradient(400px 300px at 30% 10%, rgba(255,255,255,0.28), transparent 70%); }
+
+/* S3 mode switch */
+#s3 { visibility: hidden; transform-origin: 960px 560px; }
+#ask { left: 0; top: 250px; width: 1920px; text-align: center; font-size: 84px; line-height: 96px; font-weight: 600; letter-spacing: -0.045em; }
+#ask .w { opacity: 0; }
+#track { left: 240px; top: 450px; width: 1440px; height: 200px; border-radius: 100px; background: rgba(255,255,255,0.035); border: 1px solid var(--hair);
+  box-shadow: inset 0 2px 12px rgba(0,0,0,0.6), inset 0 -1px 0 rgba(255,255,255,0.04); opacity: 0; }
+#knob { left: 246px; top: 468px; width: 468px; height: 164px; border-radius: 82px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 20px 50px -20px rgba(0,0,0,0.9); opacity: 0; }
+#knob-fill { position: absolute; inset: -1px; border-radius: 82px; background: linear-gradient(180deg, #4D8DFF, #2F6BFF 60%, #1D4ED8); opacity: 0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 60px rgba(47,107,255,0.55); }
+.seg { top: 450px; width: 480px; height: 200px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; color: var(--muted); opacity: 0; }
+.desc { left: 0; top: 720px; width: 1920px; text-align: center; font-size: 36px; line-height: 48px; color: #C9D1DE; letter-spacing: -0.015em; opacity: 0; }
+
+/* S4 orb + branches */
+#s4 { visibility: hidden; }
+#head { left: 0; top: 100px; width: 1920px; text-align: center; font-size: 88px; line-height: 100px; font-weight: 600; letter-spacing: -0.045em; }
+#head .w { opacity: 0; }
+#orb { left: 330px; top: 410px; width: 380px; height: 380px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #C9DAFF 0%, #4D8DFF 22%, #2F6BFF 45%, #1638A8 75%, #0B1A4A 100%);
+  box-shadow: 0 0 80px 10px rgba(47,107,255,0.45), 0 0 220px 40px rgba(47,107,255,0.2), inset -20px -30px 60px rgba(5,5,6,0.5); opacity: 0; }
+#orb-ring { left: 290px; top: 370px; width: 460px; height: 460px; border-radius: 50%; border: 2px solid rgba(143,178,255,0.35); opacity: 0; }
+#orb-lbl { left: 330px; top: 820px; width: 380px; text-align: center; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; opacity: 0; }
+#beams { overflow: visible; }
+#beams path { fill: none; stroke: url(#bg); stroke-width: 4; stroke-linecap: round; }
+.task { left: 1090px; width: 660px; height: 112px; border-radius: 26px; background: var(--surface); border: 1px solid var(--hair);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); display: flex; align-items: center; gap: 22px; padding: 0 28px 0 24px; font-size: 32px; font-weight: 500; letter-spacing: -0.02em; opacity: 0; }
+.task .ti { width: 60px; height: 60px; border-radius: 18px; background: var(--raised); border: 1px solid var(--hair); display: flex; align-items: center; justify-content: center; flex: none; }
+.task .tn { flex: 1; }
+.tg { position: relative; width: 84px; height: 48px; border-radius: 24px; background: #2A2D35; flex: none; }
+.tg i { position: absolute; left: 5px; top: 5px; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+.tg b { position: absolute; inset: 0; border-radius: 24px; background: var(--blue); opacity: 0; box-shadow: 0 0 24px rgba(47,107,255,0.6); }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="11.0" data-width="1920" data-height="1080">
+  <div id="grid" class="layer"></div>
+  <div id="bloom" class="layer"></div>
+
+  <!-- S1 -->
+  <div id="s1" class="layer">
+    <div id="s1-line" class="abs" data-slot="intro">Your agent clears the busywork.</div>
+    <div id="s1-chips" class="abs">
+      <div class="chip"><div class="ck"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span data-slot="done-1">Inbox sorted</span></div>
+      <div class="chip"><div class="ck"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span data-slot="done-2">Invoices filed</span></div>
+      <div class="chip"><div class="ck"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span data-slot="done-3">Meetings booked</span></div>
+    </div>
+  </div>
+
+  <!-- S2 -->
+  <div id="s2" class="layer">
+    <div id="claim" class="abs" data-slot="claim">You still make <span class="blue">the final call.</span></div>
+    <div id="claim-sub" class="abs" data-slot="claim-sub">Nothing goes out without your rules.</div>
+    <div id="shield" class="abs"><svg width="220" height="220" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:1"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
+  </div>
+
+  <!-- S3 -->
+  <div id="s3" class="layer">
+    <div id="ask" class="abs" data-slot="switch-title">You choose how much it does.</div>
+    <div id="track" class="abs"></div>
+    <div id="knob" class="abs"><div id="knob-fill"></div></div>
+    <div class="seg abs" style="left:240px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span data-slot="mode-1">Ask first</span></div>
+    <div class="seg abs" style="left:720px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/></svg><span data-slot="mode-2">Co-pilot</span></div>
+    <div class="seg abs" style="left:1200px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span data-slot="mode-3">Autopilot</span></div>
+    <div class="desc abs" data-slot="mode-1-desc">Checks with you before every step.</div>
+    <div class="desc abs" data-slot="mode-2-desc">Drafts the work. You approve it.</div>
+    <div class="desc abs" data-slot="mode-3-desc">Handles it and reports back.</div>
+  </div>
+
+  <!-- S4 -->
+  <div id="s4" class="layer">
+    <div id="head" class="abs" data-slot="headline">Always <span class="blue">your rules.</span></div>
+    <svg id="beams" class="layer"><defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="700" y1="0" x2="1090" y2="0"><stop offset="0" stop-color="#C9DAFF"/><stop offset="1" stop-color="#2F6BFF"/></linearGradient></defs></svg>
+    <div id="orb-ring" class="abs"></div>
+    <div id="orb" class="abs"></div>
+    <div id="orb-lbl" class="abs" data-slot="orb-label">Autopilot on</div>
+    <div class="task abs" style="top:304px"><div class="ti"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div><div class="tn" data-slot="task-1">Reply to routine emails</div><div class="tg"><b></b><i></i></div></div>
+    <div class="task abs" style="top:448px"><div class="ti"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="tn" data-slot="task-2">Book meetings</div><div class="tg"><b></b><i></i></div></div>
+    <div class="task abs" style="top:592px"><div class="ti"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></div><div class="tn" data-slot="task-3">File receipts</div><div class="tg"><b></b><i></i></div></div>
+    <div class="task abs" style="top:736px"><div class="ti"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8FB2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><div class="tn" data-slot="task-4">Pay invoices over $500</div><div class="tg"><b></b><i></i></div></div>
+  </div>
+</div>
+
+<script>
+const DUR = 11.0;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const parts = node.textContent.split(/(\s+)/);
+    const frag = document.createDocumentFragment();
+    parts.forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+// words land in steps: arrive at 60 % and 10 px low, then settle
+const land = (words, t, step) => words.forEach((w, i) => {
+  tl.fromTo(w, { opacity: 0, y: 10 }, { opacity: 0.62, y: 10, duration: 0.01 }, t + i * step);
+  tl.to(w, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out' }, t + i * step + 0.08);
+});
+
+// ── S1 · 0–2.3 · the agent's done list
+const s1w = splitWords($('#s1-line'));
+gsap.set(s1w, { opacity: 0 });
+land(s1w, 0.15, 0.13);
+tl.fromTo('.chip', { opacity: 0, y: 24, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'expo.out', stagger: 0.14 }, 0.95);
+tl.fromTo('.chip .ck', { scale: 0 }, { scale: 1, duration: 0.45, ease: 'back.out(2.6)', stagger: 0.14 }, 1.05);
+tl.to('#s1', { scale: 0.94, duration: 2.2, ease: 'none', transformOrigin: '50% 50%' }, 0.1);
+tl.to('#s1', { opacity: 0, filter: 'blur(14px)', duration: 0.3, ease: 'power3.in' }, 2.15);
+
+// ── S2 · 2.45–4.6 · the claim types line by line while a blue shield pushes in
+tl.set('#s2', { visibility: 'visible' }, 2.45);
+land(splitWords($('#claim')), 2.5, 0.12);
+tl.fromTo('#claim-sub', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 3.35);
+tl.fromTo('#shield', { x: 420, scale: 0.86, rotation: 6, opacity: 0 }, { x: 0, scale: 1, rotation: 0, opacity: 1, duration: 1.2, ease: 'expo.out' }, 2.6);
+tl.to('#shield', { scale: 1.05, duration: 1.0, ease: 'none' }, 3.8);
+tl.to('#s2', { opacity: 0, filter: 'blur(14px)', duration: 0.3, ease: 'power3.in' }, 4.55);
+tl.set('#s2', { visibility: 'hidden' }, 4.86);
+
+// ── S3 · 4.9–7.65 · a glass mode switch: the knob recoils, throws, and ignites
+tl.set('#s3', { visibility: 'visible' }, 4.9);
+tl.set('#bloom', { opacity: 1 }, 4.9);
+land(splitWords($('#ask')), 4.95, 0.1);
+tl.fromTo('#track', { opacity: 0, scaleX: 0.92 }, { opacity: 1, scaleX: 1, duration: 0.8, ease: 'expo.out' }, 5.0);
+tl.fromTo('#knob', { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out' }, 5.15);
+const segs = $$('.seg'), descs = $$('.desc');
+tl.fromTo(segs, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.07 }, 5.1);
+tl.set(segs[0], { color: '#F5F7FA' }, 5.1);
+tl.fromTo(descs[0], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 5.35);
+const SEG = 480;
+// throw 1 → Co-pilot
+tl.to('#knob', { x: -26, scaleX: 0.96, duration: 0.18, ease: 'power2.out' }, 5.85);
+tl.to('#knob', { x: SEG, duration: 0.5, ease: 'expo.out' }, 6.03);
+tl.to('#knob', { scaleX: 1, duration: 0.4, ease: 'back.out(3)' }, 6.03);
+tl.to('#knob-fill', { opacity: 0.55, duration: 0.3, ease: 'power2.out' }, 6.1);
+tl.set(segs[0], { color: '#8B93A1' }, 6.1); tl.set(segs[1], { color: '#F5F7FA' }, 6.1);
+tl.to(descs[0], { opacity: 0, y: -12, duration: 0.2, ease: 'power3.in' }, 6.03);
+tl.fromTo(descs[1], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 6.2);
+// throw 2 → Autopilot, full ignite
+tl.to('#knob', { x: SEG - 22, duration: 0.16, ease: 'power2.out' }, 6.75);
+tl.to('#knob', { x: SEG * 2, duration: 0.5, ease: 'expo.out' }, 6.91);
+tl.to('#knob-fill', { opacity: 1, duration: 0.3, ease: 'power2.out' }, 6.98);
+tl.set(segs[1], { color: '#8B93A1' }, 6.98); tl.set(segs[2], { color: '#FFFFFF' }, 6.98);
+tl.to(descs[1], { opacity: 0, y: -12, duration: 0.2, ease: 'power3.in' }, 6.91);
+tl.fromTo(descs[2], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 7.08);
+tl.fromTo('#s3', { scale: 1 }, { scale: 1.06, duration: 2.6, ease: 'power1.inOut' }, 5.0);
+tl.to('#s3', { opacity: 0, filter: 'blur(14px)', duration: 0.3, ease: 'power3.in' }, 7.6);
+tl.set('#s3', { visibility: 'hidden' }, 7.92);
+tl.set('#bloom', { opacity: 0 }, 7.92);
+
+// ── S4 · 7.95–11.0 · the orb lights, a beam runs right and fans out into the jobs it now runs
+tl.set('#s4', { visibility: 'visible' }, 7.95);
+tl.fromTo('#orb', { opacity: 0, scale: 0.5, filter: 'blur(20px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.9, ease: 'expo.out' }, 7.95);
+tl.fromTo('#orb-ring', { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.4, duration: 1.0, ease: 'expo.out', immediateRender: false }, 8.05);
+tl.fromTo('#orb-lbl', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 8.3);
+land(splitWords($('#head')), 8.1, 0.14);
+const NS = 'http://www.w3.org/2000/svg', svg = $('#beams');
+const ox = 710, oy = 600, sx = 900;
+const trunk = document.createElementNS(NS, 'path'); trunk.setAttribute('d', `M${ox} ${oy} L${sx} ${oy}`); svg.append(trunk);
+const TL = sx - ox;
+tl.fromTo(trunk, { strokeDasharray: TL, strokeDashoffset: TL }, { strokeDashoffset: 0, duration: 0.4, ease: 'power2.in' }, 8.45);
+$$('.task').forEach((task, i) => {
+  const ty = parseFloat(task.style.top) + 56;
+  const br = document.createElementNS(NS, 'path'); br.setAttribute('d', `M${sx} ${oy} C ${sx + 110} ${oy}, ${sx + 80} ${ty}, 1090 ${ty}`); svg.append(br);
+  const L = br.getTotalLength();
+  const t = 8.85 + i * 0.12;
+  tl.fromTo(br, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 0.45, ease: 'power2.out' }, t);
+  tl.fromTo(task, { opacity: 0, x: 40, filter: 'blur(8px)' }, { opacity: 1, x: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out' }, t + 0.25);
+  tl.to(task.querySelector('.tg i'), { x: 36, duration: 0.35, ease: 'back.out(2)' }, t + 0.75);
+  tl.to(task.querySelector('.tg b'), { opacity: 1, duration: 0.25, ease: 'power2.out' }, t + 0.75);
+});
+tl.to('#orb', { scale: 1.04, duration: 1.4, ease: 'sine.inOut' }, 9.4);
+</script>
+</body>
+</html>

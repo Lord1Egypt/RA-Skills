@@ -20,7 +20,7 @@ You'll see something like:
 ```
 Here's my suggested configuration (change any you disagree with):
 
-1. Gmail Account: toni@gmail.com ← (detected)
+1. Gmail Account: you@example.com ← (detected)
 2. Calendar: primary ← (detected)
 3. Email Mode: Direct (scan your inbox) ← (guessed: personal email)
 4. Attendees: Disabled
@@ -143,8 +143,8 @@ The skill guesses the best mode based on your email pattern:
     "style": "daily_recurring"
   },
   "event_rules": {
-    "ignore_patterns": ["fundraiser", "PTA meeting", "volunteer request"],
-    "auto_create_patterns": ["No School", "holiday", "Staff Development Day"]
+    "ignore_patterns": ["fundraiser", "club meeting", "volunteer request"],
+    "auto_create_patterns": ["No School", "holiday", "Early Release Day"]
   },
   "email_handling": {
     "mark_read": true,

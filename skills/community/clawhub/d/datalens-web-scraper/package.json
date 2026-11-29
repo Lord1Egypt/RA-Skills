@@ -1,0 +1,27 @@
+{
+  "name": "scrape-skill",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thin scraping skill: an agent reads the page and writes a JSON config; fixed scripts inspect, collect and check.",
+  "type": "module",
+  "main": "./scripts/lib/index.mjs",
+  "types": "./scripts/lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./scripts/lib/index.d.ts",
+      "default": "./scripts/lib/index.mjs"
+    },
+    "./references": {
+      "types": "./references/index.d.ts",
+      "default": "./references/index.mjs"
+    }
+  },
+  "scripts": {
+    "sync-references": "node scripts/sync-references.mjs",
+    "test": "node --test scripts/references-sync.test.mjs scripts/verifier-links.test.mjs scripts/inspect-report.test.mjs scripts/collector-order.test.mjs scripts/expand-opened-record.test.mjs scripts/expand-host-stop.test.mjs scripts/wait-for-page.test.mjs scripts/scroll-and-columns.test.mjs scripts/row-identity.test.mjs scripts/confirm-stop.test.mjs scripts/collect-chunks.test.mjs scripts/collect-resume.test.mjs scripts/verifier-stop.test.mjs scripts/detail-plan.test.mjs scripts/detail-run.test.mjs scripts/resume-at.test.mjs scripts/browser-safe.test.mjs scripts/fixtures-guard.test.mjs scripts/detail-pages.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.56.1"
+  },
+  "license": "MIT"
+}

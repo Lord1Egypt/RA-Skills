@@ -42,7 +42,7 @@ messenger connection, reserves no write and leaves targets unresolved.
   from input: `printf 'first\n\nthird' | tg personal messages send me`.
 - **`--md` uses Telegram syntax:** `**bold**`/`*bold*`, `_italic_`, `__underline__`,
   `~~strike~~`/`~strike~`, `||spoiler||`, code/fences, links and `> ` quotes.
-  Styles nest; code/pre cannot overlap other formatting, and quotes cannot nest. MAX has different rules.
+  Styles nest; code/pre cannot overlap other formatting, and quotes cannot nest.
   Without the flag text is literal. Use http/https/mailto links; no unsafe URL schemes.
 - **`--at-time 2h` or `--at-time 2026-10-01T09:00` (local time) hands the message to Telegram to send later.**
   It is never repeated: `--operation-id` is refused with it, and after exit `14` look in

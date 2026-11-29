@@ -35,6 +35,7 @@ class SchoolEmailMonitor:
         self.auth_status: Optional[str] = None
         self.auth_detail: Optional[str] = None
         self.auth_message: Optional[str] = None
+        self.unread_ids: List[str] = []   # set by fetch_recent_school_emails
 
     # ─── Config & State ─────────────────────────────────────────────────────
 
@@ -219,14 +220,26 @@ class SchoolEmailMonitor:
             self._set_auth_error_notified(False)
 
             email_data = []
+            unread: List[tuple] = []
             for msg_id in message_ids:
                 # FIX: Skip already-processed emails properly (was a comment placeholder)
                 if skip_processed and msg_id in self.processed_ids:
                     continue
 
-                txt = gmail.get_message(msg_id)
+                # One message that cannot be read must not cost the others.
+                # This read sat in the batch's try, so a single missing
+                # message discarded a readable field-day notice beside it and
+                # reported the whole run as an auth failure. Unread ids are
+                # not marked, so the next run tries them again.
+                try:
+                    txt = gmail.get_message(msg_id)
+                    payload = txt['payload']
+                except Exception as e:
+                    print(f"[school] could not read {msg_id}: {e}", file=sys.stderr)
+                    unread.append((msg_id, str(e)))
+                    continue
 
-                headers = txt['payload'].get('headers', [])
+                headers = payload.get('headers', [])
                 subject = next(
                     (h['value'] for h in headers if h['name'].lower() == 'Subject'.lower()),
                     'No Subject'
@@ -279,6 +292,16 @@ class SchoolEmailMonitor:
                 # tool call, silent no-op) permanently loses the email: it's
                 # already "processed" even though nothing happened.
 
+            self.unread_ids = [mid for mid, _ in unread]
+            if unread and not email_data:
+                # Mail is waiting and none of it could be read: a failed run.
+                # Not an auth failure — the search just worked — so it does
+                # not spend the one-shot reauth alert or suggest reauthorizing.
+                err = unread[0][1]
+                self.auth_detail = (f"could not read {len(unread)} school "
+                                    f"email(s): {err}")[:300]
+                self.auth_status = ("unreachable" if self._is_network_error(err)
+                                    else "read_failed")
             return email_data
 
         except Exception as e:

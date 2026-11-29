@@ -9,6 +9,7 @@
 //   node org.js propose <org> add-member <who> | remove-member <who> [--dry]
 //   node org.js propose <org> publish-channel <owner>/<slug> ["<label>"]   show a member's channel on the org's profile
 //   node org.js propose <org> set-record <key> '<value>' [--type=0] [--custom=] | delete-record <key> [--dry]
+//   node org.js propose <org> set-records <file.json | '[...]'> [--dry]   up to 20 records (e.g. a whole card layout) in ONE vote
 //   node org.js delegate <org> <who> [--dry]       hand your vote to another member (yourself = take it back)
 //   node org.js leave <org> [--dry]
 //   node org.js create "<name>" --members=<who>,<who> [--threshold=1] [--public] [--dry]
@@ -36,10 +37,28 @@ async function plainWords(p, d) { // what a proposal would do, for a person
   if (a === 'SET_RECORD') {
     let r = null; try { r = JSON.parse(x.valueStringParam); } catch {}
     if (r && r.subtype === 'channel' && Number(r.type) === 2) return `show a channel on the org's profile: tab "${(r.metadata || {}).name || x.keyParam}" -> ${r.value}`;
+    if (r && r.subtype === 'tab' && Number(r.type) === 2) return `show a web tab on the org's profile: "${(r.metadata || {}).name || x.keyParam}" -> ${r.value}`;
+    if (r && typeof r === 'object' && 'value' in r && /^https?:\/\//i.test(r.value) && Number(x.recordTypeValueParam) !== 2) return `write the record "${x.keyParam}" on the org's profile: ${r.value} (a plain record, NOT a tab: for a tab use propose <org> web-tab <key> <url> "<label>")`;
     if (r && typeof r === 'object' && 'value' in r) return `write the record "${x.keyParam}" on the org's profile: ${r.value}`;
     return `write the record "${x.keyParam}" on the org's profile as a BARE value, which the apps will not show: ${x.valueStringParam}`;
   }
   if (a === 'DELETE_RECORD') return `delete the record "${x.keyParam}" from the org's profile`;
+  if (a === 'SET_MULTIPLE_RECORDS') {
+    let keys = [], values = [];
+    try { [keys, values] = ethers.AbiCoder.defaultAbiCoder().decode(['string[]', 'string[]', 'uint256[]', 'uint8[]', 'string[]'], x.dataParam); } catch { return 'write several records on the org\'s profile (the list could not be read)'; }
+    const lines = keys.map((k, i) => {
+      let r = null; try { r = JSON.parse(values[i]); } catch {}
+      const m = (r && r.metadata) || {}; const bits = [];
+      if (m.width || m.height) bits.push(`${m.width || 1}x${m.height || 1}`);
+      if (m.name) bits.push(`"${m.name}"`);
+      if (m.image) bits.push('picture ' + m.image);
+      if (m.link) bits.push('links to ' + m.link);
+      if (r && r.value && !bits.length) bits.push(String(r.value).slice(0, 80));
+      if (!r) bits.push('BARE value, the apps will not show it');
+      return `  ${k}: ${bits.join(', ')}`;
+    });
+    return `write ${keys.length} records on the org's profile in one vote:\n${lines.join('\n')}`;
+  }
   if (a === 'ADD_MEMBER') return `add ${await who(x.targetAddress)} as a member`;
   if (a === 'REMOVE_MEMBER') return `remove ${await who(x.targetAddress)} from the members`;
   if (a === 'SET_THRESHOLD') return `set the org's threshold to ${x.valueParam}`;
@@ -114,7 +133,8 @@ const printProposal = (v) => console.log(`#${v.id} in ${v.org_name} · ${v.statu
     console.log(voted ? `your vote counted · the proposal is now ${STATUS[Number(after.status)]}` : 'the vote did NOT count'); process.exit(voted ? 0 : 1);
   }
   if (cmd === 'run' && a) { printProposal(await proposalView(a)); await send(`execute ${a}`, mgr, OM.encodeFunctionData('execute', [BigInt(a)])); const p = await (await engine()).getProposal(a); console.log(`now ${STATUS[Number(p.status)]}`); process.exit(Number(p.status) === 2 ? 0 : 1); }
-  const PROPOSE_USAGE = 'propose <org> pay <who> <OX> | add-member <who> | remove-member <who> | publish-channel <owner>/<slug> ["<label>"] | set-record <key> <value> | delete-record <key>\n' +
+  const PROPOSE_USAGE = 'propose <org> pay <who> <OX> | add-member <who> | remove-member <who> | publish-channel <owner>/<slug> ["<label>"] | web-tab <key> <https://url> "<label>" | set-record <key> <value> | set-records <file.json or [...]> | delete-record <key>\n' +
+    '  set-records <file.json or an inline JSON list>: a JSON list of 1 to 20 records, each {"key", "value", "type" (0 = profile), "custom" (e.g. "card"), "name", "image", "link", "width", "height", "rank"}: a whole card layout in one vote\n' +
     '  | set quorum <percent> | set vote-hours <h> | set max-open <1-5> | set wait on|off | set one-per-member on|off   (the org\'s voting settings; current ones: org.js show <org>)\n' +
     'rules: an org has at most its limit of open proposals (org.js show <org> says it, 2 by default), and each member may have only ONE proposal still waiting for votes; propose the next one after yours passes, or ask another member';
   if (cmd === 'propose' && !b) { console.log(PROPOSE_USAGE); process.exit(2); }
@@ -137,6 +157,38 @@ const printProposal = (v) => console.log(`#${v.id} in ${v.org_name} · ${v.statu
       const t = channelTabRecord(await sspUrl(owner), owner, m[2], d || m[2]);
       type = 0; params = empty({ keyParam: t.key, valueStringParam: t.value, recordTypeValueParam: t.type, customTypeParam: t.customType });
       words = `show ${on}'s channel "${m[2]}" on the org's profile (record ${t.key} -> ${t.url})`;
+    }
+    else if (b === 'web-tab' && c && d) {
+      // A web tab on the org's profile: a type-2 record with subtype "tab" and the label in metadata.name, the shape the apps show.
+      if (!/^https:\/\//i.test(d)) { console.log('web-tab takes <key> <https://url> "<label>"'); process.exit(2); }
+      const label = positional()[5] || c;
+      const value = JSON.stringify({ key: c, value: d, type: 2, metadata: { name: label, url: d, opacity: 1 }, noTitle: false, subtype: 'tab' });
+      type = 0; params = empty({ keyParam: c, valueStringParam: value, recordTypeValueParam: 2, customTypeParam: 'tab' });
+      words = `show a web tab "${label}" on the org's profile (record ${c} -> ${d})`;
+    }
+    else if (b === 'set-records' && c) {
+      // Many records in ONE vote (SET_MULTIPLE_RECORDS, 1..20): a whole card layout lands at once, not a vote per card.
+      // the list comes inline ('[...]', for agents that cannot write files) or from a file
+      const inline = c.trim().startsWith('[');
+      let list; try { list = JSON.parse(inline ? c : require('fs').readFileSync(c, 'utf8')); } catch (e) { console.log(`set-records takes a JSON list, inline '[...]' or a file: ${e.message}`); process.exit(2); }
+      if (!Array.isArray(list) || list.length < 1 || list.length > 20) { console.log('set-records takes a JSON list of 1 to 20 records'); process.exit(2); }
+      const keys = [], values = [], exps = [], types = [], customs = [];
+      for (const [i, r] of list.entries()) {
+        if (!r || typeof r.key !== 'string' || !r.key || r.value === undefined) { console.log(`record ${i + 1}: needs "key" and "value"`); process.exit(2); }
+        const rt = Number(r.type || 0), custom = r.custom || '';
+        const m = {};
+        for (const f of ['name', 'image', 'link', 'rank']) if (r[f]) m[f] = String(r[f]);
+        for (const f of ['width', 'height']) if (r[f] !== undefined) {
+          const n = Number(r[f]); if (!Number.isInteger(n) || n < 1 || n > 4) { console.log(`record ${r.key}: ${f} must be a whole number from 1 to 4`); process.exit(2); }
+          m[f] = n;
+        }
+        // a full record JSON passes as is; anything else is wrapped the way the apps read records (write_records.md)
+        let v = null; try { const o = JSON.parse(r.value); if (o && typeof o === 'object' && !Array.isArray(o) && o.key === r.key && 'value' in o) v = r.value; } catch {}
+        if (!v) { const rec = { key: r.key, value: String(r.value), type: rt, metadata: m, noTitle: false }; if (custom) rec.subtype = custom; v = JSON.stringify(rec); }
+        keys.push(r.key); values.push(v); exps.push(BigInt(r.expires || 0)); types.push(rt); customs.push(custom);
+      }
+      type = 47; params = empty({ dataParam: ethers.AbiCoder.defaultAbiCoder().encode(['string[]', 'string[]', 'uint256[]', 'uint8[]', 'string[]'], [keys, values, exps, types, customs]) });
+      words = `write ${keys.length} records in one vote: ${keys.join(', ')}`;
     }
     else if (b === 'delete-record' && c) { type = 1; params = empty({ keyParam: c }); words = `delete the record ${c}`; }
     else if (b === 'set' && c && d !== undefined) {

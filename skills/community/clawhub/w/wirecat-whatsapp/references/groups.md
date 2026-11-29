@@ -50,7 +50,7 @@ edit or deletion in a channel. `chats create --channel` is not built yet.
 - `account privacy show|set`: `set` has WhatsApp's settings only (last seen, online, photo, about, read receipts,
   groups, calls); `--read-receipts off` also stops the owner seeing others' receipts, and `contacts_except` is shown,
   never set.
-- `account sessions` is not built yet.
+- `account devices` is not built yet.
 
 ```sh
 wa personal chats members list 120363000000000001@g.us --json  # who is in the group now; connects

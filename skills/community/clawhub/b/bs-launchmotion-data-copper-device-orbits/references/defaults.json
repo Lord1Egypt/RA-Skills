@@ -1,0 +1,73 @@
+{
+  "slug": "bs-launchmotion-data-copper-device-orbits",
+  "title": "Portfolio Ring",
+  "mode": "dark",
+  "durationSeconds": 6.8,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "engrave": "VAULT ONE",
+    "screen-title": "Portfolio",
+    "screen-status": "Offline",
+    "balance-label": "Total balance",
+    "balance": "$24,318",
+    "balance-cents": ".40",
+    "hold-1": "Stocks",
+    "hold-1-value": "$12,160",
+    "hold-2": "Savings",
+    "hold-2-value": "$7,295",
+    "hold-3": "Cash",
+    "hold-3-value": "$4,863",
+    "tile-1": "Send",
+    "tile-2": "Receive",
+    "tile-2-after": "Signed",
+    "product": "Vault One",
+    "headline": "Your portfolio. Fully offline.",
+    "feature-1": "Keys never leave the device",
+    "feature-2": "Approve with one press"
+  },
+  "limits": {
+    "engrave": 13,
+    "screen-title": 13,
+    "screen-status": 11,
+    "balance-label": 18,
+    "balance": 11,
+    "balance-cents": 6,
+    "hold-1": 9,
+    "hold-1-value": 11,
+    "hold-2": 11,
+    "hold-2-value": 9,
+    "hold-3": 7,
+    "hold-3-value": 9,
+    "tile-1": 7,
+    "tile-2": 11,
+    "tile-2-after": 9,
+    "product": 13,
+    "headline": 34,
+    "feature-1": 37,
+    "feature-2": 30
+  },
+  "notes": {
+    "balance": "counts up; keep $ and comma format",
+    "tile-2-after": "replaces tile-2 after the device flips",
+    "headline": "second sentence in blue gradient"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "3D hardware wallet and its portfolio screen are HTML/SVG; texts are slots"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

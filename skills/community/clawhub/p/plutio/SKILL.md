@@ -1,6 +1,21 @@
 ---
 name: plutio
 description: Manage Plutio projects and tasks. Use when you need to create, update, close, or query tasks and projects in Plutio (task/project management platform). Supports listing projects, viewing tasks, creating tasks with full field support, updating task details (status, description, assignee, priority, dates), and closing tasks.
+metadata:
+  openclaw:
+    homepage: https://github.com/GrewingM/openclaw-skill-plutio
+    requires:
+      bins: ["python3"]
+    config:
+      - id: PLUTIO_SUBDOMAIN
+        label: Plutio subdomain
+        type: string
+      - id: PLUTIO_APP_KEY
+        label: Plutio app key (client ID)
+        type: secret
+      - id: PLUTIO_SECRET
+        label: Plutio secret
+        type: secret
 ---
 
 # Plutio Skill
@@ -9,23 +24,29 @@ Integrate with [Plutio](https://plutio.com/) for project and task management via
 
 **Platforms**: Works with Linux/macOS (bash) and Windows (PowerShell 7). See [references/powershell-workflows.md](references/powershell-workflows.md) for PowerShell-specific examples.
 
+## Secrets: rules for the agent
+
+- **Never ask the user to type, paste or send the Plutio app key or secret in chat**, and never put them in a command line or a file you write. The CLI refuses `--app-key` and `--secret`.
+- If credentials are missing (the CLI exits with code 2 and says so), tell the user to do one of these themselves: set `PLUTIO_APP_KEY`, `PLUTIO_SECRET` and `PLUTIO_SUBDOMAIN` in the skill's OpenClaw config (the first two are declared as secrets), or run the CLI in their own terminal, where it asks with a hidden prompt.
+- Never print `PLUTIO_APP_KEY`, `PLUTIO_SECRET` or `~/.config/plutio/token.json`, not even to check that they are set.
+- If the user pastes credentials into chat anyway: don't repeat them, don't use them in a command, and suggest they delete that API application in Plutio and create a new one (see the setup guide).
+
 ## Setup
 
 **Complete setup guide**: See [references/setup-guide.md](references/setup-guide.md) for:
 - How to get API credentials from Plutio
-- Configuring via OpenClaw chat (recommended)
-- Command-line setup for Linux, macOS, and Windows
-- Secure credential storage (Bitwarden, environment variables)
+- Configuring them in OpenClaw's skill settings (recommended)
+- Command-line use on Linux, macOS, and Windows (hidden prompts, password managers)
 - Troubleshooting common issues
 
-**Quick summary**:
+**Quick summary** (the user does this; the agent only explains it):
 
 1. **Get credentials** from Plutio (Settings > API > Create Application)
-2. **Ask OpenClaw to configure** (easiest): _"Setup Plutio with Client ID: XXX and Secret: YYY"_
-3. **Or set environment variables**:
-   - Linux/macOS: `export PLUTIO_APP_KEY="..."`
-   - Windows PowerShell: `$env:PLUTIO_APP_KEY = "..."`
-4. **Python 3** must be installed
+2. **Enter them in the skill's settings in OpenClaw**: `PLUTIO_SUBDOMAIN`, `PLUTIO_APP_KEY`, `PLUTIO_SECRET`
+3. **Or, in a terminal**, let the CLI ask for them with a hidden prompt, or pipe them in with `--credentials-stdin` (two lines: app key, then secret)
+4. **Python 3** must be installed; no packages are needed
+
+Credentials are read in this order: environment variables, `--credentials-stdin`, hidden prompt. Without any of them the CLI stops with exit code 2. The subdomain comes from `--subdomain` or `PLUTIO_SUBDOMAIN`.
 
 The skill caches access tokens locally (valid for ~1 hour), then automatically refreshes when needed.
 
@@ -35,8 +56,6 @@ The skill caches access tokens locally (valid for ~1 hour), then automatically r
 ```powershell
 python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py `
   --subdomain grewing `
-  --app-key YOUR_APP_KEY `
-  --secret YOUR_SECRET `
   list-projects
 ```
 
@@ -44,8 +63,6 @@ python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py
 ```powershell
 python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py `
   --subdomain grewing `
-  --app-key YOUR_APP_KEY `
-  --secret YOUR_SECRET `
   list-tasks --project-id PROJECT_ID
 ```
 
@@ -53,8 +70,6 @@ python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py
 ```powershell
 python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py `
   --subdomain grewing `
-  --app-key YOUR_APP_KEY `
-  --secret YOUR_SECRET `
   create-task `
     --title "My Task Title" `
     --board-id BOARD_ID `
@@ -67,8 +82,6 @@ python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py
 ```powershell
 python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py `
   --subdomain grewing `
-  --app-key YOUR_APP_KEY `
-  --secret YOUR_SECRET `
   list-people
 ```
 
@@ -84,9 +97,7 @@ python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py
   --priority "high" `
   --status "open" `
   --assignee-id PERSON_ID `
-  --due-date "2026-03-15" `
-  --app-key YOUR_APP_KEY `
-  --secret YOUR_SECRET
+  --due-date "2026-03-15"
 ```
 
 Supported fields when creating/updating tasks:
@@ -104,9 +115,7 @@ Supported fields when creating/updating tasks:
 python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py update-task `
   --subdomain grewing `
   --task-id TASK_ID `
-  --status "closed" `
-  --app-key YOUR_APP_KEY `
-  --secret YOUR_SECRET
+  --status "closed"
 ```
 
 ## API Reference

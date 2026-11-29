@@ -4,6 +4,71 @@ Dated entries for what changed and when. Live operating rules belong in
 `SKILL.md`; this file is where the "it used to work differently" narrative goes
 so `SKILL.md` can stay an instruction manual instead of a history.
 
+## 0.7.4 — 2026-11-28
+
+Fixes from the 2026-11-28 audit. Each has a regression test that fails on
+0.7.3. Plus the two points ClawHub's scan of 0.7.3 raised.
+
+### Fixed — health log
+- **An unnamed medicine was logged as Tylenol.** "infant" matched "infant
+  tylenol" in reverse. A name must contain one medicine's name, or nothing is
+  logged.
+- **An ambiguous child name logged to the first match.** With Alex and Alexa,
+  "Ale" went to Alex. An abbreviation must fit exactly one child; otherwise the
+  tool asks which.
+- **Next-dose times were an hour off across a clock change.** Times are
+  computed in UTC and shown in the household's zone (00:30 PST + 4h is
+  5:30 AM PDT, not 4:30).
+- **The 24h dose count ran back from now**, so a dose entered for four days
+  ago was "dose #6 in the past 24h". It now counts the 24h before that dose.
+- **A dose already logged at the same minute was logged again** with a clean
+  reply. The same amount is reported as already logged; a different amount
+  is refused until `replace_same_time` or `second_dose` says which it is.
+- **A zero, negative or non-numeric weight replaced a real one.** Refused.
+
+### Fixed — household state
+- **Approving next week's meal plan erased this week's.** The locked file
+  keeps each week (`weeks`, last 28 days); a single-plan file still reads.
+- **An empty meal plan could be approved.** A plan needs at least one day,
+  real day names, and every kid on each day.
+- **Disabling the last calendar left its events cached.** The eviction is now
+  saved whether or not any fetch succeeded.
+- **Calendar sync dropped events it never fetched.** Fetch and replacement
+  now share one whole-day window, local midnight to midnight.
+- **Two snack imports at once lost a column.** Reload, collision check and
+  save happen under one lock.
+- **Removing a blank grocery name deleted a real item.** Refused.
+
+### Fixed — mail, briefing, trips
+- **An unreadable bill was reported as no new mail.** When every unprocessed
+  bill fails to load, `fetch_bill_emails` returns `auth_failed` with the
+  reason; `unread_ids` lists any skipped on a run that returned another.
+- **One unreadable school email discarded the readable ones** and was
+  reported as an auth failure. Readable mail is returned; when none can be
+  read the status is `read_failed` (or `unreachable`), and the reauth alert
+  is not spent.
+- **A school flyer over gog's 3 MB inline limit vanished.** `get_attachment`
+  reads gog's file from its temp directory before deleting it (up to 25 MiB,
+  Gmail's own limit). An image that still cannot be read is listed in the
+  email's `images_unread`.
+- **School images were saved 0644** under a normal umask. Now 0600 in a 0700
+  directory.
+- **`briefing.weather` and `briefing.positive_message` were never read.**
+  Off now means not called; the briefing carries `weather_disabled` and no
+  weather warning.
+- **The documented trip-prep acknowledgement never suppressed a repeat.** A
+  candidate now reads `already_sent` from its sent_key or from date + title.
+- **A one-day all-day event was `multiday`.** Google's end date is exclusive.
+
+### Documentation
+- README: install into `.venv`, which is the only interpreter
+  `bin/homebase.sh` runs; `setup_check.py` checks for it.
+- SKILL.md declares the skill's network hosts, executable, environment
+  variables and file paths in `metadata.openclaw.permissions`, with a
+  Permissions section listing the same.
+- Trip prep: the note goes to the owner's DM only, never the family group,
+  since it draws on the children's profile notes; it says what it drew on.
+
 ## 0.7.3 — 2026-11-27
 
 ### Fixed

@@ -12,14 +12,14 @@ metadata:
         - docker
 permissions:
   filesystem: "Mounts the one directory you name read-only at /work. Writes nothing outside the container except the output you redirect."
-  shell: "Docker, through the bundled wrapper or a docker run you show the user. The CLI wrapper runs with no network, a read-only root and all capabilities dropped."
-  network: "Docker pulls psyb0t/reverse-engineer-anything from Docker Hub. With REA_INSTALL=ghidra the container downloads Ghidra once from its official GitHub release, checked against a pinned SHA-256. The CLI wrapper runs with --network=none unless --network is passed for adb over TCP or website analysis. The MCP server listens only where the user publishes its port."
+  shell: "Docker, through the bundled wrapper or the container commands in references/setup.md. The CLI wrapper runs with no network, a read-only root and all capabilities dropped."
+  network: "Docker pulls psyb0t/reverse-engineer-anything:v0.1.3@sha256:451e4f99c0c513ec65c05efe913ca546371f176709f93a54b0192d7aa620ff2c from Docker Hub. With REA_INSTALL=ghidra the container downloads Ghidra once from its official GitHub release, checked against a pinned SHA-256. The CLI wrapper runs with --network=none unless --network is passed for adb over TCP or website analysis. The MCP server listens only where the user publishes its port."
 ---
 
 # Reverse engineer anything
 
 This skill runs [REA](https://github.com/morluto/rea) (`rea-agents`) from the
-`psyb0t/reverse-engineer-anything` image. The image bundles a full JDK 21, the
+`psyb0t/reverse-engineer-anything:v0.1.3@sha256:451e4f99c0c513ec65c05efe913ca546371f176709f93a54b0192d7aa620ff2c` image. The image bundles a full JDK 21, the
 JADX bridge REA pins, Apktool 3.0.3 and adb, so APK analysis works with no
 host setup beyond Docker.
 

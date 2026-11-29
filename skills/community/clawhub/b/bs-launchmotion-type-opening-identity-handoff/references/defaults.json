@@ -1,0 +1,59 @@
+{
+  "slug": "bs-launchmotion-type-opening-identity-handoff",
+  "title": "Name Roll",
+  "mode": "light",
+  "durationSeconds": 7.2,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "name-1": "OpenAI",
+    "name-2": "ChatGPT",
+    "name-3": "Codex",
+    "eyebrow": "A new name for a new job",
+    "tagline": "Your coding agent, in every terminal.",
+    "cta": "Available today"
+  },
+  "limits": {
+    "name-1": 12,
+    "name-2": 13,
+    "name-3": 11,
+    "eyebrow": 31,
+    "tagline": 48,
+    "cta": 21
+  },
+  "notes": {
+    "name-1": "First wordmark; letters roll per slot",
+    "name-2": "Middle wordmark",
+    "name-3": "Final wordmark; underline matches its width"
+  },
+  "logos": [
+    "openai",
+    "codex"
+  ],
+  "media": [
+    {
+      "name": "old-mark",
+      "selector": "#mark-a svg",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "inline SVG logo of the first name, spins out"
+    },
+    {
+      "name": "new-mark",
+      "selector": "#mark-b img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "note": "logo of the final name, spins in"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

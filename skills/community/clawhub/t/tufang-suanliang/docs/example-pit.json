@@ -1,0 +1,45 @@
+{
+  "spec": "earthwork-quantity/v1",
+  "method": "pit-frustum",
+  "generated_at": "2026-11-29T10:27:50+08:00",
+  "precision_level": "unknown",
+  "pits": [
+    {
+      "id": "PCS柜基础",
+      "count": 10,
+      "k": 0.33,
+      "soil": null,
+      "memo": "结施-05，同型 10 个",
+      "ok": true,
+      "support": "slope",
+      "levels": 1,
+      "berm_width_m": 0.0,
+      "bottom_area_m2": 34.83,
+      "top_area_m2": 45.741,
+      "top_dims_m": [
+        8.925,
+        5.125
+      ],
+      "depth_m": 1.25,
+      "bill_area_m2": 34.83,
+      "bill_m3": 43.537,
+      "construct_m3": 50.215,
+      "slope_plus_working_m3": 6.677,
+      "level_detail": [],
+      "base_assumed": true,
+      "warnings": []
+    }
+  ],
+  "totals": {
+    "bill_m3": 435.37,
+    "construct_m3": 502.15,
+    "diff_m3": 66.78
+  },
+  "assumptions": {
+    "清单量": "垫层底面积 × 挖深（GB 50854/50857），不含工作面与放坡",
+    "施工量": "坑底开挖尺寸，按支护形式取直壁 / 单级棱台 / 分级棱台",
+    "体积公式": "拟柱体 V = H/6(A₁+A₂+4Am)，上下口不相似时亦为精确解"
+  },
+  "warnings": [],
+  "note": "清单量不含工作面与放坡；施工量按 support 取直壁/单级/分级。"
+}

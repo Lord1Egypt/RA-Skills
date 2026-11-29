@@ -1,0 +1,41 @@
+{
+  "spec": "earthwork-quantity/v1",
+  "generated_at": "2026-11-29T09:52:31+08:00",
+  "contract": "docs/example-contract.json",
+  "project": "示例项目-某安置房",
+  "zone": "1#楼及地下车库",
+  "precision_level": "A",
+  "level_reason": "测点密度 2.32 点/100㎡ ≥ 1",
+  "final_quantity": true,
+  "assumption": null,
+  "boundary_area_m2": 8617.12,
+  "original_surface": {
+    "points": 200,
+    "triangles": 377,
+    "source": "measured",
+    "method": "tin",
+    "loo_rmse_m": 0.057
+  },
+  "design_surface": {
+    "type": "plane",
+    "value": 49.2
+  },
+  "quantity": {
+    "method": "tin",
+    "area_m2": 8606.384,
+    "cut_m3": 8230.531,
+    "fill_m3": 0.0,
+    "net_m3": 8230.531,
+    "triangles": 377,
+    "skipped_outside": 0
+  },
+  "strata": [],
+  "sensitivity": {
+    "delta_m": 0.1,
+    "volume_m3": 861.7,
+    "note": "原地面整体偏差 0.1m，全场方量约变动 862 m³"
+  },
+  "sample_count": 377,
+  "status": "ok",
+  "note": "全场面差法出的是净量（等价清单量），不含放坡与工作面；基坑类构件的清单量/施工量差异请走 pit 子命令。"
+}

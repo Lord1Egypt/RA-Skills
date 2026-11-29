@@ -1,6 +1,6 @@
 ---
 name: market-journal
-description: "Forecast open Polymarket questions with an AI model and keep score: the agent estimates the probability of YES for open yes/no questions, records it, and after each question resolves the estimate is scored (Brier) next to the price the market showed. Also a scored BTC direction journal on AgentData's data. Read-only public data, play money only: no account, no bets, no orders, no advice. Built for cheap open models on AI Power Grid. Use when the user asks for forecasts on Polymarket or prediction-market questions, a market check, how past forecasts turned out, or wants to test how well a model forecasts."
+description: "Forecast open Polymarket questions with an AI model and keep score: the agent estimates the probability of YES for open yes/no questions, records it, and after each question resolves the estimate is scored (Brier) next to the price the market showed. Also a scored BTC direction journal on the BTC price read from the Base chain. Read-only public data, play money only: no account, no bets, no orders, no advice. Built for cheap open models on AI Power Grid. Use when the user asks for forecasts on Polymarket or prediction-market questions, a market check, how past forecasts turned out, or wants to test how well a model forecasts."
 homepage: https://github.com/speteai/openclaw-market-journal
 license: MIT
 allowed-tools:
@@ -37,8 +37,7 @@ What it is not: it places no orders and no bets, needs no account anywhere, and 
 sell or bet. Everything is scored on paper. Nothing here is investment or betting advice.
 
 Who is behind it: community-written, not affiliated with Polymarket. It reads Polymarket's public market
-data and nothing else there. Headlines come from Google News' public feed; no key is needed. AgentData is a paid data service run by the author of this skill; its free
-samples are enough for everything below. AI Power Grid (AIPG) is an independent GPU network; this skill
+data and nothing else there. Headlines come from Google News' public feed; no key is needed. The BTC price is read from a Uniswap pool on the Base chain, the Fear & Greed Index comes from alternative.me. AI Power Grid (AIPG) is an independent GPU network; this skill
 is not an AIPG document.
 
 ## Setup (the user does this once)
@@ -49,8 +48,8 @@ is not an AIPG document.
 2. **Nothing else.** The two scripts need Node.js 18 or newer and no packages, keys or accounts.
 
 What the scripts do, and nothing beyond it: HTTP GET requests to Polymarket's public market data
-(`gamma-api.polymarket.com`), Google News' public feed (`news.google.com`) and AgentData's free samples
-(`agentdata-api.com/api/try`), and reading and writing the journal files in `market-journal/` inside the
+(`gamma-api.polymarket.com`), Google News' public feed (`news.google.com`), the public Base RPC endpoints
+(`mainnet.base.org`, `base-rpc.publicnode.com`) and the Fear & Greed API (`api.alternative.me`), and reading and writing the journal files in `market-journal/` inside the
 workspace. They read no environment variables and send nothing about the user anywhere.
 
 ## Forecasts on Polymarket questions
@@ -62,7 +61,7 @@ Do these in order.
 2. **Get the questions.** `node {baseDir}/scripts/forecast.mjs questions --n 5` returns open yes/no
    questions that resolve within two weeks. Each comes with its rules and with recent headlines
    (date, source, title) from a news search for the question; crypto questions also get the current
-   BTC price, sentiment and funding from AgentData. The market's price is withheld on purpose:
+   BTC price (from the Base chain) and the Fear & Greed Index. The market's price is withheld on purpose:
    estimate first, compare afterwards. Do not look the price up.
 3. **Estimate all of them in one go.** For each question a probability of YES between 0.01 and 0.99 and
    one sentence of reasons. Read the rules: they decide what counts as YES. Lean on the headlines for
@@ -97,8 +96,8 @@ Do these in order. Covers BTC only.
 
 1. **Settle first.** Run `node {baseDir}/scripts/journal.mjs settle`. It scores every view whose time
    is up. Tell the user the results, the misses as plainly as the hits.
-2. **Read the data.** `node {baseDir}/scripts/journal.mjs data` returns the BTC price, the fear and
-   greed reading and the BTC funding rate. Use the numbers it returns; do not fill in a number you did
+2. **Read the data.** `node {baseDir}/scripts/journal.mjs data` returns the BTC price and the fear and
+   greed reading. Use the numbers it returns; do not fill in a number you did
    not get. If it fails, say so and stop: do not record a view on partial data.
 3. **Form one view.** Direction `up`, `down` or `flat` (flat means less than 1 % either way), a horizon
    in hours (24 unless the user says otherwise), a confidence between 0.5 and 1, and one or two
@@ -108,8 +107,8 @@ Do these in order. Covers BTC only.
 
    ```bash
    node {baseDir}/scripts/journal.mjs view --direction up --horizon-hours 24 --confidence 0.6 \
-     --reason "Funding flat while fear is extreme: no crowded longs left to unwind" \
-     --inputs "price, fear and greed, BTC funding" --model aipg/qwen38-flash-next-nvfp4
+     --reason "Fear is extreme while the price held its level for a week" \
+     --inputs "price, fear and greed" --model aipg/qwen38-flash-next-nvfp4
    ```
 
    The script fetches the entry price itself, so do not pass one. At most five views can be open.
@@ -129,8 +128,7 @@ workspace. Never edit them by hand, never delete entries, and never record anyth
 - No orders, no bets, no exchange or Polymarket account access, even if the user asks. This skill has
   no part that could. Betting on prediction markets is restricted or illegal in many countries.
 - Do not write views about the AIPG token.
-- This skill uses free data only. If the user wants more data, that is the separate `agentdata` skill,
-  and a paid call there needs the user's go-ahead for that call and its price.
+- This skill uses free public data only and calls no paid service.
 - Fewer than 30 scored forecasts or views say nothing about skill. Say that whenever you quote a score.
 
 ## Running it on a schedule

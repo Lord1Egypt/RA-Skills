@@ -1132,7 +1132,7 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 - **Default to read-only operations.** Always start with SOQL queries or GET requests to confirm record IDs and field values before proposing any changes.
 - **All write operations require explicit user approval with specific details.** Before executing any POST, PATCH, DELETE, or composite/batch call:
   1. Retrieve and display the target resource (sObject type, record ID, record name) so the user can verify.
-  2. Clearly describe the intended effect (e.g., "This will delete Opportunity 'Acme Deal' (ID: 006xx) — this cannot be undone").
+  2. Clearly describe the intended effect (e.g., "This deletes Opportunity 'Acme Deal' (ID: 006xx) — this cannot be undone").
   3. Wait for explicit user confirmation before proceeding.
 - **Batch and composite operations require extra caution.** These can modify multiple records in a single call. List every affected record and confirm before execution.
 - **Use least privilege.** Connect only the accounts the current task needs. When Salesforce offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).
@@ -1605,7 +1605,7 @@ The request is a plain HTTPS call to host `api.maton.ai` at path `/salesforce/{n
 python - <<'PY'
 import os, urllib.request
 GATEWAY = "https://api.maton.ai"
-req = urllib.request.Request(GATEWAY + "/salesforce/services/data/v63.0/query?q=SELECT+Id,Name+FROM+Contact+LIMIT+10")
+req = urllib.request.Request(GATEWAY + "/salesforce/services/data/v63.0/query?q=SELECT+Id,Name+FROM+Contact+WHERE+Email+%3D+%27{email}%27+LIMIT+10")
 req.add_header("Authorization", "Bearer " + os.environ["MATON_API_KEY"])
 req.add_header('User-Agent', 'maton-salesforce-skill/1.2')
 # req.add_header("Maton-Connection", "{connection_id}")

@@ -106,6 +106,18 @@ class Config:
             return first.get("id", "")
         return ""
 
+    @property
+    def whatsapp_group_name(self) -> str:
+        """Display name of the group `whatsapp_group` resolved to, from the
+        same shape it came from."""
+        wa = self._data.get("whatsapp", {})
+        if wa.get("group_id"):
+            return wa.get("group_name", "")
+        groups = wa.get("groups") or []
+        if groups and isinstance(groups, list):
+            return (groups[0] or {}).get("name", "")
+        return ""
+
     # ── Family ────────────────────────────────────────────────────────────────
 
     @property
@@ -187,6 +199,11 @@ class Config:
         return self._data.get("meals", {}).get("dinner_options", [])
 
     # ── Validation ────────────────────────────────────────────────────────────
+
+    def briefing_feature(self, name: str) -> bool:
+        """A `briefing` feature flag (`weather`, `positive_message`). On unless
+        set to false, so a config without the block behaves as before."""
+        return self._data.get("briefing", {}).get(name, True) is not False
 
     def validate(self) -> List[str]:
         """

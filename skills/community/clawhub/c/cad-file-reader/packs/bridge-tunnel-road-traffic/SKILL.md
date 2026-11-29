@@ -9,9 +9,8 @@
 - 需要给交通市政类物资计划或专项算量提供带坐标和证据的识图输入。
 
 ## 使用
-```bash
-scripts/cad_scan.sh 桥隧图.dwg --with-mtext --with-insert --with-geom --with-geom-layer --detail-json 详情.json --format json -o 扫描
-scripts/cad_bridge_tunnel_road_traffic.sh 详情.json --out-dir 识图
+```python3 scripts/run_cad.py cad_scan 桥隧图.dwg --with-mtext --with-insert --with-geom --with-geom-layer --detail-json 详情.json --format json -o 扫描
+python3 scripts/run_cad.py cad_bridge_tunnel_road_traffic 详情.json --out-dir 识图
 ```
 
 ## 边界

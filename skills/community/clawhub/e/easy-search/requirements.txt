@@ -1,0 +1,4 @@
+# Optional enhancements only. The skill runs on Python stdlib alone;
+# no pip install and no API key are required.
+ddgs>=9.0
+requests>=2.31

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Ink Dust Crumble</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-2: #4D8DFF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -10%, rgba(47,107,255,0.12), transparent 70%), radial-gradient(900px 600px at 50% 115%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 50%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 50%, black, transparent 75%); }
+
+#intro { left: 0; top: 150px; width: 1920px; text-align: center; font-size: 92px; line-height: 104px; font-weight: 600; letter-spacing: -0.045em; }
+#intro .w { display: inline-block; opacity: 0; }
+.soft { color: var(--faint); }
+
+/* listing card */
+#card { left: 330px; top: 360px; width: 1260px; height: 470px; border-radius: 30px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 40px 90px -40px rgba(16,24,40,0.4); opacity: 0; }
+#who { left: 56px; top: 48px; display: flex; align-items: center; gap: 26px; }
+#avatar { width: 100px; height: 100px; border-radius: 50%; background: #E3E8F0; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 600; color: #475467; letter-spacing: -0.02em; }
+#name { font-size: 48px; font-weight: 600; letter-spacing: -0.035em; }
+#listed { font-size: 26px; color: var(--muted); margin-top: 4px; }
+#sep { left: 56px; top: 188px; width: 1148px; height: 1px; background: var(--line); }
+.fact { width: 540px; height: 104px; border-radius: 20px; padding: 18px 24px; }
+.fact .k { font-size: 22px; color: var(--muted); letter-spacing: 0.01em; }
+.fact .v { font-size: 32px; font-weight: 500; letter-spacing: -0.02em; margin-top: 4px; white-space: nowrap; }
+.fact .hl { position: absolute; inset: 0; border-radius: 20px; background: var(--blue-soft); box-shadow: inset 0 0 0 2px #8FB2FF; opacity: 0; }
+.fact .tag { position: absolute; right: 18px; top: 18px; height: 38px; padding: 0 14px 0 10px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 20px; font-weight: 500;
+  display: flex; align-items: center; gap: 6px; opacity: 0; }
+.fact .k, .fact .v { position: relative; }
+#scan { left: 330px; top: 360px; width: 6px; height: 470px; border-radius: 3px; background: var(--blue); box-shadow: 0 0 30px 6px rgba(47,107,255,0.35); opacity: 0; }
+
+#find { left: 0; top: 112px; width: 1920px; text-align: center; font-size: 150px; line-height: 170px; font-weight: 600; letter-spacing: -0.05em; white-space: nowrap; }
+#find .g { display: inline-block; opacity: 0; }
+#dust { pointer-events: none; }
+.p { position: absolute; left: 0; top: 0; border-radius: 50%; opacity: 0; }
+
+#erase { left: 500px; top: 380px; width: 1300px; text-align: left; font-size: 190px; line-height: 210px; font-weight: 600; letter-spacing: -0.055em; white-space: nowrap; }
+#erase .g { display: none; }
+#caret { display: inline-block; width: 8px; height: 150px; margin-left: 10px; vertical-align: -14px; border-radius: 4px; background: var(--blue); opacity: 0; }
+#done { left: 0; top: 660px; width: 1920px; display: flex; justify-content: center; opacity: 0; }
+#done > div { height: 80px; padding: 0 32px 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 14px 36px -16px rgba(16,24,40,0.28); display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 500; letter-spacing: -0.02em; }
+#done .ok { width: 48px; height: 48px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; }
+#done .ok path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+#count { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="7.0" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="intro" class="abs" data-slot="intro">Your details are <span class="soft">everywhere.</span></div>
+
+  <div id="card" class="abs">
+    <div id="who" class="abs"><div id="avatar" data-slot="initials">AM</div><div><div id="name" data-slot="person">Alex Morgan</div><div id="listed" data-slot="listed">Found on people-search sites</div></div></div>
+    <div id="sep" class="abs"></div>
+    <div class="fact abs" style="left:40px;top:220px"><div class="hl"></div><div class="k" data-slot="fact-1-label">Home address</div><div class="v" data-slot="fact-1">1482 Willow Lane, Austin</div><div class="tag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span data-slot="found">Found</span></div></div>
+    <div class="fact abs" style="left:640px;top:220px"><div class="hl"></div><div class="k" data-slot="fact-2-label">Phone</div><div class="v" data-slot="fact-2">(512) 555-0142</div><div class="tag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Found</span></div></div>
+    <div class="fact abs" style="left:40px;top:336px"><div class="hl"></div><div class="k" data-slot="fact-3-label">Email</div><div class="v" data-slot="fact-3">alex.morgan@mail.com</div><div class="tag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Found</span></div></div>
+    <div class="fact abs" style="left:640px;top:336px"><div class="hl"></div><div class="k" data-slot="fact-4-label">Relatives</div><div class="v" data-slot="fact-4">Jamie and Rose Morgan</div><div class="tag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Found</span></div></div>
+  </div>
+  <div id="scan" class="abs"></div>
+
+  <div id="find" class="abs" data-slot="find">We find it.</div>
+  <div id="dust" class="layer"></div>
+
+  <div id="erase" class="abs"><span id="erase-t" data-slot="erase">And erase it.</span><span id="caret"></span></div>
+  <div id="done" class="abs"><div><div class="ok"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span><span data-slot="done-prefix">Removed from</span> <span id="count">0</span> <span data-slot="done-unit">sites</span></span></div></div>
+</div>
+
+<script>
+const DUR = 7.0;
+const PARAMS = { removed: 214 };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const R = (a, b) => a + (b - a) * rnd();
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const parts = node.textContent.split(/(\s+)/);
+    const frag = document.createDocumentFragment();
+    parts.forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+function splitGlyphs(el) {
+  const txt = el.textContent; el.textContent = '';
+  return Array.from(txt).map(ch => {
+    const s = document.createElement('span'); s.className = 'g'; s.textContent = ch === ' ' ? '\u00A0' : ch; el.append(s); return s;
+  });
+}
+
+// ── S1 · 0–2.3 · the problem: a people-search listing with your details on it
+tl.fromTo(splitWords($('#intro')), { opacity: 0, y: 28, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.75, ease: 'expo.out', stagger: 0.09 }, 0.15);
+tl.fromTo('#card', { opacity: 0, y: 90, scale: 0.95, filter: 'blur(12px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.0, ease: 'expo.out' }, 0.45);
+tl.fromTo('.fact', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.08 }, 0.95);
+tl.fromTo('#card', { y: 0 }, { y: -10, duration: 0.9, ease: 'sine.inOut', immediateRender: false }, 1.45);
+
+// ── S2 · 2.1–3.75 · intro leaves, the statement types on while a scan finds every detail
+tl.to('#intro .w', { opacity: 0, y: -30, filter: 'blur(10px)', duration: 0.4, ease: 'power3.in', stagger: 0.03 }, 2.05);
+const fg = splitGlyphs($('#find'));
+fg.forEach((g, i) => tl.set(g, { opacity: 1 }, 2.45 + i * 0.045));
+tl.fromTo('#find', { scale: 1.18 }, { scale: 1, duration: 0.8, ease: 'expo.out', transformOrigin: '50% 50%' }, 2.45);
+tl.set('#scan', { opacity: 1 }, 2.5);
+tl.fromTo('#scan', { x: 0 }, { x: 1254, duration: 0.9, ease: 'power2.inOut' }, 2.5);
+tl.to('#scan', { opacity: 0, duration: 0.15 }, 3.35);
+$$('.fact').forEach((f, i) => {
+  const t = 2.62 + (i % 2) * 0.4 + Math.floor(i / 2) * 0.06;
+  tl.to(f.querySelector('.hl'), { opacity: 1, duration: 0.25, ease: 'power2.out' }, t);
+  tl.fromTo(f.querySelector('.tag'), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)' }, t + 0.05);
+});
+
+// ── S3 · 3.8–4.7 · everything crumbles into ink dust that drifts up and away
+const T3 = 3.85;
+fg.forEach((g, i) => {
+  const t = T3 + i * 0.035;
+  tl.to(g, { color: '#98A2B3', duration: 0.12, ease: 'none' }, t);
+  tl.to(g, { y: R(-90, -50), x: R(10, 40), rotation: R(-28, 28), skewX: R(-20, 20), scaleY: 0.4, scaleX: 0.85, opacity: 0, filter: 'blur(10px)', duration: 0.6, ease: 'power2.in' }, t + 0.05);
+});
+const facts = $$('.fact');
+facts.forEach((f, i) => tl.to(f, { y: -40, rotation: R(-4, 4), opacity: 0, filter: 'blur(12px)', duration: 0.55, ease: 'power2.in' }, T3 + 0.12 + i * 0.05));
+tl.to(['#who', '#sep'], { y: -30, opacity: 0, filter: 'blur(12px)', duration: 0.55, ease: 'power2.in', stagger: 0.04 }, T3 + 0.05);
+tl.to('#card', { opacity: 0, scale: 0.97, y: -30, filter: 'blur(10px)', duration: 0.55, ease: 'power2.in' }, T3 + 0.35);
+
+// dust: particles seeded across the statement and the card
+const dust = $('#dust');
+const ZONES = [{ x: [640, 1280], y: [130, 270], n: 110, t: T3 }, { x: [360, 1560], y: [400, 800], n: 150, t: T3 + 0.12 }];
+ZONES.forEach(z => {
+  for (let k = 0; k < z.n; k++) {
+    const p = document.createElement('div'); p.className = 'p';
+    const sz = R(3, 11), x = R(z.x[0], z.x[1]), y = R(z.y[0], z.y[1]);
+    const col = rnd() < 0.55 ? '#0B1220' : (rnd() < 0.5 ? '#667085' : '#98A2B3');
+    p.style.width = sz + 'px'; p.style.height = sz + 'px'; p.style.background = col;
+    dust.append(p);
+    const t = z.t + ((x - z.x[0]) / (z.x[1] - z.x[0])) * 0.3 + R(0, 0.15);
+    gsap.set(p, { x, y });
+    tl.fromTo(p, { opacity: 0, scale: 1 }, { opacity: R(0.35, 0.8), duration: 0.08, ease: 'none' }, t);
+    tl.to(p, { x: x + R(20, 160), y: y - R(80, 300), scale: R(0.2, 0.6), duration: R(0.9, 1.4), ease: 'power2.out' }, t);
+    tl.to(p, { opacity: 0, filter: 'blur(3px)', duration: 0.6, ease: 'power1.in' }, t + R(0.4, 0.8));
+  }
+});
+
+// ── S4 · 4.55–7.0 · the payoff slides in and types in blue, then the result lands
+const eg = splitGlyphs($('#erase-t'));
+const C0 = [29, 78, 216], C1 = [77, 141, 255];
+eg.forEach((g, i) => {
+  const k = i / Math.max(1, eg.length - 1);
+  g.style.color = `rgb(${C0.map((c, j) => Math.round(c + (C1[j] - c) * k)).join(',')})`;
+  tl.set(g, { display: 'inline-block' }, 4.62 + i * 0.05);
+});
+tl.fromTo('#erase', { x: 260 }, { x: 0, duration: 1.0, ease: 'expo.out' }, 4.55);
+[[4.6, 1], [5.35, 1], [5.55, 0], [5.8, 1], [6.05, 0]].forEach(([t, o]) => tl.set('#caret', { opacity: o }, t));
+tl.fromTo('#done', { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'expo.out' }, 5.5);
+tl.to('#done .ok path', { strokeDashoffset: 0, duration: 0.35, ease: 'power2.out' }, 5.7);
+const cnt = { v: 0 };
+const drawCnt = () => { $('#count').textContent = Math.round(cnt.v); };
+tl.fromTo(cnt, { v: 0 }, { v: PARAMS.removed, duration: 1.0, ease: 'power2.out', onUpdate: drawCnt, immediateRender: true }, 5.55);
+drawCnt();
+tl.fromTo('#erase', { y: 0 }, { y: -40, duration: 0.8, ease: 'expo.inOut', immediateRender: false }, 5.4);
+</script>
+</body>
+</html>

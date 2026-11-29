@@ -1,161 +1,136 @@
-# OpenClaw Security Guard
+# OpenClaw Security Toolkit
 
-A comprehensive security tool for OpenClaw users to protect their AI assistant.
+OpenClaw 本地安全管家：审计配置、扫描暴露密钥、检查访问权限、管理令牌、生成报告。
 
-## Features
+- 版本：**v1.2.1**
+- 依赖：Python 3.6+，仅标准库，无需联网
+- 许可：MIT（原始项目作者 hkall，ClawHub）
 
-- 🔍 **Security Audit** - Comprehensive security configuration check
-- 🔐 **Secret Scanner** - Detect exposed API keys and tokens
-- 👥 **Access Control** - Manage devices, users, and permissions
-- 🔑 **Token Manager** - Rotate and validate tokens
-- 📊 **Security Report** - Generate detailed security reports
-- 🛡️ **Hardening** - Apply security best practices
+## 目录
 
-## Installation
+1. [快速开始](#快速开始)
+2. [分场景指南](#分场景指南)
+3. [命令参考](#命令参考)
+4. [输出与退出码](#输出与退出码)
+5. [安全与权限](#安全与权限)
+6. [项目结构](#项目结构)
+7. [文档索引](#文档索引)
 
-```bash
-# Clone the repository
-git clone https://github.com/hkall/openclaw-security-toolkit.git
-
-# No external dependencies required (uses Python stdlib)
-```
-
-## Requirements
-
-- Python 3.6+
-- OpenClaw installed
-
-## Usage
-
-### Security Audit
+## 快速开始
 
 ```bash
-# Run security audit
-python3 scripts/main.py audit
+SKILL_DIR=/path/to/openclaw-security-toolkit
 
-# Deep audit with auto-fix
-python3 scripts/main.py audit --deep --fix
+python3 "$SKILL_DIR/scripts/main.py" status
+python3 "$SKILL_DIR/scripts/main.py" audit --format json
+python3 "$SKILL_DIR/scripts/main.py" scan --deep
 ```
 
-### Secret Scanner
+`{baseDir}` 是 Agent 占位符，替换为技能包绝对路径即可。
+
+## 分场景指南
+
+### 开发者：本地自查
 
 ```bash
-# Scan for secrets
-python3 scripts/main.py scan
+# 快速状态 + 完整审计
+python3 "$SKILL_DIR/scripts/main.py" status
+python3 "$SKILL_DIR/scripts/main.py" audit --deep
 
-# Scan for specific pattern
-python3 scripts/main.py scan --pattern "sk-"
+# 扫描项目目录里的密钥（可指定任意路径，不必先装 OpenClaw）
+python3 "$SKILL_DIR/scripts/main.py" scan --path ./config --format md -o scan.md
+
+# 查看内置规则
+python3 "$SKILL_DIR/scripts/main.py" --list-rules
 ```
 
-### Security Report
+### 管理员：加固与令牌管理
 
 ```bash
-# Generate table report (default)
-python3 scripts/main.py report
+# 先看会改什么，不实际写入
+python3 "$SKILL_DIR/scripts/main.py" harden --dry-run
 
-# Generate markdown report
-python3 scripts/main.py report --format md -o security.md
+# 确认后执行自动修复（自动备份配置）
+python3 "$SKILL_DIR/scripts/main.py" harden --fix
 
-# Generate JSON report
-python3 scripts/main.py report --format json
+# 轮换令牌（需显式确认，只显示掩码）
+python3 "$SKILL_DIR/scripts/main.py" doctor --format json      # 写操作前体检
+python3 "$SKILL_DIR/scripts/main.py" token rotate --yes
+python3 "$SKILL_DIR/scripts/main.py" token restore --latest    # 需要时一键回滚
+
+# 重启使改动生效
+openclaw gateway restart
 ```
 
-### Token Management
+加固只自动处理「认证模式」与「令牌强度」两项；网关绑定地址、频道白名单、插件白名单等需要人工处理。
+
+### CI / 定时任务
 
 ```bash
-# Check token status
-python3 scripts/main.py token status
-
-# Rotate tokens
-python3 scripts/main.py token rotate
+python3 "$SKILL_DIR/scripts/main.py" audit --format json > security.json
+case $? in
+  0) echo "安全" ;;
+  1) echo "发现风险" ;;
+  2) echo "检查不完整，需人工确认" ;;
+  3) echo "配置错误" ;;
+  4) echo "用法错误" ;;
+esac
 ```
 
-### Access Control
+`--format json` 的 stdout 是纯 JSON，横幅与诊断走 stderr，可直接被 `jq` 消费。
+
+## 命令参考
+
+| 命令 | 作用 | 常用参数 |
+|---|---|---|
+| `status` | 快速分数概览 | `--format json` |
+| `audit` | 配置与访问检查 | `--deep`、`--fix` |
+| `scan` | 密钥扫描（17 条规则） | `--deep`、`--pattern`、`--path`、`--list-rules` |
+| `access` | 设备/频道权限 | `list`、`devices`、`users` |
+| `token` | 令牌状态/轮换 | `status`、`rotate --yes`、`--length` |
+| `report` | 汇总报告 | `--format`、`-o` |
+| `harden` | 加固 | `--fix`、`--dry-run` |
+
+公共参数 `--format / --lang / --quiet / --verbose / --output` 在子命令前后都可用。
+
+## 输出与退出码
+
+| 退出码 | 含义 |
+|---:|---|
+| 0 | 检查完成，未发现风险 |
+| 1 | 检查完成，发现风险 |
+| 2 | 检查不完整，结果不可判定为安全 |
+| 3 | 配置错误，无法继续 |
+| 4 | 参数用法错误 |
+
+报告中的密钥只以掩码 + SHA-256 前 12 位指纹呈现，不输出完整值。
+
+## 安全与权限
+
+- 只读命令不修改任何文件。
+- `token rotate --yes` 与 `harden --fix` 会修改 `~/.openclaw/openclaw.json`，执行前自动备份并原子替换，失败不影响原文件。用 `token restore --latest` 一键回滚（回滚前会再次备份当前配置）。
+
+## 开发与测试
 
 ```bash
-# List all access entries
-python3 scripts/main.py access list
+cd scripts && python3 -m unittest test_toolkit -v   # 18 个隔离测试，不碰真实 ~/.openclaw
+```
+- 工具无任何网络请求；报告与日志请按敏感材料保管。
 
-# List paired devices
-python3 scripts/main.py access devices
+## 项目结构
 
-# List users
-python3 scripts/main.py access users
+```text
+scripts/        CLI 与检查模块（main/audit/scanner/token/access/report/harden/utils）
+config/         扫描配置、评分权重、中英文文案
+references/     最佳实践、FAQ、异常处理
+examples/       示例报告（占位数据）
+SKILL.md        Agent 使用说明与触发规则
+skill-card.md   发布卡片与风险声明
 ```
 
-### Security Hardening
+## 文档索引
 
-```bash
-# Check hardening status
-python3 scripts/main.py harden
-
-# Apply hardening fixes
-python3 scripts/main.py harden --fix
-```
-
-### Quick Status
-
-```bash
-python3 scripts/main.py status
-```
-
-## Options
-
-| Option | Description |
-|--------|-------------|
-| `--format, -f` | Output format: json, md, table (default: table) |
-| `--lang, -l` | Language: en, zh (default: auto-detect) |
-| `--quiet, -q` | Quiet mode, only output results |
-| `--verbose, -v` | Verbose output |
-| `--output, -o` | Output file path |
-| `--deep` | Deep scan mode |
-| `--fix` | Auto-fix issues where possible |
-
-## Security Checks
-
-| Category | Checks |
-|----------|--------|
-| Config | Gateway bind, auth mode, token strength |
-| Secrets | API keys, tokens, passwords, private keys |
-| Access | Devices, users, channels, sessions |
-| Network | Public exposure, open ports |
-
-## Output Example
-
-```
-🔐 OpenClaw Security Guard v1.0.0
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-📊 Security Score: 72/100 ⚠️
-
-🔴 HIGH RISK
-  • API Key exposed in config file
-    Location: ~/.openclaw/openclaw.json:15
-
-🟡 MEDIUM RISK
-  • Token rotation recommended
-    Last rotation: 30 days ago
-
-🟢 PASSED
-  ✓ Gateway properly secured
-  ✓ No weak passwords detected
-```
-
-## Languages
-
-- English (en)
-- 中文 (zh)
-
-Auto-detected based on system locale.
-
-## License
-
-MIT License
-
-## Author
-
-hkall
-
-## Version
-
-v1.0.0
+- `references/faq.md` — 12 条常见问题与反模式
+- `references/error-handling.md` — 异常分类表、降级策略、未完成项模板
+- `references/security-best-practices.md` — 配置加固建议
+- `examples/sample-report.md` — 输出示例

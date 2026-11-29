@@ -16,8 +16,10 @@ export interface Settings {
   apiKey: string;
   /** Default max results for list queries */
   defaultMaxResults: number;
-  /** Directory path for storing results */
+  /** Directory path for storing results (RESULTS_DIR, default ./results) */
   resultsDir: string;
+  /** Results are saved to resultsDir only if SAVE_RESULTS=true; nothing else turns saving on */
+  saveResults: boolean;
 }
 
 /**
@@ -35,7 +37,8 @@ export function getSettings(): Settings {
   return {
     apiKey: process.env.YOUTUBE_API_KEY || '',
     defaultMaxResults: parseInt(process.env.YOUTUBE_DEFAULT_MAX_RESULTS || '50', 10),
-    resultsDir: join(process.cwd(), 'results'),
+    resultsDir: process.env.RESULTS_DIR || join(process.cwd(), 'results'),
+    saveResults: (process.env.SAVE_RESULTS || '').trim().toLowerCase() === 'true',
   };
 }
 

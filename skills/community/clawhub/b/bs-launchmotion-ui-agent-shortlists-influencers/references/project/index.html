@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Creator Outreach</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 30% -10%, rgba(47,107,255,0.12), transparent 70%), radial-gradient(900px 600px at 100% 100%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); }
+
+.hd { left: 120px; width: 600px; font-size: 92px; line-height: 100px; font-weight: 600; letter-spacing: -0.045em; transform-origin: 50% 50%; }
+#hA { top: 380px; }
+#hB { top: 380px; }
+.w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, #1D4ED8 0%, #2F6BFF 45%, #6E9BFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#kick { left: 120px; top: 300px; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 22px 0 12px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--line); font-size: 22px; font-weight: 500; opacity: 0; box-shadow: 0 8px 24px -14px rgba(16,24,40,0.25); }
+.mk { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(145deg, #8FB2FF, #2F6BFF 50%, #1D4ED8); display: flex; align-items: center; justify-content: center; }
+
+#panel { left: 770px; top: 140px; width: 1050px; height: 800px; border-radius: 30px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; opacity: 0;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 40px 90px -36px rgba(16,24,40,0.32); }
+#ph { left: 0; top: 0; width: 1050px; height: 118px; padding: 0 40px; display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); }
+#ph .mk { width: 56px; height: 56px; border-radius: 16px; }
+#ptitle { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+#psub { font-size: 22px; color: var(--muted); margin-top: 2px; }
+#pcount { position: relative; margin-left: auto; font-size: 22px; color: var(--blue-deep); background: var(--blue-soft); height: 44px; padding: 0 18px; border-radius: 999px; display: flex; align-items: center; font-weight: 500; font-variant-numeric: tabular-nums; }
+#prog { left: 0; top: 117px; width: 1050px; height: 4px; background: transparent; }
+#progf { width: 100%; height: 100%; background: linear-gradient(90deg, #4D8DFF, #2F6BFF); transform-origin: 0 50%; }
+
+.row { background: #FFFFFF; left: 0; width: 1050px; height: 96px; padding: 0 40px; display: flex; align-items: center; gap: 20px; border-top: 1px solid #EEF1F6; opacity: 0; }
+.av { width: 58px; height: 58px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: #fff; }
+.who { width: 400px; }
+.hn { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.ni { font-size: 22px; color: var(--muted); margin-top: 2px; }
+.fl { width: 150px; font-size: 26px; font-variant-numeric: tabular-nums; color: #344054; }
+.fl small { font-size: 20px; color: var(--faint); margin-left: 4px; }
+.mt { position: relative; flex: 1; height: 44px; }
+.match { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; }
+.bar { width: 150px; height: 10px; border-radius: 5px; background: #EEF1F6; overflow: hidden; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #8FB2FF, #2F6BFF); border-radius: 5px; transform-origin: 0 50%; }
+.pct { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--blue-deep); }
+.status { position: absolute; left: 0; top: 0; height: 44px; display: flex; align-items: center; }
+.chip { position: absolute; left: 0; top: 0; height: 44px; padding: 0 18px 0 14px; border-radius: 999px; display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 500; white-space: nowrap; opacity: 0; }
+.c1 { background: #F2F4F7; color: #475467; } .c2 { background: #EAF1FF; color: #1D4ED8; } .c3 { background: #2F6BFF; color: #fff; }
+
+#pf { left: 0; top: 698px; width: 1050px; height: 102px; padding: 0 40px; border-top: 1px solid var(--line); display: flex; align-items: center; background: #FAFBFD; }
+#reach { font-size: 24px; color: var(--muted); }
+#reach b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+#approve { margin-left: auto; height: 64px; padding: 0 30px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 24px; font-weight: 500;
+  display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 28px -10px rgba(47,107,255,0.75), inset 0 1px 0 rgba(255,255,255,0.25); }
+#ripple { left: 0; top: 0; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--blue); opacity: 0; }
+#cursor { left: 1840px; top: 1040px; width: 48px; height: 56px; opacity: 0; transform-origin: 6px 4px; }
+#toast { left: 120px; top: 640px; display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 28px 0 18px; border-radius: 22px; background: var(--ink); color: #fff;
+  font-size: 26px; font-weight: 500; letter-spacing: -0.01em; opacity: 0; box-shadow: 0 20px 40px -18px rgba(11,18,32,0.6); }
+#toast .ck { width: 42px; height: 42px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="9.4" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+
+  <div id="kick" class="abs"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8 5.8 1.9-5.8 1.9L12 18.4l-1.9-5.8L4.3 10.7l5.8-1.9z"/></svg></span><span data-slot="agent-label">Kite marketing agent</span></div>
+  <div id="hA" class="abs hd" data-slot="headline-1">Finds the right <span class="grad">creators.</span></div>
+  <div id="hB" class="abs hd" data-slot="headline-2">Then does the <span class="grad">outreach.</span></div>
+
+  <div id="panel" class="abs">
+    <div id="ph" class="abs"><span class="mk"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8 5.8 1.9-5.8 1.9L12 18.4l-1.9-5.8L4.3 10.7l5.8-1.9z"/></svg></span>
+      <div><div id="ptitle" data-slot="panel-title">Shortlist for the spring launch</div><div id="psub" data-slot="panel-sub">Matched on audience, niche and past results</div></div>
+      <div id="pcount"><span id="pc-a" data-slot="count-shortlist">6 creators</span><span id="pc-b" style="position:absolute;opacity:0"><span id="repn">0</span> <span data-slot="replied-label">of 6 replied</span></span></div>
+    </div>
+    <div id="prog" class="abs"><div id="progf"></div></div>
+    <div id="rows"></div>
+    <div id="pf" class="abs"><div id="reach"><span data-slot="reach-label">Combined reach</span> <b id="reachv">0.0M</b></div>
+      <div id="approve"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span data-slot="approve">Approve and send</span></div>
+    </div>
+    <div id="ripple" class="abs"></div>
+  </div>
+
+  <div id="toast" class="abs"><span class="ck"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span data-slot="toast">4 creators said yes</span></div>
+  <svg id="cursor" class="abs" viewBox="0 0 44 52"><path d="M4 3 L39 27 Q42 29.5 38.5 30.5 L25 33 L32 47 Q33 49.5 30.5 50.5 L27 52 Q24.5 53 23.5 50.5 L17 36.5 L7.5 45 Q4.5 47.5 4 43.5 Z" fill="#0B1220" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
+</div>
+
+<script>
+const PARAMS = {
+  creators: [
+    ['MO', '@mayaonthego', 'Travel and gear', '212K', 96, 3],
+    ['DR', '@dan.runs', 'Running coach', '148K', 93, 3],
+    ['LK', '@lenakitchen', 'Home cooking', '305K', 91, 2],
+    ['TS', '@tomsetups', 'Desk setups', '96K', 89, 3],
+    ['AN', '@aria.notes', 'Study tips', '178K', 87, 3],
+    ['JB', '@jonbuilds', 'Weekend DIY', '64K', 84, 2],
+  ],
+  statusLabels: ['Sent', 'Opened', 'Replied'],
+  reach: 1.0,
+};
+const DUR = 9.4;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+const AVC = ['#1D4ED8', '#2F6BFF', '#4D8DFF', '#1638A8', '#8FB2FF', '#2F6BFF'];
+const ICON = {
+  1: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/></svg>',
+  2: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  3: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+};
+PARAMS.creators.forEach(([ini, h, n, f, m], i) => {
+  const r = document.createElement('div'); r.className = 'row abs'; r.style.top = (122 + i * 96) + 'px';
+  if (i === 0) r.style.borderTop = '0';
+  r.innerHTML = `<div class="av" style="background:${AVC[i]}">${ini}</div>
+    <div class="who"><div class="hn" data-slot="c${i + 1}-handle">${h}</div><div class="ni" data-slot="c${i + 1}-niche">${n}</div></div>
+    <div class="fl"><span data-slot="c${i + 1}-followers">${f}</span><small data-slot="followers-unit">followers</small></div>
+    <div class="mt"><div class="match"><div class="bar"><i></i></div><span class="pct">0%</span></div>
+      <div class="chip c1">${ICON[1]}<span>${PARAMS.statusLabels[0]}</span></div>
+      <div class="chip c2">${ICON[2]}<span>${PARAMS.statusLabels[1]}</span></div>
+      <div class="chip c3">${ICON[3]}<span>${PARAMS.statusLabels[2]}</span></div></div>`;
+  $('#rows').append(r);
+});
+const rows = $$('.row');
+
+// ── S1 · 0.1–1.5 · promise centred, then it docks to the left column
+gsap.set('#hA', { x: 0 });
+const hAw = splitWords($('#hA'));
+const hBw = splitWords($('#hB'));
+tl.fromTo('#hA', { x: 540, y: 0, scale: 1.25 }, { x: 540, y: 0, scale: 1.25, duration: 0.01 }, 0);
+tl.fromTo(hAw, { opacity: 0, y: 30, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.09 }, 0.12);
+tl.to('#hA', { x: 0, scale: 1, duration: 1.0, ease: 'expo.inOut' }, 1.3);
+tl.fromTo('#kick', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 1.95);
+
+// ── S2 · 1.55–4.5 · the shortlist builds, matches fill, reach counts up
+tl.fromTo('#panel', { opacity: 0, x: 120, scale: 0.96 }, { opacity: 1, x: 0, scale: 1, duration: 1.0, ease: 'expo.out' }, 1.6);
+gsap.set('#progf', { scaleX: 0 });
+tl.to('#progf', { scaleX: 1, duration: 1.6, ease: 'power2.inOut' }, 1.9);
+tl.to('#progf', { opacity: 0, duration: 0.3 }, 3.6);
+rows.forEach((r, i) => {
+  const t = 2.0 + i * 0.16;
+  const m = PARAMS.creators[i][4];
+  tl.fromTo(r, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, t);
+  tl.fromTo(r.querySelector('.bar i'), { scaleX: 0 }, { scaleX: m / 100, duration: 0.9, ease: 'expo.out' }, t + 0.15);
+  const o = { v: 0 }, pct = r.querySelector('.pct');
+  tl.to(o, { v: m, duration: 0.9, ease: 'expo.out', onUpdate: () => { pct.textContent = Math.round(o.v) + '%'; } }, t + 0.15);
+});
+const rc = { v: 0 };
+tl.to(rc, { v: PARAMS.reach, duration: 1.4, ease: 'expo.out', onUpdate: () => { $('#reachv').textContent = rc.v.toFixed(1) + 'M'; } }, 2.3);
+
+// cursor presses approve
+const AX = 770 + 1050 - 40 - 140, AY = 140 + 698 + 51;
+tl.set('#cursor', { opacity: 1 }, 3.45);
+tl.fromTo('#cursor', { x: 0, y: 0 }, { x: AX - 1840, y: AY - 1040, duration: 0.75, ease: 'power3.inOut' }, 3.45);
+tl.to('#cursor', { scale: 0.82, duration: 0.08, ease: 'power2.out' }, 4.2);
+tl.to('#cursor', { scale: 1, duration: 0.16, ease: 'power2.out' }, 4.28);
+tl.to('#approve', { scale: 0.94, duration: 0.08, ease: 'power2.out' }, 4.22);
+tl.to('#approve', { scale: 1, duration: 0.3, ease: 'back.out(3)' }, 4.3);
+gsap.set('#ripple', { x: AX - 770 - 32, y: AY - 140 - 32 });
+tl.fromTo('#ripple', { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 3, duration: 0.6, ease: 'expo.out', immediateRender: false }, 4.23);
+tl.to('#cursor', { opacity: 0, x: '+=60', y: '+=70', duration: 0.4, ease: 'power3.in' }, 4.55);
+
+// ── S3 · 4.5–9.4 · headline swaps; each row moves sent → opened → replied
+tl.to(hAw, { opacity: 0, y: -30, filter: 'blur(10px)', duration: 0.4, ease: 'power3.in', stagger: 0.03 }, 4.45);
+tl.fromTo(hBw, { opacity: 0, y: 30, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.09 }, 4.75);
+tl.to('#approve', { opacity: 0.4, duration: 0.4 }, 4.6);
+tl.to(['#ptitle', '#psub', '#pc-a'], { opacity: 0, duration: 0.25 }, 4.6);
+// swap header copy by cross-fading duplicate nodes
+const t2 = document.createElement('div'); t2.id = 'ptitle2'; t2.setAttribute('data-slot', 'panel-title-2'); t2.textContent = 'Outreach in progress';
+t2.style.cssText = 'position:absolute;left:114px;top:28px;font-size:30px;font-weight:600;letter-spacing:-0.02em;opacity:0';
+const s2 = document.createElement('div'); s2.id = 'psub2'; s2.setAttribute('data-slot', 'panel-sub-2'); s2.textContent = 'Personal emails, sent from your account';
+s2.style.cssText = 'position:absolute;left:114px;top:68px;font-size:22px;color:#667085;opacity:0';
+$('#ph').append(t2, s2);
+tl.to(['#ptitle2', '#psub2'], { opacity: 1, duration: 0.5, ease: 'power2.out' }, 4.85);
+const rep = { v: 0 };
+tl.to('#pc-b', { opacity: 1, duration: 0.3 }, 4.9);
+tl.set('#pc-a', { display: 'none' }, 4.9);
+tl.set('#pc-b', { position: 'static' }, 4.9);
+tl.set('#progf', { scaleX: 0, opacity: 1 }, 4.85);
+tl.to('#progf', { scaleX: 1, duration: 3.3, ease: 'power1.inOut' }, 4.9);
+
+const REPLIED = [];
+rows.forEach((r, i) => {
+  const t = 4.95 + i * 0.12;
+  const fin = PARAMS.creators[i][5];
+  const [c1, c2, c3] = r.querySelectorAll('.chip');
+  tl.to(r.querySelector('.match'), { opacity: 0, x: -20, duration: 0.3, ease: 'power3.in' }, t);
+  tl.fromTo(c1, { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.5, ease: 'expo.out' }, t + 0.25);
+  const t2b = 5.9 + i * 0.22;
+  tl.to(c1, { opacity: 0, duration: 0.2 }, t2b);
+  tl.fromTo(c2, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.4)' }, t2b);
+  if (fin === 3) {
+    const t3 = 6.9 + i * 0.2;
+    tl.to(c2, { opacity: 0, duration: 0.2 }, t3);
+    tl.fromTo(c3, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.4)' }, t3);
+    tl.to(r, { backgroundColor: '#F5F8FF', duration: 0.4 }, t3);
+    REPLIED.push(t3);
+  }
+});
+const repP = { p: 0 };
+const drawRep = () => { const now = 4.9 + repP.p * (DUR - 4.9); $('#repn').textContent = REPLIED.filter(t => now >= t).length; };
+tl.fromTo(repP, { p: 0 }, { p: 1, duration: DUR - 4.9, ease: 'none', onUpdate: drawRep }, 4.9);
+tl.fromTo('#toast', { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'expo.out' }, 8.1);
+</script>
+</body>
+</html>

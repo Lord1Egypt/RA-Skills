@@ -1,0 +1,39 @@
+{
+  "glass": [
+    ".tag"
+  ],
+  "hide": [
+    "[data-slot=\"sketch-stage\"]"
+  ],
+  "tintMedia": [
+    "#pv-color img",
+    "#pv-color video"
+  ],
+  "dropSlots": [
+    "sketch-stage"
+  ],
+  "media": [
+    {
+      "name": "product-sketch",
+      "selector": "#pv-sketch video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "line sketch of the product turning; shown through a 520px circle with grayscale + multiply, so any clean line drawing works (poster/still frames in #pv-sketch img)"
+    },
+    {
+      "name": "product-render",
+      "selector": "#pv-color video",
+      "kind": "footage",
+      "aspect": "16:9",
+      "note": "finished colour render of the same product, framed to match the sketch inside the circle (poster/still frames in #pv-color img)"
+    },
+    {
+      "name": "world-photo",
+      "selector": "#world img",
+      "kind": "photo",
+      "aspect": "20:11",
+      "note": "landscape that blooms out behind the product"
+    }
+  ],
+  "css": "#world-tint { background: linear-gradient(180deg, rgba(241,243,246,0.26) 0%, rgba(16,18,22,0.12) 100%) !important; }"
+}

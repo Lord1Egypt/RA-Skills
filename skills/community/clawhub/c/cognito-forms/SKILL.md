@@ -1,7 +1,7 @@
 ---
 name: cognito-forms
 description: |
-  Cognito Forms API integration with managed OAuth. Access forms, entries, and documents.
+  Cognito Forms API integration with managed OAuth. List and read forms; list, read, create, update, and delete form entries; set a form's availability (when it opens and closes and the message shown while it is unavailable); and read entry documents and uploaded files.
   Use this skill when users want to create, read, update, or delete form entries, or retrieve form submissions.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Calls run through the `maton` CLI with OAuth login, or over raw HTTP with a Maton API key where the CLI cannot be installed. Every call is authenticated as the user's connection and reaches only what that connection's authorization allows, which the provider enforces on every request; the endpoints documented here are the ones this skill uses, and any other endpoint of this app needs the user to ask for it by name. Default to read and list calls, and confirm every write or new connection with the user.

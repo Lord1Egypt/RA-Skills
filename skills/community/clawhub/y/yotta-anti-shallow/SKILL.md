@@ -1,12 +1,12 @@
 ---
 name: yotta-anti-shallow
 slug: yotta-anti-shallow
-version: 1.4.4
+version: 1.4.5
 displayName: 元谨·严谨执行助手
 summary: 防敷衍规则引擎：深入分析、全链路验证、根因追溯时强制严谨执行，先分析后动手。
 description: '元谨 —— 当检测到用户需要深入分析、全链路验证、根因追溯、严谨执行、细致检查时激活规则；此外，任何达到 L3（复杂）及以上复杂度的任务也会自动适用本规则，无需用户显式唤醒。触发：防敷衍、敷衍、灌水、糊弄、水货、深入、严谨、细致、仔细、全链路、根因、审视、反思、自我检查、追溯、验证、证明、认真、别糊弄、上规则、不要敷衍、恢复规则、加载防敷衍。边界：质量纪律规则，不执行代码、不调用外部工具，不替代测试或人工复核。'
 tags: [严谨执行, 根因分析, 全链路验证, 防敷衍, 工作质量, rigor]
-category: education
+category: ai-agent
 license: MIT
 homepage: https://github.com/YottaMeta/yotta-anti-shallow
 agent_created: true

@@ -6,9 +6,15 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**22 endpoints across 1 platform group(s).**
+**25 endpoints across 1 platform group(s).**
 
-## Cricinfo (22)
+## Cricinfo (25)
+
+### `cricinfo_ball_by_ball`
+
+- **HTTP:** `GET /cricinfo/ball-by-ball`
+- **What:** Get a bounded Cricinfo ball-by-ball window. Returns the structured deliveries that Cricinfo's public ball-by-ball commentary page includes in its first load: the most recent overs (usually two to four, about 12 to 20 balls) of the current innings, or of the final innings once the match is over. It is not the full match, and repeating the call returns the same latest window. `window` states exactly what was returned: the `inning`, `first_over` and `last_over` (1-based over numbers), `over_count` and `ball_count`; `has_older_balls` is true when the innings has earlier balls that this endpoint cannot return, `next_older_over` names the newest over left out, `covers_full_innings` is true only when the window starts at over 1 with nothing older, and `paging_supported` is always false. `innings` lists every innings with `in_window` marking the one covered. Each ball carries batter, non-striker and bowler identities, runs and extras, boundary and wicket flags with dismissal text, pitch line and length, shot type and control, wagon-wheel coordinates, cleaned commentary text and an end-of-over summary on an over's last ball. Before a match starts the window is empty. Use `/cricinfo/commentary` for the live-score page's mixed ball and editorial commentary feed, and `/cricinfo/match-statistics` for over-by-over totals of every innings.
+- **Params:** `url` (string, **required**) — Canonical Cricinfo match URL (full-scorecard, live-cricket-score or any match tab)
 
 ### `cricinfo_calendar`
 
@@ -39,6 +45,18 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /cricinfo/match`
 - **What:** Get a Cricinfo match scorecard. Returns a public Cricinfo match scorecard with match state, team scores, and available innings totals and batter/bowler lines. Upcoming matches return an empty innings list. `url` must be a canonical `https://www.cricinfo.com/series/.../(full-scorecard|live-cricket-score)` URL; live-score URLs are normalized to the paired scorecard.
 - **Params:** `url` (string, **required**) — Canonical Cricinfo full-scorecard or live-cricket-score URL
+
+### `cricinfo_match_impact_player`
+
+- **HTTP:** `GET /cricinfo/match-impact-player`
+- **What:** Get Cricinfo match impact-player ratings. Returns Cricinfo's Impact Player table for one match: every player's total, batting and bowling impact scores with the raw runs, balls faced, wickets and runs conceded and Cricinfo's context-adjusted smart runs and smart wickets, plus the most valued player. `batted`, `bowled` and `fielded` are `yes` or `dnb` (did not bat or bowl). Cricinfo publishes this table only for some matches (on 2026-11-16 one of six sampled matches had it); for any other match the endpoint returns 404. `url` may be any canonical Cricinfo match URL (scorecard, live score or a match tab).
+- **Params:** `url` (string, **required**) — Canonical Cricinfo match URL (full-scorecard, live-cricket-score or any match tab)
+
+### `cricinfo_match_statistics`
+
+- **HTTP:** `GET /cricinfo/match-statistics`
+- **What:** Get Cricinfo match statistics. Returns the public Stats tab of one Cricinfo match: the featured batting performances (runs, balls, strike rate, shot control, best scoring shot and runs per wagon-wheel zone) and bowling performances (dots, economy and pitch-map cells), and for every innings the totals and extras, partnerships, fall of wickets, phase splits, over-by-over runs with running totals and run rates, and DRS reviews. Phase `type` is `powerplay`, `middle_overs` or `final_overs`. Before a match starts the innings and performance lists are empty and `head_to_head` lists the teams' previous meetings. Over-by-over rows, phases and DRS reviews are empty when Cricinfo has not published them for an innings, for example during a live multi-day match. `url` may be any canonical Cricinfo match URL (scorecard, live score or a match tab).
+- **Params:** `url` (string, **required**) — Canonical Cricinfo match URL (full-scorecard, live-cricket-score or any match tab)
 
 ### `cricinfo_news`
 

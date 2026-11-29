@@ -413,7 +413,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `hermes_product`
 
 - **HTTP:** `GET /hermes/product`
-- **What:** Get a Hermès product. Returns one Hermès product's full detail: title, description, dimensions, the Hermès colour name, country of manufacture, price with its market currency, stock, every product image, and the complete colour and size variant matrix with per-variant sku, price, stock and image. Care, gift and delivery text are returned as Hermès' own HTML fragments. sku accepts the reference-plus-colour form (H252013Z BM), the fuller listing sku that also carries size (H252013Z BM360), or the URL identifier returned by hermes-products (H252013ZvBM).
+- **What:** Get a Hermès product. Returns one Hermès product's full detail: title, description, dimensions, the Hermès colour name, country of manufacture, price with its market currency, stock, every product image, and the complete colour and size variant matrix with per-variant sku, price, stock and image. Care, gift and delivery text are returned as Hermès' own HTML fragments. sku accepts a sku returned by hermes-category or hermes-search, with or without a space (H252013Z BM360, H084134CKAA), the reference-plus-colour form (H252013Z BM), or a product_id returned by hermes-products (H252013ZvBM).
 - **Params:** `locale` (string, optional) — Market and language. One of: at_de, au_en, be_en, be_fr, br_pt, ca_en, ca_fr, ch_de, ch_fr, cz_en, de_de, dh_en, dk_en, es_es, fi_en, fr_fr, gr_en, hk_en, ie_en, it_it, jp_ja, kr_ko, lu_fr, mo_en, mx_es, my_en, nl_en, no_en, pl_en, pt_en, ri_en, se_en, sg_en, th_en, tw_zh, uk_en, us_en; `sku` (string, **required**) — Hermès product sku, in any of the accepted forms
 
 ### `hermes_product_recommendations`
@@ -795,7 +795,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `yoox_categories`
 
 - **HTTP:** `GET /yoox/categories`
-- **What:** List YOOX categories. Lists YOOX categories grouped by department (`women`, `men` and `kids`), each with its name, slug and URL. Every category slug is valid as `category` in YOOX search. Calls can take up to about 80 seconds, and a call that cannot finish, or one made while YOOX shows its maintenance page, returns `503`.
+- **What:** List YOOX categories. Lists YOOX categories grouped by department (`women`, `men` and `kids`), each with its name, slug and URL. Every category slug is valid as `category` in YOOX search. The department pages are read together; if YOOX refuses some of them, the response holds the rest, sets `partial` to true and names the missing ones in `unavailable_departments`. Calls can take up to about 80 seconds, and a call that reads no department, including while YOOX shows its maintenance page, returns `503`.
 - **Params:** _none_
 
 ### `yoox_designers`

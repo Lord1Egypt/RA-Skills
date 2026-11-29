@@ -1,0 +1,106 @@
+{
+  "slug": "bs-launchmotion-ui-research-evidence-recreated",
+  "title": "Ad Remake",
+  "mode": "dark",
+  "durationSeconds": 9.4,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "slots": {
+    "intro": "Scanning competitor ads",
+    "status": "1,240 ads scanned",
+    "board-title": "The ads winning your category",
+    "views-1": "68K",
+    "views-2": "312K",
+    "views-3": "126K",
+    "views-4": "84K",
+    "views-5": "287K",
+    "rank-1": "Top 1",
+    "rank-2": "Top 2",
+    "why-headline": "Why these two win",
+    "insight-1": "Hooks in one second",
+    "insight-2": "Shows the offer by 3 s",
+    "product": "Kite Ad Studio",
+    "final-headline": "Remade for your brand.",
+    "final-sub": "Same winning hooks. Your product, your voice.",
+    "cta": "2 new ads ready to launch",
+    "brand-tag-1": "Your version",
+    "brand-est-1": "140K",
+    "brand-est-label-1": "est. views",
+    "brand-tag-2": "Your version",
+    "brand-est-2": "265K",
+    "brand-est-label-2": "est. views",
+    "PARAMS.scanned": "1240"
+  },
+  "limits": {
+    "intro": 26,
+    "status": 22,
+    "board-title": 32,
+    "views-1": 6,
+    "views-2": 6,
+    "views-3": 6,
+    "views-4": 6,
+    "views-5": 6,
+    "rank-1": 8,
+    "rank-2": 8,
+    "why-headline": 22,
+    "insight-1": 22,
+    "insight-2": 22,
+    "product": 18,
+    "final-headline": 24,
+    "final-sub": 48,
+    "cta": 28,
+    "brand-tag-1": 14,
+    "brand-est-1": 6,
+    "brand-est-label-1": 12,
+    "brand-tag-2": 14,
+    "brand-est-2": 6,
+    "brand-est-label-2": 12,
+    "PARAMS.scanned": 6
+  },
+  "notes": {
+    "intro": "followed by PARAMS.scanned counter",
+    "views-1": "counts up from 0; number + K suffix",
+    "why-headline": "last two words render in the blue gradient",
+    "final-headline": "last two words render in the blue gradient",
+    "brand-est-1": "counts up from 0",
+    "brand-est-2": "counts up from 0",
+    "PARAMS.scanned": "number of ads scanned, counts up in the intro pill"
+  },
+  "logos": [],
+  "media": [
+    {
+      "name": "agent-avatar",
+      "selector": ".avatar img",
+      "kind": "avatar",
+      "aspect": "1:1",
+      "count": 2,
+      "note": "agent / product mark in the scanning pill and the eyebrow pill"
+    },
+    {
+      "name": "competitor-ads",
+      "selector": ".card .media img, .card .media video",
+      "kind": "footage",
+      "aspect": "300:533",
+      "count": 5,
+      "note": "vertical competitor ads on the research board; #c1 and #c4 are the two winners"
+    },
+    {
+      "name": "remade-ads",
+      "selector": ".brand .media img, .brand .media video",
+      "kind": "footage",
+      "aspect": "340:604",
+      "count": 2,
+      "note": "the brand's remade vertical ads"
+    }
+  ],
+  "themes": [
+    "blue",
+    "mono",
+    "orange"
+  ],
+  "fonts": {
+    "display": "Smiley Sans",
+    "ui": "Inter"
+  }
+}

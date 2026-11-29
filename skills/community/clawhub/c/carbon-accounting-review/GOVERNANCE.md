@@ -1,6 +1,6 @@
 # Skill card — Carbon Accounting Review
 
-- Author: Simon Huang. Original release: 2026-11-12. Version date: 2026-11-22. Version: 1.1.0.
+- Author: Simon Huang. Original release: 2026-11-12. Version date: 2026-11-29. Version: 1.1.1.
 - Purpose: evidence-led inventory/disclosure review and PCF/software-method screening.
 - Audience: sustainability teams, consultants, analysts and carbon-software developers.
 - Inputs: user-authorized evidence; optional public authority sources; synthetic examples.

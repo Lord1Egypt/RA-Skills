@@ -49,14 +49,15 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:                                            # pragma: no cover
         pass
 
-BASELINE_COMMIT = "9c2670d3bc"
-BASELINE_VER = "0.2.2-rc.5"
+BASELINE_COMMIT = "841f76d3c5"
+BASELINE_VER = "0.2.3-alpha.3"
 
 # ── 断言表 ──────────────────────────────────────────────────────────────────
 # 格式：ID,等级,说明,模式,作用域
 #   等级：S 结构性公理 / M 接口名 / L 仓库布局 / N 否定性论断
 #   模式：g:<正则> 文本检索 | f:<相对路径> 文件存在 | d:<相对路径> 目录存在
 #         nf:<文件名> 文件不应存在 | nd:<目录名> 目录不应存在
+#         nfr:<glob> 仓库**根**不应存在该文件（不递归；2026-11-22 新增，见 N01）
 #         nt:<正则> tag 不应匹配 | nl:<正则> 提交信息不应匹配
 # 注意：说明字段里不要出现英文逗号以外的分隔歧义；字段数固定为 5。
 CHECKS = r"""
@@ -108,8 +109,8 @@ L02,L,loader 配置校验实现,f:vendor/loader/src/config/group.ts,-
 L03,L,CLI 插件安装实现,f:apps/cli/src/plugin.ts,-
 L04,L,官方纯配置组合包补丁,f:packages/bundle/base/cordis.patch.yml,-
 L05,L,顶层目录布局（packages/vendor/apps/docs）,d:vendor,-
-N01,N,仓库没有 CHANGELOG 文件（变更史只在 git 与 .agents/notes）,nf:CHANGELOG*,-
-N02,N,提交不使用 BREAKING CHANGE 页脚（只用 type(scope)!: 标题标记）,nl:BREAKING CHANGE,-
+N01,N,仓库根没有 CHANGELOG 文件（变更史只在 git 与 .agents/notes；唯一的 CHANGELOG 属 experimental/timeline 包内文档）,nfr:CHANGELOG*,-
+N02,N,旧执行器包名 dsh-tool-executor 已无残留引用（0.2.3-alpha.3 起整体改名 tool-registry）,na:deepseek-ai/dsh-tool-executor,packages
 N03,N,不存在 packages/ui/（TUI 前端已归档）,nd:ui,packages
 N04,N,版本号不连续：不存在 0.1.4,nt:0\.1\.4,-
 N05,N,不采用 changesets 发布流程（无 .changeset/）,nf:.changeset,-
@@ -306,6 +307,31 @@ def main():
                     f"  {cid}  [{tier}] {desc}\n        缺失目录: {payload}")
                 if not args.quiet:
                     log(f"  STALE  {cid:<4} [{tier}] {desc}")
+
+        elif kind == "nfr":
+            # 断言「仓库**根**不存在匹配该 glob 的文件」，只看根层、不递归。
+            # 2026-11-22 新增：`nf:` 会递归整棵树，`dsh-v0.2.3-alpha.1` / `dsh-v0.2.3-alpha.2` 起
+            # `packages/experimental/timeline/docs/CHANGELOG.md` 出现后，
+            # 原 N01（「仓库没有 CHANGELOG」）就被一个**包内文档**推翻 ——
+            # 那条断言真正要守的是「仓库根没有可读的发布级变更史」。
+            found = None
+            if target.is_dir():
+                rx = re.compile("^" + re.escape(payload).replace(r"\*", ".*") + "$", re.I)
+                for p in sorted(target.iterdir()):
+                    if p.is_file() and rx.match(p.name):
+                        found = p
+                        break
+            if found is None:
+                holds += 1
+                if not args.quiet:
+                    log(f"  HOLDS  {cid:<4} [{tier}] {desc}")
+            else:
+                stale += 1
+                stale_rows.append(
+                    f"  {cid}  [{tier}] 否定论断已被推翻：{desc}\n"
+                    f"        断言仓库根不存在，却找到: {found}")
+                if not args.quiet:
+                    log(f"  STALE  {cid:<4} [{tier}] {desc}（否定论断失效）")
 
         elif kind == "nf":
             # 断言「不存在该文件」；命中即否定被推翻

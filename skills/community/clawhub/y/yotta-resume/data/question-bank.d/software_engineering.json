@@ -1,0 +1,744 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "role_family": "software_engineering",
+  "questions": [
+    {
+      "question_id": "sec-swe-knowledge-001",
+      "role_family": "software_engineering",
+      "level": "junior",
+      "dimension": "需求澄清与验收",
+      "kind": "knowledge",
+      "prompt": "请解释“业务目标、边界条件和可测试验收标准”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "f34850d459019aaac269984e6b2a84607f3e8111c7e3b6b2585bd886c103488a"
+    },
+    {
+      "question_id": "sec-swe-knowledge-002",
+      "role_family": "software_engineering",
+      "level": "junior",
+      "dimension": "领域模型",
+      "kind": "knowledge",
+      "prompt": "请解释“领域边界、聚合职责和状态转换”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "02bccdd47ae5e7c39b0008a566cf1530c06fc391f7eeff1274e631e91446302d"
+    },
+    {
+      "question_id": "sec-swe-knowledge-003",
+      "role_family": "software_engineering",
+      "level": "junior",
+      "dimension": "API 契约",
+      "kind": "knowledge",
+      "prompt": "请解释“接口版本、错误语义和兼容策略”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a5ba4c638f4740110d5a336f8fd1993b2b7f57ec31a85047a7488871febb457e"
+    },
+    {
+      "question_id": "sec-swe-knowledge-004",
+      "role_family": "software_engineering",
+      "level": "junior",
+      "dimension": "数据库事务",
+      "kind": "knowledge",
+      "prompt": "请解释“事务边界、隔离级别和一致性取舍”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "92be69359e7f5650f4ba727a399dcad252f131d1ce2f0bd2164c162f0c5f8d60"
+    },
+    {
+      "question_id": "sec-swe-knowledge-005",
+      "role_family": "software_engineering",
+      "level": "junior",
+      "dimension": "缓存一致性",
+      "kind": "knowledge",
+      "prompt": "请解释“缓存失效、回源和异常降级”的目标、基本步骤、常见误区和至少两项验证证据。",
+      "expected_evidence": [
+        "目标与边界",
+        "基本步骤",
+        "常见误区",
+        "验证证据"
+      ],
+      "followups": [
+        "哪些结论不能只凭工具输出，需要人工确认？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "5b48d8ae71d7bb8c6055e8d636660db526b899a74d14a2f445f97d0d42b85d06"
+    },
+    {
+      "question_id": "sec-swe-knowledge-006",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "并发与幂等",
+      "kind": "knowledge",
+      "prompt": "请围绕“重复请求、竞态条件和幂等键设计”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "fd29ab0c58eeb72656824fa0774893ebe94e9811020a9816724943fe22e2cbbd"
+    },
+    {
+      "question_id": "sec-swe-knowledge-007",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "可观测性",
+      "kind": "knowledge",
+      "prompt": "请围绕“日志、指标、链路追踪和告警关联”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "38db6b7fe9b29a78b3b6cf4fb8f12e17ed907185990cbd5cfc1cb751c8720576"
+    },
+    {
+      "question_id": "sec-swe-knowledge-008",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "性能剖析",
+      "kind": "knowledge",
+      "prompt": "请围绕“瓶颈定位、基线、压测和结果验证”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "69f2be685308a03bbf03b2972252f3466eecf0dd514ec4491817531da8274300"
+    },
+    {
+      "question_id": "sec-swe-knowledge-009",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "故障隔离",
+      "kind": "knowledge",
+      "prompt": "请围绕“超时、熔断、限流和降级边界”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "24764faf3efd8b2c226c683127348aa5f2486488aad056bc82cf7c081a74d925"
+    },
+    {
+      "question_id": "sec-swe-knowledge-010",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "灰度发布",
+      "kind": "knowledge",
+      "prompt": "请围绕“灰度范围、监控指标和回滚条件”给出一次真实项目中的处理流程，说明输入、关键判断、交付物、失败降级和复核证据。",
+      "expected_evidence": [
+        "场景范围",
+        "关键判断",
+        "处理流程",
+        "交付物",
+        "失败降级",
+        "复核证据"
+      ],
+      "followups": [
+        "如果关键输入缺失，你会如何降级而不是猜测？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "aeec4db83767bcc3bc904ab9099b1651b4a694fcc2378a4b40cc6f4971a966b2"
+    },
+    {
+      "question_id": "sec-swe-knowledge-011",
+      "role_family": "software_engineering",
+      "level": "senior",
+      "dimension": "单元测试",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“测试边界、关键分支和可维护性”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "4579d8cf35bf20af25551c3dc147de60331721ed0c0526791f51670240d21116"
+    },
+    {
+      "question_id": "sec-swe-knowledge-012",
+      "role_family": "software_engineering",
+      "level": "senior",
+      "dimension": "集成测试",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“服务协作、契约测试和环境差异”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "9065421d820032168572a87c8a79fbd7774bf7052b2d34b5b77c9246e96337c2"
+    },
+    {
+      "question_id": "sec-swe-knowledge-013",
+      "role_family": "software_engineering",
+      "level": "senior",
+      "dimension": "安全编码",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“输入处理、身份校验和最小权限”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "6add942080ab13bdc9164a0c34b9e838f4ec8daac4ac9faec8b1de9a353c09b2"
+    },
+    {
+      "question_id": "sec-swe-knowledge-014",
+      "role_family": "software_engineering",
+      "level": "senior",
+      "dimension": "依赖治理",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“依赖升级、许可证和供应链风险”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "e78f5f79d32e06cd983c2a0c5f8372c4b286d38575265c1ee134b9498871a0be"
+    },
+    {
+      "question_id": "sec-swe-knowledge-015",
+      "role_family": "software_engineering",
+      "level": "senior",
+      "dimension": "CI/CD 门禁",
+      "kind": "knowledge",
+      "prompt": "请设计一套覆盖“构建、测试、制品和发布门禁”的可验证方案，说明适用范围、风险取舍、监控指标、回滚条件和改进机制。",
+      "expected_evidence": [
+        "适用范围",
+        "风险取舍",
+        "监控指标",
+        "回滚条件",
+        "验证证据",
+        "改进机制"
+      ],
+      "followups": [
+        "如果监控指标改善但风险信号没有下降，你会如何调整方案？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "dc05fb2f1ff6a8434ce95e643524fb8d9a56f0c843064a00f55e936e42aec97a"
+    },
+    {
+      "question_id": "sec-swe-knowledge-016",
+      "role_family": "software_engineering",
+      "level": "lead",
+      "dimension": "代码评审",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“评审范围、风险和可验证结论”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "17038dfde632167573a7fa7391a67be9089dfd851fcfe02f748e1e70d3aefd7e"
+    },
+    {
+      "question_id": "sec-swe-knowledge-017",
+      "role_family": "software_engineering",
+      "level": "lead",
+      "dimension": "遗留系统演进",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“渐进替换、兼容和退出计划”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "7a0bbe0ba6c895b9d68ea04288175ab5845463ced54d2d0ac53ae2f063e94ceb"
+    },
+    {
+      "question_id": "sec-swe-knowledge-018",
+      "role_family": "software_engineering",
+      "level": "lead",
+      "dimension": "事故复盘",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“时间线、影响、根因和复发防护”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "fc02270425714478e22b9b30354194bae2f0db288aaefd3059827b9b024decde"
+    },
+    {
+      "question_id": "sec-swe-knowledge-019",
+      "role_family": "software_engineering",
+      "level": "lead",
+      "dimension": "容量评估",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“容量假设、压测模型和扩容边界”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "219622a3ec56a1f31becd63d9fa94f076538fa63c931285f41e316b619e99ebb"
+    },
+    {
+      "question_id": "sec-swe-knowledge-020",
+      "role_family": "software_engineering",
+      "level": "lead",
+      "dimension": "研发效能",
+      "kind": "knowledge",
+      "prompt": "如果由你负责“交付周期、质量指标和度量偏差”的标准与治理，请说明职责分工、度量方式、例外审批、审计留痕和持续改进。",
+      "expected_evidence": [
+        "职责分工",
+        "度量方式",
+        "例外审批",
+        "审计留痕",
+        "改进闭环",
+        "决策依据"
+      ],
+      "followups": [
+        "你如何证明例外项在到期前被重新评审？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "04636c753e9df3bcfda193dd4e8b2391d0d2587ec84101c73231f223ffe87946"
+    },
+    {
+      "question_id": "sec-swe-resume-001",
+      "role_family": "software_engineering",
+      "level": "junior",
+      "dimension": "业务与规模",
+      "kind": "resume_followup",
+      "prompt": "请把一项后端经历改写成业务场景、服务数量、用户或请求规模、技术栈和个人职责。",
+      "expected_evidence": [
+        "业务场景",
+        "服务规模",
+        "技术栈",
+        "个人职责"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1a0713b6cafceb11c51b69e4ba5bc1931a00021fdd94cc6e95a8171ace7be206"
+    },
+    {
+      "question_id": "sec-swe-resume-002",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "个人实现",
+      "kind": "resume_followup",
+      "prompt": "请区分你设计、实现、维护和只使用过的部分，并各给一个可核验证据。",
+      "expected_evidence": [
+        "设计责任",
+        "实现责任",
+        "维护责任",
+        "证据"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a80c12019488193cb5d9d3552508caea21cfffb563abd08b43e4af4d669379b3"
+    },
+    {
+      "question_id": "sec-swe-resume-003",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "质量验证",
+      "kind": "resume_followup",
+      "prompt": "请说明一次发布前的单元测试、集成测试、代码评审和验收结果，避免只写工具名称。",
+      "expected_evidence": [
+        "测试范围",
+        "集成验证",
+        "代码评审",
+        "验收结果"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a52cb00ca087f1d4bc6cfb9a2b5724d78723daf2c50cd4ea12e63c4388af1e0b"
+    },
+    {
+      "question_id": "sec-swe-resume-004",
+      "role_family": "software_engineering",
+      "level": "senior",
+      "dimension": "线上结果",
+      "kind": "resume_followup",
+      "prompt": "请说明一个可复核的上线结果：基线、指标、统计窗口、监控和回滚条件。",
+      "expected_evidence": [
+        "基线",
+        "指标",
+        "时间窗",
+        "监控",
+        "回滚"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "1aaab00783a6377b08d9751b7764ac55f7c060e47fcc31e3823b695a4b3cdefb"
+    },
+    {
+      "question_id": "sec-swe-resume-005",
+      "role_family": "software_engineering",
+      "level": "lead",
+      "dimension": "技术取舍",
+      "kind": "resume_followup",
+      "prompt": "请说明一次架构或技术选型的备选方案、约束、取舍依据和后续复盘。",
+      "expected_evidence": [
+        "备选方案",
+        "约束",
+        "取舍依据",
+        "复盘"
+      ],
+      "followups": [
+        "哪些数据尚未经你确认，不能写入简历？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 180,
+      "freshness_label": "current",
+      "content_hash": "a7ff14df653a34409f960c9288d587a88e152dc5ba615f37be0c00f26f18c22e"
+    },
+    {
+      "question_id": "sec-swe-scenario-001",
+      "role_family": "software_engineering",
+      "level": "mid",
+      "dimension": "核心接口延迟",
+      "kind": "scenario",
+      "prompt": "核心接口延迟在高峰期波动，业务要求三天内修复。请说明如何建立基线、定位瓶颈、控制变更风险、灰度验证和回滚。",
+      "expected_evidence": [
+        "高峰期基线",
+        "瓶颈证据",
+        "变更风险",
+        "灰度验证",
+        "回滚条件"
+      ],
+      "followups": [
+        "如果修复会改变接口语义，你会如何决定是否上线？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "b94da849ba03b37c6c4e4f9ea9fcf075c2a538ae4e58669556d82f806ef298d3"
+    },
+    {
+      "question_id": "sec-swe-scenario-002",
+      "role_family": "software_engineering",
+      "level": "senior",
+      "dimension": "数据库迁移",
+      "kind": "scenario",
+      "prompt": "一次数据库迁移在中途失败，部分服务和数据已切换。请说明停止条件、事务边界、数据校验、恢复顺序和对外沟通。",
+      "expected_evidence": [
+        "停止条件",
+        "事务边界",
+        "数据校验",
+        "恢复顺序",
+        "沟通口径"
+      ],
+      "followups": [
+        "你如何区分可回滚迁移和只能前滚的迁移？"
+      ],
+      "answer_boundary": "只讨论候选人真实参与的系统、代码、测试、发布和故障，不编造规模、指标或生产结果。",
+      "source_refs": [
+        "yotta-evidence-interview-v1"
+      ],
+      "status": "active",
+      "last_verified_at": "2026-11-29",
+      "stale_after_days": 90,
+      "freshness_label": "current",
+      "content_hash": "adf630ee0faa1ba640ce602e37cc55e7ece09035db54f28342fbbcee5e456ff3"
+    }
+  ]
+}

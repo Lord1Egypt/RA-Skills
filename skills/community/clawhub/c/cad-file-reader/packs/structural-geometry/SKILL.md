@@ -11,11 +11,10 @@
 - 需要给土建算量/物资计划提供带坐标、图层、图框和原文证据的结构识图输入。
 
 ## 快速审计
-```bash
-scripts/cad_scan.sh 结构图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 结构图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer --with-block-expand \
   --detail-json 结构详情.json --format json -o 结构扫描
-scripts/cad_structural_geometry.sh 结构详情.json --out-dir 结构识图
+python3 scripts/run_cad.py cad_structural_geometry 结构详情.json --out-dir 结构识图
 ```
 
 输入必须是 `cad_scan --with-mtext --with-insert --with-geom --with-geom-layer --with-block-expand` 的详情 JSON。`--with-block-expand` 把模型空间直画实体和 INSERT 块内 LINE/LWPOLYLINE 写入 `block_geometry[].segments[]`，默认最多 200000 段；截断或异常写 review，不中断整批。未开块展开时结构输出仍可出语义图层候选，并追加 `block_geometry_unavailable` 复核项，不伪造块内几何。

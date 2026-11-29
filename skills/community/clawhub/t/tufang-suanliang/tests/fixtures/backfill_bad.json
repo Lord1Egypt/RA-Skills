@@ -1,0 +1,69 @@
+{
+  "project": "错误样例",
+  "items": [
+    {
+      "id": "E1",
+      "type": "肥槽",
+      "mode": "profile",
+      "material": "素土",
+      "length": 100,
+      "width": 2.0,
+      "depth": 3.0,
+      "k": 0.33
+    },
+    {
+      "id": "E2",
+      "type": "肥槽",
+      "mode": "difference",
+      "material": "素土",
+      "excavation_net_m3": 4000,
+      "structure_m3": 3900,
+      "cushion_m3": 150
+    },
+    {
+      "id": "E3",
+      "type": "顶板覆土",
+      "material": "素土",
+      "area": 1000,
+      "top_z": 48.0,
+      "ground_z": 50.0,
+      "deduct_m3": 0,
+      "layers": [
+        {
+          "name": "种植土",
+          "thickness": 1.0
+        }
+      ]
+    },
+    {
+      "id": "E4",
+      "type": "种植土",
+      "material": "种植土",
+      "deduct_area": 0,
+      "layers": [
+        {
+          "name": "综合",
+          "area": 2000,
+          "thickness": 0.5
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "type": "肥槽",
+      "mode": "profile",
+      "material": "淤泥",
+      "length": 50,
+      "width": 1.0,
+      "depth": 2.0,
+      "source": "场内"
+    },
+    {
+      "id": "E6",
+      "type": "换填",
+      "material": "级配砂石",
+      "area": 500,
+      "depth": 4.5
+    }
+  ]
+}

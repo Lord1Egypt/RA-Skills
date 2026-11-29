@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Rocket Liftoff</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #050506; --surface: #0E0F12; --raised: #16171B; --hair: rgba(255,255,255,0.09); --ink: #F5F7FA; --muted: #8B93A1;
+  --b50: #EAF1FF; --b100: #C9DAFF; --b200: #8FB2FF; --b300: #4D8DFF; --blue: #2F6BFF; --b600: #1D4ED8; --b700: #1638A8;
+  --font: "Inter LM", Inter, system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#grid { background-image: linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(820px 520px at 50% 50%, black, transparent 78%); mask-image: radial-gradient(820px 520px at 50% 50%, black, transparent 78%); }
+#bloom { left: 460px; top: 40px; width: 1000px; height: 1000px; border-radius: 50%; background: radial-gradient(circle, rgba(47,107,255,0.18), rgba(47,107,255,0) 65%); }
+.w { display: inline-block; opacity: 0; }
+.grad { background: linear-gradient(100deg, #8FB2FF 0%, #4D8DFF 50%, #2F6BFF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+#sky { left: 0; top: 0; }
+#intro { left: 0; top: 96px; width: 1920px; text-align: center; font-size: 72px; line-height: 84px; font-weight: 600; letter-spacing: -0.04em; }
+#star { left: 840px; top: 420px; width: 240px; height: 240px; opacity: 0; }
+.ring { left: 660px; top: 240px; width: 600px; height: 600px; border-radius: 50%; opacity: 0; }
+#flash { background: #EAF1FF; opacity: 0; }
+
+#horizon { left: -1040px; top: 880px; width: 4000px; height: 4000px; border-radius: 50%; visibility: hidden;
+  background: radial-gradient(circle at 50% 0%, #16171B 0%, #0B0C10 8%, #050506 30%);
+  box-shadow: 0 -2px 0 0 rgba(143,178,255,0.75), 0 -30px 90px -10px rgba(47,107,255,0.45), inset 0 30px 60px -30px rgba(77,141,255,0.35); }
+#trail { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+#rocket { left: 0; top: 0; width: 46px; height: 237px; margin-left: -23px; margin-top: -118px; opacity: 0; }
+
+#flame { left: 0; top: 0; width: 90px; height: 90px; margin-left: -45px; margin-top: -45px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0%, #C9DAFF 25%, rgba(77,141,255,0.6) 50%, rgba(47,107,255,0) 72%); }
+#title { left: 200px; top: 352px; width: 1000px; font-size: 112px; line-height: 120px; font-weight: 600; letter-spacing: -0.045em; }
+#sub { left: 204px; top: 500px; width: 900px; font-size: 34px; line-height: 44px; color: var(--muted); letter-spacing: -0.015em; opacity: 0; }
+#cta { left: 204px; top: 590px; opacity: 0; }
+#cta div { height: 76px; padding: 0 36px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 28px; font-weight: 500; letter-spacing: -0.015em;
+  display: flex; align-items: center; gap: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,0.12) inset, 0 18px 40px -14px rgba(47,107,255,0.8); }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="11" data-width="1920" data-height="1080">
+  <div id="grid" class="layer"></div>
+  <div id="bloom" class="abs"></div>
+  <canvas id="sky" class="abs" width="1920" height="1080"></canvas>
+
+  <div id="intro" class="abs" data-slot="intro">It starts with <span class="grad">a spark.</span></div>
+
+  <svg id="star" class="abs" viewBox="0 0 240 240"><defs><radialGradient id="sg"><stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#C9DAFF" stop-opacity="0.5"/><stop offset="1" stop-color="#2F6BFF" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="120" cy="120" r="110" fill="url(#sg)"/><path d="M120 10 C126 92 148 114 230 120 C148 126 126 148 120 230 C114 148 92 126 10 120 C92 114 114 92 120 10Z" fill="#fff"/></svg>
+
+  <div class="ring abs" style="border:46px solid #1638A8"></div>
+  <div class="ring abs" style="border:34px solid #1D4ED8"></div>
+  <div class="ring abs" style="border:26px solid #2F6BFF"></div>
+  <div class="ring abs" style="border:18px solid #4D8DFF"></div>
+  <div class="ring abs" style="border:10px solid #8FB2FF"></div>
+
+  <div id="horizon" class="abs"></div>
+  <svg id="trail" class="abs" viewBox="0 0 1920 1080">
+    <defs><filter id="tg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+      <linearGradient id="tgrad" gradientUnits="userSpaceOnUse" x1="1240" y1="900" x2="1700" y2="100"><stop offset="0" stop-color="#1D4ED8"/><stop offset="0.5" stop-color="#4D8DFF"/><stop offset="1" stop-color="#C9DAFF"/></linearGradient></defs>
+    <path id="tglow" d="M1240 898 C 1240 640, 1290 430, 1520 260 S 1880 40, 2080 -60" fill="none" stroke="#2F6BFF" stroke-width="30" stroke-linecap="round" filter="url(#tg)" opacity="0.7"/>
+    <path id="tline" d="M1240 898 C 1240 640, 1290 430, 1520 260 S 1880 40, 2080 -60" fill="none" stroke="url(#tgrad)" stroke-width="7" stroke-linecap="round"/>
+  </svg>
+  <div id="flame" class="abs"></div>
+  <img id="rocket" class="abs" src="assets/rocket.webp" alt="" />
+
+  <div id="title" class="abs" data-slot="title">Ready for <span class="grad">liftoff.</span></div>
+  <div id="sub" class="abs" data-slot="sub">Your next release, one click away.</div>
+  <div id="cta" class="abs"><div><span data-slot="cta">Launch now</span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+
+  <div id="flash" class="layer"></div>
+</div>
+
+<script>
+const DUR = 11;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+// ── deterministic sky: galaxy disk, collapse, warp streaks, stars
+const cv = $('#sky'), ctx = cv.getContext('2d');
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const CX = 960, CY = 560, TILT = -0.2, FLAT = 0.34, RMAX = 600;
+const PAL = ['#FFFFFF', '#EAF1FF', '#C9DAFF', '#8FB2FF', '#4D8DFF', '#2F6BFF'];
+const parts = Array.from({ length: 2600 }, () => {
+  const u = rnd(); const r0 = Math.pow(u, 0.75) * RMAX;
+  return { r0, a0: rnd() * Math.PI * 2, w: 0.55 / (0.25 + r0 / RMAX), s: 1.6 + rnd() * 2.6, c: PAL[Math.min(5, Math.floor(Math.pow(rnd(), 0.7) * 6 * (0.4 + r0 / RMAX)))], h: rnd() };
+});
+const stars = Array.from({ length: 260 }, () => ({ x: rnd() * 1920, y: rnd() * 1080, s: 0.6 + rnd() * 1.4, ph: rnd() * 6.28 }));
+const streaks = Array.from({ length: 200 }, () => ({ a: rnd() * Math.PI * 2, v: 0.5 + rnd(), h: rnd() }));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const pin = gsap.parseEase('power3.in'), eo = gsap.parseEase('expo.out');
+const cosT = Math.cos(TILT), sinT = Math.sin(TILT);
+
+function sky(t) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  // stars (dim during the galaxy, brighter once space settles)
+  const starA = 0.35 + 0.45 * clamp((t - 5.0) / 0.8);
+  for (const s of stars) {
+    ctx.globalAlpha = starA * (0.55 + 0.45 * Math.sin(t * 2.2 + s.ph));
+    ctx.fillStyle = '#C9DAFF'; ctx.fillRect(s.x, s.y, s.s, s.s);
+  }
+  // galaxy: born from the centre, swirls, then collapses inward
+  if (t < 3.75) {
+    const born = eo(clamp(t / 1.4));
+    const c = pin(clamp((t - 2.45) / 1.15));
+    const core = 0.55 + 0.45 * c;
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 300 * (1 - c * 0.6));
+    g.addColorStop(0, `rgba(255,255,255,${core})`); g.addColorStop(0.18, `rgba(201,218,255,${0.8 * core})`); g.addColorStop(0.5, `rgba(77,141,255,${0.35 * core})`); g.addColorStop(1, 'rgba(47,107,255,0)');
+    ctx.globalAlpha = born; ctx.fillStyle = g;
+    ctx.save(); ctx.translate(CX, CY); ctx.rotate(TILT); ctx.scale(1, 0.5); ctx.beginPath(); ctx.arc(0, 0, 420, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    for (const p of parts) {
+      const r = p.r0 * born * (1 - c);
+      const a = p.a0 + p.w * t + c * c * 9 * (1.2 - p.r0 / RMAX);
+      const lx = Math.cos(a) * r, ly = Math.sin(a) * r * FLAT;
+      const x = CX + lx * cosT - ly * sinT, y = CY + lx * sinT + ly * cosT;
+      ctx.globalAlpha = (0.7 + 0.3 * p.h) * born;
+      ctx.fillStyle = p.c;
+      const s = p.s * (1 + c * 0.6);
+      ctx.beginPath(); ctx.arc(x, y, s / 2, 0, 6.2832); ctx.fill();
+    }
+  }
+  // warp streaks fly outward through the tunnel
+  if (t > 3.95 && t < 5.6) {
+    const k = t - 3.95, fade = 1 - clamp((t - 5.0) / 0.6);
+    ctx.lineCap = 'round';
+    for (const s of streaks) {
+      const d0 = 40 + Math.pow(k * (420 + 520 * s.v), 1.08), d1 = d0 * (1.18 + 0.25 * s.h);
+      ctx.globalAlpha = fade * (0.35 + 0.5 * s.h);
+      ctx.strokeStyle = s.h > 0.5 ? '#C9DAFF' : '#4D8DFF'; ctx.lineWidth = 1.5 + s.h * 2;
+      ctx.beginPath(); ctx.moveTo(CX + Math.cos(s.a) * d0, CY + Math.sin(s.a) * d0); ctx.lineTo(CX + Math.cos(s.a) * d1, CY + Math.sin(s.a) * d1); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ── rocket rides the tip of its own trail
+const flame = $('#flame');
+const tline = $('#tline'), tglow = $('#tglow'), rocket = $('#rocket');
+const TL = tline.getTotalLength();
+const R0 = 6.15, R1 = 8.7;
+const rideEase = gsap.parseEase('power2.in');
+function ride(t) {
+  const p = rideEase(clamp((t - R0) / (R1 - R0)));
+  const len = p * TL;
+  [tline, tglow].forEach(el => { el.style.strokeDasharray = TL; el.style.strokeDashoffset = TL - len; });
+  const pt = tline.getPointAtLength(Math.max(0.01, len)), pt2 = tline.getPointAtLength(Math.min(TL, len + 2));
+  const ang = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI + 90;
+  rocket.style.transform = `translate(${pt.x}px, ${pt.y}px) rotate(${ang}deg) translateY(-112px)`;
+  rocket.style.opacity = t >= R0 - 0.05 && t < R1 ? 1 : 0;
+  const fl = flame; const ign = clamp((t - R0 + 0.35) / 0.35);
+  fl.style.transform = `translate(${pt.x}px, ${pt.y}px) scale(${(0.6 + 0.5 * ign) * (1 + 0.12 * Math.sin(t * 47))})`;
+  fl.style.opacity = t >= R0 - 0.35 && t < R1 ? ign : 0;
+}
+const clock = { t: 0 };
+tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: 'none', immediateRender: true, onUpdate: () => { sky(clock.t); ride(clock.t); } }, 0);
+sky(0); ride(0);
+
+// ── S1 · 0.0–2.4 · line of copy above a swirling blue galaxy
+tl.fromTo(splitWords($('#intro')), { opacity: 0, y: 30, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.08 }, 0.3);
+tl.to('#intro', { opacity: 0, y: -30, filter: 'blur(12px)', duration: 0.5, ease: 'power3.in' }, 2.3);
+tl.fromTo('#bloom', { scale: 0.8, opacity: 0.6 }, { scale: 1.1, opacity: 1, duration: 3.3, ease: 'sine.inOut' }, 0);
+
+// ── S2 · 2.45–4.1 · the disk collapses into a white star, which pinches to a point and flashes
+tl.fromTo('#star', { opacity: 0, scale: 0.2, rotation: 0 }, { opacity: 1, scale: 1.25, rotation: 90, duration: 0.45, ease: 'expo.out' }, 3.5);
+tl.to('#star', { scale: 0.05, rotation: 180, duration: 0.3, ease: 'power3.in' }, 3.9);
+tl.to('#bloom', { scale: 0.3, opacity: 0, duration: 0.5, ease: 'power3.in' }, 3.6);
+tl.to('#flash', { opacity: 0.6, duration: 0.06, ease: 'none' }, 4.15);
+tl.to('#flash', { opacity: 0, duration: 0.35, ease: 'power2.out' }, 4.21);
+tl.set('#star', { opacity: 0 }, 4.2);
+
+// ── S3 · 4.2–5.4 · five blue rings rush past the camera
+$$('.ring').forEach((r, i) => {
+  const t = 4.2 + i * 0.12;
+  tl.fromTo(r, { opacity: 0, scale: 0.08 }, { opacity: 1, scale: 0.6, duration: 0.25, ease: 'power2.out', immediateRender: false }, t);
+  tl.to(r, { scale: 5.5, duration: 0.75, ease: 'power3.in' }, t + 0.25);
+  tl.to(r, { opacity: 0, duration: 0.2, ease: 'none' }, t + 0.8);
+});
+tl.set('.ring', { opacity: 0 }, 5.6);
+
+// ── S4 · 5.4–8.7 · space settles, a horizon rises, the rocket rides its trail off frame
+tl.set('#horizon', { visibility: 'visible' }, 5.3);
+tl.fromTo('#horizon', { y: 320 }, { y: 0, duration: 1.2, ease: 'expo.out' }, 5.3);
+tl.fromTo('#bloom', { opacity: 0, x: 380, y: 300, scale: 0.8 }, { opacity: 0.8, x: 380, y: 300, scale: 1, duration: 1.4, ease: 'expo.out', immediateRender: false }, 5.6);
+tl.fromTo('#rocket', { scale: 0.6 }, { scale: 1, duration: 0.5, ease: 'expo.out' }, R0);
+
+// ── S5 · 7.4–11.0 · closing line
+tl.fromTo(splitWords($('#title')), { opacity: 0, y: 34, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.09 }, 7.5);
+tl.fromTo('#sub', { opacity: 0, y: 16, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out' }, 7.95);
+tl.fromTo('#cta', { opacity: 0, y: 20, scale: 0.95 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'expo.out' }, 8.2);
+tl.fromTo('#tglow', { opacity: 0.7 }, { opacity: 0.4, duration: 0.8, ease: 'sine.inOut', yoyo: true, repeat: 1, immediateRender: false }, 9.0);
+</script>
+</body>
+</html>

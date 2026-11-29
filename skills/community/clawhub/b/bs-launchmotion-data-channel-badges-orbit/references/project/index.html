@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Model Badge Bloom</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Inter LM"; src: url("assets/inter.woff2") format("woff2"); font-weight: 100 900; }
+:root { --bg: #F4F6FA; --surface: #FFFFFF; --line: #E3E8F0; --ink: #0B1220; --muted: #667085; --faint: #98A2B3;
+  --blue: #2F6BFF; --blue-deep: #1D4ED8; --blue-soft: #EAF1FF; --blue-2: #C9DAFF; --blue-glow: #8FB2FF; --font: "Inter LM", Inter, system-ui, sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#main { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; }
+.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#glow { background: radial-gradient(1100px 620px at 50% -8%, rgba(47,107,255,0.13), transparent 70%), radial-gradient(900px 600px at 105% 110%, rgba(47,107,255,0.07), transparent 70%); }
+#grid { background-image: linear-gradient(rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.045) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); mask-image: radial-gradient(900px 560px at 50% 45%, black, transparent 75%); }
+.grad { background: linear-gradient(100deg, var(--blue-deep) 0%, var(--blue) 45%, var(--blue-glow) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#headline { left: 0; top: 420px; width: 1920px; text-align: center; font-size: 112px; line-height: 124px; font-weight: 600; letter-spacing: -0.045em; }
+#headline .w, #tag .w { display: inline-block; opacity: 0; }
+#sub { left: 0; top: 578px; width: 1920px; text-align: center; font-size: 32px; color: var(--muted); opacity: 0; }
+.badge { left: 900px; top: 460px; width: 120px; height: 120px; border-radius: 50%; background: #fff; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.05), 0 18px 36px -16px rgba(16,24,40,0.30); opacity: 0; }
+.badge img { width: 60px; height: 60px; }
+#disc { left: 960px; top: 540px; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  background: radial-gradient(circle, #DCE7FF 0%, #EAF1FF 55%, rgba(234,241,255,0) 72%); opacity: 0; }
+
+/* dashboard */
+#app { left: 210px; top: 140px; width: 1500px; height: 800px; }
+#frame { left: 0; top: 0; width: 1500px; height: 800px; border-radius: 30px; background: #FBFCFE; border: 1px solid var(--line); opacity: 0;
+  box-shadow: 0 2px 4px rgba(16,24,40,0.04), 0 40px 100px -40px rgba(16,24,40,0.35), 0 50px 140px -60px rgba(29,78,216,0.30); }
+#side { left: 0; top: 0; width: 280px; height: 800px; border-right: 1px solid var(--line); padding: 34px 26px; opacity: 0; }
+#brand { display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; margin-bottom: 40px; }
+#brand i { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(140deg, var(--blue-glow), var(--blue-deep)); display: block; }
+.nav { height: 54px; border-radius: 14px; display: flex; align-items: center; gap: 14px; padding: 0 16px; font-size: 23px; color: var(--muted); margin-bottom: 6px; }
+.nav.on { background: var(--blue-soft); color: var(--blue-deep); font-weight: 600; }
+#ttl { left: 320px; top: 34px; font-size: 36px; font-weight: 600; letter-spacing: -0.03em; opacity: 0; }
+#range { left: 1250px; top: 34px; height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 21px; color: var(--muted); display: flex; align-items: center; opacity: 0; }
+.card { border-radius: 22px; background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 16px 34px -24px rgba(16,24,40,0.30); opacity: 0; }
+.stat { top: 110px; width: 364px; height: 150px; padding: 26px 28px; }
+.stat .k { font-size: 22px; color: var(--muted); }
+.stat .v { font-size: 52px; font-weight: 600; letter-spacing: -0.04em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.stat .d { position: absolute; right: 24px; top: 24px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-deep); font-size: 20px; font-weight: 600; line-height: 34px; }
+#chart { left: 320px; top: 290px; width: 720px; height: 470px; padding: 28px; }
+.ct { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.cs { font-size: 21px; color: var(--muted); margin-top: 4px; }
+#plot { position: absolute; left: 28px; top: 120px; width: 664px; height: 320px; }
+#models { left: 1070px; top: 290px; width: 390px; height: 470px; padding: 28px; }
+.mrow { display: flex; align-items: center; gap: 14px; margin-top: 36px; }
+.mrow img { width: 34px; height: 34px; flex: none; }
+.mrow .n { width: 110px; font-size: 22px; font-weight: 500; }
+.mrow .bar { flex: 1; height: 10px; border-radius: 6px; background: #EEF2F8; overflow: hidden; }
+.mrow .bar b { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--blue-deep), var(--blue-glow)); transform-origin: 0 50%; }
+.mrow .p { width: 56px; text-align: right; font-size: 21px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#tag { left: 0; top: 900px; width: 1920px; text-align: center; font-size: 64px; line-height: 76px; font-weight: 600; letter-spacing: -0.04em; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="8.8" data-width="1920" data-height="1080">
+  <div id="glow" class="layer"></div>
+  <div id="grid" class="layer"></div>
+  <div id="disc" class="abs"></div>
+  <div id="headline" class="abs" data-slot="headline">Every model. <span class="grad">One dashboard.</span></div>
+  <div id="sub" class="abs" data-slot="sub">See usage, spend and speed across your whole team</div>
+  <div class="badge abs"><img src="assets/claude-color.svg" alt="" /></div>
+  <div class="badge abs"><img src="assets/openai.svg" alt="" /></div>
+  <div class="badge abs"><img src="assets/gemini-color.svg" alt="" /></div>
+  <div class="badge abs"><img src="assets/deepseek-color.svg" alt="" /></div>
+  <div class="badge abs"><img src="assets/mistral-color.svg" alt="" /></div>
+  <div class="badge abs"><img src="assets/qwen-color.svg" alt="" /></div>
+
+  <div id="app" class="abs">
+    <div id="frame" class="abs"></div>
+    <div id="side" class="abs">
+      <div id="brand"><i></i><span data-slot="product">Northstar</span></div>
+      <div class="nav on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-slot="nav-1">Overview</span></div>
+      <div class="nav"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg><span data-slot="nav-2">Models</span></div>
+      <div class="nav"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></svg><span data-slot="nav-3">Teams</span></div>
+      <div class="nav"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span data-slot="nav-4">Billing</span></div>
+    </div>
+    <div id="ttl" class="abs" data-slot="page-title">Overview</div>
+    <div id="range" class="abs" data-slot="range">Last 30 days</div>
+    <div class="card stat abs" id="s1" style="left:320px"><div class="k" data-slot="stat-1-label">Requests</div><div class="v"><span class="num" data-to="2.4" data-dec="1">0</span><span data-slot="stat-1-unit">M</span></div><div class="d" data-slot="stat-1-delta">+18%</div></div>
+    <div class="card stat abs" id="s2" style="left:708px"><div class="k" data-slot="stat-2-label">Spend</div><div class="v"><span data-slot="stat-2-prefix">$</span><span class="num" data-to="18.2" data-dec="1">0</span><span data-slot="stat-2-unit">K</span></div><div class="d" data-slot="stat-2-delta">−9%</div></div>
+    <div class="card stat abs" id="s3" style="left:1096px"><div class="k" data-slot="stat-3-label">Avg. response</div><div class="v"><span class="num" data-to="820" data-dec="0">0</span><span data-slot="stat-3-unit" style="font-size:30px;margin-left:6px">ms</span></div><div class="d" data-slot="stat-3-delta">−12%</div></div>
+    <div class="card abs" id="chart"><div class="ct" data-slot="chart-title">Requests per day</div><div class="cs" data-slot="chart-sub">All models, all teams</div>
+      <svg id="plot" viewBox="0 0 664 320"><defs><linearGradient id="fillg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F6BFF" stop-opacity="0.22"/><stop offset="1" stop-color="#2F6BFF" stop-opacity="0"/></linearGradient></defs>
+        <g stroke="#EEF2F8" stroke-width="2"><path d="M0 80H664M0 160H664M0 240H664"/></g>
+        <path id="area" d="" fill="url(#fillg)"/><path id="line" d="" fill="none" stroke="#2F6BFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle id="dotp" r="9" fill="#2F6BFF" stroke="#fff" stroke-width="4"/></svg></div>
+    <div class="card abs" id="models"><div class="ct" data-slot="models-title">Share by model</div>
+      <div class="mrow"><img src="assets/claude-color.svg" alt="" /><span class="n" data-slot="model-1">Claude</span><span class="bar"><b style="width:100%"></b></span><span class="p" data-slot="model-1-share">34%</span></div>
+      <div class="mrow"><img src="assets/openai.svg" alt="" /><span class="n" data-slot="model-2">OpenAI</span><span class="bar"><b style="width:82%"></b></span><span class="p" data-slot="model-2-share">28%</span></div>
+      <div class="mrow"><img src="assets/gemini-color.svg" alt="" /><span class="n" data-slot="model-3">Gemini</span><span class="bar"><b style="width:53%"></b></span><span class="p" data-slot="model-3-share">18%</span></div>
+      <div class="mrow"><img src="assets/deepseek-color.svg" alt="" /><span class="n" data-slot="model-4">DeepSeek</span><span class="bar"><b style="width:35%"></b></span><span class="p" data-slot="model-4-share">12%</span></div>
+      <div class="mrow"><img src="assets/mistral-color.svg" alt="" /><span class="n" data-slot="model-5">Mistral</span><span class="bar"><b style="width:24%"></b></span><span class="p" data-slot="model-5-share">8%</span></div>
+    </div>
+  </div>
+  <div id="tag" class="abs" data-slot="tagline">All your AI usage, <span class="grad">in one view.</span></div>
+</div>
+<script>
+const DUR = 8.8;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const tl = gsap.timeline({ paused: true });
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.set({}, {}, DUR);
+function splitWords(el) {
+  const out = [];
+  [...el.childNodes].forEach(node => {
+    const isText = node.nodeType === 3;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { frag.append(' '); return; }
+      const s = document.createElement('span'); s.className = 'w' + (isText ? '' : ' ' + node.className); s.textContent = p; frag.append(s); out.push(s);
+    });
+    el.replaceChild(frag, node);
+  });
+  return out;
+}
+
+// ── S1 · 0–3.1 · headline inks in while model badges orbit, swell, then rush to the centre
+tl.fromTo(splitWords($('#headline')), { opacity: 0, y: 24, filter: 'blur(16px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: 0.16 }, 0.15);
+tl.fromTo('#sub', { opacity: 0, y: 14, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out' }, 0.9);
+const badges = $$('.badge');
+const CX = 960, CY = 520, RX = 850, RY = 370;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x;
+const orbit = { t: 0 };
+function drawOrbit() {
+  const t = orbit.t;
+  badges.forEach((b, i) => {
+    const appear = clamp((t - (0.2 + i * 0.12)) / 0.5, 0, 1);
+    let r = 0.92 + 0.08 * eo(appear), s = eo(appear), o = clamp(appear * 2, 0, 1);
+    if (t > 2.25) { const k = eo(clamp((t - 2.25) / 0.35, 0, 1)); r += 0.18 * k; s *= 1 + 0.35 * k; }
+    if (t > 2.6) { const k = ei(clamp((t - 2.6) / 0.42, 0, 1)); r *= 1 - k; s *= 1 - 0.75 * k; o *= 1 - clamp((t - 2.85) / 0.17, 0, 1); }
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 6) + t * 0.42;
+    gsap.set(b, { x: Math.cos(a) * RX * r, y: Math.sin(a) * RY * r, scale: s, opacity: o });
+  });
+}
+tl.fromTo(orbit, { t: 0 }, { t: 3.05, duration: 3.05, ease: 'none', onUpdate: drawOrbit }, 0);
+drawOrbit();
+tl.to(['#headline', '#sub'], { opacity: 0, scale: 0.9, filter: 'blur(12px)', duration: 0.4, ease: 'power3.in' }, 2.65);
+// soft blue disc grows from the centre where the badges landed
+tl.fromTo('#disc', { opacity: 0, scale: 1 }, { opacity: 1, scale: 260, duration: 1.1, ease: 'expo.out' }, 2.95);
+tl.to('#disc', { opacity: 0.0, duration: 1.0, ease: 'power2.inOut' }, 4.2);
+
+// ── S2 · 3.1–6.0 · dashboard docks together from oversized floating panels
+tl.fromTo('#frame', { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.8, ease: 'expo.out' }, 3.1);
+tl.fromTo('#side', { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' }, 3.25);
+tl.fromTo(['#ttl', '#range'], { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 3.35);
+const DOCK = [['#chart', -260, 120, 1.45], ['#models', 300, 140, 1.4], ['#s1', -220, -160, 1.5], ['#s2', 0, -220, 1.5], ['#s3', 240, -160, 1.5]];
+DOCK.forEach(([id, dx, dy, sc], i) => {
+  const t = 3.2 + i * 0.16;
+  tl.fromTo(id, { opacity: 0, x: dx, y: dy, scale: sc, filter: 'blur(10px)' }, { opacity: 1, x: 0, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.0, ease: 'expo.inOut' }, t);
+});
+// numbers count up
+$$('.num').forEach((n, i) => {
+  const to = +n.dataset.to, dec = +n.dataset.dec, o = { v: 0 };
+  tl.fromTo(o, { v: 0 }, { v: to, duration: 1.3, ease: 'expo.out', onUpdate() { n.textContent = o.v.toFixed(dec); } }, 4.2 + i * 0.1);
+});
+// chart line
+const P = [40, 62, 55, 80, 74, 96, 90, 118, 110, 140, 132, 160, 172, 166, 196, 214, 205, 236, 250];
+const W = 664, H = 320, pts = P.map((v, i) => [i * W / (P.length - 1), H - 20 - v]);
+let d = `M${pts[0][0]} ${pts[0][1]}`;
+for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2; d += ` C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`; }
+$('#line').setAttribute('d', d); $('#area').setAttribute('d', d + ` L${W} ${H} L0 ${H} Z`);
+const L = $('#line').getTotalLength();
+gsap.set('#line', { strokeDasharray: L, strokeDashoffset: L });
+tl.to('#line', { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut' }, 4.1);
+tl.fromTo('#area', { opacity: 0 }, { opacity: 1, duration: 0.8 }, 4.9);
+const dot = { p: 0 };
+tl.fromTo(dot, { p: 0 }, { p: 1, duration: 1.4, ease: 'power2.inOut', onUpdate() { const q = $('#line').getPointAtLength(L * dot.p); $('#dotp').setAttribute('cx', q.x); $('#dotp').setAttribute('cy', q.y); } }, 4.1);
+tl.fromTo('#dotp', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 4.1);
+tl.fromTo('.mrow .bar b', { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: 'expo.out', stagger: 0.08 }, 4.25);
+
+// ── S3 · 6.0–9.6 · app lifts, tagline rises under it
+tl.to('#app', { y: -70, scale: 0.9, duration: 1.0, ease: 'expo.inOut', transformOrigin: '50% 0%' }, 6.0);
+tl.fromTo(splitWords($('#tag')), { opacity: 0, y: 26, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.08 }, 6.5);
+tl.to('#dotp', { scale: 1.5, duration: 0.4, ease: 'sine.inOut', yoyo: true, repeat: 2, transformOrigin: '50% 50%' }, 6.8);
+tl.fromTo('#s1 .d', { scale: 1 }, { scale: 1.12, duration: 0.25, ease: 'power2.out', yoyo: true, repeat: 1 }, 7.6);
+</script>
+</body>
+</html>

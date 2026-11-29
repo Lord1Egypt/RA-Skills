@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils import undo_ops
 
 
+# Validates: E2C-012
 class TestFindLastUndoable(unittest.TestCase):
     """Tests for find_last_undoable function."""
 
@@ -117,6 +118,7 @@ class TestFindLastUndoable(unittest.TestCase):
         self.assertEqual(cm.exception.code, 1)
 
 
+# Validates: E2C-012
 class TestListUndoable(unittest.TestCase):
     """Tests for list_undoable function."""
 
@@ -189,6 +191,7 @@ class TestListUndoable(unittest.TestCase):
         self.assertIn("Deleted Event", output)
 
 
+# Validates: E2C-013
 class TestMarkUndone(unittest.TestCase):
     """Tests for mark_undone function."""
 

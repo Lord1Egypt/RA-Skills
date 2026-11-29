@@ -1,0 +1,29 @@
+{
+  "glass": [
+    "#hud"
+  ],
+  "hide": [
+    "#b3"
+  ],
+  "css": "#hud { left: 32px; right: 32px; bottom: 24px; height: 64px; padding: 0 30px; border-radius: 32px; }\n#sh2 img, #sh5 img, #sh7 img, #sh14 img { filter: grayscale(1) contrast(1.06); }\n#sh14 { background: #0A0A0B; }",
+  "dropSlots": [
+    "detect-3"
+  ],
+  "media": [
+    {
+      "name": "montage-shots",
+      "selector": ".shot img",
+      "kind": "photo",
+      "aspect": "1500:720",
+      "count": 15,
+      "note": "hard-cut montage, one shot every 0.32 s; labels are slots shot-1..15"
+    },
+    {
+      "name": "final-subject",
+      "selector": "#sh14 img",
+      "kind": "photo",
+      "aspect": "1:1",
+      "note": "last shot is a 760x760 cut-out subject on a dark plate; detection boxes are positioned over it"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "glass": [
+    "#bar",
+    "#from .chip"
+  ],
+  "material": [
+    "#card"
+  ],
+  "tinted": [
+    "#send"
+  ],
+  "relative": [
+    "#from .chip"
+  ],
+  "hide": [
+    ".rs"
+  ],
+  "css": "#bar { border-radius: 44px; }",
+  "dropSlots": [
+    "tip-1-sub",
+    "tip-2-sub",
+    "tip-3-sub"
+  ],
+  "media": [
+    {
+      "name": "model-logo",
+      "selector": ".chip img",
+      "kind": "logo",
+      "aspect": "1:1",
+      "count": 2,
+      "note": "AI model mark in the prompt bar chip and the answer chip"
+    },
+    {
+      "name": "drawn-ui",
+      "kind": "drawn-ui",
+      "note": "prompt bar and answer card are HTML; texts are slots"
+    }
+  ]
+}

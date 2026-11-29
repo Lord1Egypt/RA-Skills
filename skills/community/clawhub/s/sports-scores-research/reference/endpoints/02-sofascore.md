@@ -6,9 +6,9 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**111 endpoints across 1 platform group(s).**
+**113 endpoints across 1 platform group(s).**
 
-## SofaScore (111)
+## SofaScore (113)
 
 ### `sofascore_categories`
 
@@ -316,11 +316,23 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** SofaScore player ranking among all players in a season. Returns where a football player ranks against every other player of the competition season for about 78 statistics (goals, assists, rating, expected goals, passes, duels, distance covered and more): the `value`, the `rank` (tied values share a rank), the number of ranked players (`count`) and the tie-broken `order`. Statistics are snake_case and sorted alphabetically. The `type` enum accepts only `overall`, which is also the default; the other statistics views answer 404. Returns 404 for players without a ranking in that season, which includes basketball players.
 - **Params:** `id` (string, **required**) — Numeric SofaScore player id; `season` (string, **required**) — Numeric SofaScore season id from player-statistics-seasons; `type` (string, optional) — Statistics view
 
+### `sofascore_player_statistics`
+
+- **HTTP:** `GET /sofascore/player-statistics`
+- **What:** SofaScore player statistics for every season. Returns a player's statistics for every competition season SofaScore tracks, newest first: the season and competition identity, the team the player represented, the season years and a snake_case metric map (appearances, minutes_played, rating, goals, assists, expected_goals and more; the metric set depends on the sport and the player's position). This is the all-seasons overview the SofaScore player page loads; for one known competition season use player-season-statistics. `match_type` selects the view and defaults to `overall`; football answers different numbers for `overall`, `home` and `away`, while other sports were observed returning the same payload for all three. `all_statistics` is SofaScore's own aggregate map and is present only when upstream supplies it (observed for basketball, absent for football). Returns 404 when SofaScore tracks no statistics for the player.
+- **Params:** `id` (string, **required**) — Numeric SofaScore player id; `match_type` (string, optional) — Statistics view
+
 ### `sofascore_player_statistics_seasons`
 
 - **HTTP:** `GET /sofascore/player-statistics-seasons`
 - **What:** SofaScore player statistics seasons. Lists the competitions and seasons a player has statistics for, with the statistics `types` available for each season. Use a returned competition id (`unique_tournament_id`), season `id` and one of its `types` with player-season-statistics. The `types` values are `overall`, `home`, `away`, `regular_season`, and `playoffs`. Returns 404 for players with no tracked statistics (for example tennis players).
 - **Params:** `id` (string, **required**) — Numeric SofaScore player id
+
+### `sofascore_player_tournament_events`
+
+- **HTTP:** `GET /sofascore/player-tournament-events`
+- **What:** SofaScore player matches in one competition. Returns one page (30 matches) of a player's matches in one competition, most recent window first, each with the player's own numbers merged in: `statistics` (rating, minutes and sport-specific metrics), `incident_counts` (goals, assists, cards, penalty goals), `on_bench` and `played_for_team_id`. Requires the player id and a `tournament_id` discovered from player-statistics-seasons or player-tournaments; `page` is zero-based and `has_next_page` drives older pages. A page past the end returns 404. An unknown competition id is not rejected upstream and can return the player's matches across competitions, so pass only discovered ids.
+- **Params:** `id` (string, **required**) — Numeric SofaScore player id; `page` (integer, optional) — Zero-based page number. Defaults to 0; `tournament_id` (string, **required**) — Numeric SofaScore unique-tournament (competition) id from player-statistics-seasons or player-tournaments
 
 ### `sofascore_player_tournaments`
 

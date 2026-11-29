@@ -9,10 +9,9 @@
 - 需要给装饰算量/物资计划提供带坐标、图层、图框和原文证据的深化识图输入。
 
 ## 快速审计
-```bash
-scripts/cad_scan.sh 装修图.dwg --with-mtext --with-insert \
+```python3 scripts/run_cad.py cad_scan 装修图.dwg --with-mtext --with-insert \
   --with-geom --with-geom-layer --detail-json 装修详情.json --format json -o 装修扫描
-scripts/cad_interior_finish_geometry.sh 装修详情.json --out-dir 装修深化识图
+python3 scripts/run_cad.py cad_interior_finish_geometry 装修详情.json --out-dir 装修深化识图
 ```
 
 输入必须是 `cad_scan --with-mtext --with-insert --with-geom --with-geom-layer` 的详情 JSON。

@@ -1,364 +1,710 @@
 # Changelog
 
-## 0.42.0 (2026-11-18) — 市政识图增强 + 哈希链闭环
+## 0.54.3 · 2026-11-29 · 补 summary 字段，让平台卡片简介同步（无代码变更）
 
-- ARC 弧段提取：decode_arc_entities + 图层归属映射，弧长=半径×圆心角；弧长替代弦长，
-  真图道路中线 14360.9 → 16839.9 m（+17%）。SPLINE 暂不支持（边界已记录）。
-- municipal-geometry rules 增强：road_centerline += 消防车道/消防道路/消防通道/消防环路/
-  消防车道中心线/FIRE LANE/FIRE TRUCK ROUTE；road_edge += 消防车道边线/消防道路边线/FIRE LANE EDGE。
-  合成 17 用例命中与无误伤全过；真图回归无扰动。
-- 哈希链：识图契约 source_sha256 修复为真实原图哈希（从 detail.source_paths 取 DWG 算 sha256，
-  与 shasum 比对一致），formal 链路可校验。
-- workbuddy/codex 两侧副本同步一致。
-
-## 0.41.3 · 2026-11-11 · 总图契约源图哈希 + 隐私口径补齐
-
-- **`cad_site_geometry --source-drawing`**：详情 JSON（`cad_scan --detail-json`）输入时可用原图路径补算 `contract.source_sha256`；不传时行为不变，`source_sha256=null`、`source_sha256_reason=source_not_found` 仍如实写出。修复下游 `prepare_site.py` 只能拿到 `source_sha256=null` 的问题。
-- **显式原图优先**：`_source_sha256()` 中 `--source-drawing` 改为独占输入；修掉“从详情 JSON 所在目录运行时把 detail.json 自身混进 `computed_bundle`、导致同图不同契约号”的确定性缺陷。显式路径不存在时如实返回 `source_not_found`，不再回退猜文件；多源哈希排序改为 `(文件名, 绝对路径)`，跨机器顺序稳定。新增 2 项回归测试（同目录同名冲突、缺失显式路径）。
-- **真实总图验证**：真实总图 DWG（SHA-256 见交付报告）直接扫描 4.3 s，`detail.json` 6554 TEXT / 660 MTEXT / 14512 块引用；总图识图输出 `source_sha256_reason=computed`、`contract_id` 稳定，`prepare_site.py` 生成的 `base-map.json` 与设施/塔吊契约三处源图哈希一致。
-- **隐私口径补齐**：`scripts/cad_statesync.py`、`scripts/i18n.py`、`docs/qto-linkage.md`、`README.en.md` 中残留的“完全本地/不上传/never leave”绝对化措辞，统一为“默认本机处理；未经用户明确范围、字节与同意，不把图纸字节交给云端模型、在线 OCR/转换或第三方服务”。
-- **边界**：默认路径不上传图纸字节；首次缺依赖仍会联网取公共 PyPI/GitHub Release 依赖（不上传图纸）。模块内“纯 stdlib、不联网”的 `cad_statesync`、只读 `doctor`、元数据 `drawing_source` 属事实描述，保留。
-
-## 0.41.2 · 2026-11-11 · 总图建筑外轮廓分类
-
-- **site-geometry 新增 `building_outline`**：图层规则覆盖 `建筑-屋顶-外轮廓`、`建筑-屋顶_外轮廓`、`地下室-外轮廓`，输出 `cad-site-geometry/v1.site_geometry[]` 候选，供 `site-layout-plan` 提取多栋主体轮廓。
-- **真实总图验证（本机只读）**：真实总图详情 JSON 命中 `0-建筑-屋顶-外轮廓_03_小` 111 段；同图共识别 1,222 条 `building_outline` 候选，覆盖 10 类屋顶/地下室轮廓图层、2 个图框。下游 `prepare_site.py --building-layer` 已成功取到真实主体闭合环。
-- **诚实边界**：分类只按图层名与几何线段，不判断哪一栋是主楼，不保证跨图框/多标高轮廓闭合；规划、已有、高差线等图层会并存，必须由下游人工确认。
-- **验证**：`scripts/tests/test_cad_site_geometry.py` 含 `0-建筑-屋顶-外轮廓_03_小` 命中断言；`scripts/cad_crane_geometry.sh --help` 退出码 0。
-- **隐私口径统一**：README、manifest、crane-layout 包、on-demand、pdf-pipeline、bus-integration、qto-linkage 中的绝对化措辞改为“默认本机处理；未经用户明确范围、字节与同意，不把图纸字节交给云端模型、在线 OCR/转换或第三方服务”，并删除“完全本地、不联网”的过度承诺（首次缺依赖会联网取公共依赖，不上传图纸字节）。
-
-## 0.41.1 · 2026-11-10 · S9 发布准备：版本收口
-
-- 版本 patch bump；同步套件最低版本。s9 发布准备，未改识图逻辑。
-
-## 0.41.0 · 2026-11-09 · 结构/园林块几何上移与等价回归
-
-- **结构块几何**：`cad_scan --with-block-expand --detail-json` 新增模型空间直画实体与 INSERT 块内 LINE/LWPOLYLINE 展开，写入 `block_geometry[].segments[]`（`handle/kind/geometry/layer/source_block`），默认 200000 段；超限/异常写 `review`，不中断整批。修复 DWG 直画实体 `source_block=MODELSPACE` 与 DXF 块定义基点读取（`block.block.dxf.base_point`）。
-- **结构识图输出**：`cad_structural_geometry` 追加 `category=raw_geometry` 行（6 位坐标、`source=modelspace|block:<名>`、`entity_kind`），以及 `blocks[]`、`units`、`review[]`；未开块展开时给 `block_geometry_unavailable`，不伪造 handle/基点。
-- **园林 DXF 回退**：`cad_landscape_geometry` 新增 `--block-paving`、`--block-refs`，允许无 cad_scan 详情 JSON 直接读 DXF；块内铺装递归展开 INSERT 并输出 `paving_rings[]`，块引用输出模型空间顶层 `block_refs[]`；固定 P3/0.4/`final_quantity=false`/`review_note=块内推定`，面积仅 `area_drawing_units2`。
-- **等价回归**：合成 DXF 新/旧园林实现线段多重集完全相等、环点数一致、面积误差为零；结构构件记录一致，BLK-A 基点及顶层与嵌套首段坐标核对通过。真实 DWG 本机只读聚合 59/59 段、15 块记录、多重集相等、最大坐标差 0.0（脱敏，不记录路径）。
-- **边界**：不发布、不上传、不写远端；真实工程图只读；不改变土建/园林算量算法；不删除旧 `cad_geometry.py`/`yuanlin_qty.py`。
-
-## 0.40.0 · 2026-11-09 · 塔吊布置识图包 + 契约溯源
-
-- **新增 `packs/crane-layout/` 与 `scripts/cad_crane_geometry.py|.sh|.cmd`**：
-  - 输入 DXF/DWG 或 `cad_scan --detail-json`；DWG 内部仍走 `cad_scan`，不另写解析器。输出 `*.crane.json/md/csv`，主数组 `crane_layout[]`（兼容别名 `towers[]`）。
-  - INSERT 仿射：块基点 + 平移 + 旋转 + 缩放 → `center_xy_m`；DXF 块头在 INSERT 之后时扫描结束回填 `base_point`；DWG 直读无块基点时 `center_xy_m=null`、`center_status=unavailable`，不伪造。
-  - 同图/同空间 2 m 内重复符号去重；`crane_id` 稳定为 `图层|块名|序号`。
-  - 型号只认块名或塔吊图层/标签附近明确文字；臂长只认“臂长/起重臂长”，排除“幅度/工作半径/R=”；圆只进 `radius_circles_m`，`used_as_jib_length=false`。
-  - 支持 `--block` / `--layer` 字面量补充匹配；未传 `--drawing-unit` 时按 mm 解释但全部进 review。
-- **契约溯源 `cad-contract/v1`**：全包 `contract` 追加 `contract_id`、`source_sha256`、`source_sha256_reason`、`reader_version`、`run_manifest`；`contract_id` 由源图哈希、内容摘要、图号、专业和 reader 版本决定，不含墙钟时间，`run_manifest` 才记录命令/参数/起止时间；旧 v0 字段语义不变。
-- **DXF 解析修复**：修复 `SECTION/ENDSEC` 分段串段；`INSERT` 输出块名、旋转、x/y/z 缩放、基点及来源，新增 `210/220/230` 拉伸方向；块头后置时回填基点；新增 `CIRCLE` 流式提取（仅 ENTITIES，`[x,y,r,layer]`）。
-- **测试**：新增 9 项塔吊合成图测试（零基点 30°、非零块基点、2 m 去重、圆只作旁证、图例圆与 R= 不设臂长、无型号保持 unknown、未传 `--drawing-unit` 全部进 review、DWG worker 9/8 字段、DXF 块头后置回填）；相关 38 项单测通过，全量测试见 `证据/s3_evidence_20261109.md`。
-- **边界**：不选型、不验算、不判断覆盖/吊重/基础/附着/群塔防碰撞；`final_quantity=false`；真实图纸字节不上云。
-
-## 0.39.7 · 2026-11-09 · 常驻注入瘦身
-
-- **description 精简**：技能目录注入的 description 压到 ≤45 字，保留原有触发词与「不做什么」边界；SKILL.md 正文与算法口径未变。
-
-## 0.39.6 · 2026-11-08 · 技能层瘦身与发布完整性
-
-- **SKILL.md 瘦身**：35,455 B → 16,426 B（-53.7%）。触发词、硬规则、能力边界保留在前置段；低频细则外移到 `references/`、`docs/`、`packs/`，按需加载，算法与业务口径不变。
-- **发布完整性**：被引用文件随包存在、Python/bash/JSON 语法通过、技能自检 PASS；未实现的检查如实记 SKIP。
-- **脱敏**：本机路径、真实项目名与公司资料引用替换为通用示例；平台专用入口只改发布副本。
-
-
-## 0.39.3 · 2026-11-01 · 依赖自检补齐 + 装包脚本修复
-
-- **补齐 vendor 的 typing_extensions**：ezdxf 的硬依赖（其 METADATA 明确 `Requires-Dist:
-  typing_extensions>=4.6.0`），此前 vendor 未带该包，`import ezdxf` 直接抛
-  `ModuleNotFoundError`，DXF 解析整条路（图层/文字/块/测量）实际不可用。本版随包补齐，
-  装完即可 `import ezdxf`。
-- **修复 `scripts/install_vendor.sh` 在 `set -u` 下必挂**：两处提示语句写成 `$_DEST（…`、
-  `$DEST（…`，全角括号紧贴变量名，bash 把 `_DEST（` 整体当变量名 → `unbound variable`
-  中断，导致「vendor 装好了、脚本却报错退出」。改为 `${_DEST}` 显式定界。
-- **install_vendor.sh 的 pip 清单加入 typing_extensions**：干净环境重装时依赖成套，不再缺件。
-- **`scripts/deps_check.sh` 新增 typing_extensions 检查**：缺件时直接提示「ezdxf 硬依赖，
-  缺了 DXF 解析整条路会失败」；`deps: full|partial` 判定也把该项纳入。
-
-## 0.39.2 (prepare) · 2026-11-01 · P1 轴网可选字段
-
-- **新增可选 `axis_networks[]`（`scripts/cad_axis_networks.py` / `.sh`）**：
-  - 从已解析 `cad_scan` 详情 JSON 的 text_records 中提取 AXIS/轴号/轴标/轴网/定位 图层上的
-    数字轴号与字母轴号，按 sheet 排序去重（首尾重复轴号合并），再在轴号坐标附近找同方向
-    长线段作几何佐证。
-  - 输出每条轴网的 sheet / floor / axis_id / label / pos / along / grid.positions / grid.spans /
-    total_span、geometry_matched、confidence 与 status（usable/degraded/missing）。
-  - **不重新全图识图**，复用已有粗读产物；缺轴网如实 missing/degraded，不伪装 pass。
-- 契约兼容：`axis_networks` 为 cad-file-reader/v0 contract 的可选字段（向后兼容）；
-  `cad_contract.validate_contract_payload` 新增可选校验。
-- 回归：319 项单测全绿（原 306 + 新增 13）；36 截图框回放均未破坏既有 pass/degraded。
-
-
-
-## 0.38.7 · 2026-10-30
-
-- 新增 `scripts/cad_statesync_core.py`：zhuangshi/anzhuang/yuanlin 三份 ~424 行
-  复制粘贴 statesync 的共享实现（§2.4 抽共享）。三技能改为薄壳传参调用，
-  push/pull 行为与旧实现逐函数等价（双路实测比对通过）。附 9 项单测（237 项全绿）。
-
-## 0.38.7
-
-- **新增几何轴网提取（`cad_axis_net`）**：上一版证明了「靠文字抓轴号做不出可用轴网」
-  （轴网图层上有 0 条文字）。这一版换口径：轴线本身一直在图上——它是一组等长、
-  互相平行、等距重复的直线。新模块只认几何、不认文字，输出每条轴网的
-  **方向 / 轴数 / 总跨 / 开间序列**，作为跨专业核对的指纹。
-  三道判据：① 必须落在轴网图层；② 单段 ≥2m；③ 同长度组内按位置排序后成簇
-  （视图之间的空档远大于轴距，自动断开，但不允许断开阈值超过 30m——否则
-  同一根轴在多视图里的副本会被连成一条 255m 的假轴网）。
-- **新增共线拼接**：天正导出的轴线常被切成多段（实测 `J-2#` 轴网层最长线段只有 3000mm，
-  而该楼轴距 6~9m），不先接起来就会把「被切碎的轴」判成「图上没有轴」。
-  仅在原始线段提不出该方向轴网时才启用拼接——完整轴线拼接后端点不齐，
-  长度分组会漂，实测会把建筑图从 25 轴并成 20 轴、轴距从 3000 变成 3600。
-- **修复根因：LibreDWG 转出的 DXF 几何全空**。`J-2#`/`J-3#4#6#7#` 两张结构图是 R2007
-  格式，直读失败后转 DXF，但产出的 DXF 缺 `EOF` tag、实体 handle 重复、图层名为空，
-  `ezdxf.readfile` 抛 `DXFStructureError`，连 `recover.readfile` 也救不了
-  （`DXFTypeError: name has to be a string`）。后果是这两张图的几何段为空，
-  跨专业对照直接判「无法比对」。实际上文件里的 LINE 数据是完整的——
-  新增 `dxf_geometry_stream`：按 group code 顺序流式扫一遍，跳过 ezdxf 的结构校验。
-  实测 J-2# 取回 5269 段、J-3#4#6#7# 取回 8002 段。
-- **跨专业核对改用几何口径**（`drawing_relation.grid_check`）：几何轴网优先，
-  文字轴号只在几何不可用时兜底，`grid_check` 新增 `source`（geometry/text）、
-  `direction`、`span_delta`、`structure_span`、`architecture_span` 字段。
-  判定改为以**结构侧覆盖**为主判据：结构柱网通常只是建筑轴网的子集
-  （建筑多出外墙轴、门窗定位轴），用两侧最大值会让「结构只对上 3 个开间、
-  建筑有 30 个」也算一致。
-- **开间比对支持「段和」匹配**：结构图一个 3300 开间，建筑图可能画成 1650+1650
-  两段（中间插了隔墙定位轴）。只比等值会把这种正常情况算成对不上。
-- **诚实结论（真图实测，J 地块 61 张）**：10 组配对里轴网核对**通过 3 组**
-  （屋面 35/35 轴完全一致、J-1 9/25 开间全覆盖、J-5 14/20 覆盖 92%），
-  **部分重叠 1 组**（J-8：结构图只画局部，跨差 26.8%），**判不了 6 组**
-  （5 组因结构图 `J-2#`/`J-3#4#6#7#` 无几何——本次已修但重扫需原图；
-  1 组大样类图本身无轴网）。**仍不能证明「是同一片区域」**：同户型不同楼栋
-  共用同一套轴网，间距会完全一致（实测 J-1 结构 × J-5 建筑判「一致」）。
-  本模块能证明「不一致」，不能证明「是同一栋」。
-- 单测：cad-file-reader 248 → **263 项**（新增几何提取、共线拼接、重复轴合并、
-  短线段拒判、子集一致、跨差不一致、方向不齐、小样本不下结论）。
-
-## 0.38.6
-
-- **修复（根因）轴网提取不看图层，8 万个候选里 99.4% 是噪声**：`grid_candidates` 只按文字形态抓
-  `[A-Z]{1,3}\d{0,3}`，于是 `TEL_TEXT`（电话）、`TEXT_喷淋`、`DIM-照明`、`图框` 里的
-  `PVC`/`SBS`/`C20`/`Co`/`Ltd`/`一二三` 全被当成轴号。实测 J 地块 61 张图共 80786 条 grid 候选，
-  **只有 448 条（0.6%）落在轴网图层上**。后果：所有「轴网重叠度」判断（聚类是否同一单体、
-  跨专业配对是否同一片区域）都建立在噪声平均上，看着有精确小数，其实无意义。
-  修法：加 `AXIS_LAYER`（`轴|AXIS|SOCK-DOTE|GRID|定位`）硬前提——轴网图层上的值全收；
-  其它图层只留形态严格像轴号的（1~3 位数字 / 1~2 位大写字母 / `1/A` 组合），并标
-  `axis_layer=false` 让下游知道证据弱。`grid_set` 只取 `axis_layer` 为真的值。
-- **新增跨专业配对后的轴网核对**（`drawing_relation.grid_check`）：配对上不等于能对照。
-  给出 `轴网一致 / 部分重叠 / 轴网不对应 / 样本不足 / 无法比对 / 数据不可信` 六档结论，
-  覆盖率按**较小一侧**算（结构图常只画本区轴网，用并集会把这个正常情况算成重叠度低），
-  并设 `MIN_GRID_SAMPLE=10` 的门槛——较小一侧只有 4 个轴号时对上 3 个就是 75%，
-  分母太小会把「几乎没数据」算成「高度一致」，比不判更糟。
-- **产品行为变更**：`relation.json` 的 `drawings` 不再剔除轴网，改为输出 `grid_count` + 前 200 个
-  `grids`（下游要核对就得拿得到轴网）；`pairs` 新增 `grid_check`；`summary` 新增
-  `pairs_grid_ok / pairs_grid_mismatch / pairs_grid_inconclusive`；新增 review 类型
-  `pair_grid_mismatch`（配上了但轴号几乎不重叠）。
-- **诚实结论（真图实测）**：J 地块 10 组配对，轴网核对**通过 0 组**——1 组不对应、
-  4 组样本不足、5 组无法比对。过滤后单张图只剩 1~6 个轴号且仍有 `CEN`/`con` 这类噪声，
-  说明轴号在图上多与轴线线段一起画、不在独立文字图层，**光靠正则抓文字做不出可用的轴网**。
-  要真正可用，得按轴线 LINE 实体聚类再找线端邻近文字（几何算法），属于下一阶段工作。
-  在此之前，跨专业对照只能到「配对」这一步，构件级比对需人工看图。
-- 单测：cad-file-reader 239 → **248 项**（新增轴网形态、脏数据拒判、axis_layer 过滤、
-  较小一侧分母、最小样本门槛）。
-
-## 0.38.5
-
-- **修复（市政）构件系统名被图层污染**：系统名原取自「构件规则」，而规则是拿`文字+图层`匹配的。
-  实测sample-road室外管网图把「给水」「雨水」「中水」全画在 `DIM_污水` 图层上，四种管线统统标成 `sewage`——
-  按系统统计管线数量时给水与污水混成一笔账，整张表失去使用价值。改为**文字优先、图层兜底**，
-  新增 `system_basis`（`text`/`component_rule`）字段摊开依据。修后 949 条管线候选分布为
-  sewage 496 / rainwater 322 / drainage 96 / water_supply 65 …
-- **修复（市政）`SIGN` 命中 `DE-SIGN`**：短代号边界匹配只覆盖 1~3 个字母，`SIGN` 是 4 个字母走朴素子串，
-  结果设计院英文名「TONGYUAN DESIGN GROUP」被当成交通标志。规则改为 `SIGNBOARD`（中文侧仍有
-  「交通标志」「标志牌」兜底）。
-- **验证（钢结构）真图能力**：会展中心大跨屋顶（真钢屋盖）解出 25291 文字/298 图层/6811 几何段，
-  截面 26 条（h_section 15 / channel 8 / tube 3），含 `H2000x600x36x60`、`HN500x200x10x16` 等；
-  材质 Q355/Q390/Q460 共 89 处；连接 445 条（支座 302 / 加劲肋 100 / 焊缝 25 / 螺栓 13 / 高强螺栓 2）。
-  **仍不出重量**——有截面有材质但没有长度汇总，就不该有吨位，契约 `final_quantity=false` 不变。
-- **新增** scripts/tests（本机开发目录） 9 项：市政系统归属 3、SIGN 误命中 2、钢截面与材质 4、
-  契约红线 1。全量 230 → **239 项通过**。
-- 已知边界（不修，写进报告）：`[2003` 这类「`[20` + 编号」粘连文字会被误判成槽钢截面；
-  ALC 钢立柱布置图与钢柱预埋排版图本就没有型钢截面，识别出 0~1 条是正确行为。
-
-## 0.38.4
-
-- **新增 `drawing_relation` 图种判定**：按图名判 `目录/总说明/专篇/系统图/大样/配筋/布置/立面剖面`，
-  并归为三档 `admin / detail / plan`。起因是实测 J 地块屋面层把 3 张「防火节能专篇」配进了结构配筋图——
-  专篇是报审文件，图上没有可对照的构件位置，"配上了"反而误导下游。
-- **修复配对范围过粗**：楼层判不出来时按**楼栋**分组（`J-1结构 ↔ J-1#楼`、`J-2# ↔ J-2、3#楼`…），
-  不再把 4 栋楼的结构图与 4 栋楼的建筑图堆成一组；大样档整簇汇总，避免不带楼栋号的
-  「9J楼梯」配不上「J车库楼梯00」。J 地块实测配对 2 组 → 8 组，且每组能对上号。
-- **修复 `infer_buildings` 漏号**：`J-3#4#6#7#`（数字# 连写）与 `J4，6，7#`（逗号列表）
-  两种写法都要认，只认 `J\d` 会漏掉后三栋。
-- **补 review 类型**：`pair_excluded_admin_sheets`（图纸存在但被主动排除）、
-  `missing_architecture` 改为逐范围报缺（指明哪栋楼/哪一层缺），不再并成一条说不清的数字。
-- 单测新增 15 项（图种判定 5 / 楼栋号 5 / 按范围配对 5），`开发期单测` 共 41 项通过。
-
-## 0.38.3
-
-- **修复（发布兼容）** SkillHub 分发包（zip）不保留文件权限，装完脚本全是 644，直接执行会 permission denied。现在 `scripts/setup.sh` 与各入口脚本（`runtime_env.sh` / `ensure_runtime.sh`）首次运行时幂等补回 `scripts/*.sh`、`scripts/*.py` 的可执行位，用户无需手动 chmod。
-- **修复（macOS 兼容）** `run_cad.sh` 在 macOS 自带 bash 3.2 且 `set -u` 下对空数组取 `${#arr[@]}` 会报 `unbound variable` 崩溃；改用标量 `argc` 计数，无参数时正常打印用法。
-- **新增** `.gitignore`：忽略 `__pycache__`、`.state/`、日志与密钥文件，避免误提交运行态产物。
-
-## 0.38.2
-
-- **更新发布** 补 CHANGELOG 详细条目与 README.en 版本号；三端（Codex/WorkBuddy/发布仓库）同版本同内容再次校验通过。tujian-suanliang 的 manifest tests 仅保留真实存在的 `scripts/self_test.py`（完整 tests 见本机 shangwu-suanliang 商务版）。
-- 算法、契约、权限、SKILL.md 正文与上一版无变化。
-
-## 0.38.1
-
-- **授权与保留** 新增「授权与保留」段落：作者 lis 声明本技能可商用/可再分发/可对外授权，商用前按双许可说明确认是否需联系作者申报。
-- **脱敏（发布合规）** rules 中的公司内部来源字段由「公司知识库/…/规范图集」改为「公开规范与行业通用做法整理」，不再引用公司内部资料路径。
-- **版本对齐** 本机 `$CODEX_SKILLS_DIR/skills`、`~/.workbuddy/skills` 与发布仓库同步同版本；算法、契约、兼容性与上一版一致，未改业务逻辑。
-
-## 0.37.1
-
-- **修复（发布兼容）** `cad_batch.py` 调用 `run_cad.sh` 改为 `bash` 启动，不再依赖 `.sh` 执行位（SkillHub/ClawHub 打包会丢失执行位）。
-- **修复（跨 Agent）** `cad_scan.py` 的 `VENDOR` 由写死 `$HOME/.codex/skills/.../vendor` 改为「`CAD_SKILL_VENDOR` → 技能自身 vendor → 其他 Agent 技能目录」，WorkBuddy / Claude 安装后可直接用自带 vendor。
-- **新增** `requirements.txt` 依赖声明，vendor 缺失或需升级时有据可依。
-
-
-## 0.34.0 (2026-10-23)
-- lis-skill-bus 联动由“可选试点”改为“推荐联动（不装自动降级）”：补齐跨平台安装入口（SkillHub slug: lis-skill-bus；GitHub: lisong2003-lgtm/lis-skill-bus；安装器 python install_py.py --apply），保留不装自动降级（写 $HOME/.codex/skills/.skillbus/state.json，五件套各自可用）。
-- doctor.py 恢复只读 bus 检测（$HOME/.codex/mcp_servers/lis-skill-bus/、$HOME/.codex/skills/lis-skill-bus/、$HOME/.codex/skills/.skillbus/ 与 SKILLBUS_HOME/SKILLBUS_CLIENT），输出已安装/未装（推荐安装），不打印内部 dev 路径与安装器原文。
-- 新增 scripts/setup_win.py（Windows 纯 Python 安装入口，py→python→python3 探测，转发 scripts/setup.py，支持 --dry-run，打印 winget/choco 后端指引）；README.md / README.en.md 安装段补 setup_windows.ps1 / setup_win.py 与 bus 推荐入口。
-- 新增根 VERIFICATION-selftest.md（0.32.1 三平台 CI 265/0 + 0.31.7 真图 20/20 基线）。
-- 不改变契约 schema、cad_contract.py、wrap_v1/cmd_push/cmd_pull 与命令算法。
-
-
-## 0.33.0 (2026-10-22)
-- lis-skill-bus 可选联动（试点）：cad_scan/cad_measure 真实产出经 scripts/cad_statesync.py push 进 bus（cad-contract/v1），五件套可直接复用、免重复解图；pull 支持 SKILLBUS_HOME / 正式安装 / 本机降级四级路径，`--require-core` 收紧核心 section 命中；新增 Windows scripts/cad_statesync.cmd（未实机跑通，仅静态校验通过）。核心解析/契约/置信口径不变。
-
-## 0.32.2 (2026-10-21)
-- 三平台对齐（cross-platform + i18n overseas）：README.en.md、`--lang en|zh` 主入口、i18n.py、CFI 三平台 workflow 全绿。
-- 不改变业务算法/中文模板；平台专用调整只改发布副本。
-
-# 更新记录
-## 0.32.1 — 2026-10-21（跨平台 CI 全绿 + 其他 agent 可调用硬化）
-
-- 跨平台修复（GitHub Actions 三 OS 实测通过）：
-  - UTF-8 自举：全部 40 个含 `def main` 的脚本接入 `pyboot.ensure_utf8_io()`（含 pyboot 自身与 7 个内部 CLI），修 Windows cp1252 中文乱码/无输出。
-  - CI workflow 增加 `PYTHONIOENCODING=utf-8` / `PYTHONUTF8=1`，并新增 `cad_scan examples/sample_room.dxf --format json` 步骤作为 Windows 中文 JSON 防线。
-  - `doctor` 相关测试改 `sys.executable` 调 doctor.py（修远端 100644 无执行位 PermissionError）。
-  - sqlite 连接显式 `close()`（修 Windows 文件锁导致测试清理失败）。
-  - `开发期单测` 路径断言改 `as_posix()`，并对 PATHEXT 差异做 mock。
-- 三平台 CI 结果（run 39542083329）：macOS / Windows / Ubuntu 全部 success，self_test unit 265 / failures 0 / errors 0；sample_room.dxf 三平台 `text_total=2 / layers=3`；Windows 中文 JSON 可读。
-- 其他 agent 可调用：本技能为“本地 Python 脚本 + CLI 入口 + SKILL.md 指令”，任何能运行 Python 3 并执行命令行的 agent（Codex / DeepSeek 等）均可调用，不依赖单一平台。
-- 发布：GitHub + SkillHub + ClawHub 三平台同步更新到 0.32.1，本机 canonical 保持原版。
-
-## 0.32.0 — 2026-10-21（跨平台发布收尾：平台支持矩阵 + platforms 字段）
-
-- 新增 `README.md` / `SKILL.md`「平台支持矩阵」：macOS / Windows 10/11 / Linux x86_64 功能表、安装步骤对比、常见问题（Windows 中文输出、psutil 降级、vendor 安装、CI 白名单差异）。
-- `manifest.json` 新增 `"platforms": ["macos","windows","linux"]`，并把 26 个 `.cmd` Windows 入口加入 `scripts` 清单（共 193 项）；版本同步升 0.32.0。
-- 三平台发布包各自生成（GitHub 完整包 / SkillHub 轻量合规包 / ClawHub 包），随 GitHub Release 附 macOS / Windows / Linux 的 doctor-report 与 self_test 报告。
-- 本机技能正文保持 canonical，不因平台安装差异修改。
-
-## 0.31.7 — 2026-10-20（真图回归缺陷修复：候选门槛 + DWG 空解码自动复扫）
-
-- `run_real_dwg_regression.py`：无显式 expect 时，缺省候选门槛由“最后一个细分域
-  ≥1”改为“整套识图包至少产出一个领域候选”，避免把本无该细分域的真实图纸误判为缺陷
-  （电气/园林/结构 9 条真实 DWG 由“候选不足”恢复通过）。
-- `cad_scan.py`：DWG 直读文字/图层为空时自动尝试 LibreDWG→DXF 复扫（无需显式
-  `--dwg-dxf-fallback`），并把 `解码失败 / section map has no entries` 纳入触发词；
-  reg-0169（R2007 section map 无条目）经复扫产出结构几何候选。
-- 回归：真实 DWG 子集 20 条由 10 通过/10 失败 → 20/20 通过；全量自测 205/205 保持全绿，
-  schema/cad_validate 契约校验继续通过，`final_quantity=false` 未改动。
-- `manifest.json` 同步升版 0.31.7。
-- 发布备注（2026-10-20）：GitHub Release v0.31.7 + SkillHub @user_43faedd6/cad-file-reader 0.31.7 + ClawHub lisong2003-lgtm/cad-file-reader 1.1.0 三平台同步发布；发布包经 cad_release_scrub + check_release 脱敏/合规扫描，problems=0，不含真图/公司路径（真图清单仅存项目根，不随发布）。
-
-## 0.31.6 — 2026-10-20（CI / self_test 统一自测回归闭环）
- — 2026-10-20（CI / self_test 统一自测回归闭环）
-
-- 新增 `scripts/self_test.py` + `scripts/self_test.sh` 统一入口：一条命令跑
-  doctor → 全量 unittest → schema/cad_validate 契约校验 → 样例 DXF 回归 →
-  坏文件快速失败不变量 → 可选真实 DWG 回归，输出“三合一” JSON + Markdown 报告。
-- `schemas/*.schema.json` 纳入自测：内置零依赖轻量 JSON Schema 校验器（无需
-  jsonschema 包），对 `examples/qto-sample` 样例做正/负向不变量校验，并继续用
-  `scripts/cad_validate.sh` 校验全部 v0 契约样例。
-- 新增长效自动化用例 scripts/tests（本机开发目录）（schema 正/负向、
-  快速跳过 CLI、缺 manifest 时回归记 skipped）；全量自测 201 → 205 项全部通过，
-  三合一闭环无 manifest 运行 6 步：5 通过 + 1 跳过。
-- 用法已写进 `README.md` 与 `SKILL.md`；`manifest.json` 同步升版 0.31.6。
-
-## 0.31.5 — 2026-10-20（可靠性加固：快速失败/批量跳档/PDF 复核截图）
-
-- 新增 `scripts/cad_preflight.py` 轻量预检（只读前 4KB，<5 秒）：空文件、<1KB、魔数错误
-  （非 AC#### / DXF-SECTION / %PDF-）直接快速失败；不支持 DWG 版本报“不支持版本”。
-- `cad_scan / read_cad / convert_dwg` 入口接入预检；批量 `cad_batch` 用同一预检，
-  加密 DWG/不支持版本/超时/内存看门狗终止在台账“缺口/失败原因”里明确区分，
-  不中断整批。
-- `cad_batch.run_cad_scan` 增加硬超时（超时 rc=124）并把退出码 -9/内存闸关键词翻译为
-  “内存看门狗终止”；新增 `rc_reason()` 原因翻译。
-- `cad_pdf_ocr` 自动输出可疑页复核截图到 `outdir/_review/<图名>-p<页码>.png` 与
-  `_review/index.json`：OCR 失败页、扫描页 OCR 无文字、整页平均置信 <60%、低置信区块
-  （<40%）触发；候选带 `review_image` 字段；`--no-review` 可关闭。
-- 保持 `cad-file-reader/v0` 契约不变，`cad_validate.sh` 校验继续通过。
-- 新增 6 项自测（快速失败/原因翻译/批量不中断）+ PDF 复核字段不破坏 v0 校验；
-  全量测试 189 → 201 全部通过。
-- 回归：`examples/sample_room.dxf`（DXF 正常）+ 空文件 + 坏魔数 + 不支持 AC9999 版本头
-  全部按预期：样例正常出结果，坏文件 <1s 快速失败并留原因。
-
-
-## 0.38.8（2026-10-30）
-- cad_municipal_geometry 新增就近管径挂接 attach_diameters：独立管径标注（DN150/de315/DN350-400 整条文字）建池，按同图框就近挂到管道标注（pipe_size，basis=nearby_text 带距离）与管线线段（diameter）；--dia-tolerance 控距离上限（默认 10000 图面单位）。真图（范村室外管网总图）实测：1363 条标注挂上 1137（83%）、11837 段挂上 6798；未挂段保持「未标注」不做多数派编造。
-- 新增 tests（本机开发目录） 8 项。
-
-## 0.39.0 · 2026-10-30
-
-- **圆实体提取（块实体第一层）**：cad_scan 新增 `circle` worker（ezdwg.raw.decode_circle_entities），
-  `--with-geom` 时同步提取 CIRCLE 实体（井圈/阀门/消火栓/池边），详情 JSON 新增
-  `geometry_entities`（行=[x,y,r,layer,file_index]）；缓存命中分支现解一遍（不入 sqlite 缓存，表结构稳定），
-  ROI/图框局部查询同步过滤。管网总图实测 2703 圆 2.2s。
-- **市政识图新增 `entity_geometry`**：圆实体 → `entities` 产物（kind=entity、etype=circle、
-  bbox=外接框、类别走图层规则映射，未映射→unclassified_entity review 不编造语义）。
-  三层诚实剔除，全部真图驱动（范村管网×海绵平面 B 对验收）：
-  ① 标注图层（DIM/标注/图框）圆=索引符号，剔除计数；
-  ② 「图例」文字 3.5 万邻域圆=图例符号样板（42 个曾产生 2000 伪碰撞候选），剔除计数；
-  ③ r<10 微圆=线面装饰（路缘石圆角 r=4 又 2000 伪候选），剔除计数。
-- 边界：匿名块（INSERT）名字解码乱码语义不可得，本轮不入实体池；ARC/ELLIPSE 未提取
-  （弧外接框过估会产生伪候选，诚实不做）。summary 新增 entities/entities_legend_excluded。
-- 测试 281→289 项（test_municipal_entities 8 项）。
-
-## 0.39.1 · 2026-10-30
-
-- **人工标注验收驱动三连修（entity_geometry 新增三层符号剔除）**：用户对 B 对 14 条样本
-  逐条 CAD 定位标注，确认引擎保留下来的 9 个抽样实体全部是符号（设备表符号列/大样区
-  符号/系统图图框符号）——判定一致率修复前 5/14。新增：
-  ① **远线剔除**：圆实体距最近市政线段 > --entity-far-tol（默认 5000）→ 图框角落/系统图
-  符号（海绵图 24 个，实测距管线 183 万图面单位）；
-  ② **等距符号列剔除**：同列（x±125）≥3 圆、y 向间距≈整数倍中位间距（容差 15%）且
-  间距≥2×最大半径 → 设备表/图例符号列（管网 21 个，EQUIP_消防 沿 y 等距 882）；
-  ③ **异图框剔除**：实体图框 ≠ 主图框（市政线段最多的 sheet）且就近线段也不在主图框
-  → 大样/设备表图框内容（管网 27 个，sheet4/6 vs 主图框 sheet3）。
-- 复跑 B 对：管网实体 21+27 剔除、海绵 24 剔除 → 两侧实体保留 0，与人工标注 14/14 一致；
-  碰撞口径不变（dup 226,247 / 线×线 6,466,272 / 标注 2,182 / 实体候选 0，人工背书）。
-- 诚实边界：等距列规则对真沿路等距设备有误伤风险（带计数+review 可追溯）；主图框判定
-  为启发式（线段最多 sheet）；review「无一个落在市政图层」提示改为仅在全无剔除时触发。
-- 测试 289→295（test_municipal_entities 8→14 项）。
-
-## 0.39.2 · 2026-10-30（园林真图验收驱动）
-
-真图：sample-road安置区景观施工图全套 22 张（155MB），扫描 30s 全通，识图产出 2379 条图例候选。
-逐条核对发现**两类合成测试想不到的误报**，全部修复并计数可追溯：
-
-- **并列人名噪声**（`_noise_name_plant`）：图签「signer-A signer-B」被单字 token「李」判成乔木（6 条）。
-  判据：植物名含空格（多段）且**没有任何一段**命中长度≥2 的植物词 → 非植物。
-  反例保护：「云杉 实生」第一段命中「云杉」→ 保留（真图「杉木柱 末口」同理）。
-- **说明句 / 图名 / 铺装材料 / 硬景设施噪声**（`_noise_note_nonplant`）：
-  绿化设计说明整段句（"1.3、清除现场碎石及杂草杂物…"）、铺装材料名（"芝麻白荔枝面花岗岩"
-  19 次、"黄锈石荔枝面花岗岩（收边）"14 次、"杉树皮卷用棕榈绳捆束"13 次）、图名
-  （"中心商业区树池详图"）、硬景（"成品花钵"9 条、"树池"3 条、"中层次地被"）共 151 条。
-  判据：长度>8（真植物名实测 ≤8 字）/ 含标点编号 / 图名尾词 / 材料词 / 设施词，各自带原因码。
-  「丰花月季」含"花"但不含"花钵"→ 不误伤（用完整词而非单字）。
-
-结果：2379 → 2222 条（剔除 157），保留 75 种全为真实植物名（大叶黄杨球 177、红叶石楠篱 148、
-白蜡 138、雪松 120…）；**苗木表 52 种 × 图面图例名称可对齐 45/46 = 98%**（仅"紫叶矮樱"未对齐）。
-summary 新增 plant_name_noise_excluded / plant_note_noise_excluded。
-
-诚实边界（本批图纸特性，非代码缺陷）：
-- 该批 DWG **图层名解码全空**（186 个图层句柄有、名称全空；二进制亦搜不到中文图层名）
-  → 铺装按图层分类路径失效、铺装闭合域 0；
-- **块引用名 37244/37481 解码为空** → 块级图例与株数计数路径为 0（株数正路暂不可用）；
-- 剩余约 5 条描述词（杉木柱固定/种植池/底层地被）未再过滤，避免过度拟合单张图。
-- 测试 295→306（test_landscape_plant_noise 11 项）。
+SkillHub 列表卡读的是技能档案的 `summary`，而 `publish` 只从 frontmatter 取 `summary` 上传。
+此前 frontmatter 只有 `description`，`summary` 一直传空，卡片就停在技能创建时的旧文案。
+本版把同一句写进 `summary`，卡片简介与 `description` 从此一致。无代码变更。
+
+## 0.54.2 · 2026-11-29 · 简介措辞修正（无代码变更）
+
+`description` 里「覆盖土方/测绘/新能源/楼层表/施工段/图纸卫生/炸块供数」容易被全新用户读成
+「这个技能就是做土方和测绘的」。改为「**新增**覆盖……」，把这几项标成后加的能力，
+主体仍读作识图与证据提取。仅改 `SKILL.md` 与 `manifest.json` 的 `description`，代码与前版一致。
+
+## 0.54.1 · 2026-11-29 · 仅同步包内说明（无代码变更）
+
+0.54.0 首次发布时，包内 `CHANGELOG.md` 写的还是早期方案（"轻量包保留 18 个 `.cmd`"），
+与最终实现不符——实测 SkillHub 对 `.cmd` / `.bat` 都返回 400，轻量包实际是 0 个 `.cmd`，
+Windows 入口改为 `run_cad.py` 自动补依赖 + 本地生成启动器。本版把包内说明改回事实，
+代码与 0.54.0 完全一致。
+
+## 0.54.0 · 2026-11-29 · Windows 体验：自动补依赖 + 本地生成启动器
+
+0.53.0 把 Windows 启动器做齐了，但 **SkillHub 轻量包里一个 `.cmd` 都没有**：文档写着
+"Windows 用 `.cmd`"，用户装下来只见 `.sh`。
+
+### 1. 先撞上平台规则：SkillHub 拒收批处理文件
+
+实测 `skillhub publish` 对 `scripts/run_cad.cmd` 返回 400「不允许的文件类型」，换成 `.bat`
+同样被拒。所以上一版剥掉 `.cmd` 不是疏忽，是绕不过的限制；但**把 Windows 入口一起剥掉是错的**。
+真正的解法是让 Windows 不依赖批处理文件也能跑通。
+
+### 2. 依赖自动补齐下沉到 run_cad.py（一处生效，三平台都管）
+
+原先只有 `run_cad.sh` 调 `ensure_runtime.sh`，但没人直接用它——大家敲的是 `cad_scan.sh`，
+而薄转发 `.sh` 是 `exec python3 run_cad.py cad_scan`，**绕过了 run_cad.sh**；
+`pyboot.bootstrap` 又只校验不安装。所以 macOS / Windows 都是"缺依赖就 exit 3，让人自己去找命令"。
+
+现在 `run_cad.py` 在 bootstrap 失败时自行调 `ensure_runtime.{sh,cmd}` 补齐再重试：
+
+- 首次运行打一行「正在自动补齐…」，之后静默；
+- `CAD_AUTO_SETUP=0` 关闭；关闭或补装失败时原样打出完整指引；
+- 指引文案同步改写：不再提包里没有的 `setup_windows.ps1`，改指向 `install_vendor.cmd`。
+
+### 3. 启动器生成器支持没有 `.sh` 的包
+
+轻量包只留纯 Python，一个 `.sh` 都没有，原生成器只能产出 4 个空壳。现在命令名从
+`scripts/<名>.py` 反推，黑名单与 `run_cad.py` 共用一份，Windows 用户装完跑一次
+`py -3 tools\gen_windows_launchers.py` 就得到全部 73 个 `.cmd`。
+
+顺带补齐此前漏掉的 10 个 py-only 命令（`cad_deep_geometry`、`drawing_relation`、
+`drawing_source`、`generate_sample`、`project_aggregate`、`qto_p1_link`、`qto_project`、
+`qty_prepare`、`rebar_grade`、`setup_win`）——它们本来就在 `run_cad.py --list` 里，
+只是没有独立启动器。完整包由 63 个 `.cmd` 变成 73 个。
+
+### 4. vendor 就绪判据改看 `_core*.pyd`（真 bug）
+
+`install_vendor.cmd` / `ensure_runtime.cmd` 原先只查 `vendor\ezdwg\__init__.py`。
+macOS 完整包里这个文件也在，于是 Windows 用户拷包后被判"已安装"，一跑就
+`ImportError: DLL load failed`。改为检测本平台原生扩展 `ezdwg\*_core*.pyd`，装完顺手清掉
+从 macOS 带来的 `_core*.so`（Windows 永远加载不了它）。
+
+### 5. 其余修正
+
+- 新增 `docs/windows-quickstart.md`：三步走、为什么必须按本机重装 vendor、排障顺序、常见问题。
+- `run_preflight.cmd`：轻量包没有 `scripts\tests`，改为目录存在跑单测、不存在走 `self_test.py`。
+- 所有 `.cmd` 括号块内的 `1>&2` 转义成 `1^>^&2`。不转义时 cmd 会把 `&` 当命令分隔符。
+- 文档口径统一：`SKILL.md` / `README.md` / `README.en.md` / `CAPABILITIES.md` /
+  `references/on-demand.md` / `docs/bus-integration.md` / `NOTICE.md` 从
+  「Windows 首次必须先跑 install_vendor」改为「首次运行自动装，失败再手动」，
+  并说明 SkillHub 包不含 `.cmd` 的原因与替代路径。
+
+## 0.53.0 · 2026-11-29 · 按三份审查（瘦身师 / 架构师 / ponytail）逐级清理
+
+上一轮审查给了 A–E 五级建议，本轮按级执行。**没有新增识图能力**，只修坏的和搬多余的。
+
+### A · 两个"静默空壳"（比报错更坏的那类）
+
+`cad_doors_windows_stairs_insulation_waterproof.py` 与 `cad_fire_prevention_accessibility_green_energy.py`
+各 5 行，用 `runpy.run_path(..., run_name="__cad_deep_geometry__")` 转发到 `cad_deep_geometry.py`。
+两个错叠在一起：
+
+1. `run_name` 不是 `"__main__"`，目标脚本末尾的 `if __name__ == "__main__": main()` **根本不执行**
+   → 跑完什么都不做，退出码 0。**静默成功**，比直接报错难查十倍。
+2. 即使执行了，也没传 `--pack`，而它是 `required=True` → 必报参数错。
+
+上一轮审查判它"坏的死代码，删"。核实后发现**不能删**：`CAPABILITIES.md`、`pack-index.md`、
+两个 `packs/*/SKILL.md`、`run_cad.py <子命令>` 都按这个名字取入口，删了要改 6 处文档、
+并且 `run_cad.py --list` 会列出分发不到的幽灵命令。所以改成**修**：
+
+```python
+sys.argv = [sys.argv[0], "--pack", PACK, *sys.argv[1:]]
+runpy.run_path(..., run_name="__main__")
+```
+
+三条路径独立验过：`.py` 直跑、`.sh` 直跑、`run_cad.py <子命令>` 分发，都能出 `json/md/csv` 三件套。
+
+### A · 4 个备份残留移出发布包
+
+`cad_earthwork.py.bak-20261128`、`cad_scan.py.bak-20261129`、`cad_scan.py.before-anon-insert`、
+`read_cad.py.bak-20261129`（合计 377 KB）不删而是移到 `/tmp/cad-bak-attic`，可回退。
+它们本来就不在 `manifest.scripts` 里，但打包会带上。
+
+### B · `description` 400 → 60 字符
+
+`manifest.json` 的 description 塞了"18+1 类专业""塔吊仿射回转中心""园林苗木图例""安装一条命令"
+"契约流固化"——全是正文内容，却占着每轮注入的位置。压到：
+
+> CAD/DWG/DXF/PDF 图纸识图：图上有什么、在哪、可不可信；只识图不算量。触发词：识图、图纸识读、施工段依据。
+
+`SKILL.md` front-matter 同步为同一句，两处单一真源。
+
+**没压到审查建议的 45 字**：45 字装不下 `DWG/DXF/PDF` 三个高频触发词。砍触发词换指标是自伤，取 60。
+
+### C · `SKILL.md` 18.7 → 11.7 KB（-37%）
+
+外移两块到 `references/on-demand.md`（只搬未删）：
+
+- **「怎么跑（三平台）」** —— 1200 字符，是我 0.52.0 自己加进去的，把文件从 17.5 推到 18.7 KB。平台内容属按需读取，本不该进常驻。现在常驻只留 3 行（三平台入口 + Windows 必须先装 vendor + 指针）。
+- **执行原则里的长尾实测坑** —— Z 通道六条子坑、测绘坐标三坑、土方四来源、图纸卫生、散度判据，合计约 2200 字符。这些都是"碰到具体场景才用"的知识，正好符合按需读取。常驻保留 8 条判据（只识图不算量、不给够算结论、交图清单、断面成果行即表、先低内存、带证据、规范只做元数据、目录与缓存）。
+
+索引表同步补上「跨平台与安装」「识图实测坑」两个小节名，否则按需读取找不到。
+
+### D · 两个轴网入口的分工写清（不合并）
+
+`cad_axis_net`（498 行，只认 LINE 几何，被 `cad_structural_geometry`/`drawing_relation` 当库 import）
+与 `cad_axis_networks`（334 行，轴号文字 + 线段佐证，只作 CLI 出契约字段）名字像、路线相反——
+前者的 docstring 开头就论证"靠文字抓轴号做不出可用轴网"，后者恰恰走文字。
+
+**不能合并**：合并会让 docstring 自相矛盾，还会把"库"和"CLI 契约"耦在一起。
+处理是在两边 docstring 顶部互指，并在 `packs/cross-drawing-aggregation/SKILL.md` 写一条选择指引
+（判一致性用 axis_net；出轴号表用 axis_networks；后者 `missing/degraded` 不代表图上没轴网）。
+
+### D2 · 测绘/土方四个入口的执行顺序（上一轮漏掉的 ponytail 项）
+
+ponytail 指出 `survey` / `coords` / `elevation` / `earthwork` 四个入口"分工在各自 docstring 写得很清楚，
+不过度，但用户得读 4 份 docstring 才知道顺序"。上一轮我漏做，本轮补在 `pack-index.md` 新增一节。
+
+写之前先核了源码，有两个发现修正了原来的设想：
+
+1. **不是串行扫四遍**。四个入口吃的是同一份 detail JSON，只是各自要求不同的 scan 开关。
+   开关取并集一条扫完即可：`--with-mtext --with-insert --with-points --with-geom --with-geom-layer --with-z`。
+   这本来就是本技能"同一张图只解析一次"的口径，写成串行反而是错的。
+2. **前两步是硬依赖，不是建议**。`cad_elevation` 自称「土方与测绘的前置判定」，
+   `cad_survey` 自称「第一件事是判 X 是北还是东」；`cad_coords` 明说"前面 cad_survey 只判了…没出表，
+   这一步补上"（3 依赖 2）；`cad_earthwork` 认"图上有没有带 Z 的几何"（4 依赖 1）。
+
+顺序：`cad_elevation` → `cad_survey` → `cad_coords` → `cad_earthwork`，每步附「失败/读不到时怎么办」。
+用样例图实跑四步，12 个文件全部产出。其中 `cad_coords` 自己就提示「缺高程：算土方要的是设计标高−自然地面，
+本表高程列不可用」——正好印证第 3 步依赖第 1 步，不是编的。
+
+### E · CHANGELOG 切档
+
+单文件 112 KB / 52 个版本条目。主文件保留 0.46.0 起（31.8 KB），0.45.0 及以前移到
+`CHANGELOG-archive.md`（78.5 KB），内容原样未删。
+
+### F · 发布前预检修复（预检本身跑不通）
+
+第一次真跑 `run_preflight.sh` 就断了，三处问题：
+
+1. **预检第 1 步与 self_test 口径不一致**。`self_test.py` 早写明「轻量发布包（SkillHub 文件数上限 200）
+   不随附 `scripts/tests`，缺失即跳过、不判失败」，但 `run_preflight.sh` 还硬跑
+   `unittest discover -s scripts/tests` → 本机没有该目录，必然 `ImportError`。
+   改成：有目录就跑 unittest，没有就走 `self_test.py` 六步闭环；另把 `tools/test_*.py` 两个专项回归纳入。
+   `pack-index.md` 里「`scripts/tests/`：识图行为回归」也改成如实描述。
+
+2. **脱敏扫描把真问题埋在噪声里**。`cad_release_scrub.py` 把任何两位小数都当「结果数值」，
+   一次命中 41 处，其中真该处理的（项目名/绝对路径/真实图号）只有 12 处，其余是
+   文件体积（18.7 KB）、建筑标高写法（±0.000）、图幅比例（1:0.707）、规则注释里的阈值来历。
+   **加了分级**：`--fail-kinds` 默认只让「绝对路径 / 文件摘要 / 阶段产物名」阻断发布，
+   数值类只作提示——因为孤立数值脱离图名后没有识别性，全当阻断等于自己把闸门废掉。
+   同时补了非数据语境豁免（体积容量单位、±0.000、1:x、json 的 `*_comment` / `*_note` 键）。
+
+3. **真敏感项清理**：`CHANGELOG.md` 里 12 处项目名与真实图名（结构报审版图号、板图、顶板布置图）
+   泛化；一处真实项目名从 CHANGELOG 与 `tools/test_construction_joint.py` 的样例图层名里去掉；
+   一处设计院简称改成「某些设计院」；一处坐标系术语改为更规范的「国家高斯-克吕格投影」。
+   4 个运行产物（`cad-self-test-report.*`、`doctor-report.*`，含本机绝对路径）与 2.5 MB
+   `scripts/__pycache__` 移出/删除。
+
+4. **`CHANGELOG-archive.md` 不随发布包**：0.45.0 及以前的逐条记录含 38 处真实验收数据与
+   挂载盘绝对路径，逐条打码会让历史变成一堆 `〈实测〉`，失去参考价值。
+   按「不把项目结果写入发布内容」的红线移出到开发者本地。
+
+5. **新建 `rules/release-sensitive.allow`**：`packs/landscape-geometry/rules/plants.json` 里有
+   若干带国名或地名的植物品种名，它们是植物学名、与国别议题无关，
+   按 `check_release.py` 的官方豁免表机制逐条声明，不做删改。
+
+修完预检：自测通过、脱敏 0 阻断（13 处提示）、SkillHub 合规 **problems=0**、专项回归 9/9 与 8/8。
+
+### G · 打包时才暴露的三个 bug：`--list` 少列一半命令
+
+准备 SkillHub 轻量包时（平台上限 200 个 zip 条目，现状 296），解压验证发现
+`run_cad.py --list` 返回 **0 条**。往下挖是三层叠着的问题：
+
+1. **纯 Python 包里 `--list` 为空**：`list_subcommands()` 只扫 `.sh` / `.cmd`，
+   而轻量包恰好把这两类都去掉了。
+2. **完整包里也少列 26 个**。函数改为解析启动器里的 `exec` 行来提取子命令，
+   但凡是「直接执行同名 `.py`」而不是「转发 `run_cad.py <子命令>`」的启动器
+   （demo、doctor、self_test、cad_validate、qto_* 等）全都提取不到
+   → 63 个 `.sh` 只列出 **37 条**。
+   改成**直接用文件名**：`.sh`/`.cmd` 的文件名就是命令名，`run_cad.py <名字>`
+   分发时找 `scripts/<名字>.py`，三者天然一致，根本不需要解析文本。
+3. **7 个专业 pack 入口在轻量包里彻底失效**：`cad_bridge_tunnel_road_traffic` 等
+   只有 `.sh`，内容是转发 `cad_deep_geometry --pack xxx`，没有同名 `.py`；
+   纯 Python 包中 `run_cad.py <名字>` 找不到目标文件。为它们补齐 7 个 `.py` 壳
+   （与已有的 doors / fire 两个壳同构）。
+
+顺带统一 9 个 pack 入口的链条：原来 `.sh` 里写一遍 `cad_deep_geometry --pack xxx`、
+`.py` 壳里再写一遍 pack 名，两处要同步。现在 `.sh` / `.cmd` 一律转发
+`run_cad.py <同名>`，pack 名只写在壳里——单一真源。
+
+结果：完整包 `--list` **72 条**、轻量包 **68 条**（差的 4 个是只有 `.sh` 的环境脚本，
+轻量包里本就不存在）；轻量包 **178 个 zip 条目**（＜200），带 vendor 后实跑
+`cad_scan`、pack 入口、楼层表全部通过。
+
+### 验证
+
+生成器 `--check` 63 个齐全；跨平台 lint ERROR 0；`self_test` 6 步 5 过 1 跳 0 失败；
+`test_floor_table` 8/8；`test_construction_joint` 9/9；两个壳三条路径实跑出三件套。
+
+## 0.52.0 · 2026-11-29 · Windows 从"清单里支持"变成"真能跑"
+
+`manifest.json` 的 `platforms` 一直写着 `["macos","windows","linux"]`，但磁盘上的 `.cmd`
+**一个都没有**——清单里那 27 个 `.cmd` 全是幽灵条目。Windows 用户照着文档敲
+`scripts\cad_floor_table.cmd`，得到的只有"找不到文件"。声明和交付对不上，这比不支持更糟。
+
+本版把 Windows 补齐，并且用"生成"而不是"手写"来保证以后不再漂移：
+
+**1. 63 个 `.cmd` 全覆盖，由 `.sh` 生成**
+新增 `tools/gen_windows_launchers.py`：真源永远是 `.sh`，`.cmd` 一律生成。新增一个命令
+只加 `.sh`，跑一次生成器，两个平台同时到位。`--check` 用于 CI/发布前确认没有漏。
+生成时守四条硬约束：纯 ASCII、CRLF、不带 BOM、开头 `chcp 65001`——Windows 控制台默认
+cp936，混进 UTF-8 中文注释会让首行被吞；BOM 会让 `@echo off` 变成乱码命令；不切代码页
+则本技能满屏中文 JSON（图层名、复核原因）全是问号。
+
+**2. 三个真实的 Windows 硬阻塞**
+- `convert_dwg.py` 顶层 `import resource`：`resource` 是 POSIX 专属，Windows 上
+  `ModuleNotFoundError`，DWG 转换链路第一个入口就炸（全脚本仅第 8 行导入、从未使用，直接删）。
+- `run_cad.py` 的 `os.execv` 自动换解释器：Windows 的 `execv` 不替换进程而是起子进程后返回，
+  父进程会继续往下分发一遍，同一命令跑两次；且 `.py` 在 Windows 不是可执行文件。
+  已限定 `os.name == "posix"` 才走 execv。
+- `list_subcommands()` 只扫 `*.sh`：纯 Windows 包里 `--list` 会是空的。改为 `.sh` / `.cmd` 并集。
+
+**3. vendor 是平台相关的，Windows 必须自己装一份**
+`vendor/ezdwg/_core.abi3.so` 是 macOS 编译的原生扩展，Windows 需要 `.pyd`。沿用包内
+vendor 会报 `DLL load failed`。新增 `install_vendor.cmd`（`pip install --target vendor`），
+`ensure_runtime.cmd` 缺 vendor 时自动调它。SKILL.md 顶部已写明"Windows 首次使用先跑这个"。
+
+**4. 环境脚本不再"两平台各写一份"**
+`demo` 与 `deps_check` 原来只有 bash 实现，现在本体是 `demo.py` / `deps_check.py`，
+`.sh` 与 `.cmd` 都转发同一份——避免"改了 bash 忘了改 cmd"。
+顺手修掉 `deps_check.sh` 的一处老 bug：`check "vendor/ezdwg"` 的判定 marker 写的是
+`ezdxf/__init__.py`（复制粘贴带过来的），ezdwg 缺了也报 ok。新实现把 vendor 是否打包
+与能否 import 分成两列，`ezdwg/ezdxf/fontTools/typing_extensions/numpy` 逐项对照。
+
+**5. 防回归**
+`lint_cross_platform.py` 新增 `NO_WIN_LAUNCHER`：任一 `.sh` 没有同名 `.cmd` 即 ERROR。
+反向验证过——临时移走 `cad_floor_table.cmd`，lint 立刻报 `ERROR 1 处`。
+
+**6. 清单归位**
+manifest 的 `scripts` 从 153 项重建为 204 项，与磁盘实际一致（63 `.cmd` / 63 `.sh` /
+77 `.py` / 1 `.ps1`），排除 `.bak-*`、`.before-*` 与运行时产物 `cad-self-test-report.*`。
+
+另一个自己撞的坑：生成器第一版只取了 `run_cad.py` 后的**第一个词**当子命令，而 9 个
+pack 脚本写的是 `run_cad.py cad_deep_geometry --pack bridge_tunnel_road_traffic "$@"`——
+`--pack` 被丢掉了，生成出来的 `.cmd` 会跑错包。改成取整行参数并剥掉尾部 `"$@"`，
+再逐个 `.sh` 对比 `.cmd` 验证，0 处不一致。
+
+## 0.51.0 · 2026-11-29 · 从结构图「层高表」提取楼层表
+
+0.50.0 的施工段盘点里，「楼层」这条依据是空的：`--elevation` 只认手写的
+`{"floors":[...]}`，而 `cad_elevation` 输出的是高程通道分析、不是楼层表。等于让人
+先手工整理一份再喂进来——这不该是底座该有的样子。结构图上本来就画着层高表。
+
+本版新增 `cad_floor_table`：按表头锚定列、按标高列聚行，抄出层号/结构标高/建筑标高/层高。
+`cad_construction_joint` 不再需要 `--elevation`，同一张图上自动取楼层。
+
+**层号字体乱码是这次的真正难点。** 实测两栋 22 层结构图里各有 13 行层号读回来是
+`@L`、`䱀ۀ`、`䵀ۀ` 这类符号（数字被编到符号区），而标高始终是普通数字。只按标高推序
+会踩两个坑：夹层/基础顶这类行会让序号漂移；层号在 ±0 处断档（-1 之后直接是 1），
+线性推算会跨过这条线。做法是**先按标高分地上/地下两侧，再用同侧可读的层号做锚点推**——
+7# 图上有 4/8/10/13/14/17/18 可读，推出来的 3F/5F/6F/11F/12F 与可读行完全吻合。
+
+每条记录带 `name_source`：`drawing_no`（图上写的）/ `drawing_label`（图上写的中文层名）/
+`inferred_from_anchor` / `inferred_from_elevation`，不把推出来的当成图上写的。
+
+另加 `height_checks`：层高列与相邻标高差不一致的行（夹层、错层、抄错都可能），只列不判。
+
+实测 6 张真结构图、5 张提取成功（22~25 层，最高 B3→屋面 62.90 m）：层号全可读的、部分乱码靠锚点推序的、
+文字重复两遍需去重的、含「夹层/屋顶层/机房层」多段的，四种形态都覆盖。含「基顶」这类文字标高行时，
+层号是整数就仍算一层，不丢。表做成块或解析覆盖不足时（某结构图只读回 5 条文字）返回「未读到」并说明原因，不猜。
+
+**两个自己撞出来的坑，记下来免得重犯：**
+- 退路分支只把「表头文字」当候选集，数据行根本没进解析 → 14# 一直报「列内没有数值行」。
+- 只按「列头最全」挑表头，会选中旁边暗柱表/桩基表（它们也带「层号/标高」列头）。
+  改成枚举候选组 + 用「标高随行单调递增且不重复」当判据，14# 才落到真表上。
+
+## 0.50.0 · 2026-11-29 · 新增施工段划分依据盘点
+
+工期计划排的是流水，而流水的空间单位就是施工段。此前底座对「施工段」完全没有识别——
+`rules/` 里只有桥梁市政的「伸缩缝」（且是构件，不是分段依据），建筑工程的
+后浇带、施工缝、沉降缝一条都没有。工期 skill 要么按整层排（20 层串行 200 天），
+要么自己猜。
+
+本版新增 `cad_construction_joint.sh`，按用户口径落地三种划分依据：
+**地下室/车库按后浇带、地上结构按楼层与伸缩缝**。
+
+### 新增
+
+- `scripts/cad_construction_joint.py` + `.sh`：盘点后浇带 / 伸缩缝 / 沉降缝 / 施工缝 / 加强带的
+  位置、条数、带长、相邻间距；`--elevation` 可并入 `cad_elevation` 的楼层依据。
+- `rules/construction_joint.json`：词表**来自本机 2279 个 DWG 实测**，不是编的——
+  「后浇带」145 处 / 108 个文件，24 种写法（`S-后浇带` 51、`后浇带` 29、块内嵌套
+  `S-地上墙柱$0$S-后浇带` 8、`PC-板-后浇带-轮廓线/填充` 各 8、`沉降后浇带`/`温度后浇带` 各 3、
+  `结_后浇带`、`0后浇带`…）。
+- `tools/test_construction_joint.py`：9 条合成数据断言（真图没有标准答案，合成数据才能精确校验）。
+
+### 三个实测发现的坑
+
+1. **机电冒充结构缝**：本机「伸缩缝」图层只有 3 处，全是「暖通- 采暖-伸缩缝」——
+   管道补偿器，不是结构缝。词表若只按词匹配，会把风管缝当成分段依据。已加 exclude 表。
+2. **同一条带画两层**：PC 板后浇带同时有「-轮廓线」和「-填充」，都会被命中，
+   总长直接翻倍。填充段改为只计数、不进总长。
+3. **多平面混排**：图审版 DWG 常把几个地块的平面并排画在一张图里。实测某板图
+   后浇带包络 195 × 275 m，一维投影出 26 个 Y 位置 / 19 个 X 位置——那是多个平面各自的
+   带子叠在一起。包络超 200 m 或位置数超 15 时**只报数量、不给位置明细**，并说明原因。
+
+### 一个必须承认的限制
+
+走「流式 DXF 兜底」解析的图，图层名可能大面积丢失。实测某顶板布置图：
+15580 段几何里 15176 段没有图层名（97%），ODA 也拒转（`Invalid Symbol Table name`）。
+这种图上报「后浇带只有 9 段 26.4 m」是**没读到**，不是图上没有。
+脚本因此加了图层覆盖率检查：< 70% 时整份结果标 `reliable=false`，md 顶部红字警告，
+并把所有「图上未画」改写成「未识别到（不能断定图上没有）」。
+
+### 边界
+
+只报位置，**不判该分几段**。同一张图，赶工期分 3 段、常规施工分 2 段，两个都对——
+那是施工组织设计按进度要求决定的。脚本给的是「图上有几处、在哪、多长、间距多少」。
+
+### 验证
+
+- 合成数据 9/9 通过（横带被轴线打断后正确合并、机电层排除、填充去重、多平面防护、图层缺失判不可靠）
+- 真图：某结构报审版 9 段 / 33.2 m，判出纵向带仅 1.6 m 属局部、不足以分段；
+  某板图正确触发多平面防护；某顶板布置图正确标 unreliable
+
+## 0.49.1 · 2026-11-29 · 按三份审查瘦身：接口文档外移，重复表合并
+
+0.49.0 加完「定位」与「下游取数指引」后，请了三个审查 skill 各查一遍（agent-slim 瘦身、
+skill-architect 结构、ponytail 过度设计）。三家独立指向同一批问题，本版按结论收拾。
+
+### 1. 「下游取数指引」外移到 `docs/downstream-supply.md`
+
+原来 4 行命令表 + 3 条口径全在 SKILL.md 正文，每轮随技能激活重发。但它是**对接时**才用的
+接口文档——日常"这图上有什么"的识图任务一辈子查不到它。现改为：
+
+- 新文件 `docs/downstream-supply.md`：四类下游命令、`block_geometry` 完整字段表、
+  `source` 三态口径、`dynamic_of` 缺失原理、图纸空间盲区、排障四步、当前供数状态
+- SKILL.md 留一张 4 行命令表 + 3 条速记，其余指向该文件，并写明触发条件
+  （问字段含义 / 要给下游供数 / 下游报字段缺失）
+
+### 2. 合并同一文件里的重复表
+
+0.49.0 的「定位」表（四类下游 × 拿什么数据）与「取数指引」表（四类下游 × 拿什么字段）
+列的是同一件事，后者多一列命令、少一列断面表。现拆成两张不重复的表：
+「定位」讲**数据**，「供数口径速记」讲**命令**。
+
+### 3. 「详细说明」升级为四路目录，消掉三级跳
+
+原来只指向 `references/on-demand.md`，而 `pack-index.md`、`CAPABILITIES.md` 要靠
+on-demand 再跳一次才找得到（SKILL → on-demand → pack-index）。现改为 4 行目录表，
+每个入口一跳可达，含新增的 `docs/downstream-supply.md`。
+
+### 4. `manifest.json` 的 `references` 补齐（这是真会丢文件的坑）
+
+原来只列 6 项，`references/on-demand.md`、`pack-index.md`、`CAPABILITIES.md` 都不在里面。
+若发布渠道按该字段取文件，外移文档会整体丢失——「知识还在但找不到」的最硬版本。
+现补齐到 12 项，含本次新增的 `docs/downstream-supply.md` 与下游常引用的 `docs/base-contract.md`。
+
+### 5. 版本号改成单一来源
+
+`pack-index.md` 原写死「版本：0.45.0」，SKILL.md 已到 0.49.0，同一仓库三个数。现改为
+「以 `manifest.json` 为准」，不再单独维护。
+（`_meta.json` 的 0.41.3 保持不动——那是已发布版本记录，不是开发版本；改它等于伪造发布台账。）
+
+### 刻意没做的两件事
+
+- **「执行原则」的案例集没外移**。它占正文 46%（3443 字符，某土方图 7 个边缘点、505 m 错位、
+  0.0136 退化等案例），两家审查都建议外移。但那是踩坑记录，外移有丢失判据的风险，
+  且判据本身要常驻。留到有更稳的拆分方案再动。
+- **炸块文档没改**。原计划补一句 `source` → `kind` 的转换说明，读了它的
+  `docs/contract-and-workflow.md` 后发现已有映射表（`契约字段 | 底座来源`），再补是重复。
+  改为在 `docs/downstream-supply.md` §三.2 从源头说清一次。
+
+### 一处审查误判（记录备查）
+
+ponytail 指出「公式只删一半」：`cad_earthwork.py:390/855` 仍写着 `Σ(平均断面积 × 间距)`。
+核实后这两处是否定式划界（"那是算量；本工具不做"），与 `need` 里那条肯定式指导
+（"算量方拿到即可按此计算"）性质相反。留前者、删后者是对的，不构成第二套口径。
+
+---
+
+## 0.49.0 · 2026-11-29 · 定位收口：从「识图工具」明确成「图纸数据底座」
+
+0.46~0.48 一直在补覆盖率（等高线平面表达、新版本 DWG、图层名恢复），越补越靠近
+「这图能不能算」——`cad_earthwork` 会打出「够不够交给算量方：够（有条件）」，
+`need` 里直接写「断面法的量 = Σ 平均断面积 × 间距」。那已经不是识图。
+
+本版把定位写死：**本 skill 是图纸数据底座，为四类下游供数，判断留在下游**。
+
+| 下游 | 拿走的图纸数据 |
+|---|---|
+| 算量（土建/装饰/安装/钢结构/市政/园林） | 构件几何与图层语义、图框归属、坐标表、断面表、块引用清单 |
+| 绘制平面布置图 | 场地红线/建筑轮廓/道路挡墙、塔吊与设备位置、坐标系与比例尺 |
+| 炸块（`cad-block-explode`） | 块定义与嵌套层级、块引用（`source` 区分定义/顶层引用/嵌套）、插入点/比例/旋转、`dynamic_of` 原名 |
+| 工期计划 | 楼层与标高、施工段（后浇带/伸缩缝/施工缝）、构件类型分布、图纸目录 |
+
+不改算法、不改 JSON 字段，只改对外结论的口径，下游（`cad_digest`、`cad-suite`）不受影响。
+
+### 按下游契约核对供数（含一处误判纠正）
+
+初判以为「块属性 ATTRIB 没绑定到块引用」是炸块的缺口。读 `cad-block-explode` 源码后确认这是**误判**：
+炸块用 ezdxf 打开 DXF 副本自行编辑，ATTRIB 由它按 BURST 语义转 TEXT，**根本不需要底座提供属性**；
+它要的只有块名、实例句柄、插入点、旋转、缩放、图层。
+
+端到端实测（`cad-block-explode` × 本底座产物）：
+
+```
+ingest --detail T2_block_geometry.json → 契约：块定义 121 个，顶层引用 863 个
+list --min-instances 20 → 具名块 44 / 程序匿名块 40 / GUID 块 19 / 数字名块 12 / 内置符号 4 / 动态块 2
+```
+
+链路通。这张图 121 个块定义里 71 个块名认不出（`A$C…`/GUID/纯数字），是图本身的问题，
+炸块已提供 `--refs-for` / `--handle` / `--at` 三条退路。
+
+`SKILL.md` 新增「下游取数指引」：四类下游各自跑什么命令、拿哪些字段，并写明三条口径——
+`source` 字段区分定义/顶层引用/嵌套、DWG 直读拿不到 `dynamic_of`（raw 层无 XDATA）、图纸空间不覆盖。
+
+
+### 1. 「够不够算」改成「数据齐不齐」
+
+`cad_earthwork` 的 md 标题、CSV 行名、`can_reason` 全改口径：
+
+- 旧：`够不够交给算量方：够（有条件）` → 新：`土方数据是否齐备：齐（有条件）`
+- 旧：`算量方拿到即可按 Σ 平均断面积 × 间距 算` → 新：`断面积与桩号间距在图上，本工具只盘数据、不代算`
+- 旧：`自然地形齐了，配上设计标高就能交给算量方` → 新：`自然地形数据齐；与设计标高的对比交算量方`
+- 旧：`没有基准，挖填量没有意义` → 新：`没有基准，这批高程无法与设计标高对齐`
+
+`verdict.can` 字段名与取值不变（兼容下游），语义收窄为「图上找到了某类地形数据」，
+并在 SKILL.md 里写明它**不表示「能算出量」**。
+
+### 2. 剥掉 `need` 里的算量公式
+
+- `各断面的断面积与桩号间距（断面法的量 = Σ 平均断面积 × 间距），以及挖/填分列口径`
+  → `各断面的断面积与桩号间距，以及挖/填分列口径`
+- `总挖方要「地面 − 设计」，土/石分列还要「地面 − 分界面」` → 只陈述「本图给的是土石分界面高程，不是自然地面」
+- 保留「只抄不验算」的断面成果表：图上写着的桩号/填挖高度/填方面积/挖方面积照原样抽表，
+  并在表头注明 `Σ(平均断面积 × 间距) 是算量，本工具不做`
+
+### 3. 高程分档的判据改回「Z 能不能当地形用」
+
+`cad_elevation` 的 docstring 与内部注释原写「按能不能算土方从高到低」，改为
+「按 Z 能不能当地形用」——四档（`terrain-points`/`terrain`/`scattered`/`symbol-layered`/`flat`）
+描述的是数据形态，不是算量可行性。
+
+### 4. 文档同步
+
+`SKILL.md` 增一条硬规则「不给『够不够算』的结论」；`CAPABILITIES.md`「土方体检」改名
+「土方数据盘点」；`pack-index.md` 同步；frontmatter 版本 0.45.0（落后 manifest 三版）对齐到 0.49.0。
+
+### 保留但归属说明
+
+`qto_p1_link` / `qto_p2_summarize` / `qto_p3_clash` / `qto_validate` / `qty_prepare` 留用：
+它们不含算量算法（`qto_p1_link` 开头即写明「不执行任何专业算量算法」），做的是把识图结果
+整理成算量技能能吃的样子——图框标题、板厚标号这些只有读过这张图的人才知道。属**交付接口准备**，
+不属算量。
+
+---
+
+## 0.48.0 · 2026-11-29 · 装上 ODA 之后：AC1032 能读了，顺手挖出七个坑
+
+上一版留下两个「缺商业转换器」的尾巴：AC1032（120 个）完全读不了，另有 57 个
+AC1014/1015/1021 两个引擎都解不出图层名。本机装了 ODA File Converter 27.10 之后
+这两类都通了，但接入过程撞到四个坑，每一个都会让结果**看起来正常、其实是错的**。
+
+### 1. 预检把新版本直接拦在门外，ODA 根本没机会上场
+
+`cad_preflight` 对 AC1028 以上一律 return 不支持，主流程拿到就 `continue`。所以
+装不装 ODA 毫无区别。改成：**预检问一句「本机有没有 ODA」**，有就放行并置
+`needs_convert`，主流程据此跳过直读、直接转 DXF。没装 ODA 时仍按老样子快速失败，
+但提示改成「安装 ODA 后本技能会自动转换」，而不是只让人去降存版本。
+
+### 2. ODA 的 audit 开关会把假图层塞进图层表
+
+命令行六个参数，最后一个是 audit。默认我传了 `1`，结果 ODA 会给每个有问题的图
+生成一批 `$TD_AUDIT_GENERATED_(1B54)`，实测 152 层里有 6 成是这种假名，真图层反被
+挤掉。改成 `0`，同一个文件 153 层，全是真名（`WALL`/`AXIS`/`STAIR`）。
+
+### 3. `copy2` 在受限临时目录里报 EPERM，转换静默失败
+
+`shutil.copy2` 会连时间戳一起复制（utime），沙箱里直接 `Operation not permitted`。
+异常被 `except: pass` 吞掉，外面只看到「ODA 无输出」。改 `copyfile`（只复制内容）。
+这个坑同时解释了为什么 7 个 10 MB 级的图「怎么都转不出来」——它们本身好好的。
+
+### 4. 真正吃掉 13 GB 的不是 ODA，是我们自己的兜底链
+
+`convert_dwg_to_dxf` 内部有一条 ezdwg → dwg2dxf → ODA 的链。我加 `prefer_oda`
+之后以为它「直接上 ODA」，其实 ODA 失败后还会**继续回退到 ezdwg 的 to_dxf**，
+而那个东西遇到 AC1032 会一路吃内存，实测 13.5 GB 后被系统杀掉（exit 137，日志只停在
+「开始」，看不出任何原因）。
+
+现在 `prefer_oda` / `prefer_libredwg` 的含义改为「**只试这一个**」，失败如实返回；
+引擎序列由调用方（cad_scan）统一排。默认链（不指定引擎）也加了版本守卫：
+AC1028 以上直接跳过 ezdwg。
+
+### 5. ODA 会「写一半就失败」，而半成品能读出一两层、零文字
+
+最阴的一个。`05酒店墙身大样.dwg` 转出 1.46 MB 的 DXF 和一个 `.err`
+（`Invalid Symbol Table name`），DXF 缺 `ENDSEC`、尾部断在 BLOCK_RECORD 中间。
+ezdxf 严格读会报错，但我们的流式解析不报错——读回「图层 1 个、文字 0 条」，
+报告写「未识别到文字」，看起来像这张图本来就没字。
+
+现在转完先验尾部有没有 `EOF`，没有就丢弃并**把 `.err` 的原文透传出来**。同一个
+文件现在报：`自动转 DXF 复扫未取得结果（ODA 转换失败：Invalid Symbol Table name）`。
+另一个 `2019.8.2-总图(1)(1).dwg` 报 `CRC does not match`——**文件本身是坏的**，
+不是我们读不了，这个区别对用户很重要。
+
+### 6. 还有一条：图层表整个读空时不会触发换路
+
+原来判「图层名解不出」要求 `layers` 非空但全是空串/句柄占位。有一类图更彻底：
+`layers=[]`，只在 notes 里留一句「图层名解码失败」，而 recs 不空——按旧判据永远
+不会换路，ODA 也就永远轮不到。改成「layers 空 + 有解码失败提示」也算。
+
+### 7. 两个入口也不认新版本
+
+- **`convert_dwg.sh` 直接调 ezdwg 的 `to_dxf`**，对 AC1032 会吃满内存、被自己的
+  内存闸 SIGKILL——退出码 137、零输出，看起来像进程莫名其妙消失。现在新版本改走
+  统一转换层（ODA）。
+- **`convert_dwg.sh` 把 `--dxf-version R2018` 直接传给 ODA**，而 ODA 只认
+  `ACAD2018`。传错的字符串它既不报错也不退出，实测把进程拖死（同样 137、零输出）。
+  加了一层版本映射：`R2018`/`AC1027`/`ACAD2013` 都归一到 `ACAD20xx`。
+- **`cad_digest.sh` 现在能直接吃 DWG**。以前只吃 detail JSON，传 DWG 报
+  `UnicodeDecodeError: 0xc0 in position 13`——位置正好在 DWG 文件头，但报错完全
+  看不出是「给错了文件类型」。
+- **脏数据体检补 900 秒超时**。它会自己再转一次 DWG，大图碰上慢转换能挂十几分钟，
+  整页清单卡在这一步、界面上什么都没有。
+
+### 实测
+
+| 对象 | 修前 | 修后 |
+|---|---|---|
+| `某基础开挖图…(带强夯区域).dwg`（AC1032，12.9 MB） | 快速失败「版本不支持」 | 9.6 s，图层 266 / 文字 10572 / 块引用 12671，土方体检判**断面法（305 个断面）· 够（有条件）** |
+| AC1032 随机抽 20 个 | 全部跳过 | **19 个读通**（19 个都走 ODA），1 个 `Invalid Symbol Table name` 属源文件损坏 |
+| 57 个图层名解不出的 AC1014/1015/1021 | 0 个拿到真名 | **49 个拿到**（37 个靠 ODA、12 个 LibreDWG 就够）；8 个仍不行：1 个源文件 CRC 坏、5 个 ODA 也拒转（`Invalid Symbol Table name` 等）、2 个 section map 无条目 |
+| `会展PM - 钢架柱深化.dwg`（10.9 MB） | 图层 0 / 文字 3776（dwg2dxf 丢名） | LibreDWG 丢名 → 自动升 ODA → **图层 366 / 文字 23408**，峰值内存 359 MB |
+| 同一张图跑交图清单 | 四个域全崩（`UnicodeDecodeError`） | **坐标表 261 行·可直接交 / 比例尺 1:500 / 5795 实体分 22 簇**，并列出缺「方格网场平计算图」与「断面积+间距」 |
+
+四张验收图回归不变（S4 仍 0.5 s 直读、33 层、20156 条文字，不触发转换）。
+
+### 附带修的
+
+- `doctor` 原来按「vendor 目录里有没有 `ezdxf/__init__.py`」判 DWG 可用性。本机
+  vendor 是残缺副本（只有子目录），实际库来自 site-packages，功能是好的，却报
+  「DWG 不可用，请跑 setup.sh」——照着修也修不好。改成按**实际能否 import** 判，
+  并新增一行「新版本 DWG（AC1028+）」。
+- 失败提示去重：两个引擎撞同一句原因时不再说两遍；临时路径不再进提示。
+
+## 0.47.0 · 2026-11-29 · 图层名解不出的不止 AC1032，是 20% 的图；而且是静默的
+
+上一版把 AC1032（120 个）列为「读不了」。这一版发现真正的问题不在「读不了」，在
+**「读得出、但图层名全是空，还不报错」**——它比报错危险得多，因为报告看起来是正常的。
+
+### 1. AC1015 全库 115/115 图层名全空
+
+抽样 12 个 AC1015，12 个都是「图层表条数正常、名字全是空串」。全量跑完，**115/115**。
+`ezdwg` 对 AC1015 的字符串通道整体失效：几何能读（3596 条线，坐标 541243/177636 都对），
+但 `decode_layer_names` 返回空、`decode_object_entity_layer_handles` 返回空列表。
+
+后果是所有按图层名匹配的判据全部静默失效：坐标点按图层补收、等高线按图层名、断面图层、
+图名过滤。上一版把「02定位总平面图」判成「待核」也是这个原因，当时以为是那个文件特殊。
+
+按版本抽样重测（每版 8 个）：
+
+| 版本 | 全库 | 抽样结果 |
+|---|---|---|
+| AC1021（2007） | 346 | 40 个里 **31 全空 / 9 异常 / 0 正常** |
+| AC1015（2000） | 115 | 8 个全空，全量 115/115 |
+| AC1014（R14） | 46 | 8 个全空 |
+| AC1018 / AC1024 / AC1027 | 971 / 243 / 399 | 全部正常 |
+
+**AC1014 + AC1015 + AC1021 合计 507 个，占 2554 的 20%**。AC1021 是大头，不是边角。
+
+### 2. 修法一：图层名全空时自动换路，不等用户加参数
+
+原来的 DXF 兜底要求 `--dwg-dxf-fallback` 或「recs 全空」。而这类图 recs 非空（几何都在），
+所以永远不触发。现在加判据：**layers 非空、但清一色是空串或 `#句柄` 占位 → 自动转 DXF 复扫**。
+
+### 3. 修法二：换路时不能用 ezdwg 自己的 to_dxf
+
+它转出来的图层名同样丢，只是换成了 `LAYER_1891` 这种占位名（实测 65 层变 4 层）。
+`convert_dwg_to_dxf` 加 `prefer_libredwg` 参数，这时直接上 `dwg2dxf`——同一文件 65 层全对，
+转换 0.03 s。
+
+### 4. 修法三：DXF 的字符串不能按 utf-8 硬读
+
+改完前面两条，图层名恢复了，但中文全变乱码。两个原因叠加：
+
+- DXF 的字符串是「原始字节 + 代码页声明」，不是 UTF-8。用 `encoding="utf-8"` 读 ANSI_936
+  的文件，中文直接丢；
+- 更麻烦的是 **LibreDWG 转出的 DXF 里，header 写 `ANSI_936`、字符串却是 UTF-8 字节**。
+  按声明解反而更糟：`-建筑轮廓线` 被解成 `-寤虹瓚杞�寤撶嚎`（UTF-8 字节按 GBK 读的典型形态）。
+
+所以不能整文件按声明解。改成 `latin-1` 透明读（字节一一映射，不会失败），每个字符串值
+**先试 UTF-8 严格解码，失败再落到代码页**——GBK 中文的字节序列几乎不可能恰好是合法 UTF-8，
+这个判据能同时吃下两种文件。
+
+### 5. 顺带修掉两个既有 bug
+
+- `dxf_geometry_segments` 里 `s2, l2, n2 = dxf_geometry_stream(...)` 在 `include_layers=False`
+  时该函数只回两个值，直接 `ValueError`。这条路以前很少走，现在成了主路径，一碰就崩；
+- notes 里「图层名解码失败」重复 5 遍（每个读取通道各吐一条）；换路成功后旧提示还留着，
+  和新提示自相矛盾。现在去重，并在最终输出前把已失效的旧提示清掉。
+
+### 验证
+
+- AC1015「G1#建筑_t3」：图层 0 → **54 个真名**（`3T_BAR`/`ARCH`/`WALL`），提示只剩一条；
+- AC1015「02定位总平面图」：图层全空 → **61 个中文名**，能读到 `地形线`、`GCD`（高程点）；
+  土方体检仍判「无地形」——但这次是**有依据的「无」**（地形线层只有 16 段、总长 64880，
+  不成等高线），之前是判据失效后的空结论；
+- AC1021「安置二区B-RD」：图层 0 → 30 个（`-建筑轮廓线`/`DIM-照明`/`EQUIP-安防`）；
+- 四张验收图结论一字未变（S1 方格网 / S2 1582 点 / S3 48 断面 / S4 3058 点），
+  等高线两个样本（f4p 平面表达、nepeña 25 m）不变；`self_test` 5 过 / 1 跳 / 0 失败。
+
+### 实测恢复率：507 个里救回 450 个（89%）
+
+不光看三个样例，把受影响的 507 个文件全跑了一遍：
+
+| 版本 | 受影响 | 修后拿到真图层名 |
+|---|---:|---:|
+| AC1014（R14） | 46 | 27（59%） |
+| AC1015（2000） | 115 | 104（90%） |
+| AC1021（2007） | 346 | 319（92%） |
+| 合计 | 507 | **450（89%）** |
+
+剩下 57 个是**两个引擎都解不出**：`ezdwg` 直读空，`dwg2dxf` 转出的 DXF 里组码 8 的值也是
+空串（实测「C区车库2.5-1」：248164 处组码 8，值全空）。这类只能靠 ODA 或出图方降存，
+本机无解。AC1014 恢复率明显偏低（59%），R14 是 LibreDWG 支持最弱的一档。
+
+### 遗留
+
+- AC1032 仍需 ODA 或降存版本；改用 `dwg2dxf` 也救不了（转出的 DXF 缺 `ENDBLK`）；
+- 块引用名通道对 AC1015 同样失效（35363/35385 条为空），块级语义（苗木、设备）还没换路。
+
+## 0.46.0 · 2026-11-28 · 等高线一直只认 Z：平面表达的等高线全被漏判
+
+起因：用户问「网络上有没有真实图」。要先弄清本机到底有没有真等高线，于是用 LibreDWG 的
+`dwglayers`（单文件 0.02 s，不必转 DXF）扫了某挂载盘备份目录下 **2279 个 DWG** 的图层表。
+
+结果是两条：**本机确实有，但图层名基本都在骗人**。
+
+### 1. 扫出来的 28 个「等高线图层」，27 个是假的
+
+- `PC_CONTOUR_LINE(主轮廓线)` 命中 20 个文件——那是装配式 PC 构件的主轮廓，`contour` 撞词；
+- 桩位重合图的图层叫 **`DGX`**（看着就是「等高线」拼音缩写），309 段线全在，但 **Z 全是 0.075**
+  （绘图抬升 7.5 cm 防遮挡），一条等高线都没有；
+- 「基础开挖图（带强夯区域）」12.3 MB、366 图层，`3-竖向-等高线`、`0-场地-地形图`、
+  `DTM_TRINET_PLAN` 一个不少，**三个图层实体数全是 0**——图层建了没画东西。
+
+真正有内容的只有一张：某景观图 xref 带进来的 `base$0$景观-竖向-等高线`，7 条折线、合计 179 m。
+
+### 2. 这张真图被判了「无等高线」——因为它 Z 全是 0
+
+`contour_check()` 的第一行就 `abs(z) < 1e-6: continue`，Z=0 的线连门槛都进不去。
+某些设计院的竖向图/景观图里，**等高线大量是平面线**：Z 全 0，高程靠旁边的数字文字表达。
+同一批里另一张「定位总平面图」上明写着「**1985国家高程基准,等高距为0.5米**」，也判「无」。
+
+- 新增 **平面表达通道**：图层名含「等高」时，用 `_chain_polylines()` 把首尾相接的线段串成折线
+  （端点吸附容差取中位段长的 0.1%，不能用全图跨度——某图跨度 4.4e6，容差 440 会把百米外的
+  两条线接成一条），若 ≥4 条折线与最长者同量级，判「有」，依据写明**线不带 Z、高程以标注为准**。
+- 只认「图层名 + 几何成形」双条件。图层名单独不作证据——DGX 那个反例就是靠这条挡住的。
+- 图上只写「等高距」、定位不到具体线的，判 **待核**（新增状态，md/CSV 都出），既不硬判「有」，
+  也不再说「缺地形图」——图里明写着 0.5 m 等高距，缺的是能读出来的那几条线，不是这张图。
+- 「等高距为 0.5 米」是测绘地形图的模板套话，方格网土方图常原样沿用。本图已有高程点云时
+  （实测某土方图 3058 点），不再标待核，reason 里说明套话来源即可。
+
+### 3. 第一次用真等高线图验证 Z 通道
+
+库里没有真等高线，去匹兹堡大学比较考古学数据库取了一份公开的考古测绘成果
+（`Nepeña Valley TOPOGRAPHY.DXF`，单图层 `Topo25`，25 m 等高距）：
+
+- 判「**有**」：31 个高程上有长度 ≥场地 15% 的线；
+- 反算出的高程值 250/275/300…、**32 个间距全部等于 25.0**，与数据集说明一致；
+- 新增 **`contour_interval`**：相邻高程的间距中位数就是等高距，直接写进报告
+  ——图说 0.5 m 而实测 0.52，说明图被缩放过或 Z 不是真高程，得先问清。
+
+### 4. AC1032 的报错改成能照着做的
+
+2554 个文件里 AC1032（AutoCAD 2018）占 4.7%（120 个），全是近年新图。原来只说
+「不在本机 ezdwg 支持列表内」，后面还跟着一句「常见原因：section map 变体」——两条说法互相矛盾，
+用户会以为文件坏了。现在报「AC1032（AutoCAD 2018 格式）读不了；另存为 2013 或更早版本，
+或用 ODA File Converter 转 DXF」，并带版本号→年份对照表。
+
+### 回归
+
+S1 616 / S2 1582 / S3 48 断面 / S4 3058 点，四张验收图结论一字未变；自检 5 过 / 1 跳 / 0 失败。
+
+---
+
+更早版本（0.45.0 及以前）的逐条记录含真实验收数据与项目名，按「不把项目结果写入发布内容」的红线**不随发布包**；
+归档留存在开发者本地，不进仓库。

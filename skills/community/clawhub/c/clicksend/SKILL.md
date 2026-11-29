@@ -1,7 +1,7 @@
 ---
 name: clicksend
 description: |
-  ClickSend API integration with managed authentication. Send SMS, MMS, and voice messages, manage contacts, lists, verified email addresses, and account configuration.
+  ClickSend API integration with managed authentication. Read the account and its balance; send SMS, MMS, and voice messages, check their prices before sending, and read their history, inbound SMS, and delivery receipts; cancel a scheduled SMS or voice message, or every scheduled SMS on the account at once; list, create, update, and delete SMS templates; list, create, update, and delete contact lists and the contacts in them, remove duplicate contacts, and copy or move a contact to another list; list, add, and delete verified sender email addresses; and list supported countries and voice languages.
   All write operations require explicit user approval. Sending SMS/MMS/voice delivers messages to real recipients and may incur costs — confirm the recipient, content, and send timing before executing. Email address management modifies verified sender identities on the account.
   Use this skill when users want to send text messages, make voice calls, manage contact lists, or track message delivery. For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Calls run through the `maton` CLI with OAuth login, or over raw HTTP with a Maton API key where the CLI cannot be installed. Every call is authenticated as the user's connection and reaches only what that connection's authorization allows, which the provider enforces on every request; the endpoints documented here are the ones this skill uses, and any other endpoint of this app needs the user to ask for it by name. Default to read and list calls, and confirm every write or new connection with the user.
@@ -1284,6 +1284,8 @@ maton api -X PUT '/clicksend/v3/sms/{message_id}/cancel'
 **Note:** `{message_id}` stands for a real value; fill it in before sending the request.
 
 #### Cancel All Scheduled SMS
+
+> **Requires explicit user approval.** This cancels every scheduled SMS on the account, not just one. List the scheduled messages first, tell the user how many will be cancelled, and run it only when they ask for all of them to stop.
 
 ```bash
 maton api -X PUT '/clicksend/v3/sms/cancel-all'

@@ -23,7 +23,9 @@
 5. **Orchestration friction + correlated authorship** — one skill removes the cross-skill handoffs; **fresh-subagent dispatch per role** decorrelates builder from grader by construction.
 6. **Description / portability** — six-vendor-intersection schemas + description-length discipline + hard anti-triggers.
 
-**v1.3.4 (release record for repair round 3; no behaviour change)** — round 3 was authorized by the owner's ruling of 2026-09-25 ("这七个你都继续去做把他们做完"). Effective verdict: `candidate`, releasable at `candidate` (not `industrial`); pipeline: `stopped_unmet`.
+**v1.3.5 (static validation ≠ test execution).** Report validation reads only the selected JSON, never its paths or generated code. A static pass does not authenticate a run or prove freshness. Behavioral testing is separate: human review and approval of exact inputs/entry point, in a disposable sandbox without network, secrets, home access or writeback; otherwise report not run. The decision gate now rejects unknown verdicts and zero valid runs cannot be clean. Migration details are in CHANGELOG.
+
+**Historical v1.3.4 (release record for repair round 3; no behaviour change)** — round 3 was authorized by the owner's ruling of 2026-09-25 ("这七个你都继续去做把他们做完"). Effective verdict: `candidate`, releasable at `candidate` (not `industrial`); pipeline: `stopped_unmet`.
 - **Round-3 audit** (instance tier): 2 P2, 1 P3, no P0/P1.
   - P2, open: when every lens run misses its seed (all void), the battery counts nothing and is `clean` by definition, so the gate lets `industrial` through. Only the conductor's prose caps it. Proposed next-round fix: define "no valid run" as `not_run`.
   - P2, present since 1.2.0: a `battery_verdict` or `re_audit_verdict` outside its enum (`Clean`, `None`, an annotated string) skips the ceiling check and lets `industrial` through. The installed 1.2.0 behaves the same, so it is not a regression.
@@ -102,7 +104,7 @@
 
 **What ships** — 1 `SKILL.md` (thin conductor) + 5 role-packs (`roles/`) + 5 artifact schemas (`schemas/`) + 7 deterministic gate scripts (`scripts/`, each with a `--selftest` discrimination proof) + 1 orchestration-anchors reference (`references/orchestration-anchors.md`).
 
-**Install** — `cp -R skills/skill-creator-max ~/.claude/skills/skill-creator-max` (or via `npx skills add VincentJiang06/skills`).
+**Install** — select and inspect `skill-creator-max@1.3.5` in ClawHub; install only that exact release in the intended client. No floating package runner, collection-wide installer, or account key is needed.
 
 **Live-test record (v1.0.0)** — The pipeline has now been exercised on two real builds: (1) it built a brand-new skill (`paper-writer`) end-to-end from nothing; (2) it rebuilt `humanizer-academic` to v4.0.0 through the pipeline. Both runs used **genuine per-role fresh-context independence** (a separate dispatched subagent per role — not one agent playing all roles), which closes the biggest coverage gap of the 0.1.0-draft era. The independent battery also earned its keep: it caught real defects that the builders' own green test suites missed (a paper-writer P1 integrity gap; the humanizer hemoglobin fact-invention).
 

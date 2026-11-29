@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -183,13 +184,52 @@ def list_candidate_events(events: List[Dict]) -> List[Dict]:
             "start_date":   start_date,
             "end_date":     end_date,
             "all_day":      all_day,
-            "multiday":     all_day and start_date != end_date,
+            # Google's all-day end date is exclusive: a one-day event on the
+            # 28th ends on the 29th, and `start != end` called it multi-day.
+            "multiday":     all_day and _days_between(start_date, end_date) > 1,
             "location":     location,
             "sent_key":     sent_key,
-            "already_sent": sent_key in sent,
+            "already_sent": _was_sent(sent, sent_key, title, start_date),
         })
 
     return candidates
+
+
+def _days_between(start: str, end: str) -> int:
+    try:
+        return (datetime.strptime(end, "%Y-%m-%d")
+                - datetime.strptime(start, "%Y-%m-%d")).days
+    except ValueError:
+        return 0
+
+
+def _norm_title(title: str) -> str:
+    """Letters and digits only, lowercased: "🏔️ Tahoe Trip!" → "tahoetrip"."""
+    return re.sub(r"[^0-9a-z]", "", (title or "").lower())
+
+
+def manual_sent_key(trip_title: str, trip_date: str) -> str:
+    """Key for a prep marked by title and date, with no calendar sent_key.
+    The title is part of it so two trips on one date are two entries."""
+    return f"manual::{trip_date}::{_norm_title(trip_title)}"
+
+
+def _was_sent(sent: Dict, sent_key: str, title: str, start_date: str) -> bool:
+    """Prep for this trip was recorded, by its calendar key or by date and
+    title. The documented acknowledgement passes only title and date, and
+    was written as `manual::<date>` — a key the candidate list never looked
+    up, so a trip prepped a minute ago still read `already_sent: false`.
+    Legacy `manual::<date>` entries match on their stored title, so a second
+    trip on the same date is not taken for the first."""
+    if sent_key in sent:
+        return True
+    want = _norm_title(title)
+    return any(
+        isinstance(rec, dict)
+        and rec.get("start_date") == start_date
+        and _norm_title(rec.get("title", "")) == want
+        for rec in sent.values()
+    )
 
 
 def _get_calendar_id() -> str:

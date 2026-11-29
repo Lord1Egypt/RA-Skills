@@ -6,7 +6,7 @@ description: >
   A/B testing, engagement inbox, AI content repurposing, optimal timing
   suggestions, auto-scheduling, UTM tracking, and platform-native AI-content
   disclosure labels.
-version: 1.19.0
+version: 1.19.2
 metadata:
   openclaw:
     requires:
@@ -165,7 +165,7 @@ This text-only example works for Facebook, LinkedIn, Threads and Bluesky account
 
 Instead of raw HTTP, you can expose SocialCannon's 23 tools to any MCP-compatible agent with the [`@socialcannon/mcp`](https://www.npmjs.com/package/@socialcannon/mcp) package. Use the same `SOCIALCANNON_CLIENT_ID` / `SOCIALCANNON_CLIENT_SECRET` from your dashboard.
 
-Run the exact version shown below (`@socialcannon/mcp@1.2.0`). The package runs with your credentials, so pinning means a later npm release is never picked up until you have reviewed it and changed the version yourself.
+Run the exact version shown below (`@socialcannon/mcp@1.2.1`). The package runs with your credentials, so pinning means a later npm release is never picked up until you have reviewed it and changed the version yourself.
 
 Keep the Client Secret out of config files. Store it in your OS keychain or secret manager and expose it as the `SOCIALCANNON_CLIENT_SECRET` environment variable of the process that starts your agent.
 
@@ -175,7 +175,7 @@ Keep the Client Secret out of config files. Store it in your OS keychain or secr
 mcp_servers:
   socialcannon:
     command: "npx"
-    args: ["-y", "@socialcannon/mcp@1.2.0"]
+    args: ["-y", "@socialcannon/mcp@1.2.1"]
     env:
       SOCIALCANNON_CLIENT_ID: "${SOCIALCANNON_CLIENT_ID}"
       SOCIALCANNON_CLIENT_SECRET: "${SOCIALCANNON_CLIENT_SECRET}"
@@ -626,7 +626,7 @@ curl "https://socialcannon.app/api/v1/analytics/summary?startDate=2026-04-01&end
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Returns totals across stored snapshots for the date range. X figures remain historical because collection is disabled.
+Returns totals across stored snapshots for the date range. Posts from an account with a pending deletion request are left out. X figures remain historical because collection is disabled.
 
 ### Bulk refresh analytics
 
@@ -1029,7 +1029,7 @@ curl -X POST "https://socialcannon.app/api/v1/feeds/<feed_id>/items/<item_id>/re
   -H "Authorization: Bearer $TOKEN"
 ```
 
-- Approve takes an optional `content` (to edit the text) and an optional `scheduledAt` (in the future, within 30 days). **Without `scheduledAt` the entry is posted at once**, or `delayMinutes` later while the feed is in `schedule` mode. Send `{}` to approve it unchanged.
+- Approve takes an optional `content` (to edit the text) and an optional `scheduledAt` (in the future, within 30 days, or 7 days on Free). **Without `scheduledAt` the entry is posted at once**, or `delayMinutes` later while the feed is in `schedule` mode. Send `{}` to approve it unchanged.
 - Repeating an approval never posts twice. An entry is always posted to the account its feed had when the entry was found.
 - Once an entry has a `postId`, manage that post with the posts endpoints.
 - A `seen` or `skipped` entry is never posted on its own, but you can approve it. Only a `pending_review` entry can be rejected.
@@ -1213,7 +1213,9 @@ Four tiers. Twitter/X is the only platform with a per-post API cost passed throu
 
 ### Free — $0
 - 1 connected account (Free workspaces created before 21 November 2026, 00:00 UTC, keep 2)
-- Unlimited posts and scheduling (within the 30-day scheduling window)
+- 50 posts every 30 days (a rolling usage period that starts at signup; sandbox posts do not count)
+- Scheduling up to 7 days ahead; a post that keeps its existing time is never refused
+- Each Facebook login and each connected social account can be used in one Free workspace only
 - Twitter/X requires a paid plan
 - Unlimited media uploads (per-file size and format limits still apply)
 - 2-item threads, 5 tracked links
@@ -1222,7 +1224,7 @@ Four tiers. Twitter/X is the only platform with a per-post API cost passed throu
 - 30 API requests/minute
 
 ### Pro — $15/month
-- 20 connected accounts; unlimited posts and scheduling
+- 20 connected accounts; unlimited posts; scheduling up to 30 days ahead
 - **50 Twitter/X posts per billing period**
 - Analytics with history on supported platforms (X history only), 90-day calendar
 - 25-item threads, unlimited tracked links
@@ -1258,6 +1260,17 @@ Free cannot publish to Twitter/X: single-target attempts return HTTP `403` with 
 }
 ```
 HTTP `403`. Resets at the start of the next billing period. The upgrade hint is tier-aware — Pro is pointed to Agency, Agency to Enterprise, and Enterprise to `sales@socialcannon.app` (no tier is "unlimited" for Twitter/X).
+
+Free workspaces that have used their 50 posts in the current 30-day usage period get the same shape with `limit.type: "posts_per_period"`:
+```json
+{
+  "success": false,
+  "error": "Post limit reached (50/50). Upgrade to Pro for unlimited posts.",
+  "code": "LIMIT_EXCEEDED",
+  "limit": { "type": "posts_per_period", "current": 50, "max": 50, "tier": "free" }
+}
+```
+Nothing is created. Do not retry until the period resets or the owner upgrades; tell the human. Already scheduled posts still publish. A Free `scheduledAt` more than 7 days ahead returns `400` naming the 7-day limit; choose an earlier time.
 
 ## Support
 

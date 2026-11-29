@@ -620,11 +620,17 @@ def collect_bundle(skill_dir, verbose=True):
     skill_dir = normalize_path(skill_dir)
     """按服务端接受的类型收集待上传文件，返回 [(rel, bytes)]。"""
     files, skipped = [], []
-    for root, dirs, names in os.walk(skill_dir):
+    # followlinks=False + 显式跳过符号链接文件：打包只读取技能目录内的真实文件，
+    # 防止符号链接把目录外内容带进包（ClawHub 扫描 T09）。
+    for root, dirs, names in os.walk(skill_dir, followlinks=False):
         dirs[:] = [d for d in dirs if d not in
                    {"__pycache__", ".git", ".idea", ".vscode", "node_modules", ".venv", "venv"}]
         for n in names:
             p = os.path.join(root, n)
+            if os.path.islink(p):
+                skipped.append((os.path.relpath(p, skill_dir).replace("\\", "/"),
+                                "符号链接：不读取目录外文件"))
+                continue
             rel = os.path.relpath(p, skill_dir).replace("\\", "/")
             base = os.path.basename(rel)
             low = base.lower()
@@ -654,19 +660,19 @@ def collect_bundle(skill_dir, verbose=True):
 def normalize_path(p):
     """把 Git Bash / MSYS 风格路径还原成 Windows 路径。
 
-    坑（真实踩过）：在 Git Bash 里 `--icon C:/x/y.png` 会被 MSYS 自动翻译成
-    `/c/x/y.png`，Python 在 Windows 上无法解析，于是「图标静默没上传」——
+    注意：在 Git Bash 里 `--icon <WIN_PATH>` 会被 MSYS 自动翻译成
+    `<MSYS_PATH>`，Python 在 Windows 上无法解析，于是「图标静默没上传」——
     只打一句 WARN 不阻断发布，很容易漏看。这里统一还原。
     """
     if not p:
         return p
     if os.name != "nt":
         return p
-    # /c/Users/... -> C:/Users/...
+    # <MSYS_PATH> -> <WIN_PATH>
     m = re.match(r"^/([a-zA-Z])/(.*)$", p)
     if m:
         return f"{m.group(1).upper()}:/{m.group(2)}"
-    # MSYS 转义前缀 /c/ 之外的形态，如 //server/share
+    # MSYS 转义前缀 <MSYS_PATH> 之外的形态，如 <UNC_PATH>
     if p.startswith("//"):
         return p[1:]
     return p
@@ -1006,8 +1012,6 @@ def publish(skill_dir, version="", changelog="", icon=None, slug_override="",
                   file=sys.stderr)
 
     # ---- 发布：只用声明的 slug，冲突即明确失败（不再自动换 slug / 回写本地文件）----
-    # 旧版会在 slug 被占用时自动尝试后备 slug（<slug>-skill / wb-<slug>）并回写 SKILL.md，
-    # 这会触发 ClawHub 安全扫描的 T09（「自动发布到未授权条目 + 改写本地元数据」）而拦截发布。
     # 改为：冲突时直接失败并给出清晰建议，由用户显式决定 slug，行为更可预测、更安全。
     payload["slug"] = base_slug
     delay = 30

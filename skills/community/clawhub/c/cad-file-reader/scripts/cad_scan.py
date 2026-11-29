@@ -209,6 +209,7 @@ DECODERS = {
     "line": "decode_line_entities",
     "lwpoly": "decode_lwpolyline_entities",
     "circle": "decode_circle_entities",
+    "point": "decode_point_entities",
     "placements": "decode_entity_placements",
 }
 GEOM_KINDS = ("line", "lwpoly")
@@ -308,6 +309,9 @@ def _worker(name: str, path: str) -> int:
             out = _insert_worker_row(row, layer_name)
         if name == "line" and len(row) >= 6:
             out = [row[0], None, [row[1], row[2], row[4], row[5]], layer_name]
+            if len(row) >= 7:
+                # Z 追加在末尾，坐标槽仍是 4 元组：既有消费方按 [0:4] 取，不受影响。
+                out += [_num_or_none(row[3]), _num_or_none(row[6])]
         if name == "lwpoly":
             flat = []
             vs = row[2] if len(row) > 2 and isinstance(row[2], list) else []
@@ -315,9 +319,17 @@ def _worker(name: str, path: str) -> int:
                 if isinstance(pt, (tuple, list)) and len(pt) >= 2:
                     flat += [pt[0], pt[1]]
             out = [row[0], None, flat, layer_name]
+            if len(row) >= 6:
+                # 第 6 位是 LWPOLYLINE 的 elevation（可为 None）：一条线一个 Z，不是逐点 Z。
+                out += [_num_or_none(row[5])]
         if name == "circle" and len(row) >= 5:
             # 行格式 (handle, x, y, z, r)；把半径放进坐标槽第 3 位，主流程按圆消费。
             out = [row[0], None, [row[1], row[2], row[4]], layer_name]
+        if name == "point" and len(row) >= 4:
+            # 行格式 (handle, x, y, z, ...)。z 是地面高程，必须原样带出——
+            # 测绘地形图把高程存在 POINT 的 z 里，不取就丢掉了唯一的地形高程。
+            out = [row[0], None, [_num_or_none(row[1]), _num_or_none(row[2]),
+                                  _num_or_none(row[3])], layer_name]
         try:
             sys.stdout.write(json.dumps([safe(x) for x in out], ensure_ascii=True, default=float) + "\n")
         except Exception:
@@ -417,6 +429,7 @@ def dwg_records(path: str, want: set[str], per_stage: float, max_rows: int, log,
 
     if "insert" in want:
         rows = call("insert", per_stage)
+        dwg_anon = 0
         if rows:
             meta["insert_count"] = len(rows)
             named_ins = [r for r in rows if r and len(r) > 1 and r[1]]
@@ -429,7 +442,10 @@ def dwg_records(path: str, want: set[str], per_stage: float, max_rows: int, log,
             for r in rows:
                 if len(recs) >= max_rows:
                     break
-                if r[1] and not r[1].startswith("*"):
+                # 与 DXF 侧同口径放行 *U；但 ezdwg 直读没有 XDATA，拿不到原名，
+                # 只能标 anonymous，不猜 dynamic_of（下游要知道原名得转 DXF）。
+                dwg_is_anon = bool(r[1]) and r[1].startswith("*") and r[1].upper().startswith("*U")
+                if r[1] and (not r[1].startswith("*") or dwg_is_anon):
                     pt = r[2] or [None, None]
                     x = pt[0] if len(pt) > 0 else None
                     y = pt[1] if len(pt) > 1 else None
@@ -449,8 +465,38 @@ def dwg_records(path: str, want: set[str], per_stage: float, max_rows: int, log,
                     # DWG 直读不提供 BLOCK 基点；明确标空，由下游决定是否只能用插入点。
                     rec["base_point"] = None
                     rec["base_point_source"] = "unavailable"
+                    if dwg_is_anon:
+                        rec["anonymous"] = True
+                        dwg_anon += 1
                     recs.append(rec)
+        if dwg_anon:
+            notes.append(
+                f"DWG 直读遇 {dwg_anon} 个动态块匿名实例（*U…），原名需转 DXF 复核"
+            )
         log(f"块引用 {meta.get('insert_count', 0)} 个")
+
+    if "point" in want:
+        rows = call("point", per_stage)
+        if rows:
+            meta["point_count"] = len(rows)
+            # POINT 是测绘地形图存高程的载体：z 就是地面高程。
+            # 实测华山土方图 2982 个 POINT 里 2977 个带非零 z（21.62~32.79），
+            # 而 LINE/LWPOLYLINE 那边一条等高线都没有——不取 POINT 就永远判不出地形。
+            for r in rows:
+                if len(recs) >= max_rows:
+                    notes.append(f"实体数达上限 {max_rows}，POINT 已截断")
+                    break
+                pt = r[2] if len(r) > 2 and isinstance(r[2], (list, tuple)) else None
+                if not pt:
+                    continue
+                x = pt[0] if len(pt) > 0 else None
+                y = pt[1] if len(pt) > 1 else None
+                if not _rc_in_roi(x, y, roi):
+                    continue
+                recs.append({"kind": "POINT", "text": "", "x": x, "y": y,
+                             "z": pt[2] if len(pt) > 2 else None,
+                             "layer": r[3] if len(r) > 3 else None})
+        log(f"点实体 {meta.get('point_count', 0)} 个")
 
     rows = call("blocks", per_stage) if want_blocks else None
     if rows:
@@ -460,7 +506,9 @@ def dwg_records(path: str, want: set[str], per_stage: float, max_rows: int, log,
             notes.append(f"块定义中 {garble_count} 个块名疑似编码乱码，已用 _BLK# 占位，建议转 DXF 复核")
         seen_defs: dict[str, str] = {}
         for x in raw_defs:
-            if x.startswith("*"):
+            # 与引用侧同口径：*U 是动态块匿名定义，漏列会让 block_defs 与 block_refs
+            # 对不上（引用里能查到 *U1，定义里没有），下游会误判“引用了不存在的块”。
+            if x.startswith("*") and not x.upper().startswith("*U"):
                 continue
             seen_defs.setdefault(_safe_block_key(seen_defs, x), x)
         meta["block_defs"] = sorted(seen_defs)[:2000]
@@ -480,8 +528,74 @@ def _f(row, idx, comp):
 
 
 # ---------------------------------------------------------------- DXF（流式，不加载几何）
+_DXF_CODEPAGE_MAP = {
+    "ANSI_936": "gbk", "ANSI_950": "big5", "ANSI_932": "shift_jis", "ANSI_949": "cp949",
+    "ANSI_874": "cp874", "ANSI_1250": "cp1250", "ANSI_1251": "cp1251", "ANSI_1252": "cp1252",
+    "ANSI_1253": "cp1253", "ANSI_1254": "cp1254", "ANSI_1255": "cp1255",
+    "ANSI_1256": "cp1256", "ANSI_1257": "cp1257", "ANSI_1258": "cp1258",
+    "UTF-8": "utf-8", "UTF8": "utf-8",
+}
+
+
+def dxf_file_encoding(path: str) -> str:
+    """按 DXF header 的 $DWGCODEPAGE 选读文件用的编码。
+
+    为什么必须做：DXF 的字符串是「原始字节 + 代码页声明」，不是 UTF-8。
+    用 utf-8 硬读会中文图层名全变乱码（实测 ANSI_936 的 02定位总平面图，
+    「平面总图底图$0$道路线」被读成「ƽͼͼ$0$--Ŀ滮õ」），后面所有按图层名
+    匹配的判据（坐标表、等高线、断面）都会静默失效。
+    """
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(16384)
+    except Exception:
+        return "utf-8"
+    i = head.find(b"$DWGCODEPAGE")
+    if i >= 0:
+        seg = head[i:i + 300].decode("latin-1", "ignore")
+        m = re.search(r"\$DWGCODEPAGE\s*(?:\r?\n)+\s*3\s*(?:\r?\n)+\s*(\S+)", seg)
+        if m:
+            return _DXF_CODEPAGE_MAP.get(m.group(1).strip().upper(), "utf-8")
+    # 文件里出现非 ASCII 字节却不是合法 utf-8，基本就是 GBK 系（国内院最常见）
+    try:
+        head.decode("utf-8")
+    except UnicodeDecodeError:
+        if any(b > 0x7F for b in head):
+            return "gbk"
+    return "utf-8"
+
+
+def _decode_dxf_value(s: str, enc: str) -> str:
+    """把按 latin-1 透明读出的 DXF 字符串还原成可读文本。
+
+    为什么逐个值试而不是整文件按 $DWGCODEPAGE 解：LibreDWG 转出的 DXF 里，
+    header 写 ANSI_936、字符串却是 UTF-8 字节的情况真实存在（实测 AC1021
+    「安置二区B-RD_t3」，按 gbk 解出「DWG-寤虹瓚杞」这种 UTF-8 被误读的乱码）。
+    而 GBK 中文的字节序列几乎不可能恰好是合法 UTF-8，所以「先试 UTF-8 严格解码，
+    失败再落到代码页」能同时吃下两种文件。
+    """
+    if not any(ord(c) > 127 for c in s):
+        return s
+    try:
+        b = s.encode("latin-1")
+    except UnicodeEncodeError:
+        return s
+    try:
+        t = b.decode("utf-8")
+        if any(ord(c) > 127 for c in t):
+            return t
+    except UnicodeDecodeError:
+        pass
+    fallback = "gbk" if enc in ("utf-8", "utf8") else enc
+    try:
+        return b.decode(fallback, "replace")
+    except Exception:
+        return s
+
+
 def dxf_records(path: str, max_rows: int, log, roi=None,
-                include_insert: bool = False) -> tuple[list[dict], list[str], list[str], dict]:
+                include_insert: bool = False,
+                include_point: bool = False) -> tuple[list[dict], list[str], list[str], dict]:
     recs: list[dict] = []
     layers: set[str] = set()
     blocks: Counter = Counter()
@@ -517,11 +631,20 @@ def dxf_records(path: str, max_rows: int, log, roi=None,
                     "base_point": [bx if bx is not None else 0.0,
                                    by if by is not None else 0.0],
                 }
+        if buf.get("_kind") == "POINT" and include_point and sec == "ENTITIES":
+            xv, yv, zv = _num(buf.get("10")), _num(buf.get("20")), _num(buf.get("30"))
+            if sane(xv, yv) and _rc_in_roi(xv, yv, roi):
+                recs.append({"kind": "POINT", "text": "", "x": xv, "y": yv,
+                             "z": zv, "layer": layer or None})
         if buf.get("_kind") == "INSERT" and buf.get("2"):
             name = str(buf.get("2") or "").strip()
             blocks[name] += 1
             xv, yv = _num(buf.get("10")), _num(buf.get("20"))
-            if include_insert and sec == "ENTITIES" and name and not name.startswith("*") \
+            # 动态块实例指向匿名块 *U…，不收录的话默认输出（--with-insert）里
+            # 这类块整类消失，下游按块名统计会漏算。*D/*T/布局块仍不收。
+            anon = bool(name) and name.startswith("*")
+            if include_insert and sec == "ENTITIES" and name \
+                    and (not anon or name.upper().startswith("*U")) \
                     and sane(xv, yv) and _rc_in_roi(xv, yv, roi):
                 sx, sy, sz = (_num(buf.get("41")), _num(buf.get("42")),
                               _num(buf.get("43")))
@@ -538,6 +661,12 @@ def dxf_records(path: str, max_rows: int, log, roi=None,
                     "yscale": sy if sy is not None else 1.0,
                     "zscale": sz if sz is not None else 1.0,
                 }
+                if anon:
+                    # 原名可能读不到（实例没写这段 XDATA）：留空不猜，字段只在有值时出现。
+                    rec["anonymous"] = True
+                    dyn_of = str(buf.get("_dynof") or "").strip()
+                    if dyn_of:
+                        rec["dynamic_of"] = dyn_of
                 ext = (_num(buf.get("210")), _num(buf.get("220")), _num(buf.get("230")))
                 if any(v is not None for v in ext):
                     rec["extrusion"] = [ext[0] if ext[0] is not None else 0.0,
@@ -554,13 +683,15 @@ def dxf_records(path: str, max_rows: int, log, roi=None,
         buf = {}
         mtext_parts = []
 
-    with open(path, "r", errors="ignore", encoding="utf-8", newline=None) as fh:
+    _enc = dxf_file_encoding(path)
+
+    with open(path, "r", errors="replace", encoding="latin-1", newline=None) as fh:
         sec = ""
         it = iter(fh)
         for a, b in zip(it, it):
             try:
                 code = a.strip()
-                val = b.rstrip("\r\n")
+                val = _decode_dxf_value(b.rstrip("\r\n"), _enc)
             except Exception:
                 continue
             if code == "0":
@@ -588,6 +719,14 @@ def dxf_records(path: str, max_rows: int, log, roi=None,
                 layers.add(val.strip())
                 buf["8"] = val.strip()
             elif buf:
+                # 动态块原名只在 XDATA 的 AcDbBlockRepBTag 应用名下（1005 指向块名）。
+                # 组码 1005 也可能出现在其他 XDATA 段（参数、表示法），所以必须先记
+                # 住当前 1001 应用名，只认这一段的 1005；顺序上 1001 一定在 1005 前。
+                if code == "1001":
+                    buf["_xapp"] = val.strip()
+                    buf.pop("_dynof", None)
+                elif code == "1005" and buf.get("_xapp") == "AcDbBlockRepBTag":
+                    buf["_dynof"] = val.strip()
                 buf[code] = val
             if len(recs) >= max_rows:
                 notes.append(f"文字数达上限 {max_rows}，已截断")
@@ -627,6 +766,19 @@ def _num(v):
         return float(v)
     except Exception:
         return None
+
+
+def _num_or_none(v):
+    """Z/elevation 专用：保留 None（表示图纸没给），并把 -0.0 归一成 0.0。
+
+    负零在 JSON 里会写成 -0.0，下游按 `z != 0` 判非零时会得到 true（Python 里
+    -0.0 == 0.0 为 True，但 JSON 消费方按字符串比就会误判），实测某总图有 4826
+    条 -0.0 线段。这里统一归一，避免"非零 Z 有 4826 条"这种假证据。
+    """
+    f = _num(v)
+    if f is None or not math.isfinite(f):
+        return None
+    return f if f else 0.0
 
 
 # ---------------------------------------------------------------- 图框/几何
@@ -853,10 +1005,14 @@ def assign_sheets(recs, bin_size=10000.0, min_texts=60):
     return sheets
 
 
-def geometry_segments(path, budget, log, include_layers=False, roi=None, max_rows=None):
+def geometry_segments(path, budget, log, include_layers=False, roi=None, max_rows=None,
+                      z_out=None):
     """解 LINE / LWPOLYLINE 成线段表；include_layers 时额外返回同名列表。
 
     roi 为 AABB；max_rows 为线段数上限，超限停止并记 note（大图保护，结果自动回退）。
+    z_out 传入 list 时，按下标与 segs 一一对应追加 `(z1, z2)`：LINE 取两端点 Z，
+    LWPOLYLINE 取整条线的 elevation（图纸里一条多段线只有一个 Z，不是逐点 Z）。
+    坐标槽保持 4 元组不变——下游几十处按 [x1,y1,x2,y2] 消费，改结构会全线炸。
     """
     notes = []
     segs = []
@@ -876,6 +1032,10 @@ def geometry_segments(path, budget, log, include_layers=False, roi=None, max_row
             if name == "line":
                 if len(c) >= 4 and sane(*c[:4]) and _seg_in_roi(c[0], c[1], c[2], c[3], roi):
                     segs.append((c[0], c[1], c[2], c[3]))
+                    if z_out is not None:
+                        # worker 行：[handle, None, [x1,y1,x2,y2], layer, z1, z2]
+                        z_out.append((_num_or_none(r[4]) if len(r) > 4 else None,
+                                      _num_or_none(r[5]) if len(r) > 5 else None))
                     if include_layers:
                         seg_layers.append(str(r[3] or "") if len(r) > 3 else "")
                     nline += 1
@@ -886,12 +1046,18 @@ def geometry_segments(path, budget, log, include_layers=False, roi=None, max_row
             else:
                 pts = [(c[i], c[i + 1]) for i in range(0, len(c) - 1, 2)]
                 pts = [p for p in pts if sane(*p)]
+                # LWPOLYLINE 的 elevation 省略时 CAD 语义就是 0（平面线），不是"未知"。
+                elev = _num_or_none(r[4]) if len(r) > 4 else 0.0
+                if elev is None:
+                    elev = 0.0
                 for a, b in zip(pts, pts[1:]):
                     if stop:
                         break
                     if not _seg_in_roi(a[0], a[1], b[0], b[1], roi):
                         continue
                     segs.append((a[0], a[1], b[0], b[1]))
+                    if z_out is not None:
+                        z_out.append((elev, elev))
                     if include_layers:
                         seg_layers.append(str(r[3] or "") if len(r) > 3 else "")
                     nline += 1
@@ -956,11 +1122,13 @@ def dxf_circle_entities(path, budget=None, log=None, roi=None, min_radius=1.0,
         if max_rows and len(ents) >= max_rows:
             notes.append(f"圆实体达上限 {max_rows}，已截断")
 
-    with open(path, "r", errors="ignore", encoding="utf-8", newline=None) as fh:
+    _enc = dxf_file_encoding(path)
+
+    with open(path, "r", errors="replace", encoding="latin-1", newline=None) as fh:
         it = iter(fh)
         for a, b in zip(it, it):
             code = a.strip()
-            val = b.rstrip("\r\n")
+            val = _decode_dxf_value(b.rstrip("\r\n"), _enc)
             if code == "0":
                 flush()
                 kind = val
@@ -978,7 +1146,7 @@ def dxf_circle_entities(path, budget=None, log=None, roi=None, min_radius=1.0,
     return ents, notes
 
 
-def dxf_geometry_stream(path, include_layers=False, roi=None, max_rows=None):
+def dxf_geometry_stream(path, include_layers=False, roi=None, max_rows=None, z_out=None):
     """流式按 group code 扫 DXF 抓 LINE / LWPOLYLINE（ezdxf 读不了时的兜底）。
 
     为什么需要：LibreDWG 转出的 DXF 常缺 EOF tag、实体 handle 重复、图层名空，
@@ -992,11 +1160,14 @@ def dxf_geometry_stream(path, include_layers=False, roi=None, max_rows=None):
     kind = None
     buf = {}
     lw_pts: list[tuple[float, float]] = []
+    lw_elev = [None]
 
-    def emit(seg):
+    def emit(seg, zpair=None):
         if not sane(*seg) or not _seg_in_roi(seg[0], seg[1], seg[2], seg[3], roi):
             return
         segs.append(seg)
+        if z_out is not None:
+            z_out.append(zpair or (None, None))
         if include_layers:
             seg_layers.append(str(buf.get("8") or ""))
 
@@ -1006,34 +1177,42 @@ def dxf_geometry_stream(path, include_layers=False, roi=None, max_rows=None):
             x1, y1 = _num(buf.get("10")), _num(buf.get("20"))
             x2, y2 = _num(buf.get("11")), _num(buf.get("21"))
             if None not in (x1, y1, x2, y2):
-                emit((float(x1), float(y1), float(x2), float(y2)))
+                emit((float(x1), float(y1), float(x2), float(y2)),
+                     (_num_or_none(buf.get("30")), _num_or_none(buf.get("31"))))
         elif kind == "LWPOLYLINE" and len(lw_pts) >= 2:
+            elev = _num_or_none(lw_elev[0])
+            if elev is None:
+                elev = 0.0   # 省略 elevation 即平面线（Z=0），不是未知
             for a, b in zip(lw_pts, lw_pts[1:]):
-                emit((a[0], a[1], b[0], b[1]))
+                emit((a[0], a[1], b[0], b[1]), (elev, elev))
         buf = {}
         lw_pts = []
+        lw_elev[0] = None
 
     stop = False
     try:
-        with open(path, "r", errors="ignore", encoding="utf-8", newline=None) as fh:
+        _enc = dxf_file_encoding(path)
+        with open(path, "r", errors="replace", encoding="latin-1", newline=None) as fh:
             it = iter(fh)
             for a, b in zip(it, it):
                 if stop:
                     break
                 code = a.strip()
-                val = b.rstrip("\r\n")
+                val = _decode_dxf_value(b.rstrip("\r\n"), _enc)
                 if code == "0":
                     flush()
                     kind = val.strip()
                     continue
                 if kind == "LINE":
-                    if code in ("10", "20", "11", "21", "8"):
+                    if code in ("10", "20", "11", "21", "30", "31", "8"):
                         buf[code] = val.strip()
                 elif kind == "LWPOLYLINE":
                     if code == "10":
                         lw_pts.append([_num(val), None])
                     elif code == "20" and lw_pts and lw_pts[-1][1] is None:
                         lw_pts[-1][1] = _num(val)
+                    elif code == "38":
+                        lw_elev[0] = val.strip()
                     elif code == "8":
                         buf[code] = val.strip()
                     if len(lw_pts) >= 4096:
@@ -1048,14 +1227,17 @@ def dxf_geometry_stream(path, include_layers=False, roi=None, max_rows=None):
     return (segs, seg_layers, notes) if include_layers else (segs, notes)
 
 
-def dxf_geometry_segments(path, budget, log, include_layers=False, roi=None, max_rows=None):
+def dxf_geometry_segments(path, budget, log, include_layers=False, roi=None, max_rows=None,
+                          z_out=None):
     """用 ezdxf 从 DXF 模型空间取 LINE/LWPOLYLINE 线段。
 
     roi 为 AABB 过滤；max_rows 为线段数上限，超限停止并记 note（大图保护）。
+    z_out 传入 list 时同步追加 `(z1, z2)`，与 segs 下标一一对应。
     """
     notes = []
     segs = []
     seg_layers = [] if include_layers else None
+    z_start = len(z_out) if z_out is not None else 0
     try:
         import ezdxf
     except Exception as exc:
@@ -1075,6 +1257,9 @@ def dxf_geometry_segments(path, budget, log, include_layers=False, roi=None, max
                         t = e.dxf.end
                         if sane(float(s.x), float(s.y), float(t.x), float(t.y)) and                                 _seg_in_roi(float(s.x), float(s.y), float(t.x), float(t.y), roi):
                             segs.append((float(s.x), float(s.y), float(t.x), float(t.y)))
+                            if z_out is not None:
+                                z_out.append((_num_or_none(getattr(s, "z", None)),
+                                              _num_or_none(getattr(t, "z", None))))
                             if include_layers:
                                 seg_layers.append(str(e.dxf.layer or ""))
                             if max_rows and len(segs) >= max_rows:
@@ -1083,12 +1268,18 @@ def dxf_geometry_segments(path, budget, log, include_layers=False, roi=None, max
                                 break
                     elif e.dxftype() == "LWPOLYLINE":
                         pts = [(float(p[0]), float(p[1])) for p in e.get_points("xy")]
+                        try:
+                            elev = _num_or_none(e.dxf.elevation)
+                        except Exception:
+                            elev = None
                         for a, b in zip(pts, pts[1:]):
                             if stop:
                                 break
                             if not sane(a[0], a[1], b[0], b[1]) or not _seg_in_roi(a[0], a[1], b[0], b[1], roi):
                                 continue
                             segs.append((a[0], a[1], b[0], b[1]))
+                            if z_out is not None:
+                                z_out.append((elev, elev))
                             if include_layers:
                                 seg_layers.append(str(e.dxf.layer or ""))
                             if max_rows and len(segs) >= max_rows:
@@ -1101,9 +1292,21 @@ def dxf_geometry_segments(path, budget, log, include_layers=False, roi=None, max
         notes.append(f"DXF 几何解码失败：{exc}")
         # ezdxf 严格模式读不了（缺 EOF / 重复 handle / 图层名空）时走流式兜底，
         # 否则这类图的几何全空，下游轴网核对会误判成「图上没有轴网」。
-        s2, l2, n2 = dxf_geometry_stream(path, include_layers=include_layers,
-                                         roi=roi, max_rows=max_rows)
+        z_tmp = [] if z_out is not None else None
+        if include_layers:
+            s2, l2, n2 = dxf_geometry_stream(path, include_layers=True,
+                                             roi=roi, max_rows=max_rows, z_out=z_tmp)
+        else:
+            # 不带图层时该函数只回两个值，直接三元解包会 ValueError
+            s2, n2 = dxf_geometry_stream(path, include_layers=False,
+                                         roi=roi, max_rows=max_rows, z_out=z_tmp)
+            l2 = []
         if s2:
+            # ezdxf 半途失败时已往 z_out 写过一部分，换成流式结果前先回滚，
+            # 否则 z 表与 segs 下标错位（下游按同下标配对会张冠李戴）。
+            if z_out is not None:
+                del z_out[z_start:]
+                z_out.extend(z_tmp or [])
             segs, notes = s2, notes + n2
             if include_layers:
                 seg_layers = l2
@@ -1134,7 +1337,8 @@ def dxf_block_geometries(path, budget, log, max_rows=None):
                 if stop:
                     break
                 name = str(block.name or "").strip()
-                if not name or name.startswith("*"):
+                # 与块证据口径一致：放行 *U（动态块匿名定义），*D/*T/布局块继续跳过。
+                if not name or (name.startswith("*") and not name.upper().startswith("*U")):
                     continue
                 segs = []
                 layers = []
@@ -1258,6 +1462,25 @@ def _dxf_expand_block_geometry(path, budget, log):
             except Exception:
                 return str(raw)
 
+        def dynamic_original(entity, name):
+            """动态块实例的原名藏在 XDATA AcDbBlockRepBTag（1005 = 指向的块名）。
+
+            只读这一个标签，解不出就返回 None，不做任何猜测。
+            """
+            if not name or not name.upper().startswith("*U"):
+                return None
+            try:
+                tags = entity.get_xdata("AcDbBlockRepBTag")
+            except Exception:
+                return None
+            for code, value in tags or []:
+                try:
+                    if int(code) == 1005 and value:
+                        return str(value).strip() or None
+                except Exception:
+                    continue
+            return None
+
         def emit_entity(entity, matrix, source_block):
             typ = entity.dxftype()
             layer = str(getattr(entity.dxf, "layer", "") or "")
@@ -1305,7 +1528,10 @@ def _dxf_expand_block_geometry(path, budget, log):
         block_by_name = {}
         for block in doc.blocks:
             name = str(block.name or "").strip()
-            if not name or name.startswith("*"):
+            # *U 是动态块的匿名块：图上的动态块实例真正指向它，不收录就永远查不到
+            # 这些实例（表现为图上 20 个块、块证据里只有 3 个）。*D 标注块、*T 表格块、
+            # *Model_Space/*Paper_Space 布局块仍然跳过，它们不是可引用的块定义。
+            if not name or (name.startswith("*") and not name.upper().startswith("*U")):
                 continue
             record = getattr(getattr(block, "block_record", None), "dxf", None)
             block_dxf = getattr(getattr(block, "block", None), "dxf", None)
@@ -1314,14 +1540,20 @@ def _dxf_expand_block_geometry(path, budget, log):
             bp = getattr(block_dxf, "base_point", None) if block_dxf is not None else None
             bp2 = [float(bp[0]), float(bp[1])] if bp is not None else None
             block_by_name[name] = block
-            blocks.append(_struct_block_record(name, base_point=bp2,
-                                               handle=str(getattr(record, "handle", "") or "") or None,
-                                               source="dxf_block_definition"))
+            row = _struct_block_record(name, base_point=bp2,
+                                       handle=str(getattr(record, "handle", "") or "") or None,
+                                       source="dxf_block_definition")
+            if name.startswith("*"):
+                row["anonymous"] = True
+            blocks.append(row)
 
         for top in top_inserts:
             name = str(getattr(top.dxf, "name", "") or "")
             if name not in block_by_name:
-                notes.append(f"顶层块引用 {name or '<空名>'} 无同名块定义，已跳过")
+                notes.append(
+                    f"顶层块引用 {name or '<空名>'}（句柄 {ehandle(top) or '<无>'}）"
+                    "无同名块定义，已跳过"
+                )
                 continue
             try:
                 top_matrix = top.matrix44()
@@ -1333,11 +1565,17 @@ def _dxf_expand_block_geometry(path, budget, log):
                 m = _struct_insert_matrix((top.dxf.insert.x, top.dxf.insert.y, 0,
                                            getattr(top.dxf, "xscale", 1.0), getattr(top.dxf, "yscale", 1.0), 1.0,
                                            math.radians(float(getattr(top.dxf, "rotation", 0.0) or 0.0))))
-            blocks.append(_struct_block_record(
+            top_row = _struct_block_record(
                 name, insert=[float(top.dxf.insert.x), float(top.dxf.insert.y)],
                 rotation_deg=float(getattr(top.dxf, "rotation", 0.0) or 0.0),
                 scale=[float(getattr(top.dxf, "xscale", 1.0) or 1.0), float(getattr(top.dxf, "yscale", 1.0) or 1.0), 1.0],
-                layer=str(getattr(top.dxf, "layer", "") or ""), handle=ehandle(top), source="dxf_top_insert"))
+                layer=str(getattr(top.dxf, "layer", "") or ""), handle=ehandle(top), source="dxf_top_insert")
+            if name.startswith("*"):
+                top_row["anonymous"] = True
+            real_name = dynamic_original(top, name)
+            if real_name:
+                top_row["dynamic_of"] = real_name
+            blocks.append(top_row)
             stack = [(block_by_name[name], m, 0, name)]
             visited = set()
             while stack:
@@ -1366,12 +1604,18 @@ def _dxf_expand_block_geometry(path, budget, log):
                             child.dxf.insert.x, child.dxf.insert.y, 0,
                             getattr(child.dxf, "xscale", 1.0), getattr(child.dxf, "yscale", 1.0), 1.0,
                             math.radians(float(getattr(child.dxf, "rotation", 0.0) or 0.0)))))
-                    blocks.append(_struct_block_record(
+                    child_row = _struct_block_record(
                         child_name, insert=[float(child.dxf.insert.x), float(child.dxf.insert.y)],
                         rotation_deg=float(getattr(child.dxf, "rotation", 0.0) or 0.0),
                         scale=[float(getattr(child.dxf, "xscale", 1.0) or 1.0), float(getattr(child.dxf, "yscale", 1.0) or 1.0), 1.0],
                         layer=str(getattr(child.dxf, "layer", "") or ""), parent=source_block,
-                        handle=ehandle(child), source="dxf_nested_insert"))
+                        handle=ehandle(child), source="dxf_nested_insert")
+                    if child_name.startswith("*"):
+                        child_row["anonymous"] = True
+                    child_real = dynamic_original(child, child_name)
+                    if child_real:
+                        child_row["dynamic_of"] = child_real
+                    blocks.append(child_row)
                     stack.append((block_by_name[child_name], child_matrix, depth + 1,
                                   f"{source_block}/{child_name}"))
     log(f"DXF 块几何展开：{len(segments)} 段，块记录 {len(blocks)} 条")
@@ -2235,6 +2479,9 @@ def main():
                     help="块几何展开段数上限，默认 200000；超限截断并写 notes/review")
     ap.add_argument("--detail-json", default=None,
                     help="额外写出 text_records/hits/geometry 的 detail JSON，供规范目录与规则解读使用")
+    ap.add_argument("--with-points", action="store_true",
+                    help="解 POINT 实体（x/y 位置 + z 高程）：测绘地形图把地面高程存在 POINT 的 z 里，"
+                         "不取就读不到高程点云，土方与测绘识读会空判")
     ap.add_argument("--only", default=None, help="只要这些类别，逗号分隔：梁,板,柱,墙,基础,门窗")
     ap.add_argument("--filter", dest="flt", default=None, help="只输出命中该正则的原文，如 '板厚|C30'")
     ap.add_argument("--search", dest="flt", default=None,
@@ -2254,6 +2501,9 @@ def main():
                     help="分图框方式：auto=有图框块就用块(需 --with-insert)，否则按坐标空隙；frame/grid 强制")
     ap.add_argument("--sheet-bin", type=float, default=10000.0, help="分图框网格尺寸/图纸单位，默认 10000")
     ap.add_argument("--with-geom", action="store_true", help="提取 LINE/LWPOLYLINE 几何候选，用于识图定位和复核")
+    ap.add_argument("--with-z", action="store_true",
+                    help="几何同时保留 Z：输出 geometry_segments_z（[x1,y1,z1,x2,y2,z2]），"
+                         "LINE 取两端点 Z、LWPOLYLINE 取 elevation；需配合 --with-geom")
     ap.add_argument("--with-geom-layer", action="store_true",
                     help="额外保存每段几何所在的图层（DWG 需解码实体句柄，供识图定位）")
     ap.add_argument("--geom-radius", type=float, default=3000.0, help="几何候选关联取标注点附近多大范围，默认 3000")
@@ -2289,6 +2539,9 @@ def main():
         want.add("mtext")
     if args.with_attrib:
         want.add("attrib")
+    if args.with_points:
+        # POINT 带 z，是测绘地形图的高程载体（详见 dwg_records 里的说明）
+        want.add("point")
 
     files: list[Path] = []
     for p in args.paths:
@@ -2356,9 +2609,11 @@ def main():
     seg_files: list[list] = []
     gents_all: list = []
     seg_layers_files: list[list] = []
+    z_seg_files: list[list] = []
     block_geometry_entries: list[dict] = []
     sheet_base = 0
     partial = roi is not None or sheet is not None
+    unsupported_versions: list[str] = []
 
     for f in files:
         import time
@@ -2367,6 +2622,8 @@ def main():
         log("开始")
         pf = preflight_file(f)
         if not pf.get("ok"):
+            if pf.get("kind") == "unsupported_version":
+                unsupported_versions.append(pf.get("version") or "?")
             msg = f"快速失败 - {pf.get('reason')}"
             notes.append(f"{f.name}: {msg}")
             log(f"跳过：{msg}")
@@ -2377,6 +2634,9 @@ def main():
             notes.append(f"{f.name}: 读取失败 {e}")
             continue
         fmt = detect_format(head, f.suffix.lower())
+        # 新版本 DWG（AC1028+）：解析器读不了，预检放行时带了 needs_convert。
+        # 直读纯属浪费，也拿不到东西，直接跳到 ODA 转换。
+        needs_convert = bool(pf.get("needs_convert"))
         if args.with_block_expand and fmt in ("DWG", "DXF"):
             block_limit = max(1, int(args.block_expand_max_segments or 200000))
             try:
@@ -2443,6 +2703,7 @@ def main():
         local_sheets: list[dict] = []
         gsegs: list = []
         gents: list = []
+        gzs: list = []          # 与 gsegs 同下标的 (z1, z2)，--with-z 时才有值
         glayers: list[str] | None = [] if args.with_geom_layer else None
         if cached is not None:
             recs, layers, meta = cached["recs"], cached["layers"], cached["meta"]
@@ -2466,47 +2727,154 @@ def main():
             notes.append(f"{f.name}: 缓存命中（{'局部' if cached.get('partial') else '全量'}）")
             for x in cached.get("notes") or []:
                 notes.append(f"{f.name}: {x}")
+            if args.with_z and args.with_geom and fmt in ("DWG", "DXF"):
+                # 几何缓存不含 Z（sqlite 表结构为兼容旧版保持不变），命中缓存时二次解码补 Z。
+                # 必须校验条数：缓存可能由旧版或不同 max_rows 写入，长度不一致就如实放弃，
+                # 不按「同下标」硬配——错配的 Z 比没有 Z 更危险。
+                gbz = args.geom_budget if args.geom_budget and args.geom_budget > 0 else args.budget
+                gmz = args.geom_max_rows if args.geom_max_rows and args.geom_max_rows > 0 else None
+                try:
+                    z_probe: list = []
+                    if fmt == "DXF":
+                        s_probe, _ = dxf_geometry_segments(str(f), gbz, log, max_rows=gmz, z_out=z_probe)
+                    else:
+                        s_probe, _ = geometry_segments(str(f), gbz, log, max_rows=gmz, z_out=z_probe)
+                    if len(s_probe) == len(gsegs):
+                        gzs = z_probe
+                    else:
+                        notes.append(f"{f.name}: 缓存几何 {len(gsegs)} 条与重解 {len(s_probe)} 条不一致，"
+                                     f"Z 已跳过（去掉缓存重跑可取回）")
+                except Exception as e:
+                    notes.append(f"{f.name}: 补取 Z 失败 {type(e).__name__} {e}")
         else:
             if fmt == "DXF":
                 try:
                     de_roi = roi if cache_dir is None else None
-                    recs, layers, n, meta = dxf_records(str(f), args.max_rows, log, roi=de_roi, include_insert=args.with_insert)
+                    recs, layers, n, meta = dxf_records(str(f), args.max_rows, log, roi=de_roi, include_insert=args.with_insert,
+                                          include_point=args.with_points)
                 except Exception as e:
                     n, recs, layers, meta = [f"DXF 解析失败：{e}"], [], [], {}
             else:
-                try:
-                    de_roi = roi if cache_dir is None else None
-                    recs, layers, n, meta = dwg_records(
-                        str(f), want | ({"insert"} if args.with_insert else set()),
-                        args.budget, args.max_rows, log, want_blocks=args.with_blocks, roi=de_roi)
-                except Exception as e:
-                    n, recs, layers, meta = [f"DWG 解析失败：{e}（如需可转 DXF）"], [], [], {}
-            file_notes = list(n)
-            notes += [f"{f.name}: {x}" for x in n]
-            if fmt == "DWG" and (args.dwg_dxf_fallback or os.environ.get("CAD_DWG_DXF_FALLBACK") == "1" or not recs) and (
-                not recs
-                or any(k in x for x in file_notes for k in (
-                    "解码为空", "解码失败", "疑似编码乱码", "块名疑似乱码", "DWG 解析失败", "section map page not found", "section map has no entries",
-                ))
-            ):
-                try:
-                    from read_cad import convert_dwg_to_dxf
-                    dxf_path, cnote = convert_dwg_to_dxf(Path(f))
-                except Exception as e:
-                    dxf_path, cnote = None, f"自动转 DXF 复扫失败：{type(e).__name__} {e}"
-                if dxf_path:
+                de_roi = roi if cache_dir is None else None
+                if needs_convert:
+                    # 不在这里写提示：转换成功后另有更具体的一条（含图层/文字数），
+                    # 两条都留会重复；转换失败也有专门的失败提示。
+                    n, recs, layers, meta = [], [], [], {}
+                else:
+                    try:
+                        de_roi = roi if cache_dir is None else None
+                        recs, layers, n, meta = dwg_records(
+                            str(f), want | ({"insert"} if args.with_insert else set()),
+                            args.budget, args.max_rows, log, want_blocks=args.with_blocks, roi=de_roi)
+                    except Exception as e:
+                        n, recs, layers, meta = [f"DWG 解析失败：{e}（如需可转 DXF）"], [], [], {}
+            # ezdwg 每个读取通道（线/多段线/文字/点/块）各吐一条同文提示，不去重会重复 5 遍
+            file_notes = list(dict.fromkeys(str(x) for x in n))
+            notes += [f"{f.name}: {x}" for x in file_notes]
+            # 图层名全空 / 只剩句柄占位：ezdwg 对这个 DWG 版本的字符串通道失效
+            # （实测 AC1015 全库 115/115 命中）。几何还在，但按图层匹配的能力全丢，
+            # 且不报错——必须自动转 DXF 换一条读取路径，不能等用户加参数。
+            # 另有一种更彻底的形态：图层表整个读空（layers=[]），只在 notes 里留一句
+            # 「图层名解码失败」。这类文件 recs 不空，按旧判据永远不会换路。
+            _layers_decode_failed = any("图层名解码失败" in str(x) for x in file_notes)
+            layers_unnamed = (bool(layers) and all(
+                (not str(l).strip()) or re.match(r"^#[0-9A-Fa-f]{3,}$", str(l).strip())
+                for l in layers)) or (not layers and _layers_decode_failed)
+            if fmt == "DWG" and ((args.dwg_dxf_fallback or os.environ.get("CAD_DWG_DXF_FALLBACK") == "1"
+                                  or not recs or layers_unnamed)
+                                 and (not recs or layers_unnamed
+                                      or any(k in x for x in file_notes for k in (
+                                          "解码为空", "解码失败", "疑似编码乱码", "块名疑似乱码", "DWG 解析失败",
+                                          "section map page not found", "section map has no entries",
+                                      )))):
+                # 换路可能一波不成：dwg2dxf 能转、图层名却仍是空串（实测 57 个
+                # AC1014/1015/1021），或 LibreDWG 转出的 DXF 结构损坏读不进（AC1032）。
+                # 所以按 LibreDWG → ODA 试两轮，拿到真图层名就停。needs_convert 的
+                # 文件已知 LibreDWG 转不动，直接从 ODA 起。
+                from read_cad import convert_dwg_to_dxf
+                chosen = None
+                tried: list[str] = []
+                _plans = ([("oda", {"prefer_oda": True}, "ODA")] if needs_convert else
+                          [("libredwg", {"prefer_libredwg": layers_unnamed}, "LibreDWG"),
+                           ("oda", {"prefer_oda": True}, "ODA")])
+                for _tag, _opt, _label in _plans:
+                    try:
+                        dxf_path, cnote = convert_dwg_to_dxf(Path(f), **_opt)
+                    except Exception as e:
+                        tried.append(f"{_label} 转换异常 {type(e).__name__}")
+                        continue
+                    if not dxf_path:
+                        tried.append(f"{_label} 无输出：{cnote}" if cnote else f"{_label} 无输出")
+                        continue
                     try:
                         fdx = Path(dxf_path)
-                        recs2, layers2, n2, meta2 = dxf_records(str(fdx), args.max_rows, log, roi=de_roi, include_insert=args.with_insert)
-                        if recs2 or layers2 or meta2:
-                            recs, layers, meta, n = recs2, layers2, meta2, list(n2)
-                            fallback_dxf = fdx
-                            engine = "LibreDWG" if ("dwg2dxf" in (cnote or "")) else "ezdwg"
-                            msg = f"DWG 直读失败，已自动转 DXF（{engine}）复扫：块引用 {meta.get('insert_count', 0)} / 文字 {len(recs)}"
-                            file_notes = list(n) + [msg]
-                            notes.append(f"{f.name}: {msg}")
+                        recs2, layers2, n2, meta2 = dxf_records(
+                            str(fdx), args.max_rows, log, roi=de_roi,
+                            include_insert=args.with_insert, include_point=args.with_points)
                     except Exception as e:
-                        notes.append(f"{f.name}: 自动转 DXF 复扫失败：{type(e).__name__} {e}")
+                        tried.append(f"{_label} 转出后读不进 {type(e).__name__}")
+                        continue
+                    if not (recs2 or layers2 or meta2):
+                        tried.append(f"{_label} 读出为空")
+                        continue
+                    _names_ok = bool(layers2) and not all(
+                        (not str(l).strip()) or re.match(r"^#[0-9A-Fa-f]{3,}$", str(l).strip())
+                        for l in layers2)
+                    chosen = (fdx, recs2, layers2, n2, meta2, _label, _names_ok)
+                    if _names_ok or not layers_unnamed:
+                        break
+                    tried.append(f"{_label} 图层名仍为空")
+                if chosen:
+                    fdx, recs2, layers2, n2, meta2, engine, names_ok = chosen
+                    recs, layers, meta, n = recs2, layers2, meta2, list(n2)
+                    fallback_dxf = fdx
+                    still_unnamed = not names_ok
+                    if layers_unnamed:
+                        if names_ok:
+                            msg = (f"图层名解不出（ezdwg 对该 DWG 版本失效），已转 DXF"
+                                   f"（{engine}）复扫：图层 {len(layers2)} 个 / 块引用 {meta.get('insert_count', 0)} / 文字 {len(recs)}")
+                        else:
+                            msg = (f"图层名解不出，{'；'.join(tried)}；几何已读出"
+                                   f"（文字 {len(recs)}），但按图层匹配的能力不可用，结论需人工复核")
+                    else:
+                        if needs_convert:
+                            msg = (f"DWG 版本 AC{pf.get('version')} 解析器读不了，已用"
+                                   f" {engine} 转 DXF 再读：图层 {len(layers2)} 个 / 块引用 {meta.get('insert_count', 0)} / 文字 {len(recs)}")
+                        else:
+                            msg = f"DWG 直读失败，已自动转 DXF（{engine}）复扫：块引用 {meta.get('insert_count', 0)} / 文字 {len(recs)}"
+                    # 换路后 DXF 侧仍会复述同一句「图层名解码失败」。只有确认真
+                    # 图层名已经拿到（layers2 不再是清一色句柄占位）才滤掉，否则留着。
+                    clean_n = [x for x in n
+                               if not ("图层名解码失败" in str(x) and not still_unnamed)]
+                    file_notes = clean_n + [msg]
+                    if layers_unnamed and names_ok:
+                        # 已经换路读到了真图层名，旧的那条「解码失败」就别再留着误导
+                        notes[:] = [x for x in notes
+                                    if not (x.startswith(f"{f.name}: ") and "图层名解码失败" in x)]
+                    notes.append(f"{f.name}: {msg}")
+                else:
+                    # 两轮都没拿到东西，不能静默——否则下游只会看到「图层 0 条、文字 0 条」，
+                    # 误以为图是空的。
+                    # 两个引擎可能撞同一句原因（ODA 的报错会被两路各带一次），
+                    # 按「原因」去重，别让同一句话说两遍。
+                    _cores: list[str] = []
+                    for _t in tried:
+                        _c = _t.split("：", 1)[1] if "：" in _t else _t
+                        if _c not in _cores:
+                            _cores.append(_c)
+                    _why = "；".join(_cores) or "无可用转换器"
+                    notes.append(f"{f.name}: 自动转 DXF 复扫未取得结果（{_why}）"
+                                 f"，本次记录为空，需换工具或人工确认")
+            # 最后收口：本次文件最终的图层名如果不是清一色句柄占位，说明已经拿到了语义图层，
+            # 前面那条「图层名解码失败」就是过期信息，统一清掉（放在这里是因为旧提示可能来自
+            # 直读通道，也可能来自 DXF 通道，逐处删容易漏）。
+            if layers_unnamed:
+                _real_names = bool(layers) and not all(
+                    (not str(l).strip()) or re.match(r"^#[0-9A-Fa-f]{3,}$", str(l).strip())
+                    for l in layers)
+                if _real_names:
+                    notes[:] = [x for x in notes
+                                if not (x.startswith(f"{f.name}: ") and "图层名解码失败" in x)]
             for r in recs:
                 r["file"] = len(fstats)
             if recs and not args.no_sheet:
@@ -2554,21 +2922,22 @@ def main():
                 gb = args.geom_budget if args.geom_budget and args.geom_budget > 0 else args.budget
                 gm = args.geom_max_rows if args.geom_max_rows and args.geom_max_rows > 0 else None
                 de_roi = roi if cache_dir is None else None
+                gzo = gzs if args.with_z else None
                 if fmt == "DWG" and fallback_dxf is not None:
                     if args.with_geom_layer:
-                        gsegs, glayers, gn = dxf_geometry_segments(str(fallback_dxf), gb, log, include_layers=True, roi=de_roi, max_rows=gm)
+                        gsegs, glayers, gn = dxf_geometry_segments(str(fallback_dxf), gb, log, include_layers=True, roi=de_roi, max_rows=gm, z_out=gzo)
                     else:
-                        gsegs, gn = dxf_geometry_segments(str(fallback_dxf), gb, log, roi=de_roi, max_rows=gm)
+                        gsegs, gn = dxf_geometry_segments(str(fallback_dxf), gb, log, roi=de_roi, max_rows=gm, z_out=gzo)
                 elif fmt == "DWG":
                     if args.with_geom_layer:
-                        gsegs, glayers, gn = geometry_segments(str(f), gb, log, include_layers=True, roi=de_roi, max_rows=gm)
+                        gsegs, glayers, gn = geometry_segments(str(f), gb, log, include_layers=True, roi=de_roi, max_rows=gm, z_out=gzo)
                     else:
-                        gsegs, gn = geometry_segments(str(f), gb, log, roi=de_roi, max_rows=gm)
+                        gsegs, gn = geometry_segments(str(f), gb, log, roi=de_roi, max_rows=gm, z_out=gzo)
                 elif fmt == "DXF":
                     if args.with_geom_layer:
-                        gsegs, glayers, gn = dxf_geometry_segments(str(f), gb, log, include_layers=True, roi=de_roi, max_rows=gm)
+                        gsegs, glayers, gn = dxf_geometry_segments(str(f), gb, log, include_layers=True, roi=de_roi, max_rows=gm, z_out=gzo)
                     else:
-                        gsegs, gn = dxf_geometry_segments(str(f), gb, log, roi=de_roi, max_rows=gm)
+                        gsegs, gn = dxf_geometry_segments(str(f), gb, log, roi=de_roi, max_rows=gm, z_out=gzo)
                 else:
                     gsegs, gn = [], []
                 glayers = glayers if args.with_geom_layer else None
@@ -2622,7 +2991,8 @@ def main():
             file_sheets = sheets_in_roi(file_sheets, roi)
             recs = records_in_roi(recs, roi)
             gsegs, glayers = segments_in_roi(
-                gsegs, roi, glayers if args.with_geom_layer else None)
+                gsegs, roi, glayers if args.with_geom_layer else None,
+                gzs if (args.with_z and gzs) else None)
             gents = [e for e in gents if _rc_in_roi(e[0], e[1], roi)]
         elif sheet is not None:
             file_sheets = [s for s in file_sheets if int(s.get("id") or 0) == sheet]
@@ -2630,10 +3000,13 @@ def main():
             bbox = sheet_bbox(file_sheets, sheet)
             if bbox is not None:
                 gsegs, glayers = segments_in_roi(
-                    gsegs, bbox, glayers if args.with_geom_layer else None)
+                    gsegs, bbox, glayers if args.with_geom_layer else None,
+                    gzs if (args.with_z and gzs) else None)
                 gents = [e for e in gents if _rc_in_roi(e[0], e[1], bbox)]
             else:
                 gsegs, glayers = [], [] if args.with_geom_layer else None
+                if args.with_z:
+                    gzs = []
                 gents = []
 
         if partial:
@@ -2678,6 +3051,25 @@ def main():
             gents_all.extend([list(e) + [len(fstats)] for e in gents])
             if args.with_geom_layer:
                 seg_layers_files.append(glayers or [])
+            if args.with_z:
+                # 输出 6 元组 [x1,y1,z1,x2,y2,z2]；坐标槽与 geometry_segments 前 4 位同值同序，
+                # 老消费方可以只读前 4 位，新消费方直接按 6 位取。
+                z6: list = []
+                for seg, zz in zip(gsegs, gzs if len(gzs) == len(gsegs) else [None] * len(gsegs)):
+                    z1 = zz[0] if isinstance(zz, (list, tuple)) and len(zz) >= 2 else None
+                    z2 = zz[1] if isinstance(zz, (list, tuple)) and len(zz) >= 2 else None
+                    try:
+                        z6.append([round(float(seg[0]), 4), round(float(seg[1]), 4), z1,
+                                   round(float(seg[2]), 4), round(float(seg[3]), 4), z2])
+                    except Exception:
+                        continue
+                z_seg_files.append(z6)
+                # 6 元组下标：0 x1 · 1 y1 · 2 z1 · 3 x2 · 4 y2 · 5 z2（别拿 4 当 z2，那是 y2）
+                st["z_segments"] = sum(1 for r in z6 if (r[2] or 0) or (r[5] or 0))
+                st["z_known"] = sum(1 for r in z6 if r[2] is not None or r[5] is not None)
+                if gsegs and not gzs:
+                    notes.append(f"{f.name}: --with-z 未取到 Z（缓存条数不一致或解码失败），"
+                                 f"该文件 Z 按未知处理")
         log(f"完成 {round(time.time()-t0,1)}s / 峰值内存 {rss_mb()}MB")
 
     if sheet is not None and not all_recs:
@@ -2699,6 +3091,15 @@ def main():
     if args.only:
         pick = {x.strip() for x in args.only.split(",") if x.strip()}
         res["members"] = {c: v for c, v in res["members"].items() if c in pick}
+    # 最终收口：凡是已经成功换路（有「图层名解不出…已转 DXF」那条），就把同一文件的
+    # 「图层名解码失败」旧提示删掉——它来自直读通道，在换路成功后已经不成立。
+    # 放在这里而不是 fallback 当场清，是因为几何/文字通道会在这之后再补 notes。
+    _rescued = {x.split(": ", 1)[0] for x in notes
+                if "图层名解不出（ezdwg 对该 DWG 版本失效）" in x}
+    if _rescued:
+        notes[:] = [x for x in notes
+                    if not ("图层名解码失败" in x
+                            and any(x.startswith(fn + ": ") for fn in _rescued))]
     res["notes"] = notes
     res["files"] = fstats
     if cache_dir is not None:
@@ -2829,6 +3230,7 @@ def main():
         detail["text_records"] = all_recs
         detail["hits"] = res.get("hits") or []
         detail["geometry_segments"] = seg_files if args.with_geom else []
+        detail["geometry_segments_z"] = z_seg_files if (args.with_geom and args.with_z) else []
         detail["geometry_layers"] = seg_layers_files if args.with_geom_layer else []
         detail["geometry_entities"] = gents_all if args.with_geom else []
         detail["block_geometry"] = block_geometry_entries if args.with_block_expand else []
@@ -2843,6 +3245,15 @@ def main():
     # 当成「图纸没内容」，而实际是「解析失败」——两者后续处理完全不同，
     # 静默成功会把能力边界藏起来（实测 5 张 AC1018/AC1027 大图即如此）。
     if not (res.get("layers") or []) and not all_recs:
+        # 版本读不了是确定的，别再猜「section map 变体」——把两条互相矛盾的提示
+        # 叠在一起，用户会以为文件坏了（实测 AC1032 的图完全正常，只是版本新）。
+        if unsupported_versions:
+            vers = "、".join(f"AC{v}" for v in sorted(set(unsupported_versions)))
+            print(f"[错误] 全部 {len(files)} 个文件都因 DWG 版本读不了（{vers}）。"
+                  "这不是空图、也不是文件损坏：在 CAD 里另存为 AutoCAD 2013 或更早版本"
+                  "（AC1027 及以下）即可，或用 ODA File Converter 转 DXF。",
+                  file=sys.stderr)
+            return 2
         print("[错误] 解析结果为空：图层表 0 条、文字 0 条。"
               "这不是空图，是没读出来。常见原因：section map 变体（page info truncated）；"
               "可先用其它工具确认文件本身完整，再考虑降级到 DXF 路径。",

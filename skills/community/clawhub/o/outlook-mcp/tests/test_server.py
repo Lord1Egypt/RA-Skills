@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from outlook_mcp import toolsets
 from outlook_mcp.errors import GraphAPIError, ToolInputError
 from outlook_mcp.server import _rule_write_hint, _wrap_tool_errors, mcp
 from tests.test_calendar_write import reads_no_times
@@ -109,7 +110,15 @@ EXPECTED_TOOLS = [
     "outlook_export_message",
     # Contact photos (1) — the opt-in `contact_photos` group
     "outlook_set_contact_photo",
+    # Intent tools — the opt-in `intents` group, an early preview
+    "outlook_find",
+    "outlook_agenda",
+    "outlook_open_loops",
+    "outlook_catch_up",
+    "outlook_brief",
 ]
+
+INTENT_TOOLS = {name for name, group in toolsets.TOOL_GROUPS.items() if group == toolsets.INTENTS}
 
 
 RULE_TOOLS = {
@@ -138,7 +147,8 @@ def _rules_are_loaded() -> bool:
 def _expected_tool_names() -> set[str]:
     """The default names, plus each opt-in group only when this process loaded it.
 
-    `documents`, `rules`, `mime` and `contact_photos` are the off-by-default groups.
+    `documents`, `rules`, `mime`, `contact_photos` and `intents` are the off-by-default
+    groups.
     Reading the loaded surface instead of the environment keeps the count honest
     when `mailbox_settings_write` turns rules on without naming the group.
     """
@@ -151,11 +161,12 @@ def _expected_tool_names() -> set[str]:
         expected.discard("outlook_export_message")
     if "outlook_set_contact_photo" not in mcp._tool_manager._tools:
         expected.discard("outlook_set_contact_photo")
+    expected -= INTENT_TOOLS - set(mcp._tool_manager._tools)
     return expected
 
 
 def test_tool_count():
-    """71 tools by default, up to 78 with all opt-in groups loaded."""
+    """71 tools by default, up to 83 with all opt-in groups loaded."""
     registered = set(mcp._tool_manager._tools.keys())
     assert len(registered) == len(_expected_tool_names())
 

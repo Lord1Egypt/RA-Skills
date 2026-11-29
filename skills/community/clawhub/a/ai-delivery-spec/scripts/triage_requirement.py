@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 import yaml
+from cli_support import output_conflicts
 from requirement_contract import route, load_declarations, intake_text
 from scan_requirement_ambiguity import scan
 
@@ -124,6 +125,21 @@ def recommend(doc: dict, output_language: str = "auto") -> dict:
         advice = "clarify"
         reasons.append("The task goal is missing." if english else "任务目标尚未给出")
     next_questions = list(dict.fromkeys(item["action_en"] if english else item["action"] for item in required_questions))
+    if advice == "clarify":
+        default = next((hit for hit in lexical if hit["kind"] == "undefined-default"), None)
+        ai_write = next((hit for hit in questions if hit.get("kind") == "ai-write"), None)
+        if ai_write:
+            action = ai_write["action_en"] if english else ai_write["action"]
+            if action not in next_questions:
+                next_questions.append(action)
+        if default and (not next_questions or ("超时" in default["context"] or "逾期" in default["context"])):
+            context = default["context"]
+            if re.search(r"超时|逾期", context) and re.search(r"审批|通过", context):
+                next_questions.append("When does the clock start and how long is the timeout? Who decides whether an unanswered request may be approved automatically?"
+                                      if english else "从什么时候开始、过多久算超时？无人处理时能否自动通过，由谁决定？")
+            else:
+                next_questions.append(f'Which condition triggers “{context}”, and what should change when it is met?'
+                                      if english else f'“{context}”在什么条件下生效，生效后具体改变什么？')
     if advice == "clarify" and not next_questions:
         next_questions.append(
             "Who is trying to do what, and what current problem should this change solve?" if english else
@@ -147,7 +163,7 @@ def recommend(doc: dict, output_language: str = "auto") -> dict:
 def render_markdown(result: dict) -> str:
     english = str(result.get("output_language", result["document_language"])).casefold().startswith("en")
     advice = {
-        "accept": ("可以进入需求整理；本次扫描不证明信息已完整。", "Proceed to specification; this scan does not prove completeness."),
+        "accept": ("可以进入需求整理。改写稿中若有影响结果且尚未确认的规则，直接向当前操作者问清该项。", "Proceed to specification. If a consequential rule in a rewrite is unclear, ask the current operator about that rule."),
         "clarify": ("先澄清会改变实现的业务选择。", "Clarify the business choices that would change implementation."),
         "reject": ("建议核对后不纳入本次范围，尚未作出拒绝决定。", "Consider excluding this after verification; no rejection decision has been made."),
         "defer": ("建议先解决依赖，暂缓不等于已批准延期。", "Consider resolving the dependency first; no deferral has been approved."),
@@ -193,6 +209,12 @@ def main() -> int:
         for issue in result["errors"]:
             rendered += "- BLOCKED: " + issue + "\n"
     if args.output:
+        if output_conflicts(args.output, args.input):
+            message = ("Choose an output file separate from the input."
+                       if result["output_language"] == "en-US"
+                       else "请选择与输入文件不同的输出文件。")
+            print("BLOCKED TRIAGE-OUTPUT: " + message, file=sys.stderr)
+            return 2
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8", newline="\n")
     else:

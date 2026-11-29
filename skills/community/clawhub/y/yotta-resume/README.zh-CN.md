@@ -91,6 +91,8 @@ PDF 输出需要本机 Chromium、Chrome 或 Edge。没有浏览器时命令会�
 行业识别使用版本化注册表。题库共 270 项：网络安全 6 个岗位族，加上软件研发、
 数据与 AI、业务运营和通用岗位族，各 27 项；后续新增行业时
 扩展 `data/industry-registry.json` 及 Schema 即可，不需要改主分析流程。
+渠道包把同一题库按 10 个岗位族分片存放在 `data/question-bank.d/`，
+运行时合并后仍是同一份 270 项题库。
 
 输入格式、字段和退出码见 [references/usage.md](references/usage.md)；
 常见问题见 [references/faq.md](references/faq.md)；
@@ -106,8 +108,8 @@ HTML 成品样例见 [examples/export-samples](examples/export-samples/)；DOCX 
 ### 方式一：npm 一行装（推荐）
 
 ```text
-npx -y @yottameta/yotta-resume@0.2.5 --agent <智能体名称>
-npx -y @yottameta/yotta-resume@0.2.5 --dir <智能体的技能目录>
+npx -y @yottameta/yotta-resume@0.2.7 --agent <智能体名称>
+npx -y @yottameta/yotta-resume@0.2.7 --dir <智能体的技能目录>
 ```
 
 - `--agent <name>` 安装到该智能体默认用户级技能目录。

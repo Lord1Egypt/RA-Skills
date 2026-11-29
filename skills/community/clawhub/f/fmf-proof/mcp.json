@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "fmf-proof": {
+      "url": "https://fmf-proof.fmf-x402.workers.dev/mcp"
+    }
+  }
+}

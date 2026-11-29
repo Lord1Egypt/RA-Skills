@@ -7,10 +7,8 @@ Covers:
   - lock_plan(): writes locked file, marks pending as approved
   - cmd_approve(): locks pending plan, returns formatted message
   - cmd_revise(): does not apply changes itself; returns a NEEDS_REVISION
-    instruction naming save_meal_plan, except at MAX_REVISIONS where it locks
-  - cmd_auto_approve(): locks when still pending
+    instruction naming save_meal_plan; at MAX_REVISIONS it asks, never locks
   - get_todays_meals_from_locked_plan(): valid week, stale week, missing file
-  - MAX_REVISIONS auto-lock: revision >= MAX_REVISIONS triggers lock
 """
 import json
 import sys
@@ -156,17 +154,6 @@ class TestPendingState:
         monkeypatch.setattr(wmp, "PENDING_FILE", str(pf))
         assert wmp.load_pending() is None
 
-    def test_expires_at_targets_sunday_9pm(self, tmp_path, monkeypatch, sample_weekly_plan):
-        """save_pending should set expires_at to Sunday 9 PM."""
-        monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "pending.json"))
-        monkeypatch.setattr(wmp, "HOUSEHOLD_DIR", str(tmp_path))
-        wmp.save_pending(sample_weekly_plan, revision=0)
-        loaded = wmp.load_pending()
-        expires = datetime.fromisoformat(loaded["expires_at"])
-        assert expires.weekday() == 6, f"expires_at should be Sunday (6), got {expires.weekday()}"
-        assert expires.hour == 21, f"expires_at should be 9 PM (21), got {expires.hour}"
-        assert expires.minute == 0
-
     def test_revision_increments_correctly(self, tmp_path, monkeypatch, sample_weekly_plan):
         monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "pending.json"))
         monkeypatch.setattr(wmp, "HOUSEHOLD_DIR", str(tmp_path))
@@ -214,7 +201,35 @@ class TestLockPlan:
 
 # ─── cmd_approve ──────────────────────────────────────────────────────────────
 
+def _frozen_now(monkeypatch, when: datetime):
+    class _Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return when
+    monkeypatch.setattr(wmp, "datetime", _Frozen)
+
+
 class TestCmdApprove:
+    def test_weekend_draft_approved_monday_is_the_week_it_names(
+            self, tmp_path, monkeypatch, sample_weekly_plan):
+        """Drafted Sat Oct 17, approved Mon Oct 19: the message said "Week of
+        Oct 19" but the plan was stored as Oct 26, so Oct 19 had no plan."""
+        pf = tmp_path / "pending.json"
+        lf = tmp_path / "weekly_meal_plan.json"
+        monkeypatch.setattr(wmp, "PENDING_FILE",  str(pf))
+        monkeypatch.setattr(wmp, "LOCKED_FILE",   str(lf))
+        monkeypatch.setattr(wmp, "HOUSEHOLD_DIR", str(tmp_path))
+
+        _frozen_now(monkeypatch, datetime(2026, 10, 17, 18, 0))
+        draft = wmp.format_plan_for_whatsapp(sample_weekly_plan,
+                                             week_of=wmp.save_pending(sample_weekly_plan))
+        wmp.save_pending(sample_weekly_plan, revision=1)  # a revision keeps the week
+        _frozen_now(monkeypatch, datetime(2026, 10, 19, 9, 0))
+        locked = wmp.cmd_approve()
+
+        assert "Oct 19" in draft and "Oct 19" in locked
+        assert json.loads(lf.read_text())["week_of"] == "2026-10-19"
+
     def test_locks_pending_plan(self, tmp_path, monkeypatch, sample_weekly_plan):
         pf = tmp_path / "pending.json"
         lf = tmp_path / "weekly_meal_plan.json"
@@ -260,8 +275,8 @@ class TestCmdRevise:
         loaded = wmp.load_pending()
         assert loaded["revision"] == 0
 
-    def test_auto_locks_at_max_revisions(self, tmp_path, monkeypatch, sample_weekly_plan):
-        """When revision >= MAX_REVISIONS, plan should be locked instead of revised."""
+    def test_max_revisions_asks_instead_of_locking(self, tmp_path, monkeypatch, sample_weekly_plan):
+        """At MAX_REVISIONS a change request changes nothing and locks nothing."""
         pf = tmp_path / "pending.json"
         lf = tmp_path / "weekly_meal_plan.json"
         monkeypatch.setattr(wmp, "PENDING_FILE",  str(pf))
@@ -269,37 +284,16 @@ class TestCmdRevise:
         monkeypatch.setattr(wmp, "HOUSEHOLD_DIR", str(tmp_path))
         wmp.save_pending(sample_weekly_plan, revision=wmp.MAX_REVISIONS)  # already at max
 
-        wmp.cmd_revise("one more change please")
+        result = wmp.cmd_revise("one more change please")
 
-        # Plan should now be locked
-        assert lf.exists()
+        assert result.startswith("MAX_REVISIONS_REACHED")
+        assert "one more change please" in result
+        assert not lf.exists()
+        assert wmp.load_pending()["revision"] == wmp.MAX_REVISIONS
 
     def test_returns_message_when_no_pending(self, tmp_path, monkeypatch):
         monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "no_file.json"))
         result = wmp.cmd_revise("swap lunch")
-        assert "No pending" in result
-
-
-# ─── cmd_auto_approve ────────────────────────────────────────────────────────
-
-class TestCmdAutoApprove:
-    def test_locks_pending_plan(self, tmp_path, monkeypatch, sample_weekly_plan):
-        pf = tmp_path / "pending.json"
-        lf = tmp_path / "weekly_meal_plan.json"
-        monkeypatch.setattr(wmp, "PENDING_FILE",  str(pf))
-        monkeypatch.setattr(wmp, "LOCKED_FILE",   str(lf))
-        monkeypatch.setattr(wmp, "HOUSEHOLD_DIR", str(tmp_path))
-        wmp.save_pending(sample_weekly_plan, revision=0)
-
-        wmp.cmd_auto_approve()
-
-        assert lf.exists()
-        data = json.loads(lf.read_text())
-        assert data["locked_reason"] == "auto_approved_timeout"
-
-    def test_returns_no_op_message_when_no_pending(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "no_file.json"))
-        result = wmp.cmd_auto_approve()
         assert "No pending" in result
 
 
@@ -375,3 +369,102 @@ class TestGetMealsForDate:
     def test_invalid_date_string_returns_none(self, tmp_path, monkeypatch, sample_weekly_plan):
         self._write_locked(tmp_path, monkeypatch, "2026-07-20", sample_weekly_plan)
         assert wmp.get_meals_for_date("not-a-date") is None
+
+
+# ─── 2026-11-28 audit ─────────────────────────────────────────────────────────
+
+class TestNextWeeksApprovalKeepsThisWeek:
+    """M1: locking next week's plan on a Sunday erased this week's, so the
+    Sunday briefing fell back to suggestions."""
+
+    def _mondays(self):
+        today = date.today()
+        this = today - timedelta(days=today.weekday())
+        return this, this + timedelta(days=7)
+
+    def test_this_weeks_sunday_survives(self, tmp_path, monkeypatch, sample_weekly_plan):
+        monkeypatch.setattr(wmp, "LOCKED_FILE", str(tmp_path / "weekly_meal_plan.json"))
+        monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "pending.json"))
+        this, nxt = self._mondays()
+        next_plan = json.loads(json.dumps(sample_weekly_plan))
+        next_plan["sunday"]["ana"]["breakfast"] = "Next week's oats"
+
+        wmp.lock_plan(sample_weekly_plan, week_of=this.isoformat())
+        wmp.lock_plan(next_plan, week_of=nxt.isoformat())
+
+        sunday = (this + timedelta(days=6)).isoformat()
+        next_sunday = (nxt + timedelta(days=6)).isoformat()
+        assert wmp.get_meals_for_date(sunday) == sample_weekly_plan["sunday"]
+        assert wmp.get_meals_for_date(next_sunday)["ana"]["breakfast"] == "Next week's oats"
+
+    def test_a_single_plan_file_from_before_still_reads_and_is_kept(
+            self, tmp_path, monkeypatch, sample_weekly_plan):
+        lf = tmp_path / "weekly_meal_plan.json"
+        monkeypatch.setattr(wmp, "LOCKED_FILE", str(lf))
+        monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "pending.json"))
+        this, nxt = self._mondays()
+        lf.write_text(json.dumps({"week_of": this.isoformat(), "locked_at": "x",
+                                  "locked_reason": "family_approved",
+                                  "plan": sample_weekly_plan}))
+        wednesday = (this + timedelta(days=2)).isoformat()
+        assert wmp.get_meals_for_date(wednesday) == sample_weekly_plan["wednesday"]
+
+        wmp.lock_plan(sample_weekly_plan, week_of=nxt.isoformat())
+        assert wmp.get_meals_for_date(wednesday) == sample_weekly_plan["wednesday"]
+        data = json.loads(lf.read_text())
+        assert data["week_of"] == nxt.isoformat()  # top level = newest lock
+        assert set(data["weeks"]) == {this.isoformat(), nxt.isoformat()}
+
+    def test_relocking_a_week_replaces_only_that_week(self, tmp_path, monkeypatch, sample_weekly_plan):
+        monkeypatch.setattr(wmp, "LOCKED_FILE", str(tmp_path / "weekly_meal_plan.json"))
+        monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "pending.json"))
+        this, nxt = self._mondays()
+        wmp.lock_plan(sample_weekly_plan, week_of=this.isoformat())
+        wmp.lock_plan(sample_weekly_plan, week_of=nxt.isoformat())
+        revised = json.loads(json.dumps(sample_weekly_plan))
+        revised["monday"]["ana"]["lunch"] = "Revised"
+        wmp.lock_plan(revised, week_of=nxt.isoformat())
+        assert wmp.get_meals_for_date(nxt.isoformat())["ana"]["lunch"] == "Revised"
+        assert wmp.get_meals_for_date(this.isoformat()) == sample_weekly_plan["monday"]
+
+    def test_old_weeks_are_pruned(self, tmp_path, monkeypatch, sample_weekly_plan):
+        monkeypatch.setattr(wmp, "LOCKED_FILE", str(tmp_path / "weekly_meal_plan.json"))
+        monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "pending.json"))
+        this, _ = self._mondays()
+        old = (this - timedelta(days=70)).isoformat()
+        wmp.lock_plan(sample_weekly_plan, week_of=old)
+        wmp.lock_plan(sample_weekly_plan, week_of=this.isoformat())
+        data = json.loads((tmp_path / "weekly_meal_plan.json").read_text())
+        assert old not in data["weeks"]
+
+
+class TestEmptyPlanIsRefused:
+    """M2: save_meal_plan({}) then approve_meal_plan locked an empty week."""
+
+    def test_empty_plan_rejected_and_nothing_staged(self, tmp_path, monkeypatch):
+        import tools
+        pending = tmp_path / "pending.json"
+        monkeypatch.setattr(wmp, "PENDING_FILE", str(pending))
+        result = tools.save_meal_plan(plan={})
+        assert result.startswith("❌")
+        assert not pending.exists()
+
+    def test_validator_requires_days_and_every_kid(self, tmp_skill_dir):
+        from features.meals.meal_tracker import MealTracker
+        tracker = MealTracker(str(tmp_skill_dir))
+        assert tracker.validate_plan({})["ok"] is False
+        assert tracker.validate_plan({"monday": {}})["ok"] is False
+        one_kid = {"monday": {"ana": {"breakfast": "Oats", "lunch": "Cheese sandwich"}}}
+        res = tracker.validate_plan(one_kid)
+        assert res["ok"] is False and any("ben" in e and "missing" in e for e in res["errors"])
+        res = tracker.validate_plan({"funday": {}})
+        assert res["ok"] is False and any("funday" in e for e in res["errors"])
+
+    def test_an_empty_pending_plan_does_not_lock(self, tmp_path, monkeypatch):
+        lf = tmp_path / "weekly_meal_plan.json"
+        monkeypatch.setattr(wmp, "LOCKED_FILE", str(lf))
+        monkeypatch.setattr(wmp, "PENDING_FILE", str(tmp_path / "pending.json"))
+        wmp.save_pending({}, revision=0)
+        result = wmp.cmd_approve()
+        assert "nothing was locked" in result
+        assert not lf.exists()

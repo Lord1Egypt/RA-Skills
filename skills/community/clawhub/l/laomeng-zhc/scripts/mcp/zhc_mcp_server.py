@@ -41,13 +41,14 @@ ZHC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 编辑面 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "zhc_编辑面.py")
 Python = sys.executable
 
-废弃方法 = {"sampling/createMessage", "roots/list", "logging/setLevel",
+废弃方法 = {"initialize", "sampling/createMessage", "roots/list", "logging/setLevel",
         "elicitation/create", "notifications/initialized"}
 
-# 有状态旧客户端（Claude Desktop / Cursor / Cline / VS Code 等）沿用 initialize 握手，
-# 本服务端按“兼容翻译层”处理：同一个请求若未在 params._meta 声明 protocolVersion，
-# 即视为旧客户端，输出标准形态（纯净 tools 列表、content 结果、由客户端自身做审批）。
-兼容版本集 = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"}
+# 协议口径收紧（契约 1.8 ⑥）：无状态协议不提供 initialize 握手，initialize 归入废弃集合，
+# 恒回 -32601 且带 data.deprecated=true。每个请求必须在 params._meta.protocolVersion
+# 自描述版本，缺失或不等于 协议版本 一律回 -32600，不再有“旧客户端翻译层”放行通道，
+# 也不再存在可绕过版本校验的兼容版本集。
+兼容版本集 = set()
 _旧模式 = False
 
 工具表 = [
@@ -290,20 +291,8 @@ def _跑任务(tid, 名, 参数):
 
 
 # ---------------------------------------------------------------- 协议面
-def 握手(号, 请求):
-    """旧客户端 initialize 握手：只在兼容模式下有意义，返回标准 initialize 结果。"""
-    参 = 请求.get("params") or {}
-    客版 = str(参.get("protocolVersion") or "2025-06-18")
-    回版 = 客版 if 客版 in 兼容版本集 else "2025-06-18"
-    return 回(号, {
-        "protocolVersion": 回版,
-        "capabilities": {"tools": {"listChanged": False}},
-        "serverInfo": {"name": 服务名, "version": 服务版本, "title": "ZHC 中文编程智能体"},
-        "instructions": ("ZHC 中文编程语言服务端。先用 zhc.手册 了解语法，用 zhc.诊断 定位错误，"
-                         "用 zhc.运行 验证逻辑；zhc.编译 会写盘，请确认后再调用。"),
-    })
-
-
+# 无状态协议不提供 initialize 握手：该方法已列入 废弃方法，由 处理() 统一回
+# -32601 + data.deprecated=true，不注册进 路由表，也不返回任何握手结果。
 def 空列表(字段):
     def 体(号, 请求):
         return 回(号, {字段: []})
@@ -402,7 +391,6 @@ def 任务更新(号, 请求):
 
 
 路由表 = {
-    "initialize": 握手,
     "ping": lambda 号, 请求: 回(号, {}),
     "resources/list": 空列表("resources"),
     "prompts/list": 空列表("prompts"),
@@ -437,18 +425,20 @@ def 处理(请求):
     参数 = 请求.get("params") if isinstance(请求.get("params"), dict) else {}
     元 = 参数.get("_meta") if isinstance(参数.get("_meta"), dict) else {}
     版本 = 元.get("protocolVersion")
-    # 未按 2026-07-28 自描述（无 _meta.protocolVersion）的请求一律按旧客户端翻译
-    _旧模式 = str(版本) != 协议版本
+    # 兼容翻译层已撤销：_旧模式 恒为 False，不再按“旧客户端”跳过 MRTR 或版本校验
+    _旧模式 = False
     if 号 is None and (方法.startswith("notifications/") or 方法 in 废弃方法):
         return None  # 通知类请求不回应
     if 方法 in 废弃方法:
         return 错(号, -32601, "方法已废弃或不提供：%s" % 方法,
                   {"deprecated": True, "protocolVersion": 协议版本})
-    版本判定 = str(版本 or 参数.get("protocolVersion") or 协议版本)
-    if 版本判定 != 协议版本 and 版本判定 not in 兼容版本集:
-        return 错(号, -32600, "不支持的协议版本：%s（本服务端支持 %s 及兼容集 %s）"
-                 % (版本判定, 协议版本, sorted(兼容版本集)),
-                  {"supported": [协议版本] + sorted(兼容版本集)})
+    # 无状态契约口径：版本必须由 params._meta.protocolVersion 自描述；
+    # 缺失与不等于 协议版本 一律 -32600，不做任何旧模式放行。
+    if not 版本 or str(版本) != 协议版本:
+        return 错(号, -32600, "不支持的协议版本：%s（本服务端仅支持 %s，"
+                 "且须由 params._meta.protocolVersion 自描述）"
+                 % (str(版本) if 版本 else "（缺失）", 协议版本),
+                  {"supported": [协议版本]})
     表 = 路由表.get(方法)
     if 表 is None:
         return 错(号, -32601, "方法不存在：%s" % 方法)

@@ -68,7 +68,22 @@ python3 scripts/garmin_data_extended.py spo2 --date 2026-01-24
 
 # Respiration (breathing rate throughout day)
 python3 scripts/garmin_data_extended.py respiration
+
+# Health Snapshots (on-demand 2-minute resting recordings)
+python3 scripts/garmin_data_extended.py snapshot --start 2026-11-01 --end 2026-11-30
 ```
+
+### Health Snapshot
+
+A Health Snapshot is a short on-demand recording taken from the watch, usually two
+minutes, capturing HR, respiration, stress, SpO2 and HRV together from a resting state.
+It answers "what was my body doing at this moment", where `sleep` and `hrv` answer
+"what happened last night".
+
+Snapshots are stored in `garmin.health_snapshot`, one row per recording, keyed by Garmin's
+own `snapshot_uuid` so re-syncing updates rather than duplicates. The nightly backfill
+picks them up automatically. Snapshot HRV (`rmssd_hrv`, `sdrr_hrv`) is point-in-time and
+must not be averaged with or compared to the full-night `hrv` values.
 
 ### Activity Metrics
 

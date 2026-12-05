@@ -1,5 +1,8 @@
 # style-card · 图生风格卡
 
+> 想把喜欢的一张图变成可复用的风格资产？style-card（图生风格卡）是一个 coding-agent skill：参考图 → 结构化风格卡 → 填槽生成同风格新图，零外部依赖。用法：给一张参考图，说「提取风格卡」。
+
+
 把任何喜欢的图变成可复用的风格资产：**参考图 → 结构化风格卡 → 填槽生成同风格新图**。
 
 一个 coding-agent skill，兼容任何有「读图 + 生图/文件系统」能力的 agent，零外部依赖。
@@ -58,3 +61,7 @@ style-card/
 ## License
 
 MIT
+
+---
+
+巴扎嘿（AI 实操分享）· 博客：bonnieai.me · 更多 skill：ClawHub @bonniegeng-max

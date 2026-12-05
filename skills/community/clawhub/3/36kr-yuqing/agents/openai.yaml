@@ -1,0 +1,6 @@
+interface:
+  display_name: "Company Intelligence Subscription"
+  short_description: "24-hour Chinese company news and public opinion sentiment"
+  default_prompt: "使用 $36kr-yuqing 查询这家企业或股票代码的最新舆情信息。"
+policy:
+  allow_implicit_invocation: true

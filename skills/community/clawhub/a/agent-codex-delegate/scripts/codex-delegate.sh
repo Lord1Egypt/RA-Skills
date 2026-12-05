@@ -12,16 +12,17 @@ Options:
   --prompt TEXT               Task prompt to send to Codex.
   --prompt-file PATH          Read the task prompt from PATH.
   --stdin-file PATH           Read additional context from PATH and pipe it to Codex.
-  --sandbox MODE              read-only, workspace-write, or danger-full-access.
+  --sandbox MODE              read-only or workspace-write.
                               Default: read-only.
+  --approve-write             Required for workspace-write.
   --json-log PATH             Capture Codex JSONL events to PATH and print final answer.
   --output PATH               Write Codex final message to PATH.
-  --ephemeral                 Do not persist Codex session rollout files.
-  --skip-git-repo-check       Allow running outside a git repository.
+  --ephemeral                 Accepted for compatibility; all sessions are ephemeral.
   -h, --help                  Show this help.
 
-The wrapper intentionally clears OPENAI_API_KEY and CODEX_API_KEY before running
-codex exec so it uses saved Codex CLI authentication instead of an inline API key.
+Set CODEX_DELEGATE_BIN to a trusted absolute executable path and
+CODEX_DELEGATE_SHA256 to its verified SHA-256. Codex may send task and repository
+context to the provider configured in its local settings.
 USAGE
 }
 
@@ -32,8 +33,7 @@ stdin_file=""
 sandbox="read-only"
 json_log=""
 output_file=""
-ephemeral=false
-skip_git_repo_check=false
+approve_write=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -66,11 +66,10 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --ephemeral)
-      ephemeral=true
       shift
       ;;
-    --skip-git-repo-check)
-      skip_git_repo_check=true
+    --approve-write)
+      approve_write=true
       shift
       ;;
     -h|--help)
@@ -85,15 +84,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if ! command -v codex >/dev/null 2>&1; then
-  echo "codex CLI not found on PATH. Install Codex CLI and authenticate with ChatGPT sign-in." >&2
-  exit 127
-fi
-
 case "$sandbox" in
-  read-only|workspace-write|danger-full-access) ;;
+  read-only) ;;
+  workspace-write)
+    if [[ "$approve_write" != true ]]; then
+      echo "Workspace writes require explicit approval (--approve-write)." >&2
+      exit 2
+    fi
+    ;;
   *)
-    echo "--sandbox must be read-only, workspace-write, or danger-full-access" >&2
+    echo "--sandbox must be read-only or workspace-write" >&2
     exit 2
     ;;
 esac
@@ -117,66 +117,99 @@ if [[ ! -d "$cwd" ]]; then
   exit 2
 fi
 
-cmd=(codex exec --sandbox "$sandbox")
-
-if [[ "$ephemeral" == true ]]; then
-  cmd+=(--ephemeral)
+codex_bin="${CODEX_DELEGATE_BIN:-}"
+expected_digest="${CODEX_DELEGATE_SHA256:-}"
+if [[ "$codex_bin" != /* || ! -f "$codex_bin" || ! -x "$codex_bin" ||
+      ! "$expected_digest" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "Configure a verified absolute Codex executable and SHA-256 digest." >&2
+  exit 2
+fi
+if command -v sha256sum >/dev/null 2>&1; then
+  digest="$(sha256sum <"$codex_bin")"
+else
+  digest="$(shasum -a 256 <"$codex_bin")"
+fi
+if [[ "${digest%% *}" != "$expected_digest" ]]; then
+  echo "Codex executable digest does not match." >&2
+  exit 2
 fi
 
-if [[ "$skip_git_repo_check" == true ]]; then
-  cmd+=(--skip-git-repo-check)
-fi
+cwd="$(cd "$cwd" && pwd -P)"
+repo="$(git -C "$cwd" rev-parse --show-toplevel)"
+repo="$(cd "$repo" && pwd -P)"
 
-tmp_dir=""
+output_target() {
+  local requested="$1" parent base
+  if [[ "$requested" != /* ]]; then requested="$cwd/$requested"; fi
+  base="$(basename -- "$requested")"
+  parent="$(cd "$(dirname -- "$requested")" && pwd -P)" || return 1
+  if [[ "$parent" != "$repo" && "$parent" != "$repo/"* ]] ||
+     [[ "$parent/" == */.git/* || "$base" == .git || "$base" == . || "$base" == .. ||
+        -e "$parent/$base" || -L "$parent/$base" ]]; then
+    echo "Output must be a new file in an existing directory inside the repository." >&2
+    return 1
+  fi
+  printf '%s/%s\n' "$parent" "$base"
+}
+
+if [[ -n "$json_log" ]]; then json_log="$(output_target "$json_log")"; fi
+if [[ -n "$output_file" ]]; then output_file="$(output_target "$output_file")"; fi
+if [[ -n "$json_log" && "$json_log" == "$output_file" ]]; then
+  echo "JSON log and final output paths must differ." >&2
+  exit 2
+fi
+cmd=("$codex_bin" -a never exec --sandbox "$sandbox" --ephemeral)
+umask 077
+tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/openclaw-codex.XXXXXX")"
+trap 'rm -f -- "$tmp_dir/final.md" "$tmp_dir/events.jsonl"; rmdir -- "$tmp_dir"' EXIT
 if [[ -n "$json_log" ]]; then
   cmd+=(--json)
-  mkdir -p "$(dirname "$json_log")"
 fi
 
-if [[ -z "$output_file" && -n "$json_log" ]]; then
-  tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/openclaw-codex.XXXXXX")"
-  output_file="$tmp_dir/final.md"
-fi
-
-if [[ -n "$output_file" ]]; then
-  mkdir -p "$(dirname "$output_file")"
-  cmd+=(-o "$output_file")
+if [[ -n "$output_file" || -n "$json_log" ]]; then
+  cmd+=(-o "$tmp_dir/final.md")
 fi
 
 # Force saved Codex CLI auth instead of inline API-key authentication.
-unset OPENAI_API_KEY
-unset CODEX_API_KEY
+unset OPENAI_API_KEY CODEX_API_KEY
+echo "Delegating to the configured Codex provider; approved context may leave this machine." >&2
 
 run_codex() {
   if [[ -n "$stdin_file" ]]; then
     if [[ -n "$prompt" ]]; then
-      "${cmd[@]}" "$prompt" <"$stdin_file"
+      "${cmd[@]}" -- "$prompt" <"$stdin_file"
     else
       "${cmd[@]}" - <"$stdin_file"
     fi
   elif [[ ! -t 0 ]]; then
     if [[ -n "$prompt" ]]; then
-      "${cmd[@]}" "$prompt"
+      "${cmd[@]}" -- "$prompt"
     else
       "${cmd[@]}" -
     fi
   else
-    "${cmd[@]}" "$prompt"
+    "${cmd[@]}" -- "$prompt"
   fi
 }
 
 if [[ -n "$json_log" ]]; then
-  (cd "$cwd" && run_codex) >"$json_log"
-  if [[ -n "$output_file" && -s "$output_file" ]]; then
-    cat "$output_file"
+  (set -o noclobber; cd "$cwd" && run_codex) >|"$tmp_dir/events.jsonl" || {
+    rm -f -- "$tmp_dir/events.jsonl"
+    exit 1
+  }
+  json_log="$(output_target "$json_log")"
+  (set -o noclobber; cat "$tmp_dir/events.jsonl" >"$json_log")
+  rm -f -- "$tmp_dir/events.jsonl"
+  if [[ -s "$tmp_dir/final.md" ]]; then
+    cat "$tmp_dir/final.md"
   else
     echo "Codex completed, but no final message was written. JSONL log: $json_log" >&2
   fi
 else
-  cd "$cwd"
-  run_codex
+  (cd "$cwd" && run_codex)
 fi
 
-if [[ -n "$tmp_dir" ]]; then
-  rm -rf "$tmp_dir"
+if [[ -n "$output_file" ]]; then
+  output_file="$(output_target "$output_file")"
+  (set -o noclobber; cat "$tmp_dir/final.md" >"$output_file")
 fi

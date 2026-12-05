@@ -1,6 +1,7 @@
 """Supported FreeCAD versions (pure Python).
 
-FreeCAD 1.1 is the minimum. In 1.0.x, Draft (used for arrays, copy and
+FreeCAD 1.1 is the minimum; 26.3 (calendar versioning) is tested too, and newer features check for
+their properties instead of the version. In 1.0.x, Draft (used for arrays, copy and
 scale) imports FreeCADGui unconditionally (draftutils/params.py ->
 init_draft_statusbar), which fails headless wherever the GUI library
 cannot load, e.g. conda builds on macOS and Windows. 1.1 guards that import.

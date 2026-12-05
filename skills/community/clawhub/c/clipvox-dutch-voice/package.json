@@ -1,0 +1,19 @@
+{
+  "name": "clipvox-dutch-voice",
+  "version": "0.1.1",
+  "private": true,
+  "description": "OpenClaw skill: Dutch voice notes to text with ClipVox, paid per clip with x402 (USDC on Base).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "@x402/core": "2.32.0",
+    "@x402/evm": "2.32.0",
+    "@x402/fetch": "2.32.0",
+    "viem": "2.58.8"
+  }
+}

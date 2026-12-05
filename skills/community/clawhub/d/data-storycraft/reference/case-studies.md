@@ -24,9 +24,9 @@ In slide software, stack the builds on one slide with the annotated version on t
 | Stacked panels sharing the x-axis | The trend within each category matters most |
 | Side-by-side panels sharing the y-axis | Comparing levels across categories matters most |
 | Small multiples with one series highlighted per panel, the rest grey | Full context matters but focus is needed; better on paper than live |
-| Show less data | Not every category or year is needed |
+| Show less data | Omit irrelevant detail, but retain or disclose evidence that challenges the message |
 
-Panels must share identical axis ranges, or the comparisons mislead.
+Use identical axis ranges when comparing magnitudes across panels. If different ranges are needed to inspect within-series patterns, make them conspicuous and avoid implying equal magnitudes.
 
 ## Pie replacements
 

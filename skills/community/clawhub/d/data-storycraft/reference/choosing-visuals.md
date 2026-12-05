@@ -10,7 +10,7 @@ SKILL.md lists the defaults. This file covers the remaining needs and the notes 
 | Categories across several series | Clustered bars, sparingly | Spacing forms groups, so order the hierarchy around the comparison that matters |
 | Totals plus composition | Stacked bars | Only the series on the baseline compares easily; with 100% stacks, footnote the absolute totals |
 | Start, increments, end | Waterfall | Bridges such as headcount or revenue; buildable as stacked bars with an invisible base series |
-| Values of vastly different magnitude | Square area chart | The only area chart the method endorses |
+| Values of vastly different magnitude | Square area chart | Scale area, not side length; bars or log-position plots may be easier to compare |
 
 ## Notes on the defaults
 
@@ -21,7 +21,7 @@ SKILL.md lists the defaults. This file covers the remaining needs and the notes 
 - A line may use a non-zero baseline because the eye reads position, not length. Make it obvious, and do not zoom until noise looks dramatic.
 - Slopegraphs fail when many lines overlap; highlight one line at a time instead.
 - Make bars wider than the gaps between them, but not so wide they read as areas. Horizontal bars put labels before data and fit long names.
-- 3D is acceptable only for a genuine third dimension. Decorative infographics (oversized numbers, cartoon graphics) seduce without informing.
+- Prefer flat charts for two-dimensional data; a genuine third dimension can justify 3D if perspective and occlusion do not obscure the comparison. A simple pie may work for a few broad shares, but bars are easier for precise comparisons. Dual axes need explicit units and careful scale disclosure; aligned panels are usually clearer.
 
 ## Ordering categories
 
@@ -29,4 +29,4 @@ Keep natural order when it exists (age bands, scales, dates). Otherwise sort by 
 
 ## Axis or data labels
 
-Keep a light grey axis when the trend matters. Label points directly and drop the axis when exact values matter. Never both.
+Keep a light grey axis when it helps readers compare. Direct labels can replace a redundant axis, or coexist with one when selected exact values and the overall scale both matter. Use light gridlines for dense lookup. Keep units and definitions visible even when an axis title is omitted.

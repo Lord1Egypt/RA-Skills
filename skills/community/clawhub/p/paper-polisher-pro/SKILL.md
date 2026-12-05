@@ -1,6 +1,6 @@
 ---
 name: paper-polisher
-version: 7.9.0
+version: 8.0.0
 author: DoctorQ Lab
 description: >-
   AI-rate self-check and polish guidance for academic writing: sentence-level rewrite
@@ -288,7 +288,7 @@ Docs & site: **docsor.cn**
 
 ## Version history (condensed)
 
+- **v8.0.0 (2026-12-05)** — marathon fixes: deai_gate verdict→exit code (pass→0, review/ai_suspect→1; was always 0); release_smoke `--fast` is a real <60s docs/structure self-check (flag was never wired before; full run unchanged, verify_forms now full-strength); pp_split/layers_surface library-module notice (rc=2) instead of silent CLI no-op; perplexity `--help` + explicit demo-only notice; --corpus JSONL convention documented in pipeline --help.
 - **v7.9.0 (2026-11-19)** — manifest single-sourcing: packaging writes `data/PACKAGE_MANIFEST.json` (every shipped file outside data/, sha256+bytes) instead of overwriting the data-file `INTEGRITY_MANIFEST.json` — two manifests, one semantics each; `pp_doctor --deep` verifies BOTH (package-receipt acceptance names the exact file + expected/actual hash on drift); pkg gates assert manifest semantics and complementarity; release-ledger --record idempotent.
-- **v7.8.0 (2026-11-18)** — documentation-facts contract (`eval/doc_facts.py`, five gates: file references incl. archive/ discipline · bilingual number parity · unified-entry ↔ registry parity · metric anchors traced to eval JSONs · version coherence incl. schema $id), wired into release smoke; freshness baseline reconciliation archive-aware + honest missing reporting; `explain` in grouped help; version history cut to the three-entry policy.
 - **v7.7.0 (2026-11-12)** — output contract schemas (`schemas/*.schema.json` + zero-dep validator `pp.py schema --selfcheck`, real-output-validated); manifest generator single-sourced (generated reads skill.json, --check byte-compare, gated); pp_api parity completed (trend_data / schema_selfcheck).
 - Releases **v5.4.1 and earlier**: see `CHANGELOG.md` (single source of history).

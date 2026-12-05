@@ -19,3 +19,14 @@ GitHub 常用步骤为 `gh repo create owner/name --public --source ... --remote
 
 
 本项目构建器读取技能与专家各自版本，不强制相同；专家单独修订用专家版本命名。发行日期从当前清单读取，不沿用旧日期。已存在版本包默认拒绝覆盖；本地反复试验使用独立输出目录和build_id。公开发布后以新版本修复，维护源码、release资产、下载摘要和本地安装状态，不能只改ZIP文件名。
+
+README 或已分发的链接若使用 GitHub 的 releases/latest/download/<文件名>，发布前逐条提取附件名并加入上传清单，包括构建器生成的固定文件名副本。发布后通过 README 原链接发起实际下载，跟随重定向，核对最终 HTTP 状态和 ZIP 的 SHA-256。已有版本号的 ZIP 而固定文件名缺失时，可在同一 Release 补传字节相同的副本，恢复原链接。
+
+对使用 GitHub 最新版直链的项目，可以运行以下命令。将校验清单与候选上传附件放在同一目录，每行用 SHA256、两个空格和附件名记录。固定文件名的副本应使用对应版本包的摘要。
+
+```text
+python scripts/check_release_downloads.py README.md OWNER/REPO dist/SHA256SUMS.txt
+python scripts/check_release_downloads.py README.md OWNER/REPO dist/SHA256SUMS.txt --online
+```
+
+第一条检查 README 中指向该仓库的绝对最新版下载地址，逐一核对本地文件和清单。上传并设为最新 Release 后运行第二条，它会从原链接公开下载，跟随重定向并比对响应内容。仅链接到发布页的项目可按发布页附件清单验收。

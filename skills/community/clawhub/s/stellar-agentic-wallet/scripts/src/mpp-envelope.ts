@@ -21,8 +21,8 @@ import * as mppx from "mppx";
 /**
  * Re-export mppx's Challenge type under the name the rest of the skill
  * uses. This is the authoritative shape — `id, realm, method, intent,
- * request, expires?, description?, digest?, opaque?` — with `request`
- * and `opaque` as structured objects (not base64url strings).
+ * request, expires?, description?, digest?, opaque?` — with a decoded request
+ * and the exact server-supplied opaque string preserved on the wire.
  */
 export type MppChallenge = mppx.Challenge.Challenge;
 

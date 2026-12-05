@@ -2,14 +2,14 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: ai-platform/1.0.1
-X-Skill-Package: zlbx-ai-platform/1.1.6
+X-Skill-Package: zlbx-ai-platform/1.1.8
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
 
 # 工具速查（企业情报所用子集）
 
-> 与 zlbx-bidding SKILL 同一套 api_v2 接口，此处只收录本 SKILL 用到的 9 个工具的关键参数。
+> 与 zlbx-bidding SKILL 同一套 api_v2 接口，此处收录本 SKILL 的标讯工具；按需补充工商数据时读 `references/company-intel/api-registry.md`，十项能力均成功有数据才按每次/每页3积分计费。
 > `POST https://mcp-server.zhiliaobiaoxun.com/api_v2/` + 工具名（例：`https://mcp-server.zhiliaobiaoxun.com/api_v2/get_company_profile`），Header 带 `X-API-Key` + `X-Client: ai-platform/1.0.1`。
 
 ## 通用概念
@@ -82,7 +82,7 @@ X-Skill-Source: clawhub/bailianai
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-ai-platform/1.1.6
+X-Skill-Package: zlbx-ai-platform/1.1.8
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

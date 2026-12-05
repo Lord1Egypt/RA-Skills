@@ -1,7 +1,7 @@
 ---
 name: newsletter-outline-builder
-version: 1.0.0
-description: Build a newsletter issue outline from a week of collected links and notes: theme, sections, and one strong opener. Use when drafting any recurring newsletter or digest.
+version: 1.0.1
+description: "Build a newsletter issue outline from a week of collected links and notes: theme, sections, and one strong opener. Use when drafting any recurring newsletter or digest."
 ---
 
 # Newsletter Outline Builder

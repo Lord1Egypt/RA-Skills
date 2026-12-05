@@ -7,7 +7,7 @@ hekouwang-terminal-skill — 换机迁移 / 配置漂移检查 / 钉住状态迁
 
 用法:
   ./scripts/sync.sh                      体检：部署出去的配置和仓库里的还一致吗（只读）
-  ./scripts/sync.sh --pull               按仓库重新部署一遍，把漂掉的对回来
+  ./scripts/sync.sh --pull               按仓库重新部署生成文件，保留自定义 starship.toml
   ./scripts/sync.sh --export <路径>       打一个可以带去第二台机器的包（整仓）
   ./scripts/sync.sh --state-export [文件] 导出本机钉住状态（主题/跟随/Node/光学/场景/badge）
   ./scripts/sync.sh --state-import <文件> 在新机按 manifest 还原钉住状态
@@ -76,10 +76,11 @@ M_SY_RESULT="═══ 结论 ═══"
 M_SY_NO_DRIFT="没有漂移，这台机器和仓库一致。"
 M_SY_DRIFT="%d 处和仓库不一致。"
 M_SY_DRIFT_KEEP="  想保留本机改动 → 什么都不用做（生成物除外，它们下次重跑生成器会被覆盖）"
-M_SY_DRIFT_PULL="  想对回仓库版本 → ./scripts/sync.sh --pull"
+M_SY_DRIFT_PULL="  重新部署生成文件（保留自定义 starship.toml）→ ./scripts/sync.sh --pull"
+M_SY_EXPORT_UNSAFE="导出已中止：符号链接或越出项目的路径：%s"
 M_SY_PULL_HEAD="按仓库重新部署…"
 M_SY_PULL_SS="✓ starship.toml 已对回"
 M_SY_PULL_SS_SAME="· starship.toml 与仓库一致，没动"
-M_SY_PULL_SS_BAK="原配置已备份：%s"
+M_SY_PULL_SS_CUSTOM="· 现有 starship.toml 与模板不同；已保留你的文件，不自动替换"
 M_SY_PULL_NOTE="注意：~/.zshrc 没动 —— 它可能含你 migrate 过来的东西。"
 M_SY_PULL_NOTE2="要连它一起对回：cp %s/config/zshrc.template ~/.zshrc（先自己备份）"

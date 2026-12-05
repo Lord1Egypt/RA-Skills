@@ -1,13 +1,15 @@
 ---
-name: garnish
-version: 0.1.0
+name: seo-metadata
 license: MIT
-description: Use when auditing or fixing discoverability metadata for a website before publication, including titles, descriptions, canonical URLs, robots policy, Open Graph, structured data, and sitemaps. Not for content strategy or keyword research.
+metadata:
+  version: "0.2.0"
+  formerly: garnish
+description: Use when auditing or fixing discoverability metadata for a website before publication, including titles, descriptions, canonical URLs, robots policy, Open Graph, structured data, and sitemaps. Not for content strategy or keyword research. (formerly garnish)
 ---
 
-# garnish
+# seo-metadata
 
-Garnish checks the metadata and indexing controls that surround a site's actual content. It works with the framework and policy already present in the target repository. It does not carry domains, account names, brand values, or fleet conventions from one site into another.
+This skill checks the metadata and indexing controls that surround a site's actual content. It works with the framework and policy already present in the target repository. It does not carry domains, account names, brand values, or fleet conventions from one site into another.
 
 ## Choose the mode
 
@@ -30,9 +32,9 @@ Project policy wins over generic advice. If the repository does not declare a pr
 
 ## AUDIT
 
-Walk five stations. Score each 0-5, where 5 is correct and verified, 3 works with material gaps, 1 is mostly absent, and 0 actively blocks discovery.
+Check five areas. Score each 0-5, where 5 is correct and verified, 3 works with material gaps, 1 is mostly absent, and 0 actively blocks discovery.
 
-| # | Station | What to verify |
+| # | Area | What to verify |
 |---|---|---|
 | 1 | Page identity | One useful title and description per indexable page, one canonical URL, declared language, and no duplicate head tags |
 | 2 | Social metadata | Open Graph type, title, description, URL, image, and image alt text; platform-specific tags only when project policy requires them |
@@ -47,17 +49,17 @@ For cross-page checks, collect titles, descriptions, canonicals, and indexabilit
 ### Audit report
 
 ```markdown
-# garnish audit: <site> (<date>)
+# seo-metadata audit: <site> (<date>)
 
 ## Verdict
 State whether metadata is ready, drifted, or blocking discovery. Name the first fix.
 
 ## Scorecard
-| Station | Score (0-5) | Evidence |
+| Area | Score (0-5) | Evidence |
 
 ## Findings
 ### [SEVERITY] Imperative title
-- **Station:** one of the five stations
+- **Area:** one of the five areas
 - **Where:** exact file, route, or rendered page
 - **What:** the observed mismatch
 - **Why it matters:** the concrete search, preview, or indexing effect
@@ -86,9 +88,9 @@ Do not change the production domain, indexing status, redirect policy, analytics
 
 ## Verification gate
 
-Use [check](../check/SKILL.md) before any readiness claim. Evidence must include the build command and rendered output for the tags or files changed. A source diff alone does not prove what a crawler receives.
+Use `superpowers:verification-before-completion` before any readiness claim. Evidence must include the build command and rendered output for the tags or files changed. A source diff alone does not prove what a crawler receives.
 
-Run public prose through [plate](../plate/SKILL.md), including descriptions, social preview copy, `robots.txt` comments, and public examples.
+Run public prose through [publish-scrub](https://github.com/escoffier-labs/skillet/blob/main/skillet/skills/publish-scrub/SKILL.md), including descriptions, social preview copy, `robots.txt` comments, and public examples.
 
 ## Stop conditions
 

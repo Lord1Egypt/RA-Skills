@@ -1,7 +1,7 @@
 ---
 name: freecad-skill
 description: "Create, edit, verify and export parametric FreeCAD models (STEP, STL, 3MF) and DXF drawings from JSON; STL import; mass and stress checks; parts from GitHub."
-version: 3.0.1
+version: 3.1.0
 homepage: https://clawhub.ai/ninja7v/skills/freecad-skill
 metadata: {"openclaw":{"emoji":"📐","homepage":"https://clawhub.ai/ninja7v/skills/freecad-skill","requires":{"anyBins":["python3","python"]},"envVars":[{"name":"FCSKILL_FREECAD","required":false,"description":"Path or command of FreeCAD's command-line executable (freecadcmd) if auto-detection fails, e.g. '/path/FreeCAD.AppImage freecadcmd'."},{"name":"FCSKILL_WORKSPACE","required":false,"description":"Root folder for documents and exports. Default: the current directory. Paths outside it are refused."},{"name":"FCSKILL_LIBRARY","required":false,"description":"Path to a local clone of the FreeCAD parts library; library parts are then copied from it instead of downloaded."},{"name":"FCSKILL_OFFLINE","required":false,"description":"Set to 1 to forbid all network access. Otherwise the only network use is the optional parts library: anonymous GET requests to api.github.com and raw.githubusercontent.com for FreeCAD/FreeCAD-library, made only by the library command and by import steps that name a library part."}]}}
 ---
@@ -126,24 +126,26 @@ When something is wrong, `warnings` appears, e.g.
 | `cone` | Cone / frustum | `radius1*` (bottom) `radius2*` (top) `height*` `position` `direction` |
 | `torus` | Torus | `radius1*` (ring) `radius2*` (tube) `position` `direction` |
 | `prism` | Regular polygon prism | `sides*` `circumradius*` `height*` `position` `direction` |
-| `extrude` | Profile → solid (pad/pocket in a body) | `shapes` or `points`, `height` or `direction`, `plane` `offset` `symmetric`; in a body: `body` `mode` `through_all` `reversed` |
+| `extrude` | Profile → solid (pad/pocket in a body) | `shapes` or `points`, `height` or `direction`, `plane` `offset` `symmetric`; in a body: `body` `mode` `through_all` `reversed` `start_offset` (26.3+) |
 | `revolve` | Profile → solid of revolution (revolution/groove in a body) | `shapes` or `points`, `plane` `axis` `center` `angle`; in a body: `body` `mode` |
 | `loft` | Smooth solid through cross-sections (organic shells, bottles, square-to-round) | `sections*` `ruled` `closed`; in a body: `body` `mode` |
 | `sweep` | Profile along a path or helix (tubes, handles, springs, threads) | `shapes*`, `path` (+`smooth`, `corner_radius`) or `helix`, `up`; in a body: `body` `mode` |
-| `text` | Lettering as a solid, to engrave (cut) or emboss (fuse) | `text*` `size*` `height*` `position` `plane` `align` `angle` `reversed` `font` |
+| `text` | Lettering as a solid, to engrave (cut) or emboss (fuse) | `text*` `size*` `height*` `position` `plane` `align` `angle` `reversed` `font`; in a body (26.3+): `body` `mode` |
 | `body` | PartDesign body: one solid built feature by feature | `name` `position` `rotation` |
 | `assembly` | Assembly of parts (links to solids/bodies); first part grounded; returns a bill of materials (`bom`) | `parts*` (`object`, `name`, `position`, `ground`) |
 | `joint` | Connect two assembly parts and solve: fixed, revolute, cylindrical, slider, ball, parallel, perpendicular | `assembly*` `type*` `a*` `b*` (`{"part", "face"/"edge"}`) `offset` |
-| `hole` | Drilled holes in a body: simple, counterbore, countersink, threaded | `body*` `at*` `offset` `size` (`M2`…`M20`) or `diameter`, `fit` `threaded` `type` `depth` |
+| `hole` | Drilled holes in a body: simple, counterbore, countersink, threaded | `body*` `at*` `offset` `size` (`M2`…`M20`) or `diameter`, `fit` `threaded` `cosmetic_thread` (26.3+) `type` `depth` |
 | `cut` | Subtract | `base*` `tool` or `tools` |
 | `fuse` | Union | `objects*` (≥2) |
 | `common` | Intersection | `objects*` (≥2) |
 | `fillet` | Round edges | `target*` `radius*` `edges` (selector, default all) |
 | `chamfer` | Bevel edges | `target*` `size*` `edges` |
 | `shell` | Hollow out, open faces | `target*` `thickness*` `open_faces*` (selector) `outward` |
-| `linear_array` | Repeat along a vector | `target*` `count*` `step*` (offset between copies) |
+| `defeature` | Remove faces of a body and heal it (26.3+) | `target*` (the body) `faces*` (selector, e.g. `%CYLINDER and r<4`) |
+| `linear_array` | Repeat along a vector | `target*` `count*` `step*` (offset between copies) `skip` (26.3+, body features) |
 | `grid_array` | Repeat on a grid | `target*` `count_x*` `count_y*` `step_x*` `step_y*` |
-| `polar_array` | Repeat around an axis | `target*` `count*` `angle` `axis` `center` |
+| `polar_array` | Repeat around an axis | `target*` `count*` `angle` `axis` `center` `skip` (26.3+, body features) |
+| `point_array` | Repeat a body feature at chosen offsets (26.3+) | `target*` `points*` (`[a, b]` offsets from the original; `[0, 0]` keeps it) `plane` |
 | `move` | Translate | `target*` `offset*` |
 | `rotate` | Rotate about an axis through a point | `target*` `angle*` `axis` `center` |
 | `place` | Absolute position/rotation | `target*` `position` `rotation` |
@@ -261,6 +263,8 @@ shapes or multi-part layouts.
   - `size` uses ISO tables: `fit: "clearance"` (default) for a screw to pass, `"tap"` for a tap drill.
   - `threaded: true` (with `size`, type `simple`) models a real ISO metric thread over the hole depth. Give
     `depth` for a blind hole. Prefer a plain hole for small printed threads (below about M5).
+  - `cosmetic_thread: true` (26.3+, with `threaded`) annotates the thread instead of modelling it: fast, a plain
+    bore in exports. Older FreeCAD answers `UNSUPPORTED`; the same goes for extrude's `start_offset`.
   - Counterbores fit ISO 4762 socket heads; countersinks fit ISO 10642 (90°).
 - **Editing:**
   - Use `set` on a feature for native properties (`Length`, `Diameter`, ...), or for `shapes`, `offset` and `at` (holes).

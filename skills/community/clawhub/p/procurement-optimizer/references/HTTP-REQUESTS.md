@@ -2,7 +2,7 @@
 
 ## 地址与操作
 
-`AI_SKILLS_API_URL` 默认 `https://ai-skills.open-idea.net`，是站点根，不带 `/api/v1`；去掉尾部斜杠后只拼接一次下列完整路径。认证使用 `Authorization: Bearer` 和产品 Key 优先/通用 Key 回退。JSON 请求设置 `Content-Type: application/json`；multipart 上传让 curl 自动设置 Content-Type。
+`AI_SKILLS_API_URL` 默认 `https://ai-skills.open-idea.net`，是站点根，不带 `/api/v1`；去掉尾部斜杠后只拼接一次下列完整路径。认证使用 `Authorization: Bearer` 和通用 Key 优先/产品 Key 回退。JSON 请求设置 `Content-Type: application/json`；multipart 上传让 curl 自动设置 Content-Type。
 
 | 操作 | POST | 原任务 GET |
 | --- | --- | --- |
@@ -14,12 +14,12 @@
 操作字段、JSON和确认顺序见操作参考。将已核实的请求体保存为本地私有 `inspect.json` 后可提交：
 
 ```sh
-: "${PROCUREMENT_OPTIMIZER_API_KEY:=${AI_SKILLS_API_KEY:?请先配置平台 API Key}}"
+: "${AI_SKILLS_API_KEY:-${PROCUREMENT_OPTIMIZER_API_KEY:?请先配置平台 API Key}}"
 API_ROOT="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
 API_ROOT="${API_ROOT%/}"
 # INSPECT_KEY 是本次操作生成并保存的 UUID；重试复用，不能每次重生。
 curl --silent --show-error "$API_ROOT/api/v1/procurement-optimizer/purchase.inspect" \
-  -H "Authorization: Bearer ${PROCUREMENT_OPTIMIZER_API_KEY:-${AI_SKILLS_API_KEY}}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-${PROCUREMENT_OPTIMIZER_API_KEY}}" \
   -H 'Content-Type: application/json' -H "Idempotency-Key: $INSPECT_KEY" \
   --data-binary @inspect.json
 ```
@@ -31,7 +31,7 @@ curl --silent --show-error "$API_ROOT/api/v1/procurement-optimizer/purchase.insp
 ```sh
 # UPLOAD_KEY 为此文件上传保存的独立 UUID。
 curl --silent --show-error "$API_ROOT/api/v1/procurement-optimizer/inputs" \
-  -H "Authorization: Bearer ${PROCUREMENT_OPTIMIZER_API_KEY:-${AI_SKILLS_API_KEY}}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-${PROCUREMENT_OPTIMIZER_API_KEY}}" \
   -H "Idempotency-Key: $UPLOAD_KEY" -F 'file=@demands.csv'
 ```
 

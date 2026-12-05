@@ -126,8 +126,10 @@ def vertical_holes(shape: Any) -> List[Dict[str, Any]]:
 
 
 def _remove_page(doc: Any, page: Any) -> None:
-    # Collect names first: removing a view also removes its dimensions.
-    names = [v.Name for v in page.Views] + [page.Name] + ([page.Template.Name] if page.Template is not None else [])
+    # Dimensions go first: FreeCAD 26.3 raises NameError when a view is removed while a dimension still
+    # references it (1.1 removes the dimension with the view). The rest follows, views before the page.
+    objs = list(page.Views) + [page] + ([page.Template] if page.Template is not None else [])
+    names = [o.Name for o in sorted(objs, key=lambda o: o.TypeId != "TechDraw::DrawViewDimension")]
     for n in names:
         if doc.getObject(n) is not None:
             doc.removeObject(n)

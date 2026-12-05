@@ -166,6 +166,24 @@ reuses that live session — there is no separate login.
   THE PREVIEW TO THE USER, and only call again with the token once they
   approve. The token is single-use and refused if the request or the answers
   change in between. The write is verified by re-reading the request.
+- **`workday_get_manager_evaluation`** — your open manager evaluations
+  ("Complete Manager Evaluation" tasks for your direct reports, e.g. the
+  year-end check-in), or with `evaluation` (the employee's name, or the inbox
+  `uri` / `detailsUri`) one of them: each rated section (Goals, Beliefs,
+  Overall Performance) with its saved `descriptor` (null when empty), the
+  `options` Workday offers, your comment, the employee's self-review
+  (untrusted), and the section `instructions`, which carry the deadlines.
+  Read-only.
+- **`workday_update_manager_evaluation`** — **a write.** Set descriptors by
+  section (`descriptors: { "Goals": "Performing" }` — only an option the form
+  lists) and `action: "save"` (the default: Save for Later, stays in the
+  inbox) or `"submit"`. Confirm-gated like `workday_update_request`: SHOW THE
+  PREVIEW (person, section, old → new) TO THE USER and only call again with
+  the token once they approve. Never submit unless the user asks for it in
+  so many words — evaluations are saved until calibration is final, and a
+  submitted one must be sent back before it can change. Comments are not
+  written. Verified by re-reading the form; Submit has not yet been
+  exercised live.
 
 A worker's **Goals** (via `workday_get_worker_task`) come back as `tiles`:
 one per goal with its tab (Individual / Archived / Organization), status and
@@ -257,8 +275,9 @@ with the same warning. They are `workday_get_task`, `workday_open_app`,
 `workday_get_benefits`, `workday_get_benefit_enrollment`,
 `workday_run_report`, `workday_get_dashboard`
 and (their verified results) `workday_update_request`,
-`workday_update_benefit_enrollment`, `workday_give_feedback` and
-`workday_request_feedback`. A payload that is not a plain object
+`workday_update_benefit_enrollment`, `workday_give_feedback`,
+`workday_request_feedback` and `workday_update_manager_evaluation` (with
+`workday_get_manager_evaluation` among the reads). A payload that is not a plain object
 (or that has its own `note` key) is nested under `data`. `workday_get_apps`,
 `workday_get_org_chart`, `workday_get_team` and `workday_healthcheck` return
 your app menu, an assembled reporting chain or roster and a diagnostic verdict,
@@ -398,8 +417,9 @@ paste its URL into `workday_get_task`.
 
 ## Status
 
-**Reads, plus two confirm-gated writes** (`workday_update_request`,
-`workday_update_benefit_enrollment`). Known gaps, all documented in
+**Reads, plus five confirm-gated writes** (`workday_update_request`,
+`workday_update_benefit_enrollment`, `workday_give_feedback`,
+`workday_request_feedback`, `workday_update_manager_evaluation`). Known gaps, all documented in
 `docs/WORKDAY-API.md`:
 
 - **Direct reports** — the org chart returns the chain UPWARD; expanding down to

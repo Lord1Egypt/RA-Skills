@@ -5,7 +5,7 @@ const NEXT_ACTIONS = Object.freeze({
   APPROVAL_INVALID: "Run the dry-run again and use the newly issued approval for this exact action and run.",
   OUTPUT_CONFLICT: "Choose a new empty output path and repeat the dry-run before applying.",
   SYMBOLIC_LINK: "Use explicit regular input files and a non-symbolic-link output path.",
-  AUDIT_INCOMPLETE: "Increase --max-comparisons until the approximate audit is complete, or omit the strict flag.",
+  AUDIT_INCOMPLETE: "Increase --max-comparisons until every token-Jaccard candidate is scored, or omit the strict flag. Unscored candidates are not proof those pairs are unique.",
   PREFLIGHT_FAILED: "Correct every reported preflight problem, then repeat the dry-run.",
   NODE_VERSION_UNSUPPORTED: "Install Node.js 22 or newer and rerun the command.",
   USAGE_ERROR: "Check --help, correct the command arguments, and retry.",

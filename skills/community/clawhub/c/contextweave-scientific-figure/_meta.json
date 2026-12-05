@@ -1,0 +1,10 @@
+{
+  "slug": "contextweave-scientific-figure",
+  "version": "1.8.1",
+  "openclaw": {
+    "emoji": "🔬",
+    "requires": {
+      "bins": ["node"]
+    }
+  }
+}

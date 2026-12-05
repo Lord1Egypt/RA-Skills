@@ -3,15 +3,13 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      tag: { description: 'Existing tag to rebuild. Dispatch on that tag ref, e.g. v1.2.3', required: true }
 permissions:
   contents: read
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ github.ref_name }}
 
 jobs:
   validate:
@@ -20,22 +18,25 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       commit: ${{ steps.version.outputs.commit }}
     steps:
+      - name: Require a tag ref
+        if: github.ref_type != 'tag'
+        run: echo "::error::Dispatch on the target tag ref" && exit 1
       - uses: actions/checkout@v7
-        with: { ref: 'refs/tags/${{ env.TAG }}' }
-      - id: version
-        name: Tag is the single version source
-        shell: bash
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG must be stable vX.Y.Z; configure channel manifests before enabling prereleases"; exit 1; }
-          v="${TAG#v}"; pkg=$(node -p "require('./package.json').version")
-          [ "$pkg" = "$v" ] || { echo "::error::version mismatch: package.json $pkg != tag $v"; exit 1; }
-          commit=$(git rev-parse HEAD)
-          event_commit=$(git rev-parse --verify "$GITHUB_SHA^{commit}") || { echo "::error::Dispatch this workflow on the target tag ref"; exit 1; }
-          [[ "$commit" == "$event_commit" ]] || { echo "::error::Tag and workflow event point to different commits"; exit 1; }
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          echo "version=$v" >> "$GITHUB_OUTPUT"
+        with: { ref: '${{ github.sha }}' }
       - uses: actions/setup-node@v7
         with: { node-version: 26, cache: npm }
+      - id: version
+        run: node .github/scripts/release-version.mjs resolve electron
+      - name: Check remote tag and release before testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ steps.version.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
+      - name: Apply the release version
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply electron
       - run: npm ci                     # Yarn 1: yarn install --frozen-lockfile · Yarn 4: corepack enable + yarn install --immutable
       # Copy delivery-checks.mjs to .github/scripts; select the actual effective builder config.
       - run: node .github/scripts/delivery-checks.mjs --installer electron-builder.yml
@@ -72,6 +73,11 @@ jobs:
         with: { ref: '${{ needs.validate.outputs.commit }}' }
       - uses: actions/setup-node@v7
         with: { node-version: 26, cache: npm }
+      - name: Apply the release version
+        shell: bash
+        env:
+          APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply electron
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: npm run build               # renderer/main bundling
@@ -106,6 +112,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.name }}
+          overwrite: true
           if-no-files-found: error
           path: |
             dist/*.exe
@@ -118,6 +125,9 @@ jobs:
             dist/latest*.yml
 
   publish:
+    concurrency:
+      group: desktop-release-publication
+      queue: max
     needs: [validate, build]
     runs-on: ubuntu-latest
     permissions:
@@ -126,8 +136,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       VERSION: ${{ needs.validate.outputs.version }}
-      COMMIT: ${{ needs.validate.outputs.commit }}
+      SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
     steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.validate.outputs.commit }}' }
       - uses: actions/download-artifact@v8
         with: { pattern: 'dist-*', path: staging }
       - name: Collect the three builds without overwriting assets
@@ -206,11 +218,12 @@ jobs:
           rm -f SHA256SUMS
           find . -maxdepth 1 -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
           cat SHA256SUMS
-      - uses: softprops/action-gh-release@v3
+      - run: node .github/scripts/release-state.mjs guard
+      - id: stage
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
-          draft: false
-          make_latest: legacy
+          draft: true
           fail_on_unmatched_files: true
           generate_release_notes: true
           files: dist/*
@@ -220,3 +233,7 @@ jobs:
             macOS .zip and latest*.yml are required by automatic updates.
             Portable packages use manual updates. Verify downloads with SHA256SUMS.
             Code-signing status is recorded in each platform build log.
+      - name: Publish the verified draft
+        env:
+          RELEASE_ID: ${{ steps.stage.outputs.id }}
+        run: node .github/scripts/release-state.mjs publish dist

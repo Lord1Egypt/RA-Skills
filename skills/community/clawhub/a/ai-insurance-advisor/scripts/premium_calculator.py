@@ -210,8 +210,15 @@ def _validate_coverage_year(coverage_year):
 _LEGACY_PAYMENT_TERMS_FIELD = "payment_terms"
 # 产品库中**真实存在**的缴费期字段
 _PAYMENT_CHOICES_FIELD = "payment_choices"
-# 缴费期字段全部缺失时的**既有默认**（零漂移 · 不解释成「支持所有缴费期」）
+# 缴费期字段全部缺失时的**历史默认**（**保留定义 · 已不再作为兜底**）
+#   ⚠ 官方 SDI-4 第 10 轮 P1/P2/P3：缴费期数据缺失时**不得**拿它编造「年交」→
+#     `_available_payment_terms()` 在无有效数据时返回 **[]**（fail-closed）。
+#   ⇒ 本常量**不再**被任何运行时路径引用（仅保留历史语义 · 便于追溯）。
 _DEFAULT_PAYMENT_TERMS = ("年交",)
+# 缴费期**无法验证**时的产品级降级说明（**不编造**任何缴费期报价）
+_PAYMENT_SCHEDULE_UNAVAILABLE_REASON = (
+    "产品库缴费期字段（payment_choices）缺失或无效 → 缴费期无法验证"
+    "（未产出任何缴费期报价；不编造默认缴费期）")
 
 
 class PaymentTermError(ValueError):
@@ -257,23 +264,34 @@ def _normalize_payment_terms(raw):
 
 
 def _available_payment_terms(product):
-    """产品**可用**的缴费期 → list[str]
+    """产品**已验证可用**的缴费期 → list[str]
+
+    ⚠ **本函数 = 缴费期解析的唯一 canonical 实现**（全模块**只此一处**）
+      → `_product_supports_payment_term` / `calculate_all_premiums` /
+        `compare_payment_terms` **全部**调用它；
+        **任何**模块都不得自己再解析一遍 `payment_choices`
+        （否则「同一口径」无法保证 · 官方 SDI-4 第 10 轮 P1 的根因）。
 
     口径（**单一事实源** · 优先级从高到低）：
-      ① `payment_choices`（产品库**真实字段**）→ 归一化后即结果；
-         字段存在但为空 / 格式不对 → **[]**（= 缴费期**无法验证**）。
-      ② `payment_choices` 缺失 → 兼容既有 `payment_terms` 字段（历史记录）。
-      ③ 两者都缺失 → 既有默认 `["年交"]`（**零漂移**；
-         **不得**解释成「支持所有缴费期」）。
+      ① `payment_choices`（产品库**真实字段**）→ 归一化后**非空**即结果；
+      ② ① 不成立（字段缺失 / 为空 / 格式不对）→ 兼容既有 `payment_terms`
+         字段（历史记录）→ 归一化后**非空**即结果；
+      ③ 两个字段都拿不到有效数据 → **[]**（= 缴费期**无法验证**）
+         ⇒ **绝不**返回 `["年交"]` 之类的**假设值**
+         （官方 SDI-4 第 10 轮 P1：缺失数据曾被当成「已验证支持年交」）。
+         「无法验证」≠「确认支持年交」→ 调用方须**显式降级**
+         （`payment_schedule_unavailable` 标记）而非编造一条「年交」报价。
     """
     if not isinstance(product, dict):
         return []
-    if _PAYMENT_CHOICES_FIELD in product:
-        return _normalize_payment_terms(product.get(_PAYMENT_CHOICES_FIELD))
+    choices = _normalize_payment_terms(product.get(_PAYMENT_CHOICES_FIELD))
+    if choices:
+        return choices
     legacy = _normalize_payment_terms(product.get(_LEGACY_PAYMENT_TERMS_FIELD))
     if legacy:
         return legacy
-    return list(_DEFAULT_PAYMENT_TERMS)
+    # ⚠ 缴费期**无法验证** → 空列表（fail-closed · **不编造**默认缴费期）
+    return []
 
 
 def _product_supports_payment_term(product, payment_term):
@@ -706,6 +724,9 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
     payment_term_filtered_out = 0
     # ⚠ 官方 SDI-4 残余 AF-5：缺费率的产品计数（**不编造兜底价**）
     rate_unavailable_count = 0
+    # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证**的产品计数
+    #   （**不编造**默认缴费期报价 · 产品**仍留在结果里** · 只是不给数字）
+    payment_schedule_unavailable_count = 0
 
     results = {}
     for product in products:
@@ -737,12 +758,19 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
         # 计算保费
         premiums_by_term = {}
         rate_unavailable = False
+        # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证** → 产品级显式降级
+        payment_schedule_unavailable = False
         if payment_term is not None:
             # ⚠ AG-4：指定缴费期 → **只算该期**（不得走 all-terms 分支）
             available_terms = [payment_term]
         else:
-            # 未指定缴费期 → 沿用既有「全部可用缴费期」口径（**零漂移**）
-            available_terms = list(_DEFAULT_PAYMENT_TERMS)
+            # ⚠ 官方 SDI-4 第 10 轮 P2/P3：未指定缴费期 → **只算已验证的真实缴费期**
+            #   （canonical 解析器 = `_available_payment_terms`；
+            #     **不再**用 `_DEFAULT_PAYMENT_TERMS` 兜底编造「年交」）
+            available_terms = _available_payment_terms(product)
+            if not available_terms:
+                # 缴费期**无法验证** → 显式降级（**不编造**任何缴费期报价）
+                payment_schedule_unavailable = True
 
         for term in available_terms:
             if product.get("type") in ["医疗险", "意外险"]:
@@ -761,10 +789,16 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
 
         if rate_unavailable:
             rate_unavailable_count += 1
+        if payment_schedule_unavailable:
+            payment_schedule_unavailable_count += 1
 
         # 🆕 2026-08-20 quality-aware：获取 disclaimers 和数据质量标记
         hints = _extract_quality_hints(product)
         product_disclaimers = list(hints["disclaimers"])
+        if payment_schedule_unavailable:
+            product_disclaimers.append(
+                "⚠️ 该产品缴费期无法验证（产品库缴费期字段缺失或无效）"
+                "→ 未产出任何缴费期报价（不编造默认缴费期）")
         if is_discontinued(product):
             product_disclaimers.append(
                 "⚠️ 该产品已停售/已下架（仅在显式查询停售产品时返回），不可投保"
@@ -787,6 +821,12 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "premium_unavailable": rate_unavailable,
                 "premium_unavailable_reason": (_RATE_UNAVAILABLE_REASON
                                                if rate_unavailable else ""),
+                # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证** → 显式标记
+                #   （产品**仍在结果里** · 但**不产出**任何缴费期报价）
+                "payment_schedule_unavailable": payment_schedule_unavailable,
+                "payment_schedule_unavailable_reason": (
+                    _PAYMENT_SCHEDULE_UNAVAILABLE_REASON
+                    if payment_schedule_unavailable else ""),
                 "coverage_amount": coverage_amount,
                 "coverage_period": hints["coverage_period"],  # 🆕 缺失时为"未明确"
                 "waiting_period": product.get("waiting_period"),
@@ -812,6 +852,12 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
                 "premium_unavailable": rate_unavailable,
                 "premium_unavailable_reason": (_RATE_UNAVAILABLE_REASON
                                                if rate_unavailable else ""),
+                # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证** → 显式标记
+                #   （产品**仍在结果里** · 但**不产出**任何缴费期报价）
+                "payment_schedule_unavailable": payment_schedule_unavailable,
+                "payment_schedule_unavailable_reason": (
+                    _PAYMENT_SCHEDULE_UNAVAILABLE_REASON
+                    if payment_schedule_unavailable else ""),
                 "coverage_amount": coverage_amount,
                 "coverage_period": hints["coverage_period"],  # 🆕 缺失时为"未明确"
                 "waiting_period": product.get("waiting_period"),
@@ -864,6 +910,20 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
             "ℹ️ 仅返回支持 %s 的产品的该缴费期报价（未回退为全部缴费期）"
             % payment_term)
 
+    # ⚠ 官方 SDI-4 第 10 轮 P2/P3：**如实披露**缴费期口径
+    #   （真实缴费期 / 缴费期无法验证 · **不编造**默认缴费期）
+    payment_schedule_disclaimers = []
+    if payment_term is None:
+        payment_schedule_disclaimers.append(
+            "ℹ️ 缴费期取自产品库 `payment_choices` 字段的**已验证真实缴费期**"
+            "（未指定缴费期时按真实缴费期逐期计算；缴费期无法验证的产品不产出报价）")
+    if payment_schedule_unavailable_count:
+        payment_schedule_disclaimers.append(
+            "ℹ️ 有 %d 款产品的缴费期数据缺失或无效 → 缴费期**无法验证**"
+            "（已标记 `payment_schedule_unavailable`，未产出任何缴费期报价；"
+            "不编造默认缴费期）"
+            % payment_schedule_unavailable_count)
+
     # ⚠ 官方 SDI-4 残余 AF-5：**定价口径诚实化**（非绑定启发式估算）
     #   ⚠ 披露内容必须覆盖**这一层**定价限制（既有 disclaimers 只覆盖保障期限）。
     pricing_disclaimers = [
@@ -895,8 +955,11 @@ def calculate_all_premiums(age, gender, coverage_amount, product_types=None, pay
         "pricing_basis": _PRICING_BASIS,
         "premium_is_estimate": True,
         "rate_unavailable_count": rate_unavailable_count,
+        # ⚠ 官方 SDI-4 第 10 轮 P2/P3：缴费期**无法验证**的产品计数（**不编造**）
+        "payment_schedule_unavailable_count": payment_schedule_unavailable_count,
         "disclaimers": (pool_disclaimers + coverage_disclaimers
                         + payment_term_disclaimers
+                        + payment_schedule_disclaimers
                         + pricing_disclaimers),
     }
 
@@ -926,8 +989,14 @@ def compare_payment_terms(products_list, age, gender, coverage_amount, include_d
 
         row["pricing_basis"] = _PRICING_BASIS
         row["premium_is_estimate"] = True
+        # ⚠ 官方 SDI-4 第 10 轮 P1：缴费期**无法验证** → 显式标记
+        #   （**不编造**任何缴费期报价 · canonical 解析器只此一处）
+        pc_terms = _available_payment_terms(product)
+        row["payment_schedule_unavailable"] = not pc_terms
+        row["payment_schedule_unavailable_reason"] = (
+            _PAYMENT_SCHEDULE_UNAVAILABLE_REASON if not pc_terms else "")
         # ⚠ 官方 SDI-4 残余 AG-4：真实缴费期字段（`payment_choices`）
-        for term in _available_payment_terms(product):
+        for term in pc_terms:
             if product.get("type") in ["医疗险", "意外险"]:
                 annual = calculate_premium(product, age, gender, coverage_amount, "年交")
             else:

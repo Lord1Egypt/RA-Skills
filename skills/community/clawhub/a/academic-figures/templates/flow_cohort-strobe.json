@@ -5,6 +5,7 @@
  "_description": "",
  "_caption_template": "",
  "_note": "队列研究参与者流程（STROBE 范式）：源人群→排除→暴露/非暴露两队列平行随访→结局确定→回归分析。排除框（document 形）虚线挂出。n=… 为占位符，非数据。",
+ "_insight": "STROBE 队列研究流程：源人群→暴露分组→随访→结局。误用警示：各阶段 n 要守恒（流失逐段注明）；暴露/非暴露两臂对称。要点：与 PRISMA/CONSORT 同族的期刊标准流程形态，主链 thick。",
  "layout": "layered",
  "title": "STROBE cohort study participant flow",
  "nodes": [

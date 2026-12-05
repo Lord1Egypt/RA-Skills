@@ -10,7 +10,7 @@ hekouwang-terminal-skill — 一键安装
   ./scripts/install.sh --dry-run    先看它打算改哪些文件、写哪些设置，一个字节都不动
   ./scripts/install.sh --lang en    切回英文（会记住，之后不用再带）
   ./scripts/install.sh --node fnm   指定 Node 管理器：fnm / nvm / brew / vfox（会记住）
-  CN=1 ./scripts/install.sh         国内网络：全程走清华 TUNA 等国内镜像
+  CN=1 ./scripts/install.sh         国内网络：Homebrew 走清华 TUNA，oh-my-zsh 走 Gitee
 
 幂等：重复执行安全，已装的跳过。
 覆盖 ~/.zshrc 前会先备份进 ~/.hekouwang-terminal-backups/，随时能回滚。

@@ -1,0 +1,38 @@
+{
+  "order": 54,
+  "name": "Arbitrum Early Buyers",
+  "category": "tokens",
+  "summary": "The first wallets to buy an Arbitrum One token: who still holds, who sold, same-block groups.",
+  "icon": "M6 20.5V3.5 M6 4.5h12.5l-3.5 4.25 3.5 4.25H6",
+  "tile": "#0C0E0B",
+  "ink": "#836EF9",
+  "price": "call",
+  "endpoints": [
+    "GET /v1/chains/arbitrum/token/{address}/early",
+    "GET /v1/tokens"
+  ],
+  "also": [
+    "arbitrum-token-pnl",
+    "arbitrum-movers",
+    "token-check"
+  ],
+  "keywords": [
+    "arbitrum",
+    "arb",
+    "arbitrum one",
+    "early buyers",
+    "first buyers",
+    "who bought first",
+    "snipers",
+    "sniper",
+    "token launch",
+    "same block",
+    "still holding",
+    "sold",
+    "first block"
+  ],
+  "example": {
+    "ask": "Did the first buyers of ARB on Arbitrum sell?",
+    "run": "python3 scripts/arbitrum_early_buyers.py 0x912ce59144191c1204e64559fe8253a0e49e6548"
+  }
+}

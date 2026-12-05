@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Before and after card example</title>
+<style>
+  :root {
+    --card-width: 1280px;
+    --card-height: 640px;
+    --screenshot-height: 240px;
+    --paper: #e7f2ef;
+    --surface: #fbfffe;
+    --ink: #152e30;
+    --muted: #3f5555;
+    --accent: #0a6b55;
+    --line: #788c88;
+  }
+  body {
+    box-sizing: border-box;
+    inline-size: var(--card-width);
+    min-block-size: var(--card-height);
+    margin: 0;
+    padding: 56px 72px;
+    display: grid;
+    align-items: center;
+    background: var(--paper);
+    color: var(--ink);
+    font: 2rem/1.35 system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+                         "Noto Sans CJK SC", sans-serif;
+    overflow-wrap: anywhere;
+  }
+  h1, p, figure, dl, dd {
+    margin: 0;
+  }
+  h1 {
+    font-size: 4.75rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  header p {
+    margin-block-start: 12px;
+    color: var(--muted);
+  }
+  .comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-block-start: 36px;
+  }
+  figure {
+    padding: 24px 28px;
+    background: var(--surface);
+    border-block-start: 6px solid var(--line);
+  }
+  figure.after {
+    border-block-start-color: var(--accent);
+  }
+  figcaption {
+    margin-block-end: 20px;
+    color: var(--muted);
+    font-size: 1.625rem;
+    font-weight: 700;
+  }
+  .after figcaption {
+    color: var(--accent);
+  }
+  figure img {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--screenshot-height);
+    object-fit: contain;
+  }
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding-block: 4px;
+  }
+  dl > div + div {
+    border-block-start: 1px solid var(--line);
+  }
+  kbd {
+    font: 650 0.9em/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Keyboard shortcuts</h1>
+      <p>Give each action its own row.</p>
+    </header>
+    <div class="comparison">
+      <figure>
+        <figcaption>Before</figcaption>
+        <p>Find <kbd>Ctrl+F</kbd>, Save <kbd>Ctrl+S</kbd>, Print <kbd>Ctrl+P</kbd>.</p>
+      </figure>
+      <figure class="after">
+        <figcaption>After</figcaption>
+        <dl>
+          <div><dt>Find</dt><dd><kbd>Ctrl+F</kbd></dd></div>
+          <div><dt>Save</dt><dd><kbd>Ctrl+S</kbd></dd></div>
+          <div><dt>Print</dt><dd><kbd>Ctrl+P</kbd></dd></div>
+        </dl>
+      </figure>
+    </div>
+  </main>
+</body>
+</html>

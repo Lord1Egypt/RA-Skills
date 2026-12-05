@@ -819,6 +819,173 @@ class AnnouncementAccessTests(unittest.TestCase):
                     output, calls = self.call(args)
                     self.assert_rejected_before_request(output, calls)
 
+    def test_expiring_single_date_keeps_omission_or_null_on_first_and_next(self):
+        # Shared EXP-001: the backend fills the missing boundary; the Skill
+        # retains the supplied endpoint, including an explicit null opposite it.
+        source, path, original = SOURCE_CASES[2]
+        fields = ("beginServiceExpireTime", "endServiceExpireTime")
+        response = envelope({"rowCount": 20, "pageCount": 10,
+                             "list": [card(), card(OTHER_ID)]})
+        next_response = envelope({"rowCount": 20, "pageCount": 10,
+                                  "list": [card(NODE_ID), card("637357880")]})
+        for present in fields:
+            absent = next(field for field in fields if field != present)
+            for explicit_null in (False, True):
+                with self.subTest(present=present, explicit_null=explicit_null):
+                    query = {**original, "currentPage": 1, "numPerPage": 2}
+                    query.pop(absent)
+                    if explicit_null:
+                        query[absent] = None
+                    output, calls = self.call(
+                        ["search-expiring", "--query-json", json.dumps(query)], {path: response})
+                    self.assert_single_success(output, calls, path, response)
+                    self.assertEqual(calls[0]["query"], query)
+                    contexts = [
+                        self.reference(output["follow_up"]),
+                        ["--context-json", json.dumps({"result_type": source,
+                            "effective_query": output["effective_query"], "page_count": 10,
+                            "total_count": 20})],
+                    ]
+                    for context in contexts:
+                        with self.subTest(storage=context[0]):
+                            result, requests = self.call(["next", *context], {path: next_response})
+                            self.assert_single_success(result, requests, path, next_response)
+                            self.assertEqual(requests[0]["query"], {**query, "currentPage": 2})
+
+    def test_expiring_refine_can_clear_one_or_both_date_boundaries(self):
+        source, path, query = SOURCE_CASES[2]
+        fields = ("beginServiceExpireTime", "endServiceExpireTime")
+        for removed in ((fields[0],), (fields[1],), fields):
+            for storage in ("context", "cache"):
+                with self.subTest(removed=removed, storage=storage):
+                    context = (["--context-json", json.dumps({"result_type": source,
+                               "effective_query": query})] if storage == "context"
+                               else self.reference(self.seed(source, query=query)))
+                    output, calls = self.call(["refine", *context, "--query-json",
+                                              json.dumps(dict.fromkeys(removed))])
+                    self.assert_single_success(output, calls, path)
+                    expected = {key: value for key, value in query.items() if key not in removed}
+                    self.assertEqual(calls[0]["query"], {**expected, "currentPage": 1})
+
+    def test_refine_can_clear_search_scopes_without_changing_other_filters(self):
+        # Shared PAR-119 / COMMON-022-RESET-SCOPES: null removes only the old
+        # scope restriction; omitted scopes and explicit [2, 8] are equivalent.
+        response = envelope({"rowCount": 1, "pageCount": 1, "list": [card()]})
+        for source, path, original in SOURCE_CASES[1:]:
+            query = {**original, "excludeWords": ["电梯"], "areaIds": [3320]}
+            for storage in ("context", "cache"):
+                with self.subTest(source=source, storage=storage):
+                    context = (["--context-json", json.dumps({"result_type": source,
+                               "effective_query": query})] if storage == "context"
+                               else self.reference(self.seed(source, query=query)))
+                    output, calls = self.call(
+                        ["refine", *context, "--query-json", '{"matchScopes":null}'], {path: response})
+                    self.assert_single_success(output, calls, path, response)
+                    sent = dict(calls[0]["query"])
+                    if "matchScopes" in sent:
+                        self.assertEqual(sent.pop("matchScopes"), [2, 8])
+                    expected = {key: value for key, value in query.items() if key != "matchScopes"}
+                    self.assertEqual(sent, {**expected, "currentPage": 1})
+
+    def test_refine_explicit_search_scopes_still_validate(self):
+        for source, path, query in SOURCE_CASES[1:]:
+            context = ["--context-json", json.dumps({"result_type": source, "effective_query": query})]
+            for scopes in ([2], [2, 8], [11], []):
+                with self.subTest(source=source, scopes=scopes):
+                    output, calls = self.call(
+                        ["refine", *context, "--query-json", json.dumps({"matchScopes": scopes})])
+                    if scopes in ([2], [2, 8]):
+                        self.assert_single_success(output, calls, path)
+                        self.assertEqual(calls[0]["query"], {**query, "matchScopes": scopes, "currentPage": 1})
+                    else:
+                        self.assert_rejected_before_request(output, calls)
+            command = "search-purchase" if source == "purchase_intention" else "search-expiring"
+            output, calls = self.call([command, "--query-json",
+                                       json.dumps({**query, "matchScopes": None})])
+            self.assert_rejected_before_request(output, calls)
+
+    def test_single_expiry_boundary_survives_preflight_then_search(self):
+        for endpoint, field in (("start", "beginServiceExpireTime"), ("end", "endServiceExpireTime")):
+            with self.subTest(endpoint=endpoint):
+                plan = {"conditions": [
+                    {"id": "k", "type": "keyword", "value": "物业"},
+                    {"id": "t", "type": "service_expiry", "value": {endpoint: "2026-12-01"}},
+                ], "operations": [{"id": "s", "action": "search", "data_source": "expiring_project"}]}
+                approval, calls = self.call(["preflight-complex", "--plan-json", json.dumps(plan)])
+                self.assertTrue(approval["ok"], approval)
+                self.assertEqual(calls, [])
+                query = approval["approved_operations"][0]["query"]
+                self.assertEqual({k: v for k, v in query.items() if "ServiceExpireTime" in k},
+                                 {field: "2026-12-01"})
+                result, requests = self.call(["search-expiring", "--query-json", json.dumps(query)])
+                self.assert_single_success(result, requests, "/api/search/expiring")
+                self.assertEqual({k: v for k, v in requests[0]["query"].items() if "ServiceExpireTime" in k},
+                                 {field: "2026-12-01"})
+
+    def test_clear_scope_and_expiry_patch_survives_preflight_then_refine(self):
+        for source, path, query in SOURCE_CASES[1:]:
+            with self.subTest(source=source):
+                snapshot = self.seed(source, query=query)
+                operation = {k: snapshot[k] for k in ("session_id", "result_set_id")}
+                deletion = {"matchScopes": None}
+                if source == "expiring_project":
+                    deletion["endServiceExpireTime"] = None
+                approved, _ = runtime.normalize_complex_operation(source, "refine", deletion, operation)
+                self.assertEqual(approved, deletion, "清除操作必须保留到实际续查执行")
+                output, calls = self.call(["refine", *self.reference(snapshot),
+                                           "--query-json", json.dumps(approved)])
+                self.assert_single_success(output, calls, path)
+                sent = dict(calls[0]["query"])
+                if "matchScopes" in sent:
+                    self.assertEqual(sent.pop("matchScopes"), [2, 8])
+                expected = {k: v for k, v in query.items() if k not in deletion}
+                self.assertEqual(sent, {**expected, "currentPage": 1})
+
+    def test_semantic_clear_scope_and_expiry_survives_preflight_then_refine(self):
+        for source, path, query in SOURCE_CASES[1:]:
+            with self.subTest(source=source):
+                snapshot = self.seed(source, query=query)
+                conditions = [{"id": "scope", "type": "match_scope", "value": None}]
+                deletion = {"matchScopes": None}
+                if source == "expiring_project":
+                    conditions.append({"id": "date", "type": "service_expiry", "value": None})
+                    deletion.update(beginServiceExpireTime=None, endServiceExpireTime=None)
+                plan = {"conditions": conditions, "operations": [{
+                    "id": "op", "action": "refine", "data_source": source,
+                    "session_id": snapshot["session_id"], "result_set_id": snapshot["result_set_id"],
+                }]}
+                approval, requests = self.call(["preflight-complex", "--plan-json", json.dumps(plan)])
+                self.assertTrue(approval["ok"], approval)
+                self.assertEqual(requests, [])
+                approved = approval["approved_operations"][0]["query"]
+                self.assertEqual(approved, deletion)
+                output, calls = self.call(["refine", *self.reference(snapshot),
+                                           "--query-json", json.dumps(approved)])
+                self.assert_single_success(output, calls, path)
+                sent = dict(calls[0]["query"])
+                if "matchScopes" in sent:
+                    self.assertEqual(sent.pop("matchScopes"), [2, 8])
+                expected = {k: v for k, v in query.items() if k not in deletion}
+                self.assertEqual(sent, {**expected, "currentPage": 1})
+
+    def test_semantic_clear_scope_or_expiry_is_not_search_or_alternative_filter(self):
+        source, _, query = SOURCE_CASES[2]
+        snapshot = self.seed(source, query=query)
+        for condition_type in ("match_scope", "service_expiry"):
+            for action, operator in (("search", "AND"), ("refine", "OR")):
+                with self.subTest(condition_type=condition_type, action=action, operator=operator):
+                    plan = {"conditions": [
+                        {"id": "clear", "type": condition_type, "value": None},
+                        {"id": "keyword", "type": "keyword", "value": "物业"},
+                    ], "logic_groups": [{"id": "root", "operator": operator,
+                                          "condition_ids": ["clear", "keyword"]}],
+                        "operations": [{"id": "op", "action": action, "data_source": source,
+                            "session_id": snapshot["session_id"], "result_set_id": snapshot["result_set_id"]}]}
+                    result, requests = self.call(["preflight-complex", "--plan-json", json.dumps(plan)])
+                    self.assertFalse(result["ok"], result)
+                    self.assertEqual(result["approved_operations"], [])
+                    self.assertEqual(requests, [])
+
 
 if __name__ == "__main__":
     unittest.main()

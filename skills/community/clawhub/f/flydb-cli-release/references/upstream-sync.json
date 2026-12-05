@@ -1,7 +1,7 @@
 {
   "source_repository": "https://github.com/zzxCoding/Flydb",
-  "source_commit": "c8cc5ff89a1fcbb31effbabce7da6a81e2d39f17",
-  "source_version": "0.3.9",
+  "source_commit": "612dea8d9d9aacd2134466fcecd75c2ac14a78d8",
+  "source_version": "0.3.10",
   "source_inputs_dirty": false,
   "source_input_status": [],
   "release_status": "not_verified",
@@ -9,7 +9,7 @@
     {
       "source": "docs/reference/commands.md",
       "destination": "skills/flydb-cli-release/references/commands.md",
-      "sha256": "6d02bbe67b3850a610ebb7c9ca2515f0c8c8131886dd21c0eb5344078cc1eeea",
+      "sha256": "efe7bd7bc0f35ea9b4c619fd5976bd60d9dae5a185e39ddff9c14103b1f8cc4b",
       "adaptations": []
     },
     {
@@ -21,33 +21,37 @@
     {
       "source": "docs/reference/errors.md",
       "destination": "skills/flydb-cli-release/references/errors.md",
-      "sha256": "9ddc9dd0272e61d4b9560f10e2d8f1a5306e30e7f12aee6049be7668e555ede9",
+      "sha256": "0a25541d9a669f13a3f433ef16b7feeeb47f2d263413d2cc63a230dcea3ba17b",
       "adaptations": []
     },
     {
       "source": "docs/reference/json-output.md",
       "destination": "skills/flydb-cli-release/references/json-output.md",
-      "sha256": "48653ad7c9b986bf70cec6f54cd825566cceac547cb58faa5caf3ae8d285212f",
-      "adaptations": [
-        "按 commands.md 补充 web 不支持 --json 的例外"
-      ]
+      "sha256": "e9cbaac4913b98846fa6c9064b04163f80021d612c99ea91b6af4cc672a66b65",
+      "adaptations": []
     },
     {
       "source": "docs/reference/mcp-tools.md",
       "destination": "skills/flydb-cli-release/references/mcp-tools.md",
-      "sha256": "19e2a619da95c27a87205c6f3a12996f6c68613faecd8a077bb4e4bbd62d0211",
+      "sha256": "3b35074ffdbcbd8830ab6bfd9babdd7286717354875a5ef4717d65c4369b370c",
       "adaptations": []
     },
     {
       "source": "docs/reference/web-api.md",
       "destination": "skills/flydb-cli-release/references/web-api.md",
-      "sha256": "852b35e0a3c0845a7124b01f8524cbe3c59be420e0e372fd107e036af44acc8f",
+      "sha256": "fdbba4900d94060d467ec94a94dafb5ed307ce5a8e3fa395fbcd374833b30c8b",
       "adaptations": []
     },
     {
       "source": "docs/getting-started/web.md",
       "destination": "skills/flydb-cli-release/references/web.md",
       "sha256": "38d09ee54747c67b183ed7e638508b3eda4c57af13ec21ba4f753667994f2d8d",
+      "adaptations": []
+    },
+    {
+      "source": "docs/getting-started/team-service.md",
+      "destination": "skills/flydb-cli-release/references/team-service.md",
+      "sha256": "f69bd3e7beb2b2a83abd4da83f66e3aa3ff5377cb9a4a67e7451ff41935651ec",
       "adaptations": []
     },
     {
@@ -61,22 +65,22 @@
     {
       "source": "docs/design/11-plan-artifact.md",
       "destination": "skills/flydb-cli-release/references/plan-artifact.md",
-      "sha256": "160b4fe2d1aa5e3dff7b4eb29d61a3dc32e02a71079b350879c0d5b04d83d069",
+      "sha256": "d6562fde0d591f16c115faa2214704b568dd675b555a3b6ff35767f2849a219d",
       "adaptations": []
     }
   ],
   "manual_review_sources": [
     {
       "source": "pom.xml",
-      "sha256": "94de70c9b5e1f4188836482ee8eb058c2101beaec3799507269ea5c3f53fb80d"
+      "sha256": "19ed1f7aa82cafed67310c3d3bd0949a1e9eb8e84f93da6e0b1d29b4f3c0c89c"
     },
     {
       "source": "flydb-skills/skills/flydb-cli/SKILL.md",
-      "sha256": "0a825bb6d32f00e235120932e164fc721f07e41f8cab26bae0a4dcde37207860"
+      "sha256": "9e4a336d67ec6f7ed33855300780937051eb8d150a2c9d7e959292b18b005c46"
     },
     {
       "source": "docs/getting-started/multi-environment.md",
-      "sha256": "3131ca766515c5a62ea142764d14f42620540429401681002dfd6c11b338df40"
+      "sha256": "0e9fa80675d692c71a0b49c617b672906d3fea75afb98940bb3798a6dc8818c5"
     }
   ]
 }

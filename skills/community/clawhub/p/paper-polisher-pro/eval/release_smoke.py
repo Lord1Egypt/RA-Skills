@@ -281,6 +281,20 @@ for ref in set(re.findall(r"`?(\w+\.(?:py|json))`?", skill_md)):
     if ref.endswith(".py"):
         chk(f"文档引用脚本存在 {ref}", (SCRIPTS / ref).exists() or (ROOT / "eval" / ref).exists())
 
+# v7.10.0 --fast 真实现（此前 FAST 旗标定义后从未使用=假旗标，历史欠账）：
+# 快速自检=文档/结构一致性段（含 AAP P0-1 复验要求的「版本一致」行）+ 汇总即退——
+# 供安装副本/CI 秒级自检与回归套件 60s 预算；发布前全量仍不带 --fast（含引擎
+# 探针矩阵+随包单测，verify_forms 双形态验收已同步去 --fast 保全量强度）。
+if FAST:
+    _npass = sum(1 for _, ok, _d in results if ok)
+    _nfail = len(results) - _npass
+    for _name, _ok, _d in results:
+        print(f"[{'PASS' if _ok else 'FAIL'}] {_name}" + (f" | {_d}" if not _ok and _d else ""))
+    print("────────────────────────────────")
+    print(f"[汇总] total={len(results)} pass={_npass} fail={_nfail} -> "
+          f"{'GREEN' if _nfail == 0 else 'RED'} (--fast 快速自检)")
+    sys.exit(0 if _nfail == 0 else 1)
+
 # ───────────────────────── B. 引擎行为 ─────────────────────────
 rc, r, se = detect_json(ZH_SHORT)
 chk("短文本铁律2: risk=unknown", rc == 0 and r and r["overall_risk"] == "unknown", f"rc={rc} risk={r and r.get('overall_risk')}")
@@ -337,7 +351,7 @@ _fts = Path(tempfile.mkdtemp())
 (_fts / "t.txt").write_text(_TS, encoding="utf-8")
 try:
     _rg, gog, _ = run_py("deai_gate.py", [str(_fts / "t.txt"), "--json"])
-    _ok3 = _rg == 0
+    _ok3 = _rg in (0, 1)  # v8.0.0: verdict 带→rc（检查结果非错误）
     if _ok3:
         _gj = json.loads(gog)
         _n3 = _gj["layers"]["L3_translation_smell"]["note"]
@@ -437,7 +451,7 @@ rcg8, rg8, _ = detect_json(ZH_HUMAN)
 _g8 = tmpfile(ZH_HUMAN)
 try:
     rcgj, sog, _ = run_py("deai_gate.py", [_g8, "--json"])
-    okg = rcgj == 0
+    okg = rcgj in (0, 1)  # v8.0.0: verdict 带→rc
     if okg:
         gj = json.loads(sog)
         okg = "layer_divergence" in gj
@@ -467,7 +481,7 @@ try:
     rc, so, se = run_py("ai_detector.py", [_gbk_f, "--format", "json"], env_extra={"PYTHONIOENCODING": "gbk"})
     chk("GBK stdout 矩阵: json 不崩", rc == 0 and so.strip().startswith("{"), f"rc={rc} {se[:80]}")
     rc, so, se = run_py("deai_gate.py", [_gbk_f], env_extra={"PYTHONIOENCODING": "gbk"})
-    chk("GBK stdout 矩阵: deai_gate 不崩", rc == 0, f"rc={rc} {se[:80]}")
+    chk("GBK stdout 矩阵: deai_gate 不崩", rc in (0, 1), f"rc={rc} {se[:80]}")  # v8.0.0 rc 带
 finally:
     Path(_gbk_f).unlink(missing_ok=True)
 _gbk_in = Path(tempfile.gettempdir()) / f"pp_gbk_in_{os.getpid()}.txt"
@@ -526,7 +540,8 @@ try:
     # rc 语义: 0=有合规标识; 1=无标识(检查结果,非错误); 2+=真错误
     chk("aigc_label_check 正常执行(rc∈{0,1})", rc in (0, 1), f"rc={rc} {se[:60]}")
     rc, so, se = run_py("deai_gate.py", [zh_f, "--json"])
-    ok = rc == 0
+    # v7.10.0 rc 语义: verdict 带→rc（pass=0; review/ai_suspect=1 检查结果非错误）
+    ok = rc in (0, 1)
     if ok:
         try:
             g = json.loads(so)

@@ -5,6 +5,7 @@
  "_description": "",
  "_caption_template": "",
  "_note": "系统综述检索与筛选证据流（PRISMA 2020 范式）：识别→去重→筛选→资格评估→纳入，两处排除框（document 形）挂在主链右侧，n 占位由作者填写。n=… 为占位符，非数据。",
+ "_insight": "PRISMA 2020 识别→去重→筛选→纳入全流程。误用警示：检索/去重/筛选数字必须自洽（引擎算术校验强制）；records 与 reports 层级勿混。要点：n= 占位待填；两处排除框 document 形虚线挂侧。",
  "layout": "layered",
  "title": "PRISMA 2020 study identification and selection flow",
  "nodes": [

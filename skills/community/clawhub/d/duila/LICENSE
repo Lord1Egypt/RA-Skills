@@ -1,0 +1,14 @@
+Copyright (c) 2026 AETHERVISION PTE. LTD. All rights reserved.
+
+This skill package (SKILL.md, skill.json, openapi.yaml, listing copy and icons)
+is proprietary material of AETHERVISION PTE. LTD, published so that agent
+clients can install and use the official Duila skill.
+
+You may download, install and use this package with agent clients for the
+purpose of accessing the Duila API at https://duila.ai, and redistribute it
+unmodified with attribution. You may not sell it, sublicense it, or present a
+modified version as the official Duila skill.
+
+The Duila API is a paid service governed by the terms published at
+https://duila.ai. This package is provided "as is", without warranties of any
+kind.

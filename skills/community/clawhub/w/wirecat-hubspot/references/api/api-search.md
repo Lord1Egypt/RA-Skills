@@ -2,6 +2,20 @@
 
 # HubSpot API: Search
 
+## Contents
+
+- `calls-search`
+- `companies-search`
+- `contacts-search`
+- `deals-search`
+- `emails-search`
+- `leads-search`
+- `meetings-search`
+- `notes-search`
+- `search`
+- `tasks-search`
+- `tickets-search`
+
 ## `hubspot api calls-search [options]`
 
 - What: Search for calls

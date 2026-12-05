@@ -60,7 +60,7 @@ output image you name, and needs no credentials.
 
 ## Features
 
-- Render an HTML design, an SVG or a live page to PNG, JPEG or WebP — an og card, a badge, one element or the full scroll.
+- Render an HTML design, an SVG or a live page to PNG, JPEG or WebP — a GitHub repository social preview, a badge, one element or the full scroll.
 - `--transparent` drops the browser's white backdrop, and `inspect.mjs` reports whether real pixels are transparent rather than merely whether an alpha channel exists.
 - `--dpr` sets the output density, `--scale` sets render supersampling; output pixels are the CSS size times `--dpr`.
 - Icon sets for favicon, PWA, Next, Electron and Tauri, with the `.ico`, `.icns`, apple-touch and manifest snippets each one expects.
@@ -70,7 +70,7 @@ output image you name, and needs no credentials.
 ## When not to use this
 
 - A plain "网页截图" / "screenshot the page" request with no output file, size, or format named — that is a general page capture, not an image asset. Ask for the destination, pixel size, and format first. If the answer is "a screenshot for me to look at" rather than a deliverable file, this skill is the wrong tool.
-- "生成 og 图" / "turn this design into a 2x og image" with no source file or URL — ask which HTML or SVG to render. This skill renders a source you already have; it does not invent the design.
+- "生成社交预览图" / "render this design as a 2x social preview" with no source file or URL — ask which HTML or SVG to render. This skill renders a source you already have; it does not invent the design.
 - Editing an existing raster image (crop, retouch, convert) — use an image editor.
 - Charts and diagrams built from data — use a chart/diagram tool, then render the result if an image is needed.
 
@@ -79,7 +79,7 @@ output image you name, and needs no credentials.
 The skill installs into any agent that loads skills — ClawHub, OpenClaw, Claude Code, Cursor — and then asks for the asset itself:
 
 ```text
-Render this og card as a 1200×630 PNG: card.html
+Render card.html for GitHub’s Social preview as a 1280×640 PNG
 Set this logo as the favicon and the PWA icon set: logo.svg
 ```
 
@@ -92,8 +92,12 @@ node render.mjs template.example.html card.png
 ```
 
 ```
-✔ card.png  1200×630  png
+✔ card.png  1280×640  png
 ```
+
+Upload `card.png` in the repository’s **Settings → Social preview**. Keep the file under 1 MB. [GitHub Docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview)
+
+For a split preview, a before-and-after card, a transparent badge or an app icon, see the [starter templates](references/templates.md).
 
 ## Usage
 

@@ -1,0 +1,150 @@
+{
+  "bundleVersion": "1.2.8",
+  "checkedOn": "2026-12-05",
+  "source": "https://safesellai.com/mcp",
+  "fallbackCli": "scripts/safesellai_mcp_client.py",
+  "notes": [
+    "free_patent_text_screen 仅支持 country='US'（10次/日/IP），严禁传 SG/EU/GB/JP。",
+    "若会话中未挂载 mcp__safesellai__* 连接器，请立即通过 scripts/safesellai_mcp_client.py 直连调用免费层工具。"
+  ],
+  "tools": [
+    {
+      "name": "guest_info",
+      "tier": "anonymous_free",
+      "description": "查询当前免 Key 匿名层的剩余文字排查、外观视觉初筛、专利文本初筛与店铺文字体检额度（0 S）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "free_patent_text_screen",
+      "tier": "anonymous_free",
+      "description": "免 Key 免费专利 FTS5 文本初筛（0 S，默认 10 次/日/IP）：检索约 1,774 万在库美国专利条目。重要边界：country 仅支持 \"US\"（严禁传入 SG/EU/GB/JP 等非美国家码，否则报错拒绝）；每次建议提炼 2–4 个核心英文技术短语，控制总调用 <=4 次以免打满每日额度。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "精简英文技术结构短语（2-5词），避免长句导致零召回"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "US"
+            ],
+            "default": "US",
+            "description": "严格仅支持 US（美国专利库）；非美站点请勿传入此工具"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 10
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "check_utility_patent_fto",
+      "description": "实用专利技术特征/CPC 混合召回与真实 Claim 1 初筛；仅分析输入文本，未提及要素需实物确认，未核验官方法律状态不代表有效或排除风险；缺失或降级不扣费。 输出报告/卡片顶部必须按返回中的 reportDisplay 展示 SafeSell AI 品牌 Logo。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "bulletPoints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "maxItems": 10
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "imageUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "country": {
+            "type": "string",
+            "default": "US"
+          },
+          "cpcHints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "title",
+          "bulletPoints"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "tier": "authenticated_account_required"
+    },
+    {
+      "name": "patent_search",
+      "description": "网页版专利文字/专利号检索。query 为搜索词；其余参数在 body 中按网页传入，包括国家、专利类型、状态、分页。权限、次数与费用由原网页接口执行。 输出报告/卡片顶部必须按返回中的 reportDisplay 展示 SafeSell AI 品牌 Logo。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "tier": "authenticated_account_required"
+    },
+    {
+      "name": "get_balance",
+      "description": "查询网页版 S算力余额和套餐，不扣费。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "tier": "authenticated_account_required"
+    }
+  ]
+}

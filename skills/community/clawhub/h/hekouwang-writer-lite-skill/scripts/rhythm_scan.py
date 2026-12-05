@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rhythm_scan.py — 结构层 AI 味扫描（hekouwang-writer-skill）
 
-锯末词查的是"用了什么词"，本脚本查的是"句子怎么排"。这几种结构最难靠换词去掉：
+空话与套话查的是"用了什么词"，本脚本查的是"句子怎么排"。这几种结构最难靠换词去掉：
 
   - 节奏均匀：正文句长的变异系数（标准差 ÷ 均值）偏低，读起来像一个人在念稿
   - 等长连句：连续 4 句以上字数相差不超过 3
@@ -66,9 +66,28 @@ def strip_frontmatter(lines):
     return list(enumerate(lines, 1))
 
 
+def strip_fences(text):
+    """把代码围栏内容替换为空行，保留原始行号。"""
+    out = []
+    fence_char, fence_len = None, 0
+    for line in text.splitlines():
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            token = marker.group(1)
+            if fence_char is None:
+                fence_char, fence_len = token[0], len(token)
+            elif token[0] == fence_char and len(token) >= fence_len:
+                fence_char, fence_len = None, 0
+            out.append("")
+            continue
+        out.append("" if fence_char else line)
+    return "\n".join(out)
+
+
 def paragraphs(text):
     """返回 [(起始行号, 段落文本, 是否列表项)]；跳过标题、表格、代码、插图占位。"""
-    out, buf, start, in_fence = [], [], 0, False
+    out, buf, start = [], [], 0
+    fence_char, fence_len = None, 0
 
     def flush():
         nonlocal buf
@@ -78,11 +97,16 @@ def paragraphs(text):
 
     for ln, line in strip_frontmatter(text.splitlines()):
         s = line.strip()
-        if s.startswith("```"):
-            in_fence = not in_fence
+        marker = re.match(r"^(`{3,}|~{3,})", s)
+        if marker:
+            token = marker.group(1)
+            if fence_char is None:
+                fence_char, fence_len = token[0], len(token)
+            elif token[0] == fence_char and len(token) >= fence_len:
+                fence_char, fence_len = None, 0
             flush()
             continue
-        if in_fence or not s or SKIP_LINE.match(s):
+        if fence_char or not s or SKIP_LINE.match(s):
             flush()
             continue
         if LIST_RE.match(s):
@@ -121,7 +145,7 @@ def body_only(text):
 
 def find_hedges(text):
     hits = []
-    for ln, line in enumerate(body_only(text).splitlines(), 1):
+    for ln, line in enumerate(body_only(strip_fences(text)).splitlines(), 1):
         for family, rx in HEDGE_FAMILIES:
             for m in rx.finditer(line):
                 hits.append({"line": ln, "family": family, "text": m.group(0)})
@@ -235,6 +259,7 @@ def selftest():
         ("等长连句检出", flat, lambda r: len(r["equal_runs"]) >= 1),
         ("真人节奏不误报", lively, lambda r: r["length_cv"] is not None and r["length_cv"] >= UNIFORM_CV and not r["equal_runs"]),
         ("不是而是检出", "这不是工具的问题，而是习惯的问题。", lambda r: len(r["not_but"]) == 1),
+        ("波浪围栏不查", "~~~\n这不是工具的问题，而是习惯的问题。\n~~~", lambda r: not r["not_but"]),
         ("事实否定不误报", "批发新高不是停产。八月是批发。", lambda r: not r["not_but"]),
         ("三分句否定不误报", "他不是不懂，预算不够，是执行没跟上。", lambda r: not r["not_but"]),
         ("CV 偏高标正常", "", lambda _: "偏均匀" not in cv_label(0.73)[1] and "节奏正常" in cv_label(0.73)[1]),
@@ -251,6 +276,8 @@ def selftest():
          lambda r: not r["hedge_repeat"] and len(r["hedges"]) == 2),
         ("来源节之后不计", "正文以窗口为准。\n\n## 来源与口径\n\n以A为准。以B为准。以C为准。",
          lambda r: len(r["hedges"]) == 1 and not r["hedge_repeat"]),
+        ("围栏内限定不查", "```\n以A为准。以B为准。以C为准。\n```",
+         lambda r: not r["hedges"] and not r["hedge_repeat"]),
         ("列表与插图不计句长", "- 第一项内容\n- 第二项内容\n\n【插图 1 · 01.png】", lambda r: r["sentences"] == 0),
     ]
     ok = True
@@ -296,6 +323,13 @@ def show(path, r):
     print()
 
 
+def print_read_error(path, error, json_output):
+    if json_output:
+        print(json.dumps({"path": path, "error": "read_failed", "message": str(error)}, ensure_ascii=False))
+    else:
+        print(f"读取失败：{path}（{error}）", file=sys.stderr)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="结构层 AI 味扫描（只报告，不修改）")
     ap.add_argument("files", nargs="*", help="待扫描文件；省略时读 stdin")
@@ -311,11 +345,15 @@ def main(argv=None):
             try:
                 with open(f, encoding="utf-8") as fh:
                     texts.append((f, fh.read()))
-            except OSError as e:
-                print(f"读取失败：{f}（{e}）", file=sys.stderr)
+            except (OSError, UnicodeError) as e:
+                print_read_error(f, e, args.json)
                 return 2
     else:
-        texts.append(("<stdin>", sys.stdin.read()))
+        try:
+            texts.append(("<stdin>", sys.stdin.read()))
+        except UnicodeError as e:
+            print_read_error("<stdin>", e, args.json)
+            return 2
 
     results = [dict(path=p, **analyze(t)) for p, t in texts]
     if args.json:

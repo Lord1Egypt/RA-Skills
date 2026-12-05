@@ -25,7 +25,7 @@ Do not deploy generated import code before applying its plan: that can create du
 
 ```bash
 # Inspect generated code without creating a plan
-npx checkly import --preview
+npx checkly import plan --preview
 
 # Create a real import plan and write generated files under __checks__
 npx checkly import plan
@@ -34,7 +34,7 @@ npx checkly import plan
 npx checkly import plan --root src/__checks__
 ```
 
-Both `npx checkly import` and `npx checkly import plan` expose the plan command surface. By default, all importable resources are considered; pass only documented resource selectors when narrowing the import.
+Prefer the explicit `npx checkly import plan` subcommand; bare `npx checkly import` is a hidden alias for it and follows the same command path, including project validation. By default, all importable resources are considered; pass only documented resource selectors when narrowing the import. [Immutable alias registration](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/commands/import/plan.ts#L138-L140).
 
 ### 2. Review generated code before linking anything
 
@@ -106,7 +106,6 @@ The added `--plan-id` is deliberate: it guarantees that the approved execution t
 ### Create or preview a plan
 
 ```bash
-npx checkly import [RESOURCE...]
 npx checkly import plan [RESOURCE...]
 ```
 
@@ -167,6 +166,12 @@ npx checkly import cancel --all --dry-run
 
 ## Failure handling
 
+### Alert integration validation refuses the existing project
+
+With CLI **10.5.0+**, normal `import plan` execution (including `--preview`) validates the existing local project before generating import code. The hidden `import` alias, including `npx checkly import --preview`, follows the same validation path. A managed alert channel whose account integration reports `entitled: false` blocks this path with `Integration not included in your plan`; this is not validation of every remote channel selected for import. Slack app connection and plan entitlement are separate checks. Missing integration/entitlement data is not proof of deliverability. Confirm the intended account and reported entitlement; never bypass validation by changing channel type or reference style. Obtain explicit approval before removing channels or changing plans, never automatically upgrade or pay, and review any subsequent deployment plan for alert deletions and coverage changes.
+
+[Immutable import validation source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/commands/import/plan.ts) and [entitlement source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/constructs/alert-channel.ts).
+
 ### Explicit plan ID is missing
 
 An unsatisfied `--plan-id` exits non-zero. Re-check the ID and plan stage; do not fall back to an implicit candidate.
@@ -192,6 +197,8 @@ Canceling removes the pending links but does not roll back changes already deplo
 ## Dashboard display settings
 
 With CLI **10.4.0+**, dashboard import/codegen preserves `sortByStatus`, `showCheckRunLinks`, and `showGroupNames`, including explicit `false`; absent values are omitted. Review generated code before deploy. The documented defaults are `false`, `false`, `true` respectively, but the construct leaves omitted booleans `undefined`; do not assume removing a property resets an existing stored value. Set the intended values explicitly. [Immutable codegen source](https://github.com/checkly/checkly-cli/blob/34833c407768368d6ce64c759a979aec029b732f/packages/cli/src/constructs/dashboard-codegen.ts).
+
+For CLI **10.6.0+** Rootly import safety, secret-literal review and maintenance cron preservation, read [generation contracts](references/codegen.md#rootly-and-maintenance-generation).
 
 ## Related skills
 

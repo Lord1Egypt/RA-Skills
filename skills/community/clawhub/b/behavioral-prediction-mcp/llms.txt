@@ -1,0 +1,187 @@
+# ChainAware Behavioral Prediction MCP
+
+> An AI-native Web3 intelligence layer that gives AI agents predictive capabilities over blockchain wallets and smart contracts. Covers 14M+ wallets across 8 blockchains, built from 1.3B+ data points. Unlike forensic tools that describe the past, this MCP is predictive — it tells agents what is about to happen.
+
+## Overview
+
+- **MCP Endpoint:** https://prediction.mcp.chainaware.ai/sse
+- **Auth:** `CHAINAWARE_API_KEY` header (request at https://chainaware.ai/pricing)
+- **GitHub:** https://github.com/ChainAware/behavioral-prediction-mcp
+- **Website:** https://chainaware.ai
+- **Twitter:** https://x.com/ChainAware/
+- **LinkedIn:** https://www.linkedin.com/company/chainaware
+- **Blog:** https://chainaware.ai/blog
+- **Learn:** https://chainaware.ai/learn
+- **Examples:** https://github.com/ChainAware/examples
+- **Fraud Detection Accuracy:** [98% backtesting verified](https://chainaware.ai/scam-db)
+- **Rug Pull Detection Accuracy:** [90.1% backtesting verified](https://chainaware.ai/resources/rugpull-verification)
+- **Featured in:** [CB Insights Fraud Prevention Market Map for the AI Era](https://www.cbinsights.com/research/report/the-fraud-prevention-market-map-for-the-ai-era/) (2026)
+- **Listed on:** [BNB Chain AI Landscape](https://x.com/BNBCHAIN/status/1947597551139500419) (2025)
+- **Listed on:** [BNB Chain Kickstart — Marketing Tools](https://www.bnbchain.org/en/programs/kickstart#services) (2025)
+- **Awarded:** [Google Cloud $250k Grant](https://chainaware.ai/blog/google-cloud-grant/) (2025)
+- **Selected for:** [AWS Fintech Accelerator](https://chainaware.ai/blog/aws-grant/) (2024)
+- **Listed on:** [Safary Club Web3 Growth Landscape — Growth Tools](https://x.com/Safaryclub/status/1822983239734329613) (2024)
+
+## MCP Tools (14)
+
+- `predictive_fraud` — Fraud probability (0–1) + AML forensic flags for a wallet. Networks: ETH, BNB, POLYGON, TON, BASE, TRON, HAQQ.
+- `predictive_behaviour` — Wallet segmentation, intent, experience level, protocol history, personalized recommendations. Networks: ETH, BNB, BASE, HAQQ, SOLANA.
+- `predictive_rug_pull` — Smart contract and liquidity pool rug pull risk scoring. Networks: ETH, BNB, BASE, HAQQ.
+- `credit_score` — Crypto credit/trust score (1–9) combining fraud probability and social graph analysis. Networks: ETH only.
+- `token_rank_list` — Ranked list of tokens by holder community strength, with search, filter, sort, and pagination. Networks: ETH, BNB, BASE, SOLANA.
+- `token_rank_single` — Token community rank + top holders for a specific contract address. Networks: ETH, BNB, BASE, SOLANA.
+- `predictive_fraud_batch` — Async batch fraud screening for 5+ wallets. Returns `job_id` + `signature`; follow up with `check_job_status` → `get_job_results`. Networks: same as `predictive_fraud`.
+- `predictive_behaviour_batch` — Async batch behavioural analysis for 5+ wallets. Returns `job_id` + `signature`; follow up with `check_job_status` → `get_job_results`. Networks: same as `predictive_behaviour`.
+- `check_job_status` — Polls the status of a batch job (`pending` → `processing` → `partial` / `completed`). Requires `job_id` + `signature`. No API key required.
+- `get_job_results` — Retrieves results for a completed or partial batch job. Requires `job_id` + `signature`. No API key required.
+- `run_token_audit` — Initiates or retrieves a deep multi-module smart contract audit (get-or-create async pipeline). If cached, returns full audit immediately; if not, queues and returns status == "queued". Covers 8 modules (ownership, liquidity, supply, honeypot, reentrancy, permissions, shadow functions, drainability). ⚠️ Uses **lowercase** networks: `eth`, `bsc`, `base`, `arbitrum`, `avalanche`, `optimism`, `polygon`.
+- `get_token_audit_result` — Polls or retrieves a token audit result. Only call after `run_token_audit` returns `status == "queued"`. Returns full 8-module breakdown when `audit_status == "complete"`. Same lowercase network format as `run_token_audit`.
+- `agents_trust_score_list` — Lists ERC-8004 registered AI agents with their on-chain trust scores (0–1000). Paginated and sortable. Use to discover agents or find agent_id for a single call.
+- `agents_trust_score_single` — Returns the full trust profile for a single ERC-8004 registered AI agent by `agent_id` + `chain_id`. Hard warning: always surface `wallet_verified == false` or non-null `error` before showing the score.
+
+## Claude Code Subagents (34)
+
+Ready-to-use specialist subagents in `.claude/agents/`. Copy into any project after registering the MCP server.
+
+- `chainaware-wallet-auditor` — Full due diligence: deep behavioural profiling including fraud signals, intent, and recommendations.
+- `chainaware-fraud-detector` — Fast wallet fraud screening. Returns status, probability, and forensic flags.
+- `chainaware-rug-pull-detector` — Smart contract and LP safety checks before depositing.
+- `chainaware-wallet-marketer` — Generates a personalised marketing message (≤20 words) per wallet.
+- `chainaware-reputation-scorer` — Reputation score 0–1000 using the ChainAware formula.
+- `chainaware-aml-scorer` — AML compliance score 0–100 for KYC and regulatory workflows.
+- `chainaware-trust-scorer` — Simple trust score 0.00–1.00 as `1 - fraud_probability`.
+- `chainaware-wallet-ranker` — Wallet experience rank and global leaderboard position.
+- `chainaware-token-ranker` — Discover and rank tokens by holder community strength.
+- `chainaware-token-analyzer` — Single token deep-dive: community rank + top holders + global rank.
+- `chainaware-onboarding-router` — Routes wallets to beginner / intermediate / skip onboarding flows.
+- `chainaware-whale-detector` — Classifies wallets into Mega Whale / Whale / Emerging Whale / Not a Whale.
+- `chainaware-defi-advisor` — Personalised DeFi product recommendations by experience + risk tier.
+- `chainaware-airdrop-screener` — Batch screens wallets for airdrop eligibility; filters bots and fraud; ranks by reputation.
+- `chainaware-lending-risk-assessor` — Borrower risk grade (A–F), recommended collateral ratio, and interest rate tier.
+- `chainaware-token-launch-auditor` — Pre-listing launch safety audit: composite score, APPROVED / CONDITIONAL / REJECTED verdict.
+- `chainaware-agent-screener` — Screens AI agent wallet + feeder wallet; returns Agent Trust Score 0–10.
+- `chainaware-cohort-analyzer` — Segments a batch of wallets into behavioural cohorts with per-cohort engagement strategies.
+- `chainaware-counterparty-screener` — Real-time pre-transaction go/no-go verdict (Safe / Caution / Block).
+- `chainaware-governance-screener` — DAO voter screening: Sybil detection, governance tier, and voting weight multiplier.
+- `chainaware-sybil-detector` — Bulk Sybil attack detection for DAO governance votes: classifies each wallet as ELIGIBLE / REVIEW / EXCLUDE, detects coordinated fraud patterns across the voter set, and produces reputation-weighted vote multipliers.
+- `chainaware-transaction-monitor` — Real-time transaction risk scoring for autonomous agents — composite score (0–100) and pipeline action (ALLOW / FLAG / HOLD / BLOCK).
+- `chainaware-lead-scorer` — Sales lead qualification — lead score (0–100), tier (Hot/Warm/Cold/Dead), conversion probability, and recommended outreach angle.
+- `chainaware-upsell-advisor` — Upsell path for existing users — upgrade readiness score, next product recommendation, trigger event, and ready-to-use upsell message.
+- `chainaware-platform-greeter` — Contextual welcome message for a specific wallet on a specific platform — same wallet gets a different message on Aave vs 1inch vs OpenSea.
+- `chainaware-marketing-director` — Full-cycle campaign orchestrator: segments audience, scores leads, detects whales, builds a per-cohort message playbook, surfaces upsell opportunities, and routes new wallets — all messages tailored to a caller-supplied platform description.
+- `chainaware-compliance-screener` — First-layer MiCA-aligned compliance screening: orchestrates fraud, AML, transaction, and counterparty checks into a structured Compliance Report with PASS / EDD / REJECT verdict and explicit scope disclaimer (~70–75% MiCA coverage for pure DeFi).
+- `chainaware-gamefi-screener` — Web3 game and P2E wallet screening: detects bot farms, cheaters, and farm wallets; classifies legitimate players into experience tiers for matchmaking; outputs P2E reward eligibility and multiplier.
+- `chainaware-portfolio-risk-advisor` — Portfolio-level rug pull and community health assessment: scans every token, produces weighted Portfolio Risk Score, grade (A–F), concentration flags, and prioritized rebalancing plan.
+- `chainaware-rwa-investor-screener` — RWA investor suitability screening: assesses fraud risk, on-chain experience, and risk profile alignment against the RWA tier; returns QUALIFIED / CONDITIONAL / REFER_TO_KYC / DISQUALIFIED with recommended investment cap.
+- `chainaware-credit-scorer` — Crypto credit score (1–9) for any ETH wallet combining fraud probability and social graph analysis. Fast single-number creditworthiness signal.
+- `chainaware-ltv-estimator` — 12-month lifetime value (LTV) as a USD revenue range. Formula: (annual_tx × intent) × (balance × platform_share) × fee_rate × category × risk × retention. Optional inputs: platform_share (default 15%), fee_rate (default 0.1%). Hard rejects fraudulent wallets ($0).
+- `chainaware-agent-trust-screener` — Screens ERC-8004 registered AI agents via on-chain trust scores (0–1000). List → single workflow. Trust tiers: Elite (800–1000) / High / Moderate / Low / Very Low / Fraud or New (0). Hard warnings on wallet_verified=false. Escalates to fraud/behaviour for second opinion.
+- `chainaware-token-audit-analyst` — STATEFUL AGENT. Deep multi-module smart contract audit (run_token_audit → poll get_token_audit_result). Aggregate risk score 0–100. ⛔ CRITICAL banner if can_drain=true. Never returns module data while queued/running. ⚠️ Lowercase networks: eth, bsc, base, arbitrum, avalanche, optimism, polygon.
+
+## Key Scoring Formulas
+
+- **Reputation Score:** `(1000/110) × (experience + 1) × (riskCapability + 1) × (1 - fraud_probability)` — max 1000; `experience` 0–10, `riskCapability` 0–9 (both direct fields from `predictive_behaviour`)
+- **AML Score:** `(1 - probabilityFraud) × 100` — returns 0 if any forensic flag is present
+- **Trust Score:** `1 - probabilityFraud` → 0.00–1.00
+
+## Setup (Claude Code)
+
+```bash
+claude mcp add --transport sse chainaware-behavioral-prediction \
+  https://prediction.mcp.chainaware.ai/sse \
+  --header "X-API-Key: YOUR_KEY"
+```
+
+```bash
+git clone https://github.com/ChainAware/behavioral-prediction-mcp.git
+cp -r behavioral-prediction-mcp/.claude/agents/ your-project/.claude/agents/
+export CHAINAWARE_API_KEY="your-key-here"
+```
+
+## Key Files
+
+- [AGENTS.md](./AGENTS.md) — Machine-readable index of all 34 subagents with triggers, tools, inputs, outputs, and network support matrix
+- [SKILL.md](./SKILL.md) — Full skill definition for Claude Code, Cursor, and OpenClaw ClawHub
+- [CLAUDE.md](./CLAUDE.md) — Project conventions, subagent table, scoring formulas, and blog references
+- [README.md](./README.md) — Full documentation, tool schemas, and integration guides
+- [references/tools-fraud.md](./references/tools-fraud.md) — `predictive_fraud` full schema and forensic flags
+- [references/tools-behaviour.md](./references/tools-behaviour.md) — `predictive_behaviour` full schema and intent signals
+- [references/tools-rug-pull.md](./references/tools-rug-pull.md) — `predictive_rug_pull` full schema
+- [references/tools-token-rank-list.md](./references/tools-token-rank-list.md) — `token_rank_list` full schema
+- [references/tools-credit-score.md](./references/tools-credit-score.md) — `credit_score` full schema, 1–9 rating scale, DeFi lending use cases
+- [references/tools-token-rank-single.md](./references/tools-token-rank-single.md) — `token_rank_single` full schema
+- [references/tools-batch.md](./references/tools-batch.md) — `predictive_fraud_batch`, `predictive_behaviour_batch`, `check_job_status`, `get_job_results` — async batch pipeline
+- [references/tools-token-audit.md](./references/tools-token-audit.md) — `run_token_audit`, `get_token_audit_result` — async contract audit pipeline, 8 modules, lowercase networks
+- [references/tools-agent-trust-score.md](./references/tools-agent-trust-score.md) — `agents_trust_score_list`, `agents_trust_score_single` — ERC-8004 agent trust scoring, 0–1000
+
+## Further Reading
+
+### Learn Docs (official technical reference)
+- https://chainaware.ai/learn/prediction-mcp/
+- https://chainaware.ai/learn/ready-made-agents/
+- https://chainaware.ai/learn/agent-trust-score.html
+- https://chainaware.ai/learn/token-audit/
+- https://chainaware.ai/learn/token-rank/
+- https://chainaware.ai/learn/compliance-for-defi/
+- https://chainaware.ai/learn/growth-tech/
+- https://chainaware.ai/learn/use-cases/aml-kyc-compliance.html
+- https://chainaware.ai/learn/use-cases/ai-agent-trust-verification.html
+- https://chainaware.ai/learn/use-cases/defi-credit-scoring.html
+- https://chainaware.ai/learn/comparisons/chainaware-vs-chainalysis.html
+- https://chainaware.ai/learn/comparisons/agent-trust-platforms.html
+
+### Product Overviews
+- https://chainaware.ai/blog/chainaware-ai-products-complete-guide/
+- https://chainaware.ai/blog/web3-business-potential/
+- https://chainaware.ai/blog/use-chainaware-as-business/
+
+### Tool-Specific Guides
+- https://chainaware.ai/blog/chainaware-fraud-detector-guide/
+- https://chainaware.ai/blog/chainaware-rugpull-detector-guide/
+- https://chainaware.ai/blog/chainaware-token-rank-guide/
+- https://chainaware.ai/blog/chainaware-wallet-rank-guide/
+- https://chainaware.ai/blog/chainaware-wallet-auditor-how-to-use/
+- https://chainaware.ai/blog/chainaware-transaction-monitoring-guide/
+- https://chainaware.ai/blog/chainaware-web3-behavioral-user-analytics-guide/
+- https://chainaware.ai/blog/chainaware-credit-score-the-complete-guide-to-web3-credit-scoring-in-2026/
+- https://chainaware.ai/blog/chainaware-credit-scoring-agent-guide/
+- https://chainaware.ai/blog/agent-trust-score-agentic-commerce/
+- https://chainaware.ai/blog/token-audit-10000-coingecko-results/
+- https://chainaware.ai/blog/token-audit-15000-coingecko-coinmarketcap-2026/
+- https://chainaware.ai/blog/rugpull-detector-v3-pancakev2-2026/
+- https://chainaware.ai/blog/how-to-integrate-ai-based-aml-transaction-monitoring-dapps/
+- https://chainaware.ai/blog/chainaware-investigation-wallet-forensics-aml-reports/
+- https://chainaware.ai/blog/chainaware-share-my-audit-guide/
+
+### Analytics & Strategy
+- https://chainaware.ai/blog/web3-user-segmentation-behavioral-analytics-for-dapp-growth-2026/
+- https://chainaware.ai/blog/ai-powered-blockchain-analysis-machine-learning-for-crypto-security-2026/
+- https://chainaware.ai/blog/forensic-crypto-analytics-versus-ai-based-crypto-analytics/
+- https://chainaware.ai/blog/mica-compliance-defi-screener-chainaware/
+- https://chainaware.ai/blog/web3-growth-platforms-compared-2026/
+- https://chainaware.ai/blog/web3-analytics-tools-dapps-comparison-2026/
+- https://chainaware.ai/blog/why-personalization-is-the-next-big-thing-for-ai-agents/
+- https://chainaware.ai/blog/web3-fraud-detection-for-dapps/
+- https://chainaware.ai/blog/best-web3-rug-pull-detection-tools-2026/
+- https://chainaware.ai/blog/defi-credit-score-comparison/
+- https://chainaware.ai/blog/defi-compliance-tools-protocols-comparison-2026/
+- https://chainaware.ai/blog/web3-reputation-score-comparison-2026/
+- https://chainaware.ai/blog/blockchain-data-providers-ai-agents-wallet-data-2026/
+- https://chainaware.ai/blog/chainaware-32-claude-sub-agents-fraud-tech-growth-tech-agentic-economy/
+
+### Developer Integration
+- https://chainaware.ai/blog/12-blockchain-capabilities-any-ai-agent-can-use-mcp-integration-guide/
+- https://chainaware.ai/blog/prediction-mcp-for-ai-agents-personalize-decisions-from-wallet-behavior/
+- https://chainaware.ai/blog/top-5-ways-prediction-mcp-will-turbocharge-your-defi-platform/
+- https://chainaware.ai/blog/defi-onboarding-in-2026-why-90-of-connected-wallets-never-transact-and-how-ai-agents-fix-it/
+- https://chainaware.ai/blog/the-web3-agentic-economy-how-ai-agents-are-replacing-human-teams-in-defi/
+
+### Agentic Commerce & KYA
+- https://chainaware.ai/blog/know-your-agent-kya-behavioral-trust-layer/
+- https://chainaware.ai/blog/agentic-commerce-agent-trust-score/
+- https://chainaware.ai/blog/agent-trust-infrastructure-race-2026/
+- https://chainaware.ai/blog/erc-8004-trust-signals-what-a-registry-can-and-cannot-tell-you/
+- https://chainaware.ai/blog/agent-fraud-patterns-from-the-erc-8004-tracker/
+- https://chainaware.ai/blog/agentic-commerce-fraud-four-party-card-model/
+- https://chainaware.ai/blog/verifying-ai-agents-at-checkout-tokens-mandates-behavior/
+- https://chainaware.ai/blog/ai-adversary-web2-web3-security/

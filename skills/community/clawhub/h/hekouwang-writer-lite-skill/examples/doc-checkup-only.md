@@ -20,7 +20,7 @@
 - `sawdust_scan.py`、`sentence_load.py`、`rhythm_scan.py` 的告警是 advisory，发现问题时进程仍返回 0。
 - `doc_lint.py` 的表格列数/标题层级硬错误可返回 1。
 - `sentence_load.py --json` 中的 `hard` 字段是超阈值句子数，不是进程退出码。
-- 合计与表间算术不一致：免费版靠**人工复算**标出；付费包的 `check_fidelity.py` 可在算术不一致时返回 1（本包不要求、也跑不了）。
+- 合计与表间算术不一致：本包靠**人工复算**标出；若安装环境另有 `check_fidelity.py`，可在算术不一致时返回 1（本包不附、不要求跑）。
 
 ## 验证状态
 

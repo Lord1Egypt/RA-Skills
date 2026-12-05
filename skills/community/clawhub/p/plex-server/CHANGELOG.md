@@ -1,5 +1,79 @@
 # Changelog
 
+## 1.2.4 (2026-11-30)
+
+The entry point `scripts/shield-cli.js` now has the same shape as bring's `bring-cli.js`, which
+ClawHub's scanner inspects in full (plex-server 1.2.3 still reported AE1, partial inspection).
+
+- Commands are listed explicitly in a `Map` (`COMMANDS.get(command)`) instead of an object built
+  with spread and called as `COMMANDS[command](...)`; adb commands are a `Set`. Same commands.
+- The entry point no longer exports anything, including the test-only hook that points plex.tv
+  discovery at a mock server: tests set it through `scripts/lib/plex-http.js` and import helpers
+  from their modules. The CLI runs when the file is loaded, as before when started with node.
+- `config.adb_port ?? 5555` written out as an explicit check. No behaviour change (65/65 tests).
+
+## 1.2.3 (2026-11-30)
+
+- Comment wording in `scripts/shield-cli.js` (the module list). SkillSpector still reported the
+  entry point as partially inspected (AE1); its shell-word scan reads JS comments as shell text
+  and tracks quotes linearly, and the lone apostrophe in "the entry point's error messages" left
+  a quote open to the end of the file. No code change.
+
+## 1.2.2 (2026-11-30)
+
+In response to the HIGH findings (AE1, partial inspection) of the ClawHub SkillSpector scan of 1.2.1.
+
+- The entry point's error messages moved to `scripts/lib/messages.js` (pure functions that only
+  build text), so `scripts/shield-cli.js` contains no template strings next to its command
+  dispatch, which the scanner could not prove were not command strings. Same wording (tested).
+- SKILL.md names only the file the agent runs (`scripts/shield-cli.js`) and says the other modules
+  are in `scripts/` and `scripts/lib/`, instead of naming each one.
+
+## 1.2.1 (2026-11-30)
+
+In response to the HIGH SkillSpector findings of 1.2.0 ("referenced artifact was not completely
+inspected" for `scripts/shield-cli.js`).
+
+- The CLI is split into small modules under `scripts/lib/` (config storage, plex.tv/server HTTP
+  client, adb helpers, argument parsing, one file per command group), so every file can be
+  inspected in full. `scripts/shield-cli.js` stays the entry point; every script is below 10 KB.
+- No behaviour change: same commands, flags, output, exit codes, environment variables and
+  config file.
+- `scripts/secret-input.js`: comments reworded (the hidden prompt does not show typed
+  characters); no code change.
+- Tests: every `.js` file under `scripts/` is below 10 KB, and requiring a module writes no files
+  and starts no processes.
+
+## 1.2.0 (2026-11-29)
+
+In response to the ClawHub security audit of 1.1.0.
+
+- **Setup picks the right server's address.** `setup --server N` used to take the N-th local
+  connection in plex.tv's whole device list, which could belong to another device (a player, a
+  friend's shared server) and send the token there. Servers and their connections are now parsed
+  per device (`scripts/plex-resources.js`), shared with `discover`.
+- **HTTPS by default.** Discovery asks plex.tv for HTTPS and relay connections (`includeHttps=1`,
+  `includeRelay=1`), which it otherwise leaves out. Setup stores the server's HTTPS (`*.plex.direct`) connection and no longer
+  builds a plain `http://` URL. A server without HTTPS stops setup with an explanation;
+  `--allow-http` accepts plain HTTP explicitly and prints a warning. `configure` with an `http://`
+  URL (or none) still works and warns.
+- **No ADB target unless asked.** Setup no longer copies the Plex server's address into
+  `shield_ip`; ADB is configured only with `--shield-ip`, and re-running setup without it clears a
+  target an older setup stored. Config files are unchanged until setup is run again.
+- `health` without `shield_ip` no longer runs `adb connect null:5555` (and, if that answered,
+  shell diagnostics): it is Plex-only until a Shield is configured.
+- Docs: `setup`/`configure` store the token they used whatever its source; `PLEX_TOKEN` overrides
+  it at runtime without updating the file.
+- README and SKILL.md warn that network debugging grants full shell access to the Shield and that
+  "Always allow" persists until revoked, and explain how to revoke it. SKILL.md has a "What the
+  skill accesses" section and asks the agent to confirm before `reboot` / `restart-plex`.
+- `format` takes `--lang it|en` (or `PLEX_FORMAT_LANG`). Italian stays the default; the Italian
+  plural ("risultatoi trovatoi") is fixed. The formatter lives in `scripts/plex-format.js`.
+- SKILL.md declares the capabilities the CLI uses (`permissions: env, network, shell, file_read,
+  file_write`).
+- Tests: per-device parsing and connection choice, HTTPS/`--allow-http`, no implicit ADB target,
+  `format` languages.
+
 ## 1.1.0 (2026-11-29)
 
 Security: the Plex token no longer goes on the command line, into URLs or into chat.

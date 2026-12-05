@@ -47,10 +47,10 @@ template为`cards`四卡一页或`details`单品详页，SKU为唯一非空文�
 读取 `data.library_id` 和 `data.version`。图片使用 multipart `POST /libraries/{library_id}/assets`，`file` 为单张 JPEG/PNG/WebP。保存每个真实文件名对应的 `data.asset_id`、checksum；图片上传本身不代表用户已确认归属。读取当前库 GET `/libraries/{library_id}`，以 `data.version` 为准。
 
 ```sh
-: "${PRODUCT_CATALOG_API_KEY:=${AI_SKILLS_API_KEY:?请先配置平台密钥}}"
+: "${AI_SKILLS_API_KEY:-${PRODUCT_CATALOG_API_KEY:?请先配置平台密钥}}"
 SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
 curl --fail-with-body --silent --show-error \
-  -H "Authorization: Bearer ${PRODUCT_CATALOG_API_KEY:-$AI_SKILLS_API_KEY}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$PRODUCT_CATALOG_API_KEY}" \
   -H "Idempotency-Key: $IMAGE_REQUEST_KEY" \
   -F "file=@$PRODUCT_IMAGE" "$SITE/api/v1/product-catalog/libraries/$LIBRARY_ID/assets"
 ```

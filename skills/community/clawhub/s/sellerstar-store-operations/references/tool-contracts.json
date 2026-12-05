@@ -1,0 +1,112 @@
+{
+  "bundleVersion": "1.0.0",
+  "checkedOn": "2026-12-04",
+  "source": "https://portal.safesellai.com/mcp",
+  "tools": [
+    {
+      "name": "sellerstar_list_stores",
+      "description": "列出当前成员权限范围内可见的店铺（严格遵循 store-scope 隔离），返回平台类型（Walmart/Ozon/AliExpress/eBay）、授权状态、连接与 auth_pause 状态。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_store_health",
+      "description": "管理员工具：测试指定店铺连接（action='test'）或发起 AliExpress US / eBay US 店铺 OAuth 重新授权链接（action='aliexpress_authorize' | 'ebay_authorize'）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "storeId",
+          "action"
+        ],
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "description": "目标店铺 ID"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "test",
+              "aliexpress_authorize",
+              "ebay_authorize"
+            ],
+            "description": "操作类型：test 测试连通；aliexpress_authorize / ebay_authorize 获取 OAuth 授权链接"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_query_operations",
+      "description": "只读运营数据查询：覆盖 dashboard（经营概览与健康度）、sales（销售大屏）、products（在线商品缓存/统计）、orders（订单缓存/统计，买家 PII 自动脱敏）、inventory（本地仓库存）、finance（成本与利润估算）、stock_monitor（货源缺货监控）、billing（积分与扫描包余额）。严格遵循 store-scope 与店铺授权。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "enum": [
+              "dashboard",
+              "sales",
+              "products",
+              "orders",
+              "inventory",
+              "finance",
+              "stock_monitor",
+              "billing"
+            ]
+          },
+          "storeId": {
+            "type": "string",
+            "description": "可选店铺 ID（须在当前用户可见范围内）"
+          },
+          "q": {
+            "type": "string",
+            "description": "关键词或 SKU"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "default": 30
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 20
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "examples": [
+    {
+      "tool": "sellerstar_list_stores",
+      "arguments": {}
+    },
+    {
+      "tool": "sellerstar_query_operations",
+      "arguments": {
+        "domain": "dashboard"
+      }
+    },
+    {
+      "tool": "sellerstar_query_operations",
+      "arguments": {
+        "domain": "billing"
+      }
+    }
+  ]
+}

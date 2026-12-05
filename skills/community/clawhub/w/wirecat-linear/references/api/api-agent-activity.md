@@ -2,7 +2,7 @@
 
 # Linear API: agent-activity
 
-## `linear api agent-activities [options]`
+## `lnr api agent-activities [options]`
 
 - What: Accessible agent activities, with filters and cursor-based pagination.
 - Call: `query agentActivities`, effect: read
@@ -22,7 +22,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api agent-activity [options]`
+## `lnr api agent-activity [options]`
 
 - What: Retrieves an unarchived agent activity by UUID.
 - Call: `query agentActivity`, effect: read
@@ -34,7 +34,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-activity-create [options]`
+## `lnr api agent-activity-create [options]`
 
 - What: Publishes an activity to your agent’s session and updates its lifecycle. Thoughts and actions report ongoing work; a response completes the turn unless it has the continue signal, an elicitation waits for user input, and an error records a failed turn. The session must be unarchived and owned by the authenticated app user. Use the agent app’s OAuth or workload identity token; personal API keys cannot publish agent activities.
 - Call: `mutation agentActivityCreate`, effect: write

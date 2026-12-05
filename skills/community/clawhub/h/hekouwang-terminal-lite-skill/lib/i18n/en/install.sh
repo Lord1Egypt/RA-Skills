@@ -14,7 +14,7 @@ Usage:
   ./scripts/install.sh --dry-run    list every file and setting it would touch, write nothing
   ./scripts/install.sh --lang zh    run in Chinese (remembered for later runs)
   ./scripts/install.sh --node fnm   pick a Node manager: fnm / nvm / brew / vfox (remembered)
-  CN=1 ./scripts/install.sh         use China mirrors (Tsinghua TUNA) end to end
+  CN=1 ./scripts/install.sh         use TUNA for Homebrew and Gitee for oh-my-zsh
 
 Idempotent: safe to re-run, anything already installed is skipped.
 Your ~/.zshrc is backed up under ~/.hekouwang-terminal-backups/ before it gets replaced.

@@ -139,7 +139,7 @@ Nodes carry internal binary flags that control permission and engine processing 
 | `"trace-write"` | Generates terminal logger inputs whenever the node is updated. |
 | `"userarchive"` | Saves the node configuration directly into the user's flight history file (`autosave.xml`). |
 | `"preserve"` | Prevents values from being wiped or reset during aircraft state resets. |
-| `"tied"` | Determines if the property is directly mapped to a internal C++ variable. |
+| `"tied"` | Determines if the property is directly mapped to a internal C++ variable. Tied properties cannot be listened to using `setlistener()`. |
 
 * `.getAttribute([rel_path, ]name)`: Reads specific attribute configurations. If called with zero parameters, it returns the raw integer bitmask representation of all set attributes.
 * `.setAttribute([rel_path, ]name, value)`: Sets a specific attribute flag to `1` or `0`. Passing a single combined integer bitmask argument allows configuring multiple attributes simultaneously.

@@ -9,7 +9,7 @@ Ethereum、Polygon、Arbitrum、Base、Stellar 上の USDT/USDC、Lightning 経�
 ## ワンライナー
 
 ```bash
-npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID
+node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID
 ```
 
 これ 1 つで、以下の全ステップを実行します。通貨の選択、見積もり、注文作成、確認、承認、
@@ -20,7 +20,7 @@ npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLI
 使う通貨が決まっている場合は、指定すればこの質問を省略できます:
 
 ```bash
-npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID --with usdt-solana
+node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID --with usdt-solana
 ```
 
 `--with` に指定できる通貨: `usdt-solana`、
@@ -30,10 +30,10 @@ npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLI
 スクリプトやエージェントでは必ず `--with` を渡してください。対話式の選択は端末でのみ
 表示され、既定の通貨はありません。
 
-ネイティブコインは、インボイスの見積もりに含まれている場合のみ使えます（上限 $3,500、Ethereum の ETH は最低 $1）。
+ネイティブコインは、インボイスの見積もりに含まれている場合のみ使えます（ETH・BNB・SOL は OpenRouter 10,000 クレジット（約 $10,500）までの請求、POL は $3,500、Ethereum の ETH は最低 $1）。
 受取額固定（exact-out）なので、表示された数量を価格固定の期限（約 1 時間。OpenRouter の支払いリンク自体は作成から約 24 時間支払い可能です）までに正確に送り、ガス代として同じコインを少し残してください。
-オンチェーンの BTC と Tron には対応していません。
-Zcash の ZEC（Beta）は https://checkout.rozo.ai/zec を使ってください。この CLI では ZEC の注文は作れません。
+オンチェーン BTC、TRON の USDT/TRX、TON の USDT/Gram、Arc の USDC、Celo の USDC/USDT は専用ウェブページから利用できます。対応状況は https://docs.rozo.ai/start/accepted-currencies を確認してください。
+Zcash の ZEC（Beta）は https://checkout.rozo.ai/zec を使ってください。シールド ZEC（ベータ）は対応する見積もりで `--with zec --shielded` を指定し、自分の Zcash ウォレットから送金します。
 
 既定では、任意のウォレットから支払うためのアドレスを表示するだけです — 鍵も設定も
 不要です。CLI にホットウォレットから署名させたい場合にだけ `--send` を、機械可読な
@@ -44,8 +44,7 @@ Zcash の ZEC（Beta）は https://checkout.rozo.ai/zec を使ってください
 
 ## 始める前に
 
-- **Node 18 以降**（`node -v`）。ほかにインストールするものはありません — `npx` が CLI を
-  取得しますし、クローンした `scripts/dist/*.js` は自己完結型のバンドルです。
+- Node.js 20.18 以降。検証済みのスキルディレクトリで同梱の CLI を Node で実行します。
 - 選んだチェーン上で、支払いたい通貨を保有している**ウォレット**。
 - **Coinbase のリンク**。例:
   `https://payments.coinbase.com/payment-links/pl_01YOURLINKID`。

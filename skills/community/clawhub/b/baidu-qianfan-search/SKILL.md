@@ -1,8 +1,8 @@
 ---
 name: baidu-qianfan-search
 description: |
-  Comprehensive search API integration for Baidu Qianfan Web Search. 
-  Use when Claude needs to perform web searches using Baidu Qianfan's enterprise search API.
+  Chinese web search through Baidu Qianfan's enterprise Search API (Baidu AI Cloud).
+  Use when an agent needs to search the Chinese-language web: China-focused news, companies, policies, products, and local sources that global search engines index poorly.
   Use cases include: General web search with Chinese language support, Time-filtered search (last 7 days, month, year), Site-specific or site-blocked search, Multi-resource type search (web, images, videos), Safe search filtering, Advanced search with custom parameters.
   This is Baidu Qianfan Search API, not the regular Baidu web search - requires separate API key registration.
 ---

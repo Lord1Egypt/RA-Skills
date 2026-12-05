@@ -212,11 +212,16 @@ if __name__ == "__main__":
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(__doc__.strip())
         sys.exit(0)
-    args = [a for a in sys.argv[1:] if a != "--json"]
+    args = [a for a in sys.argv[1:] if a not in ("--json", "--fast")]
     if not args:
         print("用法: python3 deai_gate.py <file> [--json]")
         sys.exit(2)
     if not Path(args[0]).exists():
         print(f"Error: File not found: {args[0]}", file=sys.stderr)
         sys.exit(2)
-    gate(args[0], json_out="--json" in sys.argv)
+    # v7.10.0（马拉松 P1-3 修复）：判定带进退出码——此前 verdict 输出 ⚠️🔴 而 rc 恒 0
+    # （F1 假安心家族：下游读 rc 会把 ai_suspect 当成功）。契约对齐 pp 退出码语义：
+    # pass→0；review/ai_suspect→1（ran but did not pass）。--json 消费方看 verdict
+    # 字段不受影响；pp_doctor 的 --help 守卫走早退路径 rc=0 不变。
+    result = gate(args[0], json_out="--json" in sys.argv)
+    sys.exit(0 if result.get("verdict") == "pass" else 1)

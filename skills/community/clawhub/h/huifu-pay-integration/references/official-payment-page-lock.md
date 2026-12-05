@@ -1,7 +1,9 @@
 # 支付官方接口页来源锁
 
-- 来源快照日期：`2026-11-04`
-- 页面数：`57`（基础44页；累计追加13页，本轮新增6页）
+- 基础快照日期：`2026-11-04`
+- 追加接口复核日期：`2026-11-26`
+- 本次单独复核：分润明细查询/下载
+- 页面数：`62`（基础44页；累计追加18页，本轮新增0页）
 - 用途：复核字段、类型、长度、必填条件和接口边界；普通接入回答仍使用对应原子 reference。
 
 | 页面 | 官方 URL | 本地原子 reference | SHA-256 |
@@ -63,6 +65,11 @@
 | 批量出金交易查询 | https://paas.huifu.com/partners/api/doc/api_plcjjycx.md | `payout-batch-query.md` | `99f34f8a7787d4a0c5920df14fe35e70fc715a6719f4c0d78b5cee752e85a458` |
 | 结算记录查询 | https://paas.huifu.com/partners/api/doc/jyjs/qx/api_jsjlfycx.md | `payout-settlement-query.md` | `d04126694730c33755a50bd8600314c387f807d6ddec44bcbb0854c6411fd4c2` |
 | DM取现额度查询 | https://paas.huifu.com/partners/api/doc/jyjs/qx/api_DMqxedcx.md | `payout-dm-quota-query.md` | `494415e9a7aa7f93249845ba587db28cb178224b2b7452280f715315024a2339` |
+| 微信用户标识查询 | https://paas.huifu.com/partners/api/doc/smzf/api_wxyhbs.md | `wechat-user-id.md` | `5e199e5c85c48e2efab4162f1294b1b102eb428aaf15bca30e5ea831592298e9` |
+| 服务商分润月/日汇总数据查询 | https://paas.huifu.com/partners/api/doc/fz/api_fz_fws_cx.md | `profit-channel-query.md` | `9017c148ebd58d67d77f0a4faca1188c78c3c7e88f03bbe41651d3cae7624de9` |
+| 商户分润月/日汇总数据查询 | https://paas.huifu.com/partners/api/doc/fz/api_fz_sh_cx.md | `profit-merchant-query.md` | `1bb6a3f95f6ecb405b0e99bf0fc26b3ecb3689b523adfdf47741710bd0f4453b` |
+| 分润明细查询/下载 | https://paas.huifu.com/partners/api/doc/fz/api_fz_mx_cx.md | `profit-detail-query.md` | `855501a95c3b8ad107387b3af078f02733d1b654657529cec116b72871c315e0` |
+| 电子回单查询 | https://paas.huifu.com/partners/api/doc/api_dzhdcx.md | `electronic-receipt-query.md` | `8f23397a1463f9a2c2fb035d52e316d9884eb2a5687a956096eb4ee41dd11d91` |
 
 ## 使用规则
 

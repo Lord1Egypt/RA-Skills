@@ -1,0 +1,6 @@
+[
+ {"id": 101, "from_email": "a@brandalphahq.com", "warmup_details": {"warmup_reputation": "62%"}, "_warmup_stats": {"sent_count": 500, "spam_count": 156}},
+ {"id": 102, "from_email": "b@brandalphahq.com", "warmup_details": {"warmup_reputation": "70%"}, "_warmup_stats": {"sent_count": 500, "spam_count": 156}},
+ {"id": 103, "from_email": "c@usebrandalpha.com", "warmup_details": {"warmup_reputation": "100%"}, "_warmup_stats": {"sent_count": 0, "spam_count": 0}},
+ {"id": 104, "from_email": "d@brandbetamail.com", "warmup_details": null, "_warmup_stats_error": "GET https://server.smartlead.ai/api/v1/email-accounts/104/warmup-stats returned HTTP 404"}
+]

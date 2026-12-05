@@ -66,7 +66,7 @@ Nasal has operators similar to most C-family languages. Note that `+` is for ari
 "88" ~ "88" == "8888"; # string
 "88" ~ 88 == 88 ~ "88"; # same
 ```
-Nasal does not support operator `++`, `--`, and `**`. Use `+=`, `-=`, and `math.pow()` instead.
+Nasal does not support operator `++`, `--`, `<<`, `>>`, and `**`. Use `+=`, `-=`, `x * n`, `int(x / n)` (`n` is a power of 2) and `math.pow()` instead.
 
 Null-safe chaining and null-access operators are also supported:
 ```nasal

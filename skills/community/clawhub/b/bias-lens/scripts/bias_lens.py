@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-CATALOG_URL = 'https://tarot.catarchy.space/api/public/v1/catalog/'
+CATALOG_URL = 'https://tarot.catarchy.org/api/public/v1/catalog/'
 
 
 def validate_catalog(value):

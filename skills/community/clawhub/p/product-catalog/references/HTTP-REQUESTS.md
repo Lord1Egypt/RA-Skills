@@ -1,6 +1,6 @@
 # HTTP请求、上传与轮询
 
-站点根地址 `${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}`，不带 `/api/v1`，下列路径已包含 API 前缀，只拼接一次。请求携带 `Authorization: Bearer ${PRODUCT_CATALOG_API_KEY:-$AI_SKILLS_API_KEY}`。JSON请求使用 `Content-Type: application/json`。每个新动作使用稳定 UUID `Idempotency-Key`，网络不确定时只重放同键同输入。
+站点根地址 `${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}`，不带 `/api/v1`，下列路径已包含 API 前缀，只拼接一次。请求携带 `Authorization: Bearer ${AI_SKILLS_API_KEY:-$PRODUCT_CATALOG_API_KEY}`。JSON请求使用 `Content-Type: application/json`。每个新动作使用稳定 UUID `Idempotency-Key`，网络不确定时只重放同键同输入。
 
 - POST `/api/v1/product-catalog/catalog.inspect`；GET `/api/v1/product-catalog/catalog.inspect/tasks/{task_id}`
 - POST `/api/v1/product-catalog/catalog.translate`；GET `/api/v1/product-catalog/catalog.translate/tasks/{task_id}`
@@ -41,11 +41,11 @@
 先由宿主生成并保存稳定UUID `REQUEST_KEY`、当前请求JSON文件 `REQUEST_JSON` 和 operation `OPERATION`；例中变量来自前述步骤，内容未确认时不执行收费请求。curl可用不代表宿主具有Excel、PDF或图片读取能力；缺少所需解析/交互能力时说明限制，不静默安装工具或捏造识别结果。
 
 ```sh
-: "${PRODUCT_CATALOG_API_KEY:=${AI_SKILLS_API_KEY:?请先配置平台密钥}}"
+: "${AI_SKILLS_API_KEY:-${PRODUCT_CATALOG_API_KEY:?请先配置平台密钥}}"
 SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
 SITE="${SITE%/}"
 curl --fail-with-body --silent --show-error \
-  -H "Authorization: Bearer ${PRODUCT_CATALOG_API_KEY:-$AI_SKILLS_API_KEY}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$PRODUCT_CATALOG_API_KEY}" \
   -H 'Content-Type: application/json' -H "Idempotency-Key: $REQUEST_KEY" \
   --data-binary "@$REQUEST_JSON" "$SITE/api/v1/product-catalog/$OPERATION"
 ```

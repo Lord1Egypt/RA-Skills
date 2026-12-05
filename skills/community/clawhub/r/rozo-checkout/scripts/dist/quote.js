@@ -6,6 +6,22 @@ const require = __rozoCreateRequire(import.meta.url);
 const __filename = __rozoFileURLToPath(import.meta.url);
 const __dirname = __rozoDirname(__filename);
 
+// scripts/src/lib/boolean-flag.mjs
+function booleanFlag(argv, index, ErrorType) {
+  const token = argv[index];
+  const equal = token.indexOf("=");
+  let value;
+  if (equal !== -1) {
+    value = token.slice(equal + 1);
+  } else if (/^(?:true|false|on|off|yes|no|0|1)$/i.test(argv[index + 1] ?? "")) {
+    value = argv[++index];
+  }
+  if (value !== void 0 && value !== "true" && value !== "false") {
+    throw new ErrorType("BAD_VALUE", `${token.split("=")[0]} accepts only true or false.`);
+  }
+  return { enabled: value !== "false", index };
+}
+
 // scripts/src/lib/support.mjs
 var SUPPORT = Object.freeze({
   email: "hi@rozo.ai",
@@ -24,6 +40,7 @@ var EXIT_USAGE = 2;
 function redact(text) {
   if (text === null || text === void 0) return text;
   let s = typeof text === "string" ? text : String(text);
+  s = s.replace(/(Solana error #\d+); Decode this error by running `[^`\n]*`/g, "$1");
   s = s.replace(/0x[0-9a-fA-F]{64}/g, "0x<redacted>");
   s = s.replace(/\b[0-9a-fA-F]{64}\b/g, "<redacted>");
   s = s.replace(/\b[1-9A-HJ-NP-Za-km-z]{80,90}\b/g, "<redacted>");
@@ -37,6 +54,8 @@ function redact(text) {
   });
   s = s.replace(/\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 <redacted>");
   s = s.replace(/\bak_[A-Za-z0-9_-]{8,}/g, "ak_<redacted>");
+  s = s.replace(/\bac_(live|test)_[A-Za-z0-9_-]{8,}/g, "ac_$1_<redacted>");
+  s = s.replace(/\bacbind_(live|test)_[A-Za-z0-9_-]{8,}/g, "acbind_$1_<redacted>");
   s = s.replace(
     /\b(api[-_]?key|apikey|access[-_]?token|auth[-_]?token|secret|token|password|passwd|pwd)\b(\s*[:=]\s*)("?)[A-Za-z0-9._~+/=-]{6,}\3/gi,
     "$1$2<redacted>"
@@ -103,7 +122,17 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
-      const key = a.slice(2);
+      const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run"].includes(key)) {
+        const flag = booleanFlag(argv, i, SkillError);
+        out[key] = flag.enabled;
+        i = flag.index;
+        continue;
+      }
+      if (a.includes("=")) {
+        out[key] = a.slice(a.indexOf("=") + 1);
+        continue;
+      }
       const next = argv[i + 1];
       if (next === void 0 || next.startsWith("--")) {
         out[key] = true;
@@ -114,6 +143,10 @@ function parseArgs(argv) {
     } else {
       out._.push(a);
     }
+  }
+  const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out);
+  if (out._.length > (hasNamedTarget ? 0 : 1)) {
+    throw new SkillError("BAD_VALUE", "Unexpected additional command argument.");
   }
   return out;
 }
@@ -158,6 +191,7 @@ function extractLinkId(urlOrId) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
+  if (true) return "0.1.37";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -296,13 +330,164 @@ function postJson(url, body, opts) {
   return request("POST", url, { ...opts, body });
 }
 
+// scripts/src/lib/utm.mjs
+function normalizeUtmSource(value) {
+  if (typeof value !== "string") return null;
+  const s = value.trim().toLowerCase();
+  if (!s || s.length > 100 || !/^[a-z0-9][a-z0-9._-]*$/.test(s)) return null;
+  return s;
+}
+
+// scripts/src/lib/identity.mjs
+import crypto2 from "node:crypto";
+
+// scripts/src/lib/prefs.mjs
+import fs2 from "node:fs";
+import path2 from "node:path";
+import os2 from "node:os";
+
+// scripts/src/lib/state.mjs
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
+function stateRoot() {
+  return process.env.ROZO_CHECKOUT_STATE_DIR || path.join(os.homedir(), ".rozo-checkout", "state");
+}
+function writeAtomic(file, data) {
+  const dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true, mode: 448 });
+  const tmp = path.join(dir, `.${path.basename(file)}.${crypto.randomBytes(6).toString("hex")}.tmp`);
+  const fd = fs.openSync(tmp, "wx", 384);
+  try {
+    fs.writeFileSync(fd, JSON.stringify(data, null, 2) + "\n", "utf8");
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmp, file);
+}
+
+// scripts/src/lib/prefs.mjs
+function prefsPath() {
+  const root = process.env.ROZO_CHECKOUT_STATE_DIR ? path2.dirname(stateRoot()) : path2.join(os2.homedir(), ".rozo-checkout");
+  return path2.join(root, "prefs.json");
+}
+var ALLOWED = ["lastPayerAddress", "lastAddressFamily", "lastPreset", "installId", "updatedAt"];
+var INSTALL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+var LOCK_WAIT_MS = 2e3;
+var LOCK_STALE_MS = 1e4;
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function withPrefsLock(fn) {
+  const lock = `${prefsPath()}.lock`;
+  fs2.mkdirSync(path2.dirname(lock), { recursive: true, mode: 448 });
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (; ; ) {
+    try {
+      fs2.closeSync(fs2.openSync(lock, "wx", 384));
+      break;
+    } catch (err) {
+      if (err.code !== "EEXIST") throw err;
+    }
+    try {
+      if (Date.now() - fs2.statSync(lock).mtimeMs > LOCK_STALE_MS) {
+        fs2.rmSync(lock, { force: true });
+        continue;
+      }
+    } catch {
+      continue;
+    }
+    if (Date.now() > deadline) return void 0;
+    sleepSync(10);
+  }
+  try {
+    return fn();
+  } finally {
+    fs2.rmSync(lock, { force: true });
+  }
+}
+var USER_FIELDS = ["lastPayerAddress", "lastAddressFamily", "lastPreset"];
+function readPrefs() {
+  let raw;
+  try {
+    raw = fs2.readFileSync(prefsPath(), "utf8");
+  } catch {
+    return null;
+  }
+  let doc;
+  try {
+    doc = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) return null;
+  const out = {};
+  for (const k of ALLOWED) {
+    const v = doc[k];
+    if (typeof v === "string" && v.trim()) out[k] = v.trim();
+  }
+  return Object.keys(out).length ? out : null;
+}
+function savePrefs(update, { installIdIfAbsent } = {}) {
+  try {
+    const saved = withPrefsLock(() => {
+      const existing = readPrefs() || {};
+      const next = { ...existing };
+      for (const k of USER_FIELDS) {
+        const v = update?.[k];
+        if (typeof v === "string" && v.trim()) next[k] = v.trim();
+      }
+      if (!INSTALL_ID_RE.test(String(existing.installId ?? "")) && INSTALL_ID_RE.test(String(installIdIfAbsent ?? ""))) {
+        next.installId = installIdIfAbsent;
+      }
+      next.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      writeAtomic(prefsPath(), next);
+      return next;
+    });
+    return saved ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// scripts/src/lib/identity.mjs
+function isValidInstallId(value) {
+  return typeof value === "string" && INSTALL_ID_RE.test(value);
+}
+function attributionDisabled(env = process.env) {
+  const v = String(env.ROZO_CHECKOUT_ANON_ID ?? "").trim().toLowerCase();
+  return ["off", "0", "false", "no"].includes(v);
+}
+function getOrCreateInstallId() {
+  const existing = readPrefs()?.installId;
+  if (isValidInstallId(existing)) return existing;
+  const saved = savePrefs({}, { installIdIfAbsent: crypto2.randomUUID().toLowerCase() });
+  if (isValidInstallId(saved?.installId)) return saved.installId;
+  const onDisk = readPrefs()?.installId;
+  return isValidInstallId(onDisk) ? onDisk : crypto2.randomUUID().toLowerCase();
+}
+
 // scripts/src/lib/api.mjs
 var MPP_BASE = process.env.ROZO_CHECKOUT_MPP_BASE || "https://apiserver.mpprouter.dev/v1/services/rozo-agent-api";
 var CLIENT_LABEL = `rozo-checkout-cli/${PKG_VERSION}`;
 var ATTRIBUTION_CLIENT = `rozo-checkout-skill/${PKG_VERSION}`;
 var INTENTS_BASE = process.env.ROZO_CHECKOUT_INTENTS_BASE || "https://intentapiv4.rozo.ai/functions/v1/payment-api";
-async function quoteInvoice({ url, linkId, beta }) {
-  const body = url ? { url } : { payment_id: linkId };
+function buildOpenClawQuoteAttribution({ utmSource, env = process.env, installId = getOrCreateInstallId } = {}) {
+  const source = normalizeUtmSource(utmSource !== void 0 ? utmSource : env.ROZO_CHECKOUT_UTM_SOURCE);
+  if (source !== "openclaw" && source !== "openclaw-first-touch") return void 0;
+  if (attributionDisabled(env)) return void 0;
+  try {
+    const id = installId();
+    return isValidInstallId(id) ? { utm_source: source, install_id: id } : void 0;
+  } catch {
+    return void 0;
+  }
+}
+async function quoteInvoice({ url, linkId, beta, utmSource }) {
+  const attribution = buildOpenClawQuoteAttribution({ utmSource });
+  const body = { ...url ? { url } : { payment_id: linkId }, ...attribution ? { attribution } : {} };
   return postJson(withBeta(`${MPP_BASE}/quote-invoice`, beta), body);
 }
 function withBeta(url, beta) {
@@ -368,7 +553,11 @@ var NATIVE_COINS = Object.freeze({
   "137:POL": { chainId: "137", symbol: "POL", decimals: 18 },
   "900:SOL": { chainId: "900", symbol: "SOL", decimals: 9 }
 });
-var NATIVE_MAX_USD = 3500;
+var NATIVE_MAX_USD = 12750;
+var POL_MAX_USD = 3500;
+function nativeMaxUsdFor(symbol) {
+  return String(symbol || "").trim().toUpperCase() === "POL" ? POL_MAX_USD : NATIVE_MAX_USD;
+}
 var NATIVE_MIN_USD_FALLBACK = Object.freeze({ "1:ETH": 1 });
 var AmountError = class extends Error {
   constructor(code, message) {
@@ -450,11 +639,12 @@ function nativeOfferFor({ chainId, tokenSymbol, supportedSources, nativeMinUsd, 
     };
   }
   {
-    if (usd > NATIVE_MAX_USD) {
+    const maxUsd = nativeMaxUsdFor(sym);
+    if (usd > maxUsd) {
       return {
         ok: false,
         code: "NATIVE_AMOUNT_TOO_HIGH",
-        reason: `Native coin orders are limited to $${NATIVE_MAX_USD} per invoice; this one is $${usd}. Pay with USDC or USDT instead.`,
+        reason: `This invoice is too large for ${sym} ($${usd} including the service fee); ${sym === "POL" ? `POL takes invoices up to $${POL_MAX_USD.toLocaleString("en-US")}` : "ETH, BNB and SOL take OpenRouter invoices of up to 10,000 credits"}. Pay with USDC or USDT instead.`,
         minUsd
       };
     }
@@ -752,7 +942,11 @@ async function main(argv) {
     chosenSource = { chainId, tokenSymbol };
   }
   const now = Date.now();
-  const quote = await quoteInvoice({ url: String(url), beta: ZEC_BETA_PARAM });
+  const quote = await quoteInvoice({
+    url: String(url),
+    beta: ZEC_BETA_PARAM,
+    utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0
+  });
   const snapshot = snapshotFromQuote(quote);
   const payability = derivePayable(snapshot, now);
   const nativeOffered = Object.values(NATIVE_COINS).map((c) => ({
@@ -814,7 +1008,7 @@ async function main(argv) {
     routerSupportedSources: quote?.supportedSources && typeof quote.supportedSources === "object" ? quote.supportedSources : null,
     nativeOffered,
     zecShielded,
-    nativeNote: "Native coins are exact-out: the coin amount is fixed at order creation and its price is locked only until quoteExpiresAt. Up to $3,500 per invoice; native ETH on Ethereum needs $1.",
+    nativeNote: "Native coins are exact-out: the coin amount is fixed at order creation and its price is locked only until quoteExpiresAt. ETH, BNB and SOL: OpenRouter invoices of up to 10,000 credits (about $10,500); POL: up to $3,500; native ETH on Ethereum needs $1.",
     quoteReceipt: quote?.quoteReceipt ?? null,
     quoteReceiptTtlSeconds: 60,
     quoteReceiptNote: "Short-lived (~60s). create-order.js takes its own fresh quote; do not carry this over.",

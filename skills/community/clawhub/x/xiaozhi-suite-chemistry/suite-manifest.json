@@ -1,0 +1,13 @@
+{
+  "suiteId": "xiaozhi-suite-chemistry",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-chemistry-problem-coach",
+  "subskills": [
+    "subskills/xiaozhi-chemistry-problem-coach/SKILL.md",
+    "subskills/xiaozhi-chemistry-error-dna/SKILL.md",
+    "subskills/xiaozhi-chemistry-notation-coach/SKILL.md",
+    "subskills/xiaozhi-chemistry-micro-visualizer/SKILL.md",
+    "subskills/xiaozhi-chemistry-lab-coach/SKILL.md"
+  ]
+}

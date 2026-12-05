@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "updated": "2026-11-16",
+  "version": "1.2.0",
+  "updated": "2026-12-03",
   "cards": [
     {
       "name": "复古印刷信息图",
@@ -318,6 +318,23 @@
       "engine": "imagegen",
       "verified": false,
       "verified_with": "草稿，待人工确认后出图验证"
+    },
+    {
+      "name": "波普艺术网点风",
+      "file": "library/cards/风格卡_波普艺术网点风.md",
+      "reference": "examples/波普艺术网点风_demo_我用AI做了X.png",
+      "vibe": "高饱和撞色+本戴网点纹理+漫画爆炸框/对话气泡，沃霍尔式波普海报感，天生大声自带热闹",
+      "ratio": "3:4 竖 / 1:1",
+      "use_cases": [
+        "观点输出",
+        "热点评论",
+        "产品卖点",
+        "活动预告",
+        "青年文化"
+      ],
+      "engine": "html",
+      "verified": true,
+      "verified_with": "「我用AI做了X」HTML demo 实测，网点/爆炸框/错版标题/圆标签复现，文字零错"
     }
   ]
 }

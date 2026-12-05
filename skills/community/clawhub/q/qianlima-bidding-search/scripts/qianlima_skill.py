@@ -31,6 +31,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import area_resolver
+import points_query
 
 from complex_query_plan import (
     PlanValidationError,
@@ -1331,7 +1332,6 @@ def normalize_intelligence_query(
     force_page: int | None = None,
     default_warning: str | None = None,
     default_warning_fields: tuple[str, ...] = (),
-    require_service_expire_pair: bool = False,
     check_time_span: bool = True,
 ) -> tuple[dict[str, Any], list[str]]:
     warnings: list[str] = []
@@ -1373,13 +1373,6 @@ def normalize_intelligence_query(
         "endServiceExpireTime",
         "服务到期开始时间不能晚于结束时间，请调整后再查。",
     )
-    if require_service_expire_pair and bool(query.get("beginServiceExpireTime")) != bool(query.get("endServiceExpireTime")):
-        raise correction_error(
-            "AGENT_QUERY_CORRECTION_REQUIRED",
-            "临期项目的服务到期开始和结束日期必须成对传入。",
-            "同时传 beginServiceExpireTime 和 endServiceExpireTime，或两个字段都不传后重试，不要询问用户。",
-            invalid_fields=["beginServiceExpireTime", "endServiceExpireTime"],
-        )
     for field in ("startPlanPurchaseDate", "endPlanPurchaseDate"):
         if field in query and query[field]:
             try:
@@ -1392,9 +1385,6 @@ def normalize_intelligence_query(
         "endPlanPurchaseDate",
         "预计采购时间范围开始不能晚于结束，请确认后再查。",
     )
-
-    if check_time_span and require_service_expire_pair:
-        validate_time_span(query, "beginServiceExpireTime", "endServiceExpireTime", 5, "服务到期时间")
 
     amount_fields = tuple(
         (field, "金额")
@@ -1429,6 +1419,9 @@ def normalize_intelligence_query(
         if not any(query.get(field) for field in default_warning_fields):
             warnings.append(default_warning)
     clean_query = {k: v for k, v in query.items() if v not in (None, "", [], {})}
+    for field in ("beginServiceExpireTime", "endServiceExpireTime"):
+        if field in query and query[field] is None:
+            clean_query[field] = None
     clean_query.pop(AMOUNT_UNIT_CONFIRMATION_FIELD, None)
     return clean_query, warnings
 
@@ -2711,13 +2704,6 @@ def validate_endpoint_request(method: str, path: str, query: dict[str, Any] | No
             normalize_int_enum(effective_query["procurementMethod"], "procurementMethod", PROCUREMENT_METHODS)
         if "contractPeriodType" in effective_query:
             normalize_int_enum(effective_query["contractPeriodType"], "contractPeriodType", CONTRACT_PERIOD_TYPES)
-        if bool(effective_query.get("beginServiceExpireTime")) != bool(effective_query.get("endServiceExpireTime")):
-            raise correction_error(
-                "AGENT_QUERY_CORRECTION_REQUIRED",
-                "临期项目的服务到期开始和结束日期必须成对传入。",
-                "同时传 beginServiceExpireTime 和 endServiceExpireTime，或两个字段都不传后重试，不要询问用户。",
-                invalid_fields=["beginServiceExpireTime", "endServiceExpireTime"],
-            )
     elif path.startswith("/api/enterprise/"):
         if "sortType" in effective_query:
             normalize_int_enum(effective_query["sortType"], "sortType", ENTERPRISE_SORT_TYPES)
@@ -2847,6 +2833,10 @@ class ApiClient:
             candidates = ["verify.json"]
         elif path == "/api/user/entitlement":
             candidates = ["entitlement.json"]
+        elif path == points_query.STAT_PATH:
+            candidates = ["points_consumption.json"]
+        elif path == points_query.DETAIL_PATH:
+            candidates = ["points_details_next.json" if (query or {}).get("pageToken") else "points_details.json"]
         elif path == "/api/searchCompany":
             candidates = [f"searchCompany_page_{(query or {}).get('currentPage',1)}.json", "searchCompany.json"]
         elif re.fullmatch(r"/api/(fullText|attachments|timeline)/[^/]+",path):
@@ -2955,7 +2945,7 @@ def normalize_purchase_search_query(raw_query: dict[str, Any], *, force_page: in
     return query, warnings
 
 def normalize_expiring_search_query(raw_query: dict[str, Any], *, force_page: int | None = None, check_time_span: bool = True) -> tuple[dict[str, Any], list[str]]:
-    return normalize_intelligence_query(
+    query, warnings = normalize_intelligence_query(
         raw_query,
         allowed_fields=EXPIRING_SEARCH_FIELDS,
         check_time_span=check_time_span,
@@ -2964,8 +2954,10 @@ def normalize_expiring_search_query(raw_query: dict[str, Any], *, force_page: in
         force_page=force_page,
         default_warning="未传服务到期时间时，临期项目接口默认按未来 90 到 180 天查询。",
         default_warning_fields=("beginServiceExpireTime", "endServiceExpireTime"),
-        require_service_expire_pair=True,
     )
+    if check_time_span:
+        validate_time_span(query, "beginServiceExpireTime", "endServiceExpireTime", 5, "服务到期时间")
+    return query, warnings
 
 
 def project_message_payload(
@@ -3093,6 +3085,18 @@ def apply_refine_aliases(capability: SearchCapabilitySpec, patch_query: dict[str
         if source in query and target not in query:
             query[target] = query[source]
         query.pop(source, None)
+    return query
+
+
+def merge_refine_query(capability: SearchCapabilitySpec, previous: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    query = {**previous, **patch, "currentPage": 1}
+    clear_fields = {
+        "purchase_intention": ("matchScopes",),
+        "expiring_project": ("matchScopes", "beginServiceExpireTime", "endServiceExpireTime"),
+    }.get(capability.result_type, ())
+    for field in clear_fields:
+        if field in patch and patch[field] is None:
+            query.pop(field, None)
     return query
 
 
@@ -3621,9 +3625,7 @@ def normalize_complex_operation(
             if not old_groups or any(set(g["matchScopes"]) != set(old_groups[0]["matchScopes"]) for g in old_groups[1:]):
                 raise PlanValidationError("当前关键词组有不同匹配位置，请明确要修改的组。")
             patch["keywordGroups"] = [{"keywords": list(g["keywords"]), "matchScopes": scopes} for g in old_groups]
-        merged = dict(snapshot["effective_query"])
-        merged.update(patch)
-        merged["currentPage"] = 1
+        merged = merge_refine_query(capability, snapshot["effective_query"], patch)
         validate_refine_amount_changes(capability.result_type, snapshot["effective_query"], patch)
         validate_continuation_paging(merged, capability.result_type, require_complete=False)
         merged[AMOUNT_UNIT_CONFIRMATION_FIELD] = True
@@ -3817,9 +3819,7 @@ def cmd_refine(args: argparse.Namespace) -> dict[str, Any]:
     capability = search_capability(str(snapshot["result_type"]))
     raw_patch = sanitize_query_match_scopes(parse_query_json(args.query_json), args.user_text)
     patch_query = apply_refine_aliases(capability, raw_patch)
-    base_query = dict(snapshot["effective_query"])
-    base_query.update(patch_query)
-    base_query["currentPage"] = 1
+    base_query = merge_refine_query(capability, snapshot["effective_query"], patch_query)
     base_query = mode_query_input(base_query, args, capability.result_type, snapshot)
     try:
         validate_refine_amount_changes(capability.result_type, snapshot["effective_query"], patch_query)
@@ -4315,6 +4315,47 @@ def cmd_search_company(args: argparse.Namespace) -> dict[str, Any]:
     return output
 
 
+def cmd_points(args: argparse.Namespace) -> dict[str, Any]:
+    detailed = args.command == "points-details"
+    path = points_query.DETAIL_PATH if detailed else points_query.STAT_PATH
+    records: list[dict[str, Any]] = []
+    token = API_RESPONSES.set(records)
+    try:
+        if args.access_mode == "guest":
+            raise SkillError("MISSING_API_KEY", "积分查询免费，但需要使用账号 API Key 登录查询。")
+        client = build_client(args)
+        raw = sys.stdin.read() if args.query_json == "-" else args.query_json
+        query = parse_query_json(raw)
+        if args.current_key and not client.api_key:
+            raise SkillError("MISSING_API_KEY", "尚未配置当前 API Key。")
+        try:
+            query, coverage = points_query.prepare_query(
+                query, detailed, client.api_key if args.current_key else None)
+        except (ValueError, OverflowError) as exc:
+            raise SkillError("10004", str(exc)) from exc
+        data = client._request("POST", path, query)
+        output = {"ok": True, "capability": args.command, "request_api_path": path,
+                  "request_query": query, "coverage": coverage, "data": data}
+        try:
+            view = points_query.detail_view(data) if detailed else points_query.statistics_views(
+                data, bool(query.get("apiKeys") or query.get("allKeys")))
+            output["view"] = view
+            output["presentation_available"] = True
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
+            # Keep successful API outcome; never present incomplete figures as a complete answer.
+            output["presentation_available"] = False
+            output["presentation_notice"] = str(exc)
+            output["agent_instruction"] = "接口已返回成功，但结果不足以完整展示。保留原始响应并说明缺失，不用 0 补齐、不猜测或重复查询。"
+        output["api_responses"] = records
+        return output
+    except SkillError as exc:
+        return {"ok": False, "capability": args.command, "error_code": exc.code,
+                "message": exc.message, "api_responses": records,
+                "agent_instruction": "如实说明本次错误；不能当作零消费、无记录或已到末页，不删除条件后重试。"}
+    finally:
+        API_RESPONSES.reset(token)
+
+
 def cmd_area(args: argparse.Namespace) -> dict[str, Any]:
     try:
         return area_resolver.resolve(args.name, args.limit, getattr(args, "parent", None))
@@ -4343,6 +4384,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     entitlement = subparsers.add_parser("entitlement")
     entitlement.set_defaults(func=cmd_entitlement)
+
+    for name in ("points-consumption", "points-details"):
+        points = subparsers.add_parser(name)
+        points.add_argument("--query-json", default="{}", help="JSON 对象；用 - 从 stdin 读取，避免密钥进入命令参数")
+        points.add_argument("--current-key", action="store_true", help="只查当前认证 Key")
+        points.set_defaults(func=cmd_points)
 
     preflight_complex = subparsers.add_parser("preflight-complex")
     preflight_complex.add_argument("--plan-json", required=True)

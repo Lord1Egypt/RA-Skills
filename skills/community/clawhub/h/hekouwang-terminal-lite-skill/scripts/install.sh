@@ -130,7 +130,7 @@ info M_INSTALL_NODE_PICKED "$NODE_MGR"
 # ---- 0b. 国内镜像（可选）----
 # 国内网络连不上 GitHub / ghcr.io 时（报错 portable-ruby 下载失败、
 # SSL_ERROR_SYSCALL 连 pkg-containers.githubusercontent.com:443），
-# 用 CN=1 ./scripts/install.sh 启用清华 TUNA 镜像，全程走国内源。
+# 用 CN=1 ./scripts/install.sh 让 Homebrew 走清华 TUNA、oh-my-zsh 仓库走 Gitee。
 MIRROR="https://mirrors.tuna.tsinghua.edu.cn"
 if [ "${CN:-0}" = "1" ]; then
   say M_INSTALL_CN_MIRROR
@@ -140,9 +140,6 @@ if [ "${CN:-0}" = "1" ]; then
   export HOMEBREW_CORE_GIT_REMOTE="$MIRROR/git/homebrew/homebrew-core.git"
   export HOMEBREW_NO_AUTO_UPDATE=1
 fi
-
-# CN 模式下给 github raw 链接套一层代理（绕开 raw.githubusercontent.com 连不上）
-gh() { if [ "${CN:-0}" = "1" ]; then echo "https://ghfast.top/$1"; else echo "$1"; fi; }
 
 # ---- 远程安装脚本：下载 → 打印 sha256 → 默认停下，HKW_ASSUME_YES=1 才自动执行 ----
 # ⛔ 不把 curl 的输出直接管进 bash：代理/镜像返回什么就执行什么，而且 curl 失败时
@@ -172,8 +169,8 @@ fetch_install() {  # fetch_install <url> <名字> [传给安装脚本的参数..
 # ---- 1. Homebrew ----
 if ! command -v brew >/dev/null; then
   say M_INSTALL_BREW
-  # 官方安装脚本本身认上面设的 HOMEBREW_*_GIT_REMOTE，CN 模式只需用代理拉到脚本即可
-  fetch_install "$(gh https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" brew || true
+  # 安装脚本只从官方上游获取；CN 镜像只用于 Homebrew 软件包与仓库。
+  fetch_install "https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh" brew || true
 fi
 # 把 brew 放进当前 shell PATH —— Apple Silicon=/opt/homebrew，Intel=/usr/local，二者都试
 for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
@@ -250,7 +247,7 @@ if [ ! -d "$HOME/.oh-my-zsh" ]; then
   # CN 模式下从 gitee 镜像拉 oh-my-zsh 主体
   [ "${CN:-0}" = "1" ] && export REMOTE="https://gitee.com/mirrors/oh-my-zsh.git"
   RUNZSH=no CHSH=no KEEP_ZSHRC=yes ZSH="$HOME/.oh-my-zsh" \
-    fetch_install "$(gh https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" ohmyzsh "" --unattended || true
+    fetch_install "https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh" ohmyzsh "" --unattended || true
   if [ ! -d "$HOME/.oh-my-zsh" ]; then
     # 没有 omz 就写 zshrc 模板 = 给用户一个 source 不到东西的配置，宁可停在这里
     info M_INSTALL_FETCH_STOP_OMZ

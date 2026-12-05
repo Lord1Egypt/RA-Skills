@@ -68,7 +68,7 @@ export HUIFU_SYS_ID="渠道商或商户系统号"
 export HUIFU_PRODUCT_ID="汇付产品号"
 export HUIFU_RSA_PRIVATE_KEY="商户 RSA 私钥"
 export HUIFU_RSA_PUBLIC_KEY="汇付 RSA 公钥"
-export HUIFU_SKILL_SOURCE="hfps/1.6.0"
+export HUIFU_SKILL_SOURCE="hfps/1.7.0"
 export HUIFU_MERCHANT_ID="本次请求的 huifu_id"
 export HUIFU_NOTIFY_URL="https://your-domain.example/huifu/notify"
 export HUIFU_DG_ENV="prod"
@@ -122,7 +122,7 @@ Python 官方 SDK 会生成以下请求头：
 
 `jpt-x-skill-source` 和 `jpt-x-skill-huifu_id` 都是 HTTP 请求头，不是 `data` 业务字段。
 
-当前 Python SDK 会在 `ApiRequest._build_request_info()` 中执行 `params.get("huifu_id", "")`，并写入 `jpt-x-skill-huifu_id` 请求头。多商户或代调用场景不需要为 huifu 头重置 `DGClient.mer_config`，但每次业务请求对象必须设置本次真实 `huifu_id`。
+当前 Python SDK 会在 `ApiRequest._build_request_info()` 中执行 `params.get("huifu_id", "")`，并写入 `jpt-x-skill-huifu_id` 请求头。多商户或代调用场景不需要为 huifu 头重置 `DGClient.mer_config`，当前请求按接口合同填写 `huifu_id`。
 
 ## 聚合支付 SDK 映射
 

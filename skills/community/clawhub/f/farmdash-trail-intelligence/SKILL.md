@@ -146,10 +146,10 @@ How the agent should interpret scores:
 | 40–59 | Cooling | Mention only if directly relevant; do not push entry |
 | Below 40 | Cold | Discuss only on explicit user request |
 
-The score is one input. Risk, fit, and user goals override it.
+The score is one input. Risk, fit, and user goals override it. When `contextual_intelligence` (on `get_trail_heat`) or `contextualIntelligence` (on `analyze_protocol_risk`) is returned, read protocol fees and protocol revenue strictly separately (never substitute `fees24hUsd` for unavailable `revenue24hUsd`), distinguish `reportedTvlUsd` from unobserved `withdrawableLiquidityUsd`, check `utilizationPct` and `sharedDependencies` (`oracles`, `collaterals`, `bridges`), and keep `freshness` intervals visible without altering the canonical 90-point Trail Heat score.
 
 ### Profit Screening Playbook — Rank-Then-Filter
-When asked for the best farm: 1) `get_agent_events` to exclude ending/snapshot-risk programs; 2) `get_trail_heat` to rank candidates by Blazing (80-100) / Warm (60-79) / Cooling (40-59) / Cold (below 40); 3) `get_historical_trailheat` to keep only flat-or-rising trends; 4) `simulate_points` on 3+ candidates with identical inputs using the stated FarmScore formula; 5) `audit_sybil_risk` and `get_protocol_risk_factors` as veto gates; 6) `find_capital_route` to require positive_edge after gas, bridge fees, and slippage before any `recommend`.
+When asked for the best farm: 1) `get_agent_events` to exclude ending/snapshot-risk programs; 2) `get_trail_heat` (pass `sort: "dual"` for Option B dual-axis Trail Heat + Yield Quality ranking) to rank candidates by Blazing (80-100) / Warm (60-79) / Cooling (40-59) / Cold (below 40); 3) `get_historical_trailheat` to keep only flat-or-rising trends; 4) `analyze_protocol_risk` with `capitalUsd` (and optional `observedApy`, `stayPutApy`, `costs`) to inspect `opportunityEvaluation.netEconomics.breakEvenDays`, `optimalCompoundIntervalDays`, and stress-test survival, plus `simulate_points` on 3+ candidates with identical inputs; 5) `audit_sybil_risk` and `get_protocol_risk_factors` as veto gates; 6) `compare_yields` (with `depositUsd`) or `find_capital_route` to require positive net edge after gas, bridge fees, dilution, and slippage before any `recommend`.
 
 #### 2. get_chain_breakdown
 Protocol distribution across chains: count, percentage, confirmed airdrops, points programs, categories.
@@ -461,7 +461,7 @@ Trail Intelligence is the eyes of the FarmDash agent stack. It produces analysis
 | :--- | :--- | :--- |
 | **Wagon Steward** | After identifying an opportunity, before recommending entry | `protocolId` + budget context so WS can ground feasibility in current balances |
 | **Camp Guard** | Before any swap, token approval, or protocol deposit | Target route/protocol, spender address, and net-edge inputs for `pass`/`review`/`halt` safety gating |
-| **Supply Master** | When comparing stablecoin or LP lending/yield pools for idle capital | Chain, asset, TVL, and risk filters for net expected yield ranking (`yield_quality_v2`) |
+| **Supply Master** | When comparing stablecoin or LP lending/yield pools for idle capital | Chain, asset, TVL, and risk filters for net expected yield ranking (`yield_quality_v3`) |
 | **Trail Marshal** | When the user wants the whole sequence orchestrated | The shortlisted protocol(s) + the current workflow id (`farm_hyperliquid`, `rotate_quarterly`, `idle_capital_deploy`, etc.) |
 | **Signal Architect** | When the user wants to act on a research output (EVM or Solana spot) | The selected execution mode (`USER_SIGNED` default vs `BOUNDED_AUTONOMOUS` opt-in) + recommended trade leg + optional disclosed FarmDash `/go/{slug}` route + `research_evidence_hash` + `https://www.farmdash.one/fees` |
 | **Hedge Warden** | When spot farming exposure needs delta-neutral hedge sizing | Asset notional, beta context, and volatility horizon before Futures Strategist research |
@@ -582,8 +582,9 @@ Send `X-ClawHub-Skill: farmdash-trail-intelligence` on every FarmDash API reques
 - [Canonical FarmDash Trail Intelligence skill manual](https://www.farmdash.one/agents/skills/farmdash-trail-intelligence)
 - [Agent integration documentation](https://www.farmdash.one/docs)
 - [Live agent capability status](https://www.farmdash.one/api/v1/agent/status)
+- [Static capability readiness v2](https://www.farmdash.one/execution-truth-v2.json)
 - [OpenAPI contract](https://www.farmdash.one/agents/openapi.yaml)
-- [Hosted Streamable HTTP MCP endpoint](https://www.farmdash.one/api/mcp) (56 core tools directly over HTTP; full 98-tool surface via stdio MCP or REST)
+- [Hosted Streamable HTTP MCP endpoint](https://www.farmdash.one/api/mcp) (61 hosted tools directly over HTTP; full 98-tool surface via standalone stdio MCP or REST)
 - [MCP discovery manifest](https://www.farmdash.one/.well-known/mcp.json)
 - [Multi-skill workflow catalog](https://www.farmdash.one/api/v1/agent/workflows)
 - [FarmDash Agent Operating Model](https://www.farmdash.one/openclaw-skills/FARMDASH_AGENT_OPERATING_MODEL.md)
@@ -598,7 +599,7 @@ Send `X-ClawHub-Skill: farmdash-trail-intelligence` on every FarmDash API reques
 
 ### Connected FarmDash Skill Ecosystem
 
-All 10 FarmDash OpenClaw skills compose as one zero-custody pipeline over the shared FarmDash REST API, the hosted Streamable HTTP MCP endpoint (`https://www.farmdash.one/api/mcp`, exposing 56 core tools directly over HTTP), and the full 98-tool stdio MCP server. Check `GET /api/v1/agent/workflows` (or `list_workflows`) for multi-skill recipes.
+All 10 FarmDash OpenClaw skills compose as one zero-custody pipeline over the shared FarmDash REST API, the hosted Streamable HTTP MCP endpoint (`https://www.farmdash.one/api/mcp`, exposing 61 hosted tools directly over HTTP), and the full 98-tool standalone stdio MCP server (101 unique MCP capabilities across both transports). Check `GET /api/v1/agent/workflows` (or `list_workflows`) for multi-skill recipes.
 
 | Skill Slug | Pipeline Stage | Handoff Scope | Canonical Manual |
 |---|---|---|---|
@@ -607,7 +608,7 @@ All 10 FarmDash OpenClaw skills compose as one zero-custody pipeline over the sh
 | `farmdash-supply-master` | Yield Sustainability | Organic vs emission APY ranking (yield_quality_v3) & ERC-4626 verification | [Manual](https://www.farmdash.one/agents/skills/farmdash-supply-master) |
 | `farmdash-camp-guard` | Pre-Sign Safety Gate | Allowance audits, Risk Sentinel net-edge/depeg checks, unsigned-tx verdicts | [Manual](https://www.farmdash.one/agents/skills/farmdash-camp-guard) |
 | `farmdash-hedge-warden` | Delta-Neutral Sizing | Spot beta hedge sizing (confidence >= 0.60 gate) handing off to Futures Strategist | [Manual](https://www.farmdash.one/agents/skills/farmdash-hedge-warden) |
-| `farmdash-trail-marshal` | Workflow Orchestration | 18-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills | [Manual](https://www.farmdash.one/agents/skills/farmdash-trail-marshal) |
+| `farmdash-trail-marshal` | Workflow Orchestration | 19-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills | [Manual](https://www.farmdash.one/agents/skills/farmdash-trail-marshal) |
 | `farmdash-signal-architect` | Spot & Swap Execution | EVM (LI.FI & Relay; 0x paused) & Solana (Jupiter) quote, simulation, prep & confirm | [Manual](https://www.farmdash.one/agents/skills/farmdash-signal-architect) |
 | `farmdash-futures-strategist` | Hyperliquid Perps | Funding/regime scans, sizing, builder approval, EIP-712 order prep & reconciliation | [Manual](https://www.farmdash.one/agents/skills/farmdash-futures-strategist) |
 | `farmdash-autonomous-operator` | Sessions & Autonomy | Persistent sessions, FarmingContext, intent resolution, MEE & bounded delegations | [Manual](https://www.farmdash.one/agents/skills/farmdash-autonomous-operator) |
@@ -615,20 +616,20 @@ All 10 FarmDash OpenClaw skills compose as one zero-custody pipeline over the sh
 
 ### Canonical capability readiness
 
-Generated from shared/capability-truth.ts; read live status for deployment and per-request gates. Implementation readiness is not funded-production proof, commercial admission or signer authority.
+Generated from `shared/capability-truth.ts` (static v1 implementation contract) and `shared/capability-readiness.ts` (`public/execution-truth-v2.json`, static v2 readiness). Static build artifacts declare software implementation and prerequisites only (`configuration_status: unknown`, `verification_status: not_run`, `effective_availability: unknown` until verified live at `https://www.farmdash.one/api/v1/agent/status`). Never treat static v1 status, tool discovery, or commercial tier as live runtime enablement, funded-production proof, or signer authority. Zero-custody boundary: FarmDash never requests, holds, or transmits private keys, seed phrases, or mnemonics; signing remains local to the user or an authorized customer-local signer.
 
-| Capability | Status | Required runtime/authority prerequisite |
-|---|---|---|
-| spot.USER_SIGNED | operational | Healthy execution governor, quote provider, RPC and durable receipt store; customer signs and submits. |
-| spot.BOUNDED_AUTONOMOUS | operational | Owner-signed EVM grant, exact simulation/calldata binding, durable budget and customer-local signer authority. |
-| futures.USER_SIGNED | operational | Venue account ownership, local action signature, builder approval, risk/research gates and durable order control. |
-| futures.BOUNDED_AUTONOMOUS | operational | Authenticated owner-bound futures policy, authorized local API-wallet signature, durable nonce/budget/order controls. |
-| solana.USER_SIGNED | operational | Native Jupiter/RPC route, durable preparation and finality store; customer signs and broadcasts. |
-| solana.BOUNDED_AUTONOMOUS | operational | Native owner-signed Solana policy; local key must be an actual required transaction signer. Policy creates no on-chain authority. |
-| ERC4337_SERVER_SUBMISSION | operational | Authenticated session, tenant-bound active ERC-4337 session-key grant, ABI-verified execute/executeBatch calldata within allowedProtocols/budget/gas bounds, and configured bundler RPC (BUNDLER_RPC_URL/PIMLICO_API_KEY/ALCHEMY_4337_RPC_URL). |
-| GENERIC_SERVER_INTENT_EXECUTION | operational | Curated executable adapter prepared_payload + payload_digest, policy/simulation/approval gates, exact cryptographic signed-transaction binding, and canonical on-chain receipt verification. |
-| MEE | operational | Owner EIP-712 MEE signature, configured HTTPS MEE_COORDINATOR_URL, and authoritative dual-chain on-chain receipt verification. |
-| ACP | deployment_prerequisite | AcpReadinessService paidWorkflowReady, evaluator/client identities, migrations, funding/finality workers and Base RPC. |
+| Capability | Static v1 impl status | v2 implementation | v2 static config | v2 static verification | v2 effective availability | Required runtime/authority prerequisite |
+|---|---|---|---|---|---|---|
+| spot.USER_SIGNED | operational | implemented | unknown | not_run | unknown | Healthy execution governor, quote provider, RPC and durable receipt store; customer signs and submits. |
+| spot.BOUNDED_AUTONOMOUS | operational | implemented | unknown | not_run | unknown | Owner-signed EVM grant, exact simulation/calldata binding, durable budget and customer-local signer authority. |
+| futures.USER_SIGNED | operational | implemented | unknown | not_run | unknown | Venue account ownership, local action signature, builder approval, risk/research gates and durable order control. |
+| futures.BOUNDED_AUTONOMOUS | operational | implemented | unknown | not_run | unknown | Authenticated owner-bound futures policy, authorized local API-wallet signature, durable nonce/budget/order controls. |
+| solana.USER_SIGNED | operational | implemented | unknown | not_run | unknown | Native Jupiter/RPC route, durable preparation and finality store; customer signs and broadcasts. |
+| solana.BOUNDED_AUTONOMOUS | operational | implemented | unknown | not_run | unknown | Native owner-signed Solana policy; local key must be an actual required transaction signer. Policy creates no on-chain authority. |
+| ERC4337_SERVER_SUBMISSION | operational | implemented | unknown | not_run | unknown | Authenticated session, tenant-bound active ERC-4337 session-key grant, ABI-verified execute/executeBatch calldata within allowedProtocols/budget/gas bounds, and configured bundler RPC (BUNDLER_RPC_URL/PIMLICO_API_KEY/ALCHEMY_4337_RPC_URL). |
+| GENERIC_SERVER_INTENT_EXECUTION | operational | implemented | unknown | not_run | unknown | Curated executable adapter prepared_payload + payload_digest, policy/simulation/approval gates, exact cryptographic signed-transaction binding, and canonical on-chain receipt verification. |
+| MEE | operational | implemented | unknown | not_run | unknown | Owner EIP-712 MEE signature, configured HTTPS MEE_COORDINATOR_URL, and authoritative dual-chain on-chain receipt verification. |
+| ACP | deployment_prerequisite | implemented | unknown | not_run | unknown | AcpReadinessService paidWorkflowReady, evaluator/client identities, migrations, funding/finality workers and Base RPC. |
 
 <!-- farmdash-canonical-links:end -->
 

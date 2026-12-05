@@ -9,7 +9,8 @@ from LanceDB Pro, official LanceDB list captures, QMD, or Markdown into
 Memory migrations can truncate exports, miss scopes, duplicate content, and
 leave no proof that recall or rollback still works. This toolkit makes those
 risks visible with dry-run manifests, count/ID/hash reconciliation, reviewable
-Markdown staging, and approval-gated cutover.
+Markdown staging, and approval-gated local writes. Production cutover is a
+manual checklist and is not automated.
 
 [中文说明](README.zh-CN.md)
 

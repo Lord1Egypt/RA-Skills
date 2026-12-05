@@ -4,9 +4,12 @@
 
 Every operation of the WordPress API this CLI offers is a command of its own. Read only the group
 you need: `wordpress skill show api-<group>` prints it, as does the file `api/api-<group>.md` beside
-this one. Each command lists its usage and flags as `--help` prints them.
+this one. Each command lists its usage and flags as `--help` prints them. A large group is cut into parts,
+runs of its commands in name order: read the part whose range holds the command.
 
 Effects: `read` changes nothing; `write` changes the service; `destructive` deletes or overwrites there.
+
+## Groups
 
 | Group | Read with | Commands | read | write | destructive |
 |---|---|---|---|---|---|

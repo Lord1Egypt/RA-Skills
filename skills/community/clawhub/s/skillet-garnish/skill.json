@@ -1,8 +1,8 @@
 {
-  "id": "garnish",
-  "version": "0.1.0",
+  "id": "seo-metadata",
+  "version": "0.2.0",
   "tests": [
-    "bash ../../../tests/lint-skills.sh garnish"
+    "bash ../../../tests/lint-skills.sh seo-metadata"
   ],
   "trust_level": "workspace"
 }

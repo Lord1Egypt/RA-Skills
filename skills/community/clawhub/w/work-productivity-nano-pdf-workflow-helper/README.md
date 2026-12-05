@@ -2,7 +2,7 @@
 
 ## Requirement
 
-Validated demand: Agent users show strong demand for Nano Pdf-style workflows on Clawhub. They need practical help fixing bugs, hardening setup and safety, improving reliability, or creating adjacent skills inspired by the same job-to-be-done. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
+Validated demand: Agent users show strong demand for Nano Pdf-style workflows on Clawhub. They need practical help fixing bugs, hardening setup and safety, improving reliability, or creating adjacent skills inspired by the same job-to-be-done. This requirement is supported by 10 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
 
 Audience: AI-agent users, skill authors, maintainers, and teams who want proven popular skill patterns adapted into more reliable or adjacent workflows
 
@@ -10,22 +10,20 @@ Category: `work-productivity`
 
 Demand score: 100/100
 
-Evidence coverage: 12 signals across 3 source families.
+Evidence coverage: 10 signals across 3 source families.
 
 ## Evidence
 
-- clawhub-popular-skill: [Popular Clawhub skill demand: self-improving agent has 495,374 downloads](https://clawhub.ai/skills/self-improving-agent)
-- clawhub-popular-skill: [Popular Clawhub skill demand: Multi Search Engine has 166,519 downloads](https://clawhub.ai/skills/multi-search-engine)
-- clawhub-popular-skill: [Popular Clawhub skill demand: Humanizer has 135,881 downloads](https://clawhub.ai/skills/humanizer)
-- clawhub-popular-skill: [Popular Clawhub skill demand: SkillScan has 183,984 downloads](https://clawhub.ai/skills/skillscan)
-- clawhub-popular-skill: [Popular Clawhub skill demand: AdMapix has 134,617 downloads](https://clawhub.ai/skills/admapix)
-- clawhub-popular-skill: [Popular Clawhub skill demand: Nano Pdf has 124,106 downloads](https://clawhub.ai/skills/nano-pdf)
-- clawhub-popular-skill: [Popular Clawhub skill demand: Nano Banana Pro has 108,983 downloads](https://clawhub.ai/skills/nano-banana-pro)
-- clawhub-popular-skill: [Popular Clawhub skill demand: PollyReach has 102,499 downloads](https://clawhub.ai/skills/pollyreach)
-- hacker-news-ask-hn: [Ask HN: Least cringe AI for natural language?](https://news.ycombinator.com/item?id=50634900)
-- segmentfault-search: [HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
-- segmentfault-search: [javascript](https://segmentfault.com/t/javascript)
-- segmentfault-search: [typescript](https://segmentfault.com/t/typescript)
+- clawhub-popular-skill: [Popular Clawhub skill demand: self-improving agent has 496,210 downloads](https://clawhub.ai/skills/self-improving-agent)
+- hacker-news-ask-hn: [Tell HN: Don't use AI to write your comments or they'll get automatically killed](https://news.ycombinator.com/item?id=50685061)
+- clawhub-popular-skill: [Popular Clawhub skill demand: Multi Search Engine has 166,829 downloads](https://clawhub.ai/skills/multi-search-engine)
+- clawhub-popular-skill: [Popular Clawhub skill demand: Humanizer has 136,189 downloads](https://clawhub.ai/skills/humanizer)
+- clawhub-popular-skill: [Popular Clawhub skill demand: SkillScan has 184,087 downloads](https://clawhub.ai/skills/skillscan)
+- clawhub-popular-skill: [Popular Clawhub skill demand: AdMapix has 134,711 downloads](https://clawhub.ai/skills/admapix)
+- clawhub-popular-skill: [Popular Clawhub skill demand: Nano Pdf has 124,239 downloads](https://clawhub.ai/skills/nano-pdf)
+- clawhub-popular-skill: [Popular Clawhub skill demand: Nano Banana Pro has 109,104 downloads](https://clawhub.ai/skills/nano-banana-pro)
+- clawhub-popular-skill: [Popular Clawhub skill demand: PollyReach has 102,570 downloads](https://clawhub.ai/skills/pollyreach)
+- github-issues: [[Resource]: destiny-verify — Offline MIT CLI & MCP server for PDF %%EOF triage, BiDi Trojan Source & macOS egress audits](https://github.com/cyb3rxp/awesome-soc/issues/60)
 
 ## How This Skill Meets The Requirement
 

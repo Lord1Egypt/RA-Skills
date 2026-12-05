@@ -1,32 +1,39 @@
 ---
 name: launch
-description: "Take an app from a free test address to a real product: own domain, real sign-up emails, privacy and terms pages, payments, an email list, phone and desktop apps, and a go-live check. Use for \"launch\", \"go live\", \"custom domain\", \"real emails\", \"privacy policy\", \"terms\", \"payments\", \"Stripe\", \"subscriptions\", \"newsletter\", \"app store\", \"play store\", \"publish to the app stores\", \"Capacitor\", \"TestFlight\", \"store screenshots\", \"desktop app\", or \"/shipyard:launch\". If the folder has no .shipyard-app.json, do not stop: follow the new-app upgrade guide and do the full standard instead of the launch scripts."
+description: "Take an app from a free test address to a real product: own domain, real sign-up emails, privacy and terms pages, payments, an email list, phone and desktop apps, and a go-live check. Use for \"launch\", \"go live\", \"custom domain\", \"real emails\", \"privacy policy\", \"terms\", \"payments\", \"Stripe\", \"subscriptions\", \"newsletter\", \"app store\", \"play store\", \"publish to the app stores\", \"Capacitor\", \"TestFlight\", \"store screenshots\", \"desktop app\", \"Mac app\", \"Mac utility\", \"menu bar app\", \"iPhone companion\", \"notarize\", \"Mac App Store\", \"social media\", \"Instagram\", \"carousel\", \"post on X\", or \"/shipyard:launch\". If the folder has no .shipyard-app.json, do not stop: follow the new-app upgrade guide and do the full standard instead of the launch scripts."
 ---
 
 # Shipyard launch
 
-> Part of the Shipyard plugin. This skill runs Shipyard's own scripts and key guard, so it does not work on its own. If it was installed by itself (for example through skills.sh, ClawHub, Hermes, pi or aiden) and Shipyard's `scripts/` folder is not on this computer, stop and install the full plugin first by following https://github.com/philipposk/shipyard/blob/main/INSTALL.md, then start again.
+> Part of the Shipyard plugin. It needs the full plugin installed (https://github.com/philipposk/shipyard/blob/main/INSTALL.md): its scripts and key guard do not work on their own.
 
 You take a working app (from `/shipyard:new-app`) to something real users can sign up for, trust and pay. You run every script. The student only does what a human must: buy a domain, paste DNS records at the registrar, verify their identity with Stripe, and pay store fees.
+
+
+## Mandatory publication gate (every framework)
+
+Read `${CLAUDE_PLUGIN_ROOT}/skills/launch/references/publication-gate.md` whenever building, publishing, or reviewing any app, including private and internal apps. This applies to Shipyard templates and general apps, including Vite and static HTML, before any framework-specific routing below. Run the applicable gate before first publication, after deployment on the real production address, and during every app review. Discovery checks apply only to public routes; private apps still require the audience, authentication, authorization and intentional noindex checks. Mark inapplicable public-discovery rows N/A with reasons. Record PASS, FAIL, PENDING or N/A with evidence for every row; do not claim publication readiness while required rows fail or are pending. A review-only request authorizes an audit and report, not fixes, publishing, account changes or submissions. The gate does not grant extra permissions or require unrelated launch services.
+
+## Apple releases (Mac utility, iPhone companion, any Apple store or download)
+
+When building a Mac utility, choosing an iPhone companion, or preparing an Apple release, read `${CLAUDE_PLUGIN_ROOT}/skills/launch/references/apple-app-release-playbook.md` and follow the sections that match the requested distribution path (Mac App Store, notarized direct download, both, iPhone companion, or a shell around the web app). Name the path in chat before any work. The playbook governs native Apple releases (paths A to D) for any app, Shipyard or not; the "stores need a Shipyard app" rule below covers only the Capacitor and Electron shells (path E).
 
 ## First: which app is this?
 
 Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/which-app.mjs" <app folder>` on the current folder when that folder is the app.
 
 - The output says `shipyard`: this folder was made by Shipyard. Continue with the steps below.
-- The output says `general`: this is an existing app Shipyard did not make. Do not stop. Do not say design, ops or launch cannot run and then only change the easy things. Those scripts need a Shipyard app and will refuse; that refusal is expected. Read new-app's `references/upgrade.md` and follow it. That path proposes a real look and brings secrets, sign-in, data isolation, costs, tests, deploys, legal pages and the other build rules up to the same standard.
+- The output says `general`: an existing app Shipyard did not make. Do not stop. Do what runs without Shipyard scripts: domain email works on any domain (`email-check.mjs` and the email skill read public DNS). The go-live check, legal pages, payments and stores need a Shipyard app. The full upgrade lives in new-app's `references/upgrade.md`; offer it for everything else and start it only on a yes. Shared preflight: new-app's `references/which-app.md`.
 - The output says `damaged`: `.shipyard-app.json` is here but broken. Say so. Do not treat the folder as a general app.
 
 ## Rules (always)
 
-- You do the work. Never hand the student a command you could run.
-- Never ask for keys in the chat and never read `~/.shipyard/secrets.env` or `.env*` files. Keys go in the keys file via `node "${CLAUDE_PLUGIN_ROOT}/scripts/secrets-init.mjs"`; scripts show only names with a tick or a cross. Live Stripe keys, Resend keys and SMTP passwords never go in argv, files in the repo, or logs.
-- Plain English, short messages, one question at a time with your recommended answer. Explain any new word in five words or fewer.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/new-app/references/working-rules.md` now, before any other step, and follow it. The rules below only add to it.
+
+- Live Stripe keys, Resend keys and SMTP passwords never go in argv, files in the repo, or logs.
 - **Never fake legal certainty.** Legal text and country notes are drafts and research, not legal or tax advice. Say "draft, have it checked" in chat, in `HANDOFF.md` and in the checklist. The public pages themselves do not carry that wording; the admin Health page does.
 - Real money only after the student says so, in chat, for that step. Test mode first, always.
-- Commits and pushes are the student's call: ask "OK to save this to GitHub?". Never push to a branch that publishes automatically once the app is live; use a branch and a pull request, merge when checks are green, then redeploy with `deploy.mjs`.
-- Helper agents: one model cheaper than yours, mechanical work only (same rule as new-app). Keep legal text, keys, payments, sign-in and the final check on your own model.
-- Every script can be run again safely and accepts `--json` and `--help`. Run `--help` if you are unsure of a flag.
+- After merging, redeploy with `deploy.mjs`.
 
 ## 0. Find the app and check setup
 
@@ -44,7 +51,8 @@ This step is only for a Shipyard app (see First). Use the current folder if it h
 6. **A phone or desktop app** -> `references/stores.md` (all the way to the App Store and Google Play: `stores-audit.md`, `stores-build.md`, `stores-listing.md`, `stores-gotchas.md`)
 7. **Write and reply from my own address in Gmail** (after 1) -> `references/gmail-send-as.md`
 8. **Check if I am ready** -> run the go-live check below, then `references/seo-performance.md` (search setup), `references/search-console.md` (Google verification and sitemaps) and `references/image-rights.md` (image sources audit)
-9. **Receive mail at my domain, ImprovMX, DMARC, owner emails** -> `/shipyard:email`
+9. **Social media profiles and posts** (X, Instagram, Facebook, LinkedIn, YouTube, Reddit) -> `references/social-media.md`
+10. **Receive mail at my domain, ImprovMX, DMARC, owner emails** -> `/shipyard:email`
 
 For options 2 and 4 also read `references/country.md` (rules differ by country: tax, company registration, consumer rights).
 
@@ -82,9 +90,13 @@ Google's screen reads "Sign in to continue to <host>". With Supabase's redirect 
 3. Consent-screen branding (app name, logo, home page, privacy policy and terms from `references/legal.md`, support email on their domain) makes Google show the name. Submit it for verification.
 4. Go-live check: open `https://accounts.google.com/o/oauth2/v2/auth?client_id=<client id>&redirect_uri=storagerelay://https/<host>?id=x&response_type=id_token&scope=openid%20email&nonce=n` (or sign in for real). It must say "to continue to" the app's domain or name, not `supabase.co`, and not `redirect_uri_mismatch`. If it doesn't, it's a cross: fix it, or write it in `HANDOFF.md` as a known limit.
 
+**Pending state is part of launch.** Before launch (and in every review), click each sign-in and sign-up button twice quickly on the live address: one popup or redirect, a spinner with "Signing in…" in the same box, every other sign-in control disabled, and the button back after a closed Google popup or the Back button. The return page must show "Signing you in…", never the form. If an app lacks it, add it from `${CLAUDE_PLUGIN_ROOT}/skills/new-app/references/sign-in-pending.md` before launch; list it as FAIL in a review-only report.
+
+**A second domain is part of launch when there is one.** If the app is also served on a mirror address, follow `references/second-domain.md` (in the new-app skill): the mirror is listed in Supabase Redirect URLs and as an Authorized JavaScript origin on the Google client, sign-in works on it, and canonical, `og:url`, robots and sitemap name only the primary address.
+
 ## Go-live check
 
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/launch-check.mjs" <appDir>` (add `--live` before taking real money). It runs the full verify plus launch checks (legal pages, domain, email, Stripe objects, account deletion, store files). Show the tick/cross list. For each cross say what it means for their users, then fix it or give the one thing the student must do. The admin Health page (`/admin/health`, admins only) shows the same kind of list on the live site.
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/launch-check.mjs" <appDir>` (add `--live` before taking real money). It runs the full verify plus launch checks (legal pages, domain, email, Stripe objects, account deletion, store files). Show the tick/cross list. For each cross say what it means for their users, then fix it or give the one thing the student must do. The admin Health page (`/admin/health`, admins only) shows the same kind of list on the live site. Also register an outside uptime check on `https://<the app>/api/health`, expecting 200 (interval and alerts: the ops skill's `references/health.md`).
 
 ## Hand off
 

@@ -245,17 +245,13 @@ def main():
             print(json.dumps(report, indent=2))
             sys.exit(1)
         # Imported lazily: strategy_engine pulls in the whole strategy stack
-        from playlist_history import log_playlist
         from strategy_engine import create_playlist_from_tracks
 
-        if not create_playlist_from_tracks(report["tracks"], args.name, "Imported with Apple Music DJ."):
+        if not create_playlist_from_tracks(report["tracks"], args.name, "Imported with Apple Music DJ.",
+                                          "import"):
             print("❌ Failed to create playlist.", file=sys.stderr)
             sys.exit(1)
         report["created"] = args.name
-        try:
-            log_playlist(args.name, "import", [t["id"] for t in report["tracks"]])
-        except Exception as e:
-            print(f"⚠️  Could not log to history: {e}", file=sys.stderr)
         print(f"✅ Playlist '{args.name}' created with {len(report['tracks'])} tracks.", file=sys.stderr)
     else:
         print("Preview only — add --create --name \"...\" to build the playlist.", file=sys.stderr)

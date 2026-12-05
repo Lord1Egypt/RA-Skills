@@ -5,7 +5,7 @@ description_zh: "把过大的「必读」源文件瘦身——叙事外置 + 留
 description_en: "Slim an oversized always-read source doc without losing content"
 disable: false
 agent_created: true
-version: "1.0.2"
+version: "1.0.3"
 allowed-tools:
   - Read
 metadata:
@@ -172,6 +172,7 @@ before externalising, and merge deliberately:
   into a public package this way, while a different file (the one everyone expected to be dropped) was the one
   actually excluded.
 - **Do not repair a defect found in a platform-generated artifact when the repair destroys the evidence.**
+- **Count a moved block as verified because its size matches** — compare content hashes after the move; equal byte counts do not prove the text survived verbatim.
   Hand-fixing the symptom makes the next check pass for the wrong reason. Record the observation, leave the
   artifact untouched, and re-check after the next natural regeneration.
 

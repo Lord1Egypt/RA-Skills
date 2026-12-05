@@ -1,11 +1,11 @@
 ---
 name: hekouwang-typora-theme-lite-skill
 slug: hekouwang-typora-theme-lite-skill
-displayName: Typora 主题工程 · Lite（hekouwang）
+displayName: 会勇禾口王 · Typora 主题工程（免费版）
 summary: Typora theme engineering / CJK long-form markdown — tokens.json CSS build, color sampling, contrast/layout audits, font probe. Free V2 light+dark.
 license: MIT
 homepage: https://github.com/huiyonghkw/hekouwang-typora-theme-lite-skill
-version: 2.0.4
+version: 2.0.6
 description: "当需要改 Typora 主题配色/字号/行高、用 tokens 生成 CSS、采样真实色值、排查主题不生效或发布主题库时使用"
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 ---
@@ -19,8 +19,8 @@ clone / 打开本仓后直接读根 `SKILL.md` 即可；本仓不维护 `.claude
 **授权：** Lite Skill 文本与免费主题 / 脚本均为 **MIT**（根 `LICENSE`；说明见 [LICENSE.txt](LICENSE.txt)）。
 专业版六套走私有仓 / SkillPay zip（`hekouwang-typora-theme-skill`），本仓不含付费源码。
 
-> **从 ClawHub / SkillHub 安装的**：平台包可能不含完整 `scripts/` 工作区。
-> 先 `git clone https://github.com/huiyonghkw/hekouwang-typora-theme-lite-skill.git`，下文命令均在仓库根执行。
+> **从 ClawHub / SkillHub 安装的**：平台包会剔除 Inter 字体二进制（SkillHub 拒收）；完整主题请 `git clone`。
+> 下文命令均在仓库根执行。
 
 ## 30 秒速览
 
@@ -37,11 +37,11 @@ clone / 打开本仓后直接读根 `SKILL.md` 即可；本仓不维护 `.claude
 
 ```bash
 python3 scripts/build.py --tier free        # → 仅免费 V2
-python3 scripts/build.py                    # → 同 free（本仓无 edition）
+python3 scripts/build.py                    # → 默认 all（无付费色板时降为 free）
 python3 scripts/test_contrast_check.py     # → 7 个单测（对比度数学 + 出货 CSS）
-python3 scripts/verify_layout.py --all      # → 免费 2 + 付费 12 套 × 7 档窗口、窄屏与表格预检
+python3 scripts/verify_layout.py --all      # → 扫描 theme/hekouwang*.css（有几套测几套）
 python3 scripts/verify_export_pdf.py        # → A4/A5、长代码与长表 PDF 预检
-./scripts/install.sh                        # 装进 Typora（有 edition 时顺带付费 12 套；--free-only / --paid）
+./scripts/install.sh                        # 装进 Typora（检测到付费 CSS 时顺带 V1–V6；--free-only / --paid）
 python3 scripts/verify_render.py --css theme/hekouwang.css \
   --fonts "Hekouwang Sans,Hekouwang Sans Fb" --vars bg-color,text-color
 ```
@@ -124,9 +124,10 @@ scripts/tokens.json      阅读指标真源（_presets.work）+ 字体栈 + 透�
 scripts/palettes.json    免费 V2 配色真源
 edition/scripts/         付费色板 + craft（本地仓；不进公开 git）
 scripts/build.py         默认：有 edition 则 free+paid；公开 CI 用 --tier free
-scripts/pack.sh          打专业版 zip → dist/<version>/…-paid.zip
-scripts/unlock.sh        买家装付费 zip；开发树同步回 edition/
-scripts/install.sh       装进 Typora
+scripts/pack.sh          打专业版 zip → dist/skillpay/…-paid.zip
+scripts/unlock.sh        买家装付费 zip（macOS）；开发树同步回 edition/
+scripts/unlock-windows.ps1  Windows 装付费 zip
+scripts/install.sh       装进 Typora（检测到付费 CSS 时顺带 V1–V6）
 scripts/sample_colors.py 从截图采样真实色值
 scripts/contrast_check.py / test_contrast_check.py
 scripts/verify_layout.py / verify_export_pdf.py / verify_render.py

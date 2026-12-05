@@ -66,6 +66,30 @@ export interface SignedPayment {
   validUntilLedger: number;
 }
 
+/** Check the complete simulated authority against the exact locally built transfer. */
+export function checkedTransferAuthorization(
+  entries: xdr.SorobanAuthorizationEntry[] | undefined,
+  op: xdr.Operation,
+  signer: string,
+): xdr.SorobanAuthorizationEntry {
+  if (entries?.length !== 1) throw new Error("Expected exactly one payment authorization.");
+  const entry = entries[0];
+  const credentials = entry.credentials();
+  if (credentials.switch().name !== "sorobanCredentialsAddress" ||
+      Address.fromScAddress(credentials.address().address()).toString() !== signer) {
+    throw new Error("Payment authorization must belong to the payer.");
+  }
+  const transfer = op.body().invokeHostFunctionOp().hostFunction().invokeContract();
+  const expected = new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(transfer),
+    subInvocations: [],
+  });
+  if (!entry.rootInvocation().toXDR().equals(expected.toXDR())) {
+    throw new Error("Simulated authorization differs from the approved transfer.");
+  }
+  return entry;
+}
+
 /**
  * Sign a SAC transfer.
  *
@@ -130,15 +154,8 @@ export async function signSacTransfer(
     latestLedger +
     Math.ceil(req.maxTimeoutSeconds / CONSERVATIVE_LEDGER_CLOSE_SECONDS);
 
-  if (!sim.result || !sim.result.auth) {
-    throw new Error("Simulation returned no auth entries");
-  }
-
-  const signedAuthEntries = await Promise.all(
-    sim.result.auth.map((entry: xdr.SorobanAuthorizationEntry) =>
-      authorizeEntry(entry, keypair, validUntilLedger, networkPassphrase),
-    ),
-  );
+  const transferAuth = checkedTransferAuthorization(sim.result?.auth, op, signerPubkey);
+  const signedAuth = await authorizeEntry(transferAuth, keypair, validUntilLedger, networkPassphrase);
 
   const preparedTx = rpc.assembleTransaction(builtTx, sim).build();
 
@@ -160,7 +177,7 @@ export async function signSacTransfer(
     .operations()[0]
     .body()
     .invokeHostFunctionOp()
-    .auth(signedAuthEntries);
+    .auth([signedAuth]);
 
   return {
     transactionXdr: envelope.toXDR("base64"),

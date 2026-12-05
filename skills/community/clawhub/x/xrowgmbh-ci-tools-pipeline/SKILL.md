@@ -20,7 +20,7 @@ Prefer catalog components over custom jobs when a component exists for the job t
 3. Select the smallest component set that covers the project:
    - Baseline: `common`, `workflow`, `semantic-release`
    - Hygiene: `label`, `pre-commit`, `spellcheck`, `trivy`
-   - Languages and test runners: `bash-unit-tests`, `lint-javascript`, `lint-json`, `lint-yaml`, `lint-markdown`, `lint-ansible`, `lint-helm`, `lint-tofu`
+   - Languages and test runners: `bashunit`, `lint-javascript`, `lint-json`, `lint-yaml`, `lint-markdown`, `lint-ansible`, `lint-helm`, `lint-tofu`
    - Build and package: `container`, `buildah`, `helm`, `helm-docs`, `package`, `package-skill`, `oras-push`
    - Docs and sites: `docusaurus`, `publish-sitemap`, `publish-wiki`
    - Delivery: `deploy-helm`, `deploy-argocd`, `gitops`, `app-of-apps`

@@ -1,7 +1,7 @@
 ---
 name: "API Design & Documentation Generator"
 description: "AI-powered API design and documentation assistant — generate RESTful/OpenAPI specs, write comprehensive API docs (guides, tutorials, reference), create mock servers, validate API designs, and produce SDK code snippets. Supports OpenAPI 3.0/3.1, AsyncAPI, GraphQL SDL, and major languages. Built for backend developers, API product managers, DevOps engineers, and technical writers who need to design, document, and ship APIs faster. Keywords: API documentation, OpenAPI spec, REST API design, API reference, developer portal, API guide, Swagger, AsyncAPI, GraphQL schema, API validation, mock server, SDK generation, API设计, 接口文档, OpenAPI, Swagger文档."
-version: "1.0.5"
+version: "1.0.6"
 ---
 
 # API Design & Documentation Generator
@@ -306,7 +306,7 @@ Design a REST API for a task management system.
 openapi: 3.0.3
 info:
   title: Task Management API
-  version: 1.0.5
+  version: 1.0.6
   description: API for managing tasks with full CRUD operations
 
 paths:
@@ -705,7 +705,7 @@ curl -X {METHOD} {URL} \
 ```
 ```
 
-## Ecosystem Status (as of 2026-11-25 / 截至 2026-11-25)
+## Ecosystem Status (as of 2026-11-30 / 截至 2026-11-30)
 
 API specification tooling evolves continuously. Confirm against official
 documentation before locking in a choice.
@@ -718,7 +718,7 @@ documentation before locking in a choice.
 | 数据脱敏要求 | 本单位对 PII 字段的对外暴露规则 | 影响示例与 schema 设计 |
 | 代码生成维护方式 | 生成代码是否入仓、如何评审 | 影响 SDK 交付流程 |
 
-**最近动态（截至 2026-11-25，以官方发布为准）**
+**最近动态（截至 2026-11-30，以官方发布为准）**
 1. OpenAPI 3.1 与 JSON Schema 的对齐推动了工具链更新，但旧工具兼容性参差，
    选型时普遍建议先验证门户与生成器支持情况。
 2. 规范即契约（spec-first）与契约测试的结合更为普遍，API 变更在 CI 阶段
@@ -817,7 +817,7 @@ documentation before locking in a choice.
   - Documentation generation
   - Basic validation
 
-**Last Updated**: 2026-11-25
+**Last Updated**: 2026-11-30
 
 ## 本轮增量（2026-11-13）：复核维度与举例补充
 
@@ -945,4 +945,46 @@ documentation before locking in a choice.
 ### 时效性说明
 
 - 本期时效性核查：**截至 2026-11-25**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
+- 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。
+
+## 本轮增量（2026-11-30）：复核维度与举例补充
+
+> 本节为 2026-11-30 例行轮转的净增量记录：新增举例与复核维度均为本期首次出现，与既有条目不重复；仅作方法论参考，需具备相应资质的人员复核后使用。
+
+### 补充举例（按模块，本期新增）
+
+**### 4. API Quality Assurance**：
+
+- 核对清单补一条「契约变更是否由使用者圈选」的占位核对项，由使用者留白标注影响范围标签，草稿不代为改写契约或判定兼容性。
+- 为变更对照新增一张纸面对照：左列列变更类型标签，右列留白记录需人工核实的影响面，不代为生成代码。
+
+**## Status Code Selection Table**：
+
+- 状态码清单补一条「语义是否留白待人工确认」的占位标注位，草稿不代为指派状态码或给出错误结构结论。
+- 为场景登记新增一行「需人工复核的适用边界」占位：标注边界标签，具体取值留白。
+
+### 新增复核维度表（2026-11-30）
+
+> 本表新增「由谁执行 / 数据来源 / 复核要点 / 风险等级 / 适用边界」等维度列，把口径责任、数据来源与人工复核要求落到具体条目。
+
+| 复核维度 | 由谁执行 | 数据来源 | 复核要点 | 风险等级 | 适用边界 |
+| --- | --- | --- | --- | --- | --- |
+| 契约变更留白 | 接口负责人 + 复核人 | 核对清单草稿 | 是否圈选变更范围、未代为判定兼容 | 高 | 纸面对照，接入须人工确认 |
+| 状态码语义占位 | 接口负责人 | 状态码清单草稿 | 是否标注待人工确认、未代为指派 | 中 | 文档记录，不构成接口发布 |
+
+### 适用边界 / 数据最小化 / 执行边界（本期复核与补齐）
+
+**适用边界**：本技能仅用于接口设计核对与状态码口径的纸面草稿的方法论参考与纸面草稿，输出为供使用者自行判断的参考文本；不构成正式结论、专业意见或对外发布内容。涉及正式接口发布、生产部署与对外承诺的场景不适用，应由具备相应资质的人员按既有制度独立完成。
+
+**数据最小化**：本期补齐：示例、清单与提问只保留占位标签与抽象情境描述，不写入可识别个人、客户或机构的信息；草稿阶段即标注需人工复核后再补充任何具体背景。
+
+**执行边界**：本期复核：文中「生成 / 输出 / 形成」均指生成待确认的纸面草稿，由使用者自行决定是否采用；不代为发布、提交、保存或进行任何系统操作。
+
+### 参考同类公开框架的补强（2026-11-30）
+
+> 参考 2026 年公开 API 契约治理实践把「契约先行、以接口描述作为可评审的源、字段与枚举与状态码变更触发破坏性差异检查」「弃用需标记替代项与下线日期、保留迁移路径与兼容窗口」「统一错误结构、明确未知字段容忍策略、版本策略与变更日志同步」「契约测试与消费者回放验证实际行为、静态检查与兼容性测试各司其职」整理为方向性核对清单；强调发布与兼容性判定由具备资质的人员确认，草稿只保留占位维度，不写入具体工具名、端口、日期或自动化动作。
+
+### 时效性说明
+
+- 本期时效性核查：**截至 2026-11-30**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
 - 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。

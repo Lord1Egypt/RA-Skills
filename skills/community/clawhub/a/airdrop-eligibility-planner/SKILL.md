@@ -1,7 +1,7 @@
 ---
 name: airdrop-eligibility-planner
-version: 1.0.0
-description: Plan and track airdrop eligibility work across protocols: criteria, deadlines, and cost per wallet — without sybil behavior. Use when farming announced or likely airdrops with your own wallets.
+version: 1.0.1
+description: "Plan and track airdrop eligibility work across protocols: criteria, deadlines, and cost per wallet — without sybil behavior. Use when farming announced or likely airdrops with your own wallets."
 ---
 
 # Airdrop Eligibility Planner

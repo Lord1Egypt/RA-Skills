@@ -15,6 +15,7 @@
  *   ./node_modules/.bin/tsx skills/check-balance/run.ts --secret-file .stellar-secret
  */
 
+import { loadSecretFromFile } from "./src/secret.js";
 import { Keypair } from "@stellar/stellar-sdk";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -24,21 +25,27 @@ const DEFAULT_OUT = ".stellar-secret";
 function parseArgs() {
   const argv = process.argv.slice(2);
   let out = DEFAULT_OUT;
+  let showPublic = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--out") out = argv[++i];
+    else if (argv[i] === "--show-public") showPublic = true;
     else if (argv[i] === "--force" || argv[i] === "-f") {
       console.error("❌ --force is disabled. Wallet files are never overwritten.");
       console.error("   Use --out <new-file> to create a separate wallet.");
       process.exit(1);
     }
   }
-  return { out };
+  return { out, showPublic };
 }
 
 function main() {
-  const { out } = parseArgs();
+  const { out, showPublic } = parseArgs();
   const outPath = path.resolve(process.cwd(), out);
 
+  if (showPublic) {
+    console.log(Keypair.fromSecret(loadSecretFromFile(outPath)).publicKey());
+    return;
+  }
   if (fs.existsSync(outPath)) {
     console.error(
       `❌ ${out} already exists. Refusing to overwrite an existing wallet.`,
@@ -62,7 +69,7 @@ function main() {
     "\n";
 
   // Write with mode 600 (owner read/write only).
-  const fd = fs.openSync(outPath, "w", 0o600);
+  const fd = fs.openSync(outPath, "wx", 0o600);
   try {
     fs.writeSync(fd, body);
   } finally {

@@ -125,6 +125,13 @@ function buildHelp(schema, usage, examples = []) {
     lines.push(`  ${flag}\t${alias}\t${placeholder}\t${def.desc}${defHint}`);
   }
   lines.push("  --help\t-h\t\t显示帮助信息");
+  lines.push("  --version\t-V\t\t打印技能版本（stdout）后退出");
+  lines.push(
+    "  --doctor\t\t\t检查 Node / TOKEN 格式 / HTTPS 连通（不创建计费任务）",
+  );
+  lines.push(
+    "  --dry-run\t\t\t只校验参数并打印 JSON 信封，不上传、不消耗额度",
+  );
   if (examples.length > 0) {
     lines.push("\n示例:");
     examples.forEach((ex) => lines.push(`  ${ex}`));

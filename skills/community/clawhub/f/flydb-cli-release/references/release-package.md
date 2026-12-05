@@ -12,6 +12,8 @@ https://github.com/zzxCoding/Flydb/releases/download/v<version>/flydb-cli-<versi
 https://gitee.com/zzhenxuan/Flydb/releases/download/v<version>/flydb-cli-<version>.zip
 ```
 
+[GitHub Release v0.3.10](https://github.com/zzxCoding/Flydb/releases/tag/v0.3.10) 提供 CLI ZIP 和同名 `.sha256` 文件；未核验该版本的 Gitee 附件。
+
 tag `v<version>` 必须对应同版本 `flydb-cli-<version>.zip`，不能混用 tag 与资产版本。解压后得到基目录 `flydb-cli-<version>/`，布局如下：
 
 | 路径 | 内容 |
@@ -44,7 +46,7 @@ tag `v<version>` 必须对应同版本 `flydb-cli-<version>.zip`，不能混用 
    unzip -t "$FLYDB_ZIP"
    unzip -q "$FLYDB_ZIP" -d "$FLYDB_INSTALL_PARENT"
    ```
-3. **按 URL 模式下载**：前两步都没有时，从 Release 下载——GitHub 优先；国内网络访问 GitHub 慢或失败时改用 Gitee 镜像同型 URL。下载是运行时动作；离线或网络不可达时如实报告缺少发行包，不要猜测替代来源或把源码目录当作已安装的 CLI：
+3. **按 URL 模式下载**：前两步都没有时，从 Release 下载——GitHub 优先；国内网络访问 GitHub 慢或失败时，仅在实际核验 Gitee 有同版本附件后使用镜像。下载是运行时动作；离线或网络不可达时如实报告缺少发行包，不要猜测替代来源或把源码目录当作已安装的 CLI：
    ```bash
    # FLYDB_VERSION 由用户指定或从已核验的 Release 选定，不从源码 pom 自动推断
    : "${FLYDB_VERSION:?先选择已核验的发行版本}"

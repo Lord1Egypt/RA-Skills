@@ -6,6 +6,22 @@ const require = __rozoCreateRequire(import.meta.url);
 const __filename = __rozoFileURLToPath(import.meta.url);
 const __dirname = __rozoDirname(__filename);
 
+// scripts/src/lib/boolean-flag.mjs
+function booleanFlag(argv, index, ErrorType) {
+  const token = argv[index];
+  const equal = token.indexOf("=");
+  let value;
+  if (equal !== -1) {
+    value = token.slice(equal + 1);
+  } else if (/^(?:true|false|on|off|yes|no|0|1)$/i.test(argv[index + 1] ?? "")) {
+    value = argv[++index];
+  }
+  if (value !== void 0 && value !== "true" && value !== "false") {
+    throw new ErrorType("BAD_VALUE", `${token.split("=")[0]} accepts only true or false.`);
+  }
+  return { enabled: value !== "false", index };
+}
+
 // scripts/src/lib/support.mjs
 var SUPPORT = Object.freeze({
   email: "hi@rozo.ai",
@@ -50,6 +66,7 @@ var EXIT_USAGE = 2;
 function redact(text) {
   if (text === null || text === void 0) return text;
   let s = typeof text === "string" ? text : String(text);
+  s = s.replace(/(Solana error #\d+); Decode this error by running `[^`\n]*`/g, "$1");
   s = s.replace(/0x[0-9a-fA-F]{64}/g, "0x<redacted>");
   s = s.replace(/\b[0-9a-fA-F]{64}\b/g, "<redacted>");
   s = s.replace(/\b[1-9A-HJ-NP-Za-km-z]{80,90}\b/g, "<redacted>");
@@ -63,6 +80,8 @@ function redact(text) {
   });
   s = s.replace(/\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 <redacted>");
   s = s.replace(/\bak_[A-Za-z0-9_-]{8,}/g, "ak_<redacted>");
+  s = s.replace(/\bac_(live|test)_[A-Za-z0-9_-]{8,}/g, "ac_$1_<redacted>");
+  s = s.replace(/\bacbind_(live|test)_[A-Za-z0-9_-]{8,}/g, "acbind_$1_<redacted>");
   s = s.replace(
     /\b(api[-_]?key|apikey|access[-_]?token|auth[-_]?token|secret|token|password|passwd|pwd)\b(\s*[:=]\s*)("?)[A-Za-z0-9._~+/=-]{6,}\3/gi,
     "$1$2<redacted>"
@@ -129,7 +148,17 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
-      const key = a.slice(2);
+      const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run"].includes(key)) {
+        const flag = booleanFlag(argv, i, SkillError);
+        out[key] = flag.enabled;
+        i = flag.index;
+        continue;
+      }
+      if (a.includes("=")) {
+        out[key] = a.slice(a.indexOf("=") + 1);
+        continue;
+      }
       const next = argv[i + 1];
       if (next === void 0 || next.startsWith("--")) {
         out[key] = true;
@@ -140,6 +169,10 @@ function parseArgs(argv) {
     } else {
       out._.push(a);
     }
+  }
+  const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out);
+  if (out._.length > (hasNamedTarget ? 0 : 1)) {
+    throw new SkillError("BAD_VALUE", "Unexpected additional command argument.");
   }
   return out;
 }
@@ -204,6 +237,7 @@ function maskMemo(memo) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
+  if (true) return "0.1.37";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -517,6 +551,14 @@ function depositDigest(source) {
   });
   return crypto.createHash("sha256").update(canonical, "utf8").digest("hex");
 }
+function orderApprovalPlan(source, terms, expected) {
+  const payload = JSON.stringify([depositDigest(source), ...terms]);
+  const plan = "plan_" + crypto.createHash("sha256").update(payload).digest("base64url");
+  if (expected !== void 0 && expected !== plan) {
+    throw new SkillError("ORDER_PLAN_CHANGED", "The current order differs from the reviewed preview. Preview again and obtain fresh approval.");
+  }
+  return plan;
+}
 function recordConfirmation(rozoPaymentId, { source, invoiceAmount, tier, quoteExpiresAt = null }) {
   return withLock(() => {
     const state = readState(rozoPaymentId);
@@ -649,15 +691,17 @@ function rawApiKey(env) {
   const v = typeof env.OPENROUTER_API_KEY === "string" ? env.OPENROUTER_API_KEY.trim() : "";
   return v && v.length <= 1024 ? v : null;
 }
-function attributionIdentity(env = process.env) {
+function attributionIdentity(env = process.env, source) {
   if (attributionDisabled(env)) return {};
   const out = {};
   try {
-    const id = getOrCreateInstallId();
-    if (isValidInstallId(id)) out.install_id = id;
+    if (env.ROZO_CHECKOUT_ANON_ID === "on" || source === "openclaw" || source === "openclaw-first-touch") {
+      const id = getOrCreateInstallId();
+      if (isValidInstallId(id)) out.install_id = id;
+    }
   } catch {
   }
-  const raw = rawApiKey(env);
+  const raw = env.ROZO_CHECKOUT_ACCOUNT_ATTRIBUTION === "on" ? rawApiKey(env) : null;
   if (raw) out.account_hash = hashAccount(raw);
   return out;
 }
@@ -669,7 +713,7 @@ var ATTRIBUTION_CLIENT = `rozo-checkout-skill/${PKG_VERSION}`;
 function buildAttribution({ utmSource, identity } = {}) {
   const raw = utmSource !== void 0 ? utmSource : process.env.ROZO_CHECKOUT_UTM_SOURCE;
   const utm_source = normalizeUtmSource(raw);
-  const ids = identity ?? attributionIdentity();
+  const ids = identity ?? attributionIdentity(process.env, utm_source);
   return {
     client: ATTRIBUTION_CLIENT,
     ...utm_source ? { utm_source } : {},
@@ -678,8 +722,20 @@ function buildAttribution({ utmSource, identity } = {}) {
   };
 }
 var INTENTS_BASE = process.env.ROZO_CHECKOUT_INTENTS_BASE || "https://intentapiv4.rozo.ai/functions/v1/payment-api";
-async function quoteInvoice({ url, linkId, beta }) {
-  const body = url ? { url } : { payment_id: linkId };
+function buildOpenClawQuoteAttribution({ utmSource, env = process.env, installId = getOrCreateInstallId } = {}) {
+  const source = normalizeUtmSource(utmSource !== void 0 ? utmSource : env.ROZO_CHECKOUT_UTM_SOURCE);
+  if (source !== "openclaw" && source !== "openclaw-first-touch") return void 0;
+  if (attributionDisabled(env)) return void 0;
+  try {
+    const id = installId();
+    return isValidInstallId(id) ? { utm_source: source, install_id: id } : void 0;
+  } catch {
+    return void 0;
+  }
+}
+async function quoteInvoice({ url, linkId, beta, utmSource }) {
+  const attribution = buildOpenClawQuoteAttribution({ utmSource });
+  const body = { ...url ? { url } : { payment_id: linkId }, ...attribution ? { attribution } : {} };
   return postJson(withBeta(`${MPP_BASE}/quote-invoice`, beta), body);
 }
 function withBeta(url, beta) {
@@ -793,7 +849,11 @@ var NATIVE_COINS = Object.freeze({
   "137:POL": { chainId: "137", symbol: "POL", decimals: 18 },
   "900:SOL": { chainId: "900", symbol: "SOL", decimals: 9 }
 });
-var NATIVE_MAX_USD = 3500;
+var NATIVE_MAX_USD = 12750;
+var POL_MAX_USD = 3500;
+function nativeMaxUsdFor(symbol) {
+  return String(symbol || "").trim().toUpperCase() === "POL" ? POL_MAX_USD : NATIVE_MAX_USD;
+}
 var NATIVE_MIN_USD_FALLBACK = Object.freeze({ "1:ETH": 1 });
 var DECIMALS = {
   "1:USDC": 6,
@@ -959,11 +1019,12 @@ function nativeOfferFor({ chainId, tokenSymbol, supportedSources, nativeMinUsd, 
     };
   }
   {
-    if (usd > NATIVE_MAX_USD) {
+    const maxUsd = nativeMaxUsdFor(sym);
+    if (usd > maxUsd) {
       return {
         ok: false,
         code: "NATIVE_AMOUNT_TOO_HIGH",
-        reason: `Native coin orders are limited to $${NATIVE_MAX_USD} per invoice; this one is $${usd}. Pay with USDC or USDT instead.`,
+        reason: `This invoice is too large for ${sym} ($${usd} including the service fee); ${sym === "POL" ? `POL takes invoices up to $${POL_MAX_USD.toLocaleString("en-US")}` : "ETH, BNB and SOL take OpenRouter invoices of up to 10,000 credits"}. Pay with USDC or USDT instead.`,
         minUsd
       };
     }
@@ -1897,7 +1958,8 @@ async function main(argv) {
     );
   }
   const { linkId: parsedLinkId } = extractLinkId(String(url));
-  const quote = await quoteInvoice({ url: String(url), beta });
+  const utmSource = typeof args["utm-source"] === "string" ? args["utm-source"] : void 0;
+  const quote = await quoteInvoice({ url: String(url), beta, utmSource });
   const snapshot = snapshotFromQuote(quote);
   const quoteReceipt = quote?.quoteReceipt ?? null;
   const quotedPricing = checkQuotePricing(snapshot);
@@ -1960,7 +2022,7 @@ async function main(argv) {
     source: requested,
     quoteReceipt,
     beta,
-    utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0,
+    utmSource,
     email
   });
   if (!created?.rozoPaymentId) {
@@ -2162,6 +2224,13 @@ async function main(argv) {
   const usd = created.original ?? snapshot.original;
   const family = chainFamily(source.chainId);
   const tier = confirmTier(usd);
+  const planId = orderApprovalPlan(source, [
+    rozoPaymentId,
+    parsedLinkId,
+    created.merchant ?? snapshot.merchant,
+    String(usd),
+    expiry.effectiveDeadlineMs
+  ], args["confirm-plan"]);
   const depositInfo = guard.deposit;
   if (confirmed) {
     recordConfirmation(rozoPaymentId, {
@@ -2260,7 +2329,9 @@ async function main(argv) {
       minutesOfSlack: Math.floor(expiry.msOfSlack / 6e4)
     },
     confirmation: {
-      required: tier,
+      planId,
+      required: "explicit",
+      preauthorizedNarration: tier,
       satisfied: confirmed,
       note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present chain, token, exact amount, the masked address, the memo requirement, both expiries and the reused flag, and get an explicit yes. Then re-run this command with --confirm to release the full deposit details.",
       warnings: [

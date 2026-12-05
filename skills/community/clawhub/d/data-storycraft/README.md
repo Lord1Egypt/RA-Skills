@@ -16,9 +16,9 @@ Turn analysis into charts, slides and reports built around the audience, the dec
 - [Visual design](reference/designing.md)
 - [Chart recipes](reference/model-visuals.md)
 - [Storytelling](reference/storytelling.md)
-- [Worked example](reference/worked-example.md)
+- [Complete worked example](reference/worked-example.md)
 - [Case studies](reference/case-studies.md)
-- [Practice and teams](reference/practice-and-teams.md)
+- [Plotting starter](reference/plotting.md)
 
 ## Package information
 

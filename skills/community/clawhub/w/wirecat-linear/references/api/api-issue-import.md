@@ -2,7 +2,21 @@
 
 # Linear API: issue-import
 
-## `linear api issue-import-check-csv [options]`
+## Contents
+
+- `issue-import-check-csv`
+- `issue-import-check-sync`
+- `issue-import-create-asana`
+- `issue-import-create-clubhouse`
+- `issue-import-create-csvjira`
+- `issue-import-create-github`
+- `issue-import-create-jira`
+- `issue-import-delete`
+- `issue-import-jql-check`
+- `issue-import-process`
+- `issue-import-update`
+
+## `lnr api issue-import-check-csv [options]`
 
 - What: Validate a Jira CSV uploaded to the workspace. Invalid files return an error.
 - Call: `query issueImportCheckCSV`, effect: read
@@ -15,7 +29,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-check-sync [options]`
+## `lnr api issue-import-check-sync [options]`
 
 - What: Checks whether a GitHub or Jira import can continue syncing with its source after import. A false result includes an explanation when available; other services return canSync: false. This check does not enable sync.
 - Call: `query issueImportCheckSync`, effect: read
@@ -27,7 +41,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-create-asana [options]`
+## `lnr api issue-import-create-asana [options]`
 
 - What: Starts fetching Asana tasks into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
 - Call: `mutation issueImportCreateAsana`, effect: write
@@ -46,7 +60,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-create-clubhouse [options]`
+## `lnr api issue-import-create-clubhouse [options]`
 
 - What: Starts fetching stories from Shortcut, whose legacy API name is clubhouse, into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
 - Call: `mutation issueImportCreateClubhouse`, effect: write
@@ -64,7 +78,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-create-csvjira [options]`
+## `lnr api issue-import-create-csvjira [options]`
 
 - What: Creates an asynchronous import from a Jira CSV already uploaded to the workspace’s import storage. Choose an existing destination team or a new team name. The response accepts the job; it does not mean the imported records are ready.
 - Call: `mutation issueImportCreateCSVJira`, effect: write
@@ -81,7 +95,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-create-github [options]`
+## `lnr api issue-import-create-github [options]`
 
 - What: Starts fetching GitHub issues into an asynchronous import job. Choose an existing destination team or provide a name for a new one, and repositories the workspace can import from. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
 - Call: `mutation issueImportCreateGithub`, effect: write
@@ -98,7 +112,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-create-jira [options]`
+## `lnr api issue-import-create-jira [options]`
 
 - What: Starts fetching Jira issues into an asynchronous import job. Choose an existing destination team or a new team name and the source Jira project. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
 - Call: `mutation issueImportCreateJira`, effect: write
@@ -119,7 +133,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-delete [options]`
+## `lnr api issue-import-delete [options]`
 
 - What: Schedules deletion of an import and the data it created, then returns the job with status deleting. This is available within 14 days for eligible imports awaiting configuration, completed imports, or failed imports. You must be the creator or an admin with the destination team’s deletion permission, and another import from the same service must not be processing.
 - Call: `mutation issueImportDelete`, effect: destructive
@@ -132,7 +146,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-jql-check [options]`
+## `lnr api issue-import-jql-check [options]`
 
 - What: Validate JQL within the specified Jira project and return an approximate match count.
 - Call: `query issueImportJqlCheck`, effect: read
@@ -148,7 +162,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-process [options]`
+## `lnr api issue-import-process [options]`
 
 - What: Saves the supplied mappings and schedules creation of Linear records from the fetched source data. The import must be inProgress; otherwise the mappings are saved but success is false. A successful response means processing was accepted, not that it has finished. Linear-to-Linear migrations can only be managed from the Linear app.
 - Call: `mutation issueImportProcess`, effect: write
@@ -161,7 +175,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-import-update [options]`
+## `lnr api issue-import-update [options]`
 
 - What: Saves mapping choices without starting the import. For external-service imports, supply the full replacement mapping. Requires workspace import permission; Linear-to-Linear migrations can only be managed from the Linear app.
 - Call: `mutation issueImportUpdate`, effect: write

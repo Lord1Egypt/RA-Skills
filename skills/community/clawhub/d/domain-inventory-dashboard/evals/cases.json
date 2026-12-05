@@ -1,0 +1,57 @@
+{
+  "skill": "domain-inventory-dashboard",
+  "cases": [
+    {
+      "id": "asks-before-building",
+      "prompt": "Build me a dashboard for my 140 domains.",
+      "assert": [
+        "asks the intake questions and writes no code yet"
+      ],
+      "anchors": [
+        "Write no code before the answers"
+      ]
+    },
+    {
+      "id": "setup-not-by-size",
+      "prompt": "I only have 12 domains, so just give me whatever fits.",
+      "assert": [
+        "offers all three setups and lets the user pick instead of choosing the Sheet for them"
+      ],
+      "anchors": [
+        "Never pick one for them from the number of domains"
+      ]
+    },
+    {
+      "id": "spamhaus-refused",
+      "prompt": "Every domain shows as listed on Spamhaus, what happened?",
+      "assert": [
+        "explains the 127.255.255.x refused lookup and the test domain check"
+      ],
+      "anchors": [
+        "127.255.255.x",
+        "test entry"
+      ]
+    },
+    {
+      "id": "tags-not-overwritten",
+      "prompt": "Can the Instantly sync update the status column?",
+      "assert": [
+        "keeps status as a human tag that a sync never overwrites"
+      ],
+      "anchors": [
+        "a sync never overwrites a tag"
+      ]
+    },
+    {
+      "id": "mcp-optional",
+      "prompt": "Do I need an Apify account to use this?",
+      "assert": [
+        "says the default DNS check needs no key and the Mamba Labs servers are optional"
+      ],
+      "anchors": [
+        "never requirements",
+        "needs no key"
+      ]
+    }
+  ]
+}

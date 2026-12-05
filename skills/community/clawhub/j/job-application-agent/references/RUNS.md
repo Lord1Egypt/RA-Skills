@@ -8,6 +8,8 @@ Send only within the candidate's explicit choice: in `review-each`, stop on the 
 
 ## Round lifecycle
 
+Before starting or resuming a round with the candidate present, show any `followUps` from `updates check` and ask for outcomes (see SKILL.md, "Follow-ups at the start of a session"). In an unattended run, include the count in the summary and record nothing.
+
 Start each batch with an explicit ID:
 
 ```text
@@ -22,10 +24,10 @@ Start input: `{ "requestedCount": 30 }`. Complete input: `{ "roundId": "round-..
 
 ## Discovery coverage
 
-For new rounds (`discoveryPolicyVersion: 2`), order matters: first record every reviewed lead from a source with `round lead --stdin`, then report that source with `round source --stdin` **without** `reviewedCount`/`qualifiedCount`. The CLI derives the counts from the lead records; see [ACCOUNTING.md](ACCOUNTING.md) for lead fields, revisions, and delivery accounting. Passing counts is optional and they are treated as assertions: a count that does not match the recorded leads (for example, counts sent before the leads) is rejected, and the error reports the recorded totals. Only rounds started before per-lead accounting (legacy, unverified aggregate reports) require the counts.
+For new rounds (`discoveryPolicyVersion: 2`), order matters: first record every reviewed lead with one `round lead --stdin` call (a JSON array, or `{"leads": [ … ]}`), then report this round's sources with one `round source --stdin` call (a JSON array, or `{"sources": [ … ]}`) **without** `reviewedCount`/`qualifiedCount`. Do not call either command once per lead or once per source. The CLI derives the counts from the lead records; see [ACCOUNTING.md](ACCOUNTING.md) for lead fields, revisions, and delivery accounting. Passing counts is optional and they are treated as assertions: a count that does not match the recorded leads (for example, counts sent before the leads) is rejected, and the error reports the recorded totals. Only rounds started before per-lead accounting (legacy, unverified aggregate reports) require the counts.
 
 
-Before submitting, search at least three relevant independent sources from `sources list`, including alternatives to the last round's dominant source. Listing the catalog or browsing multiple jobs on one board is not source coverage. Record a report after each actual search or observed access blocker:
+Before submitting, search at least three relevant independent sources from `sources list`, including alternatives to the last round's dominant source. Listing the catalog or browsing multiple jobs on one board is not source coverage. Record one report per actual search or observed access blocker, and pass those reports together in one `round source --stdin` call. One report object still works:
 
 ```json
 {
@@ -37,6 +39,10 @@ Before submitting, search at least three relevant independent sources from `sour
 ```
 
 Legacy rounds also pass `"reviewedCount": 12, "qualifiedCount": 3`.
+
+`round start --stdin` accepts only `requestedCount` and `startedAt`. It returns the new `roundId`. To inspect or continue an existing round, run `round status <round-id>` — do not resend `roundId` or `id` to `round start`.
+
+`round source` coverage objects accept `roundId`, `sourceId`, `status`, `blocker`, `evidence`, `applicationIds`, and (legacy rounds) `reviewedCount`/`qualifiedCount` (with `leadsFound` accepted as a fallback on legacy rounds, or ignored with a warning on per-lead rounds). `query` and `notes` are aliases folded into private `evidence` (local only). `sourceId` must be a packaged id from `sources list` or a community source id (`community`, `community-feed`, `community-jobs`, `community-job-feed`, and `sources-jobs` alias to `community-jobs-feed`); a near-miss such as `linkedin` names the closest packaged ids (for example `linkedin-jobs-feed`). `round lead` uses the same `sourceId` ids.
 
 `status` is `searched` or `blocked`. Empty search results count as a search with zero counts, with evidence explaining the query/filter and absence of suitable postings. `reviewedCount` and `qualifiedCount` are bounded at 10,000; qualified cannot exceed reviewed. A blocked report must have zero counts and a `blocker` of `login`, `mfa`, `captcha`, `site-error`, or `access-unavailable`. Evidence is required, at most 2,000 characters, and stays private. Record concrete observations, never invented evidence or raw page content, credentials, recruiter identities, or answers. Reports describe agent-observed work; the CLI cannot independently verify browser activity.
 
@@ -69,7 +75,7 @@ Before completion, audit final email delivery failures through authorized email 
 
 Count unique applications with a visible employer/ATS confirmation or a verified sent recruiting email that were also added to the ledger with the same `roundId`, plus sent-verified outreach attached to that round when the company is not already a counted apply. Filled forms, blockers, drafts, unsent email, user-reported-only outreach, and ambiguous confirmations never count. Apply plus outreach at the same company is one confirmation. `round complete` rejects an under-target round.
 
-Run both company-level and requisition-level duplicate checks before filling and again immediately before transmission. Hard ledger-ID, canonical-URL, employer-job-ID, and requisition duplicates always stop. Same-role aliases require a verified distinct requisition and `NEW REQUISITION CONFIRMED`. A genuinely different role at the same company may proceed automatically only when `companyReapply.decision` is `eligible-after-cooldown`: 15 full days have passed since the latest company application and no outcome has been recorded. `cooldown-active` and `follow-up-present` require explicit candidate approval.
+Run both company-level and requisition-level duplicate checks before filling and again immediately before transmission. Hard ledger-ID, canonical-URL, employer-job-ID, and requisition duplicates always stop. Same-role aliases require a verified distinct requisition and `NEW REQUISITION CONFIRMED`. Decision rule: that phrase is for a different employer job ID or requisition number (or a different team, level or location); a repost of the same role is a duplicate. Example: "Senior Backend Engineer, Payments" (req 4512) after the same title at req 3980 is new. In `review-each`, fill the employer page and stop before Submit so the candidate can approve that job in the conversation. In an unattended or `routine-auto` run, do not pass the phrase and do not submit: `ledger add` pauses the job (attention blocker `judgment`) and the run continues with other jobs. A genuinely different role at the same company may proceed automatically only when `companyReapply.decision` is `eligible-after-cooldown`: 15 full days have passed since the latest company application and no outcome has been recorded. `cooldown-active` and `follow-up-present` require explicit candidate approval.
 
 Resolve the canonical résumé with `resume path`, upload its absolute path through the browser’s privileged chooser first, and verify the filename and parsed fields. Use a visible native picker only as a fallback.
 
@@ -112,7 +118,7 @@ Exit codes: `0` resume_requested · `10` skipped · `11` aborted · `20` timeout
 
 #### Resume → submit (after exit 0)
 
-**Submit if possible** once blockers are cleared and the candidate approved this application (`review-each`) or `routine-auto` covers it. filled ≠ applied until visible ATS confirmation.
+**Submit if possible** once blockers are cleared and the candidate approved this application (`review-each`) or `routine-auto` covers it. Record a submission only after visible ATS confirmation. Workday phase 1 is the exception: fill My Information, My Experience, and non-sensitive Application Questions, pause for account creation, sign-in, CAPTCHA, legal questions, and voluntary disclosures, and stop on Review. Do not click Submit and do not record a Workday submission. Greenhouse, Ashby, and Lever submit rules are unchanged.
 
 ```text
 node scripts/attention-resume-submit.mjs --checklist

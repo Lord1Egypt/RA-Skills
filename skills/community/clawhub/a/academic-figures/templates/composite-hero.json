@@ -1287,5 +1287,6 @@
   }
  ],
  "_note": "v7.8.0 hero_panel 第 41 号模板：hero_panel=0 启用主面板跨全行+1.35:1 双列（3-6 面板）。数据=Palmer Penguins 真实数据确定性子集（Horst et al. 2020, CC0）。",
+ "_insight": "带主面板的期刊多面板。误用警示：hero 放『最重要』而非『最大』的图；跨面板定量比较须 share_y 统一尺度。要点：span 多格+重叠检测自动；panel_labels 与图注字母对应。",
  "_command": "python3 scripts/gen_figure.py -t composite -d templates/composite-hero.json -o composite_hero.pdf"
 }

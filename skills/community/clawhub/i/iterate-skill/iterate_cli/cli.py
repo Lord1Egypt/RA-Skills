@@ -8,6 +8,7 @@ Provides subcommands for onboarding and personalization management:
     iterate reonboard   — Full re-onboarding (backup old files, run wizard)
     iterate status      — Show onboarding status and drift detection
     iterate next        — Guided next action (what to run now, and why)
+    iterate trend       — Record and review project health history over time
     iterate scan        — Read-only export of the project tech-stack scan
     iterate report      — Aggregated Markdown/JSON health report (PR/CI friendly)
     iterate export      — Snapshot config + ITERATE.md as a portable JSON bundle
@@ -550,6 +551,20 @@ def _dispatch_command(
         from iterate_cli.nextcmd import run_next
 
         return run_next(project_root, json_output=getattr(args, "json", False))
+    if args.command == "trend":
+        if show_banner:
+            tui.banner()
+        from iterate_cli.trend import run_trend
+
+        return run_trend(
+            project_root,
+            getattr(args, "action", None),
+            limit=getattr(args, "limit", 20),
+            keep=getattr(args, "keep", None),
+            force=getattr(args, "force", False),
+            yes=getattr(args, "yes", False),
+            json_output=getattr(args, "json", False),
+        )
     if args.command == "scan":
         if show_banner:
             tui.banner()
@@ -723,7 +738,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Emit structured JSON instead of TUI output for status, next, "
-        "scan, init, report, export, import, show, doctor, refresh, config, guard, "
+        "trend, scan, init, report, export, import, show, doctor, refresh, config, guard, "
         "invariant, fingerprint, backup and update "
         "(and for --version). Interactive commands (onboard/personalize/"
         "reonboard) reject it; on every other path stdout holds exactly one "
@@ -917,6 +932,56 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=argparse.SUPPRESS,
         help="Emit the prioritized plan as one JSON document.",
+    )
+    trend_parser = subparsers.add_parser(
+        "trend",
+        parents=[parent],
+        help="Record and review project health history over time.",
+        description="Answer 'is this project getting better or worse?' by "
+        "recording small snapshots of the same read-only report that `iterate "
+        "report` renders, then showing a timeline plus the latest-vs-previous "
+        "diff (new/resolved failing checks, count deltas, health transition). "
+        "Actions: list (default, read-only, always exits 0), record (idempotent: "
+        "an unchanged snapshot is not appended again unless --force), prune "
+        "--keep N, clear --yes. History lives in .iterate/health.jsonl.",
+    )
+    trend_parser.add_argument(
+        "action",
+        nargs="?",
+        default="list",
+        choices=("list", "record", "prune", "clear"),
+        help="list (default) shows the timeline; record appends a snapshot; "
+        "prune drops old snapshots; clear deletes the history.",
+    )
+    trend_parser.add_argument(
+        "--json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Emit one structured JSON document instead of TUI output.",
+    )
+    trend_parser.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="How many recent snapshots to show (default: 20).",
+    )
+    trend_parser.add_argument(
+        "--keep",
+        type=int,
+        default=None,
+        help="With prune: how many newest snapshots to keep (default: 500).",
+    )
+    trend_parser.add_argument(
+        "--force",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="With record: append even when the snapshot is unchanged.",
+    )
+    trend_parser.add_argument(
+        "--yes",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="With clear: confirm deleting the whole history file.",
     )
     scan_parser = subparsers.add_parser(
         "scan",
@@ -1666,7 +1731,15 @@ def _cmd_init(
     if goal is not None and not goal.strip():
         return _init_failure("--goal must not be empty.", json_output, code=2)
 
-    with tui.status("正在扫描项目 / Scanning project..."):
+    # A TTY spinner writes control sequences to stdout, which would corrupt the
+    # "exactly one JSON document" promise of `init --json` (non-TTY is already
+    # a no-op inside tui.status, so CI never saw this).
+    status = (
+        contextlib.nullcontext()
+        if json_output
+        else tui.status("正在扫描项目 / Scanning project...")
+    )
+    with status:
         scan = scan_project(project_root)
     dimensions = suggest_dimensions(scan)
     validation_commands = suggest_validation_commands(scan)

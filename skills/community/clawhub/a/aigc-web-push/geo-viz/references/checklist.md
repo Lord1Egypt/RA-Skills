@@ -1,29 +1,43 @@
-# Geographic shot checklist
+# 交付检查
 
-In addition to host QA:
+只检查本片用到的部分。
 
-## Data / facts
+## 表达
+- [ ] 每个地理镜头写得出四句话（认出什么、什么关系、什么在变、结论）。
+- [ ] 投影符合用途：全球/大洲填色用等积投影。
+- [ ] 填色数据已归一化；分级 5–7 级；有图例（单位、年份）。
+- [ ] 标签 ≤ 7 个/屏（行政区定位图、`CityPlan` 的区名与线路图例、`LocationRings` 的周边城市、`DataDashboard` 的面板文字除外，见 `cartography.md` §7），可读，不压字幕区；中文字体正确无方块。
+- [ ] 发布地合规：面向中国大陆且出现中国国界时使用标准地图或避开国界；中国全图带南海诸岛；港澳台称谓正确。
+- [ ] 总量用比例圆（面积 ∝ 数值）且有大小图例；流向线宽 ∝ 数值。
+- [ ] 抽查 3 个要素：画面上的颜色/大小/数字与原始数据一致。
+- [ ] 画面上的长度、面积、高度等事实数字来自权威出处并写明，不用地图量算或 OSM 值代替（量算只用于核对）。
 
-- [ ] `geo/manifest.json` (or equivalent) with sources and license
-- [ ] WGS84; vertical datum noted if elevation used
-- [ ] Historical routes verified — not raw modern OSM
-- [ ] Required attribution on screen
+## 数据
+- [ ] 所有资产在 `manifest.json` 记录来源、日期、许可、署名、坐标系、分辨率。
+- [ ] 下载范围只覆盖本镜，符合服务条款；没有批量抓取公共服务。
+- [ ] 历史内容有可追溯史料；示意内容不冒充真实。
+- [ ] 成片不用示例数据；单个镜头用示例数据时，画面上持续标注“示例数据”。
+- [ ] 所有点位坐标系一致（GCJ-02/BD-09 已转 WGS-84）；地标落在正确的建筑/位置上；`npm run data` 打印的每条 `!` 警告已逐条处理。
+- [ ] 卫星影像许可可商用（EOX 只用 2016 图层）；卫星对比的来源（片尾卡或画面来源行）列出各年份的传感器（Sentinel-2 / Landsat）和署名。
+- [ ] 用了 DataV 边界的镜头（清单见模板 README“各节的 `notice`”一行）保留“示意图，非标准地图”（成片在片尾卡），或已换标准地图。
+- [ ] 台风强度注明风速口径（中国气象局 2 分钟平均 / 美国 NHC、JTWC 1 分钟平均）和时区；登陆时间与权威记录一致。
+- [ ] 地铁线路与运营方当前线路图核对过（OSM 可能滞后）。
+- [ ] `GeoLayers`：取数日志里因缺日期丢掉的长度已看过（太多时补数据或换权威文件）；画面上的累计数字来自 `counter.values` 的权威数字，不是 OSM 估算。
 
-## Tech
+## 渲染
+- [ ] 渲染不联网：数据、瓦片、DEM、字体、MapLibre worker 均为本地文件。
+- [ ] 所有运动由帧计算。
+- [ ] MapLibre：固定底板（CSS 缩放 ≤ 1、不露边）或已用短 MP4 验证的逐帧相机；`preserveDrawingBuffer`、`fadeDuration: 0`、等 `idle`、无 `map.remove()`。
+- [ ] 用模板脚本渲染：每个浏览器一个标签页，多个浏览器分段并行（`RENDER_WORKERS` 可改数量）；自己改 Remotion 并发时，重复渲染结果一致后才提高。
 
-- [ ] Motion from Remotion frame or HyperFrames seek only
-- [ ] No blank / flash frames; assets ready before render
-- [ ] HF: basemap is baked; no live tiles at render
-- [ ] No Key/Token basemap as the default path
-- [ ] Aspect ratio not hard-locked to one ratio
-
-## Story
-
-- [ ] Object → visible change → result (route grow, dive, cut, …)
-- [ ] No AI fake satellite / terrain as the hero
-- [ ] Not an info-card slideshow standing in for geography
-
-## Global
-
-- [ ] No per-country forks; swap bbox / data / locale only
-- [ ] Labels follow `locale`
+## 成片
+- [ ] `npm run check` 通过：计划规则（真实、尺度旅程、变化、真实数据、叙事；一两镜不强制影像镜与完整尺度旅程）、静帧满屏、成片无抖动和跳帧。机器检查只抓明显问题，下面几条仍要人看。
+- [ ] 按镜头顺序只读 `film.json` 里各镜的 `beat`，能连成一段完整的故事：开头交代在哪，中间每一镜都推进一步，结尾有落点。读下来像镜头清单而不像故事时，回到分镜重排。
+- [ ] 看过代表帧（开场、关键变化、中段、结尾）；交付视频时还看过完整 MP4（只交付静帧时不需要）。
+- [ ] 多镜头成片：`npm run still -- Film-<画幅>` 的每个转场中点都干净：`dip` 的暗场、`flash` 的白场、`wipe`/`push` 的两镜各半是正常的；不应有两条标题叠在一起、缩放时露出不同底色的边框、文字被截断；片头片尾卡文字与内容一致。着色器转场在 Remotion 静帧里显示的是对应的普通转场，要在 HyperFrames 成片里抽转场中间帧确认着色器生效（不是硬切）。
+- [ ] HyperFrames 工程：工作区里 `npm run check -- --json` 无错误，渲出的 MP4 与 Remotion 成片节奏一致。
+- [ ] 地图、影像、地球铺满画面，没有装进卡片或圆角框；无黑块、缺瓦、闪烁、抖动、文字重排；标签不重叠、不出画、不压在路线/河道上。
+- [ ] 航拍：相机不穿山，看得到天际线；速度像航拍而不是快进（长航线只飞关键一段）。
+- [ ] 太空俯冲：全程无黑块，Blue Marble 与 Sentinel-2 交接处无跳变，落地不糊。
+- [ ] 卫星对比：各年份地物对齐，分界线两侧年份角标正确。
+- [ ] 画幅符合要求；署名完整：成片的片尾卡列出全部来源，单个镜头的来源行在画面上。

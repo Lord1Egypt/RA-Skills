@@ -2,7 +2,7 @@
 name: claim-to-source-auditor
 slug: claim-to-source-auditor-skill
 displayName: Claim-to-Source Auditor
-version: "1.0.10"
+version: "1.0.11"
 description: When the user asks to audit, fact-check, verify, or cross-check an
   article, report, draft, or series. Triggered by
   审稿/审计/核验/事实检查/来源追溯/查一下这个数据/核对/审查/跨平台一致性/三平台统一/回归检查/有没有事实错误/这个引用对不对/跟上次比有没有退化.
@@ -169,6 +169,7 @@ Output a structured report containing:
 | Foreign-language regulatory text | Use an official translation if available; otherwise mark as 部分支持 and flag language limitation |
 | Internal operational log unavailable | Mark the claim as 部分支持; note which specific log is missing |
 | Previously verified claim now fails | Flag as gold-set regression; escalate to P0 review |
+| A cited figure appears only in a screenshot or image | Mark as 缺证 until the figure is located in extractable text; do not transcribe it by visual reading alone |
 
 ## Verification
 

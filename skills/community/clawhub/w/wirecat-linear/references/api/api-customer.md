@@ -2,7 +2,18 @@
 
 # Linear API: customer
 
-## `linear api customer [options]`
+## Contents
+
+- `customer`
+- `customer-create`
+- `customer-delete`
+- `customer-merge`
+- `customer-unsync`
+- `customer-update`
+- `customer-upsert`
+- `customers`
+
+## `lnr api customer [options]`
 
 - What: Retrieves a single customer by ID or slug.
 - Call: `query customer`, effect: read
@@ -14,7 +25,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-create [options]`
+## `lnr api customer-create [options]`
 
 - What: Creates a customer when the Customers feature is available and enabled in the workspace. Business domains and external IDs must not belong to another customer, including archived customers. If no status is supplied, the first customer status by position is used.
 - Call: `mutation customerCreate`, effect: write
@@ -26,7 +37,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-delete [options]`
+## `lnr api customer-delete [options]`
 
 - What: Permanently deletes a customer, including an archived customer. Use customerMerge when you want to preserve its requests by transferring them to another customer.
 - Call: `mutation customerDelete`, effect: destructive
@@ -39,7 +50,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-merge [options]`
+## `lnr api customer-merge [options]`
 
 - What: Merges two customers by transferring all needs from the source customer to the target customer. The source customer is archived after the merge. Domains, external IDs, and metadata are combined on the target customer.
 - Call: `mutation customerMerge`, effect: write
@@ -52,7 +63,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-unsync [options]`
+## `lnr api customer-unsync [options]`
 
 - What: Disconnects a customer from its configured data source integration so the integration no longer updates it. External IDs belonging to that source are cleared. Requires permission to manage workspace customer settings.
 - Call: `mutation customerUnsync`, effect: write
@@ -64,7 +75,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-update [options]`
+## `lnr api customer-update [options]`
 
 - What: Updates the supplied customer fields, leaving omitted fields unchanged. For a customer managed by an integration, only fields that are editable in Linear are applied; managed fields are ignored. The request fails if none of the supplied fields are editable.
 - Call: `mutation customerUpdate`, effect: write
@@ -77,7 +88,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-upsert [options]`
+## `lnr api customer-upsert [options]`
 
 - What: Finds a customer using the supplied UUID, external ID, Slack channel, or domains, and updates it; otherwise creates one. A name is required when no customer matches. Unlike customerUpdate, this operation can override integration-managed fields, and a tierName can create a new customer tier.
 - Call: `mutation customerUpsert`, effect: write
@@ -89,7 +100,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customers [options]`
+## `lnr api customers [options]`
 
 - What: All customers in the workspace, with optional filtering and sorting.
 - Call: `query customers`, effect: read

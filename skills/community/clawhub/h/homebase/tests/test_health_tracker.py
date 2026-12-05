@@ -474,6 +474,10 @@ class TestAssumedDose:
         assert meds[-1]["timestamp"] == self.T2
         assert meds[-1]["dose_ml"] == 2.5
         assert "dose_assumed" not in meds[-1]
+        original = meds[-1]["corrected_from"][0]
+        assert original["dose_assumed"] is True
+        assert original["dose_ml"] == 5.0
+        assert original["timestamp"] == self.T2
 
     def test_correction_does_not_count_the_replaced_dose(self):
         now = datetime(2026, 11, 3, 20, tzinfo=ht._tz())
@@ -819,6 +823,22 @@ class TestSameTimeDose:
         assert "Corrected" in result
         events = _events(isolated_paths)
         assert len(events) == 1 and events[0]["dose_ml"] == 7.5
+
+    def test_replace_same_time_keeps_the_original_entry(self, isolated_paths):
+        ts = self._eight().isoformat()
+        ht.log_medication("Ana", "tylenol", dose_ml=5.0, timestamp=ts)
+        ht.log_medication("Ana", "tylenol", dose_ml=7.5, timestamp=ts,
+                          replace_same_time=True)
+        ht.log_medication("Ana", "tylenol", dose_ml=6.0, timestamp=ts,
+                          replace_same_time=True)
+        events = _events(isolated_paths)
+        assert len(events) == 1 and events[0]["dose_ml"] == 6.0
+        history = events[0]["corrected_from"]
+        assert [h["dose_ml"] for h in history] == [5.0, 7.5]
+        assert all(h["timestamp"] == ts and "corrected_at" in h for h in history)
+        assert all("corrected_from" not in h for h in history)
+        summary = ht.get_health_summary("Ana", days=9999)
+        assert "(corrected from 7.5mL)" in summary
 
     def test_confirmed_second_dose_is_recorded_and_warned(self, isolated_paths):
         ts = self._eight().isoformat()

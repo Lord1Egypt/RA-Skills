@@ -376,7 +376,8 @@ AND have a few deep cuts in their pocket so they appreciate the full performance
 3. Fetch discography → extract album tracks NOT in top songs (deep cuts)
 4. Take up to 10 deep cuts
 5. Sequence: top songs first (what they'll hear live), deep cuts after (context)
-6. Create playlist with descriptive name: "Concert Prep · {Artist} · {Mon YYYY}"
+6. Preview the playlist (name: "Concert Prep · {Artist} · {Mon YYYY}"). **Creating it writes to the
+   user's Apple Music library — show the preview and get a yes before adding `--yes`.**
 
 ### Sequencing
 
@@ -447,7 +448,8 @@ genre-adjacent new releases the user would never find on their own.
 2. For each, fetch recent albums (last 7 days)
 3. Also search for new releases in user's top 3 genres
 4. Deduplicate by album ID
-5. Optionally: create a playlist with one track from each new release
+5. Optionally: preview a playlist with one track from each new release. **Creating it writes to the
+   user's library — show the preview and get a yes before adding `--yes`.**
 
 ### Naming
 

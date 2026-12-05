@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-04)
+
+- Keep connected tools first and make standalone CLI use optional, with pinned commands and protocol/session limits in the setup reference.
+- Allow natural answers while retaining citations, scope checks, release status and gaps; clarify selection beside Multi-cloud Docs.
+- Add dependency-free development checks, offline CI and a manual read-only client smoke recipe.
+- Align native setup with current registry docs: saved changes can use the running Gateway; `add` needs `--no-probe` there, while native live probes still require stopped-Gateway maintenance.
+
+## 1.1.10 (2026-12-01)
+
+- Documentation only: Link the README directly to the answer format. Agent instructions, code, operational references, tests, templates, dependencies and configuration are unchanged.
+
 ## 1.1.9 (2026-11-16)
 
 - Documentation only: Add a direct release-history link to README navigation and include the existing Multi-cloud Docs cross-link in the registry package. Agent instructions, code, operational references, examples, templates, dependencies and configuration are unchanged.

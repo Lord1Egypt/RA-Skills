@@ -2,7 +2,7 @@
  {
   "key": "auth-signin",
   "strong": true,
-  "scope": "SECURITY: sign-in and sessions: src/proxy.ts (or middleware.ts), src/app/sign-in/**, src/app/auth/** (callback, confirm, sign-out), src/app/api/auth/**, src/lib/supabase/*, src/lib/auth/*, onboarding pages, any Google or other OAuth button. Check open redirects in next/redirect values, nonce handling for ID-token sign-in, CSRF on cookie-authenticated POSTs, cookie flags, public-path lists that expose private pages or APIs, signed-out /api/* calls that get a redirect instead of 401 JSON, sign-up or reset flows that set a password from an email alone, tracking writes that use the server key with user-controlled data."
+  "scope": "SECURITY: sign-in and sessions: src/proxy.ts (or middleware.ts), src/app/sign-in/**, src/app/auth/** (callback, confirm, sign-out), src/app/api/auth/**, src/lib/supabase/*, src/lib/auth/*, onboarding pages, any Google or other OAuth button. Check open redirects in next/redirect values, nonce handling for ID-token sign-in, CSRF on cookie-authenticated POSTs, cookie flags, public-path lists that expose private pages or APIs, signed-out /api/* calls that get a redirect instead of 401 JSON, sign-in and sign-up buttons without a pending state (the first click must disable every provider button and the email submit with a ref guard, show a spinner and \"Signing in…\", stay until navigation, and release on error, a closed Google popup and pageshow persisted; the return page must not show the form again), sign-up or reset flows that set a password from an email alone, tracking writes that use the server key with user-controlled data."
  },
  {
   "key": "api-routes",
@@ -25,6 +25,11 @@
   "scope": "AI and model calls: every file that calls an AI provider (grep for openai, anthropic, openrouter, gemini, groq, fetch to /v1/), prompt building, JSON parsing of model output, fallback chains. Check that the client can never pick the model on the app's key (allowlist the model ids), caps per person and per day, timeouts shorter than the hosting limit, retries that multiply cost, whole records re-sent on every call, cache staleness, model ids that no longer exist, errors that silently drop the result, prompt injection from user documents into actions."
  },
  {
+  "key": "server-time",
+  "strong": false,
+  "scope": "Hosting cost: everything that wakes the server without a person asking. Timers in the browser (setInterval, repeating setTimeout: is it paused while the tab is hidden, how often, can two loops run at once), scheduled jobs (vercel.json crons, cron.schedule, net.http_ calls: do they call the app when there is nothing to do), MCP GET handlers (a stateless server must answer 405 with a token, never 200 with a stream that closes at once), cookies() or headers() in the root or public layouts that stop public pages being cached, sitemap and robots that read cookies, prefetch on links to pages that always run the server. See 'Hosting costs' in new-app/references/build-rules.md."
+ },
+ {
   "key": "api-keys-mcp",
   "strong": true,
   "scope": "SECURITY: personal API tokens, bring-your-own-key storage, MCP server routes (src/app/api/mcp or similar), any proxy that forwards to an LLM, speech-to-text or text-to-speech provider. Check token hashing and timing-safe compare, scopes, rate limits charged per tools/call (not per HTTP request), batch size caps on JSON-RPC batches, an open proxy that gives anyone free model calls, encryption IV reuse, keys leaking to the browser or logs, MCP tools that reach other users' data, deprecated auth (?token=) that should keep working with a log line."
@@ -33,6 +38,11 @@
   "key": "realtime-live",
   "strong": true,
   "scope": "Live and realtime features (recording, live transcription, websockets, Supabase realtime channels, collaborative editing): their pages, components, hooks and API routes. Check races between stop/save, reconnect and pushes, stuck 'Saving...' states, lost audio or data parts, timers, listeners and media streams not cleaned up, debounced saves that are lost when the tab closes (flush on pagehide/visibilitychange with keepalive), usage metering that can be bypassed, unbounded loops."
+ },
+ {
+  "key": "offline-sync",
+  "strong": true,
+  "scope": "Offline copies and sync (IndexedDB or localStorage copies, outboxes of queued writes, service-worker data caches): src/lib/offline/**, the store hooks and every caller of the sync. Check that each sync and queued write first compares the session user id with the account the local copy belongs to (a shared sign-in cookie across subdomains switches the session under open tabs with no event) and sends its requests with that checked token; local rows deleted only against that account's server list; a \"changed since\" pull that also re-fetches rows missing locally; outbox ids re-read after every await before merging or pruning; nothing thrown between merging into memory and saving to storage; an account switch that waits for the running sync or makes it drop its results; signed-out reads that get 401, not an empty list. Skip if the app keeps no data on the device."
  },
  {
   "key": "uploads-media",

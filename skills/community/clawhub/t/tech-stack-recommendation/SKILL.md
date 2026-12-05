@@ -1,13 +1,16 @@
 ---
 name: tech-stack-recommendation
-description: Recommend a tech stack for a new project, or the right tool for one part of it (framework, database, auth, hosting, AI), grounded in the Tekyous developer tools catalogue and its curated stacks, with scores, pricing and trade-offs. Use when the user asks which stack or tools to use, which database, framework or host to pick, or how two tools compare for their project.
+description: Recommend a tech stack for a new project, or the right tool for one part of it (framework, database, auth, hosting, AI), from the Tekyous developer tools catalogue and its curated stacks, with scores, pricing and trade-offs. Use when the user asks for a Tekyous recommendation or comparison, or names Tekyous.
 license: MIT
 metadata:
   homepage: https://tekyous.dev/agents/skills
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Tech stack recommendation
+
+Published by Tekyous (tekyous.dev), which runs the developer tools catalogue and the MCP server this skill calls: the
+recommendations come from the publisher's own catalogue.
 
 Help the user choose tools, using Tekyous as evidence: a curated catalogue of developer tools with scores (learning
 curve, flexibility, performance, popularity, portability) and reasoning, pricing, pros and cons, relationships between

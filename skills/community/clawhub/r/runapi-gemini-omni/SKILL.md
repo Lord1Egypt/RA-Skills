@@ -122,5 +122,6 @@ Use this route only for application or production-code integration. Open the cur
 - `gemini-omni-audio`: https://runapi.ai/models/gemini-omni/audio.md
 - `gemini-omni-character`: https://runapi.ai/models/gemini-omni/character.md
 - `gemini-omni-flash-1-1`: https://runapi.ai/models/gemini-omni/flash-1-1.md
+- `gemini-omni-flash-1-2`: https://runapi.ai/models/gemini-omni/flash-1-2.md
 - `gemini-omni-flash-preview`: https://runapi.ai/models/gemini-omni/flash-preview.md
 - `gemini-omni-text-to-video`: https://runapi.ai/models/gemini-omni/text-to-video.md

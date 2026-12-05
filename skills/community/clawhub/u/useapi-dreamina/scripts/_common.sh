@@ -4,7 +4,7 @@
 set -euo pipefail
 
 API="https://api.useapi.net/v1/dreamina"
-UA="useapi-clawhub-dreamina/1.0.0"
+UA="useapi-clawhub-dreamina/1.0.3"
 : "${USEAPI_TOKEN:?Set USEAPI_TOKEN to your useapi.net API token (https://useapi.net/docs/start-here/setup-useapi)}"
 command -v jq > /dev/null || { echo "jq is required (https://jqlang.org/download/)" >&2; exit 1; }
 
@@ -35,7 +35,7 @@ hint() {
     000) echo "Hint: no answer from api.useapi.net. Check the network connection and try again." >&2 ;;
     400)
       if grep -q 'not available in region' <<< "$body"; then
-        echo "Hint: this model or resolution is not offered in the account's region. 4K and seedance-2.5-flash need a Canada (CA) account: set USEAPI_EMAIL to one." >&2
+        echo "Hint: this model or resolution is not offered in the account's region. Set USEAPI_EMAIL to another connected account." >&2
       else
         echo "Hint: a parameter was rejected. The error names it; see https://useapi.net/docs/api-dreamina-v1/post-dreamina-videos" >&2
       fi ;;
@@ -94,11 +94,11 @@ api_poll() {
   _finish "$1" "$2"
 }
 
-# account_id [REGION] -> the account id (REGION:email, such as CA:user@example.com) to use, on stdout.
+# account_id -> the account id (REGION:email, such as CA:user@example.com) to use, on stdout.
 # USEAPI_EMAIL may be that id or just the email. Without USEAPI_EMAIL: the first connected account
-# (of REGION, US or CA, when given) that has no error and is not in a sign-out pause.
+# that has no error and is not in a sign-out pause.
 account_id() {
-  local want="${1:-}" accounts id
+  local accounts id
   case "${USEAPI_EMAIL:-}" in
     *:*) echo "$USEAPI_EMAIL"; return 0 ;;
   esac
@@ -106,10 +106,10 @@ account_id() {
   if [ -n "${USEAPI_EMAIL:-}" ]; then
     id=$(jq -r --arg e "$USEAPI_EMAIL" '[.[] | select((.email // "" | ascii_downcase) == ($e | ascii_downcase))][0].account // empty' <<< "$accounts")
   else
-    id=$(jq -r --arg r "$want" '[.[] | select((.error | not) and (.signedOutPauseUntil | not) and ($r == "" or .region == $r))][0].account // empty' <<< "$accounts")
+    id=$(jq -r '[.[] | select((.error | not) and (.signedOutPauseUntil | not))][0].account // empty' <<< "$accounts")
   fi
   if [ -z "$id" ]; then
-    echo "No matching Dreamina account${USEAPI_EMAIL:+ for $USEAPI_EMAIL}${want:+ in region $want}. Connected: $(jq -r '[.[].account] | join(", ")' <<< "$accounts")" >&2
+    echo "No matching Dreamina account${USEAPI_EMAIL:+ for $USEAPI_EMAIL}. Connected: $(jq -r '[.[].account] | join(", ")' <<< "$accounts")" >&2
     exit 1
   fi
   echo "$id"

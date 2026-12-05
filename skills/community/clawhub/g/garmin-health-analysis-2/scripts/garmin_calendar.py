@@ -268,6 +268,25 @@ def _trip_write(client, mode, args):
                if str(t.get("tripId")) == str(args.trip_id)]
         return {"updated": str(args.trip_id), "trip": got[0] if got else None}
 
+    if mode == "trip-add":
+        # SAFETY GATE: creating a trip writes to the user's Garmin account and
+        # the Jet Lag Adviser starts using it immediately. The manifest has
+        # promised confirmation-gated trip mutations since 1.6.0, but only
+        # delete and update enforced it, so creation was the odd one out. Same
+        # shape as the other two: preview the exact payload, change nothing,
+        # and require --confirm-add.
+        if not args.confirm_add:
+            return {"confirmation_required": True,
+                    "dry_run": True,
+                    "would_create": {"start": args.start, "end": args.end,
+                                     "flights": flights},
+                    "hint": "nothing was changed; re-run with --confirm-add to create this trip"}
+        created = client.add_jetlag_trip(args.start, args.end, flights)
+        tid = created.get("tripId") if isinstance(created, dict) else None
+        got = [t for t in (client.get_jetlag_trips() or [])
+               if str(t.get("tripId")) == str(tid)]
+        return {"created": created, "read_back": got[0] if got else None}
+
     created = client.add_jetlag_trip(args.start, args.end, flights)
     tid = created.get("tripId") if isinstance(created, dict) else None
     got = [t for t in (client.get_jetlag_trips() or [])
@@ -294,6 +313,8 @@ def main():
                         help="Required to actually delete a trip. Without it, trip-delete only previews.")
     parser.add_argument("--confirm-update", action="store_true",
                         help="Required to actually replace a trip (the API is a full replace). Without it, trip-update only previews.")
+    parser.add_argument("--confirm-add", action="store_true",
+                        help="Required to actually create a trip. Without it, trip-add only previews the payload.")
     args = parser.parse_args()
 
     client = get_client()

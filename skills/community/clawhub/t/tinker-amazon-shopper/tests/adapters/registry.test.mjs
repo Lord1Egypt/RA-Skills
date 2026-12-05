@@ -1,7 +1,12 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveAdapter, knownStores, isKnownStore, DEFAULT_STORE } from "../../adapters/registry.mjs";
+import test from "node:test";
 import { AmazonAdapter } from "../../adapters/AmazonAdapter.mjs";
+import {
+  resolveAdapter,
+  knownStores,
+  isKnownStore,
+  DEFAULT_STORE,
+} from "../../adapters/registry.mjs";
 
 test("DEFAULT_STORE is amazon", () => {
   assert.equal(DEFAULT_STORE, "amazon");

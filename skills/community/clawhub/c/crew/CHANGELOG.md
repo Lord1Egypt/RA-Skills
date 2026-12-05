@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0 — 2026-12-04
+
+- Members are meant to talk to each other directly, with main seeing conclusions instead of relaying every message. The spawn intro now says so: hand-offs, findings, reproductions and fixes go straight to the member responsible; conclusions main needs go to it as a one-line copy; decisions that belong to the user or main still go to main first.
+- `send --cc <member>` (repeatable) and `--summary "<one line>"`: after delivering the message, each copied member gets `[cc from <sender> <HH:MM> → <receiver>] <one line>` (the summary, or the message clipped to 200 characters). Copies go through the same route as any message (queue, agentapi or guarded typing). A copied member that is not in tmux is reported as `not_in_tmux` in the result's `cc`; the message itself is still delivered. An unknown name in `--cc` stops before anything is sent.
+- The sender prefix carries the time sent: `[from <sender> <HH:MM>]`. A message that waited in a Codex queue or the outbox can be told apart from newer ones; the intro tells members that the newer message wins when two disagree.
+- Every `send` appends one line to `<project>/.crew/messages.jsonl`: time, sender, receiver, copies, route and the first line of the message (or the summary), at most 200 characters; the file keeps the newest 2000 lines. `log [--n N] [--with <member>] [--text]` prints them; `board` lists the last five.
+
+## 2.0.0 — 2026-11-29
+
+- Removed the anonymous panel (`panel start / status / wait / next / reveal`) and its docs. `crew panel` is now an unknown command. Existing `.crew/panel/` folders in projects are left untouched; delete them by hand if no longer needed.
+- `review --model <m> [--effort] [--of <member>] [--focus "…"]`: opens a read-only reviewer beside the reviewed agent's pane, in that agent's working folder, with effort high or above (lower requests are raised). It gets the conversation as `.crew/review/<reviewer>/transcript.md` and writes its assessment in its own pane. Read-only means Codex `-s read-only -a never`, Claude `--permission-mode plan` with Edit/Write/NotebookEdit/ExitPlanMode disallowed, agy `--mode plan`; `send` refuses reviewers. Reviewers are members, so `save` / `restore` keep them, still read-only.
+- `transcript [--of <member> | --agent <cli> --session-id <id>] [--from N]`: any conversation as Markdown on stdout, without writing anything. Readers for Claude Code (current branch of the message tree, parallel tool calls and pre-compaction history kept), Codex (raw response items, so refused commands are not lost) and agy (`brain/<id>/.system_generated/logs/transcript_full.jsonl`).
+- `spawn` and `review` share the group setup and pane launch code; `restore` reopens a member in its own `cwd` when it has one; `board` marks reviewers.
+
 ## 1.4.1 — 2026-11-27
 
 - Claude to Claude: `send` delivers itself again (typed only when the receiver's input box is empty and the keyboard idle, otherwise queued) instead of returning `use: SendMessage` for the sender to act on. Sessions that had not reloaded the skill could take the `ok: true` result as sent and lose the message. `send --typed` is still accepted and does nothing extra.

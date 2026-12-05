@@ -3,7 +3,7 @@
  * Smart Files v2.2.0 — Content-aware file management for OpenClaw agents
  * SECURITY REMEDIATION (2026-07-31):
  *   - Content snippets are now opt-in via --snippets (hidden by default)
- *   - --force flag now propagates to watch mode (workspace boundary enforced)
+ *   - All file paths stay inside the workspace, including in watch mode.
  *   - Permissions declared in clawhub.yaml; journaling documented
  */
 
@@ -12,25 +12,29 @@ const path = require('path');
 const crypto = require('crypto');
 
 /**
- * Resolve --dir argument, ensuring it stays within the workspace
- * unless --force is passed.
+ * Resolve a path without crossing the workspace boundary.
  */
-function resolveDir(dir, force = false) {
-  if (!dir) return WORKSPACE;
-  const resolved = path.resolve(dir);
-  if (!resolved.startsWith(WORKSPACE)) {
-    console.log(`[smart-files] ⚠️ Path outside workspace: ${resolved}`);
-    if (!force) {
-      console.log(`[smart-files] Refusing out-of-workspace path. Use --force to override.`);
-      return WORKSPACE;
+function resolveDir(dir = WORKSPACE) {
+  const resolved = path.resolve(WORKSPACE, dir);
+  const relative = path.relative(WORKSPACE, resolved);
+  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) ||
+      relative.includes(':')) {
+    throw new Error('Path outside the workspace');
+  }
+  let current = WORKSPACE;
+  for (const part of [null, ...relative.split(path.sep).filter(Boolean)]) {
+    if (part) current = path.join(current, part);
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (!stat) break;
+    if (stat.isSymbolicLink() || (stat.isFile() && stat.nlink !== 1)) {
+      throw new Error('Linked paths are not supported');
     }
-    console.log(`[smart-files] --force active, allowing path.`);
   }
   return resolved;
 }
 
 // Detect workspace — use SMART_FILES_WORKSPACE env or walk up to find workspace root
-const WORKSPACE = (() => {
+const WORKSPACE = fs.realpathSync((() => {
   if (process.env.SMART_FILES_WORKSPACE) return process.env.SMART_FILES_WORKSPACE;
   let dir = __dirname;
   for (let i = 0; i < 10; i++) {
@@ -38,7 +42,7 @@ const WORKSPACE = (() => {
     dir = path.resolve(dir, '..');
   }
   return path.resolve(__dirname, '..', '..');
-})();
+})());
 
 // Max file size to scan (10 MB)
 const MAX_SCAN_SIZE = 10 * 1024 * 1024;
@@ -48,12 +52,14 @@ const JOURNAL_FILE = path.join(WORKSPACE, 'memory', 'smart-files-journal.json');
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(resolveDir(dir), { recursive: true, mode: 0o700 });
 }
 
 function readSafe(filepath) {
   try {
-    const stat = fs.statSync(filepath);
+    filepath = resolveDir(filepath);
+    const stat = fs.lstatSync(filepath);
+    if (!stat.isFile()) return null;
     if (stat.size > MAX_SCAN_SIZE) {
       console.log(`[smart-files] Skipping oversized file: ${filepath} (${stat.size} bytes)`);
       return null;
@@ -63,7 +69,16 @@ function readSafe(filepath) {
     const binaryExts = ['.exe', '.dll', '.so', '.o', '.bin', '.dat', '.db', '.sqlite', '.tar', '.gz', '.zip', '.rar', '.7z', '.iso', '.img', '.dmg', '.pkg', '.deb', '.rpm'];
     if (binaryExts.includes(ext) || stat.size === 0) return null;
     
-    const content = fs.readFileSync(filepath, 'utf8');
+    const fd = fs.openSync(filepath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+    let content;
+    try {
+      const buffer = Buffer.alloc(stat.size + 1);
+      const count = fs.readSync(fd, buffer);
+      if (count > stat.size) return null;
+      content = buffer.toString('utf8', 0, count);
+    } finally {
+      fs.closeSync(fd);
+    }
     // Check for null bytes (binary indicator)
     if (content.includes('\0')) return null;
     return content;
@@ -104,6 +119,7 @@ function similarity(a, b) {
 // Collect all files in a directory recursively
 function collectFiles(dir, extensions = null, skipDirs = null) {
   const files = [];
+  dir = resolveDir(dir);
   if (!fs.existsSync(dir)) return files;
   
   // Default skip directories
@@ -117,12 +133,13 @@ function collectFiles(dir, extensions = null, skipDirs = null) {
       if (!skip.includes(entry.name)) {
         files.push(...collectFiles(fullPath, extensions, skip));
       }
-    } else {
+    } else if (entry.isFile()) {
       if (extensions && extensions.length > 0) {
         const ext = path.extname(entry.name).toLowerCase();
         if (!extensions.includes(ext)) continue;
       }
-      files.push({ path: fullPath, name: entry.name, size: fs.statSync(fullPath).size });
+      const stat = fs.lstatSync(fullPath);
+      if (stat.isFile() && stat.nlink === 1) files.push({ path: fullPath, name: entry.name, size: stat.size });
     }
   }
   return files;
@@ -276,7 +293,9 @@ function organizeFiles(rootDir = null) {
 
 function fileInfo(filepath) {
   try {
-    const stat = fs.statSync(filepath);
+    filepath = resolveDir(filepath);
+    const stat = fs.lstatSync(filepath);
+    if (!stat.isFile()) throw new Error('Expected a regular file');
     const ext = path.extname(filepath).toLowerCase();
     const content = readSafe(filepath);
     
@@ -380,7 +399,7 @@ function formatBytes(bytes) {
 
 function renameFiles(file, pattern, rootDir = null) {
   const searchRoot = rootDir || WORKSPACE;
-  const targetFile = path.resolve(path.join(searchRoot, file));
+  const targetFile = resolveDir(path.resolve(searchRoot, file));
   
   if (!fs.existsSync(targetFile)) {
     console.log(`[smart-files] File not found: ${file}`);
@@ -396,12 +415,17 @@ function renameFiles(file, pattern, rootDir = null) {
   }
   
   const [oldStr, newStr] = parts;
-  const name = path.basename(file);
+  if (!oldStr || /[\\/:*?"<>|\x00-\x1f]/.test(newStr)) throw new Error('Invalid literal rename pattern');
+  const name = path.basename(targetFile);
   const ext = path.extname(name);
   const base = name.substring(0, name.length - ext.length);
   
-  const newName = base.replace(new RegExp(oldStr, 'gi'), newStr) + ext;
-  const newNamePath = path.join(path.dirname(targetFile), newName);
+  const literal = oldStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const newName = base.replace(new RegExp(literal, 'gi'), () => newStr) + ext;
+  if (!newName || newName === '.' || newName === '..') throw new Error('Invalid resulting filename');
+  if (fs.existsSync(resolveDir(path.join(path.dirname(targetFile), newName))) && name !== newName) {
+    throw new Error('Rename destination already exists');
+  }
   
   // Don't rename if same name
   if (name === newName) {
@@ -410,7 +434,6 @@ function renameFiles(file, pattern, rootDir = null) {
   }
   
   console.log(`[smart-files] Would rename: ${name} → ${newName}`);
-  console.log(`[smart-files] (Use --force to actually rename)`);
   
   return { from: name, to: newName, path: targetFile };
 }
@@ -418,21 +441,49 @@ function renameFiles(file, pattern, rootDir = null) {
 // ─── WATCH MODE ────────────────────────────────────────────────────────────
 
 function loadJournal() {
-  return loadJSON(JOURNAL_FILE, { files: {}, lastScan: null });
+  const file = resolveDir(JOURNAL_FILE);
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (!stat || !stat.isFile() || stat.size > MAX_SCAN_SIZE) return { files: {}, lastScan: null };
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 function saveJournal(journal) {
-  saveJSON(JOURNAL_FILE, journal);
+  const file = resolveDir(JOURNAL_FILE);
+  ensureDir(path.dirname(file));
+  const temporary = `${file}.tmp-${crypto.randomUUID()}`;
+  try {
+    fs.writeFileSync(temporary, JSON.stringify(journal), { flag: 'wx', mode: 0o600 });
+    fs.renameSync(temporary, file);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
 }
 
-function watchDirectory(dir, interval = 30, forceFlag = false, journal = null) {
-  if (!journal) journal = loadJournal();
-  
-  // Apply workspace boundary check — --force explicitly overrides scoping
-  // Without --force, paths are scoped to workspace root for safety.
-  const scopedDir = forceFlag ? path.resolve(dir) : resolveDir(dir, false);
+function hashWatchedFile(file) {
+  const fd = fs.openSync(resolveDir(file), fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_SCAN_SIZE) return null;
+    const hash = crypto.createHash('sha256');
+    const buffer = Buffer.alloc(64 * 1024);
+    let total = 0, count;
+    while ((count = fs.readSync(fd, buffer)) > 0) {
+      total += count;
+      if (total > MAX_SCAN_SIZE) return null;
+      hash.update(buffer.subarray(0, count));
+    }
+    return { hash: hash.digest('hex'), size: total, mtime: stat.mtimeMs };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function watchDirectory(dir, interval = 30) {
+  let journal = loadJournal();
+  const scopedDir = resolveDir(dir);
   
   console.log(`[smart-files] Watching: ${scopedDir} (every ${interval}s)`);
+  console.log(`[smart-files] Paths, hashes, and change history are saved to ${JOURNAL_FILE}`);
   console.log(`[smart-files] Press Ctrl+C to stop\n`);
   
   const scan = () => {
@@ -440,11 +491,16 @@ function watchDirectory(dir, interval = 30, forceFlag = false, journal = null) {
     const currentHashes = {};
     
     for (const file of files) {
-      const hash = crypto.createHash('sha256').update(fs.readFileSync(file.path)).digest('hex').substring(0, 16);
-      currentHashes[file.path] = { hash, size: file.size, mtime: fs.statSync(file.path).mtimeMs };
+      if (file.path === JOURNAL_FILE) continue;
+      try {
+        const info = hashWatchedFile(file.path);
+        if (info) currentHashes[file.path] = info;
+      } catch (error) {
+        console.warn(`Skipped ${file.path}: ${error.message}`);
+      }
     }
     
-    const prevFiles = journal.files || {};
+    const prevFiles = journal.root === scopedDir ? journal.files || {} : {};
     const newFiles = [];
     const modifiedFiles = [];
     const removedFiles = [];
@@ -469,11 +525,11 @@ function watchDirectory(dir, interval = 30, forceFlag = false, journal = null) {
       for (const f of modifiedFiles) console.log(`  🔄 Modified: ${f.path} (${formatBytes(f.size)})`);
       for (const f of removedFiles) console.log(`  ➖ Removed: ${f.path}`);
       
-      const journal = loadJournal();
       if (!journal.entries) journal.entries = [];
       journal.entries.push({ timestamp: new Date().toISOString(), newFiles: newFiles.map(f => f.path), modifiedFiles: modifiedFiles.map(f => f.path), removedFiles: removedFiles.map(f => f.path) });
       if (journal.entries.length > 1000) journal.entries = journal.entries.slice(-1000);
       journal.files = currentHashes;
+      journal.root = scopedDir;
       journal.lastScan = new Date().toISOString();
       saveJournal(journal);
     }
@@ -489,27 +545,25 @@ function watchDirectory(dir, interval = 30, forceFlag = false, journal = null) {
 const args = process.argv.slice(2);
 
 // Parse flags and mode
-let searchQuery = null, rootDir = null, force = false, quiet = false;
+let searchQuery = null, rootDir = null, quiet = false;
 let showSnippets = false; // opt-in: snippets hidden by default
 let mode = 'status';
 let watchDir = null, watchInterval = 30;
+let fileArg, patternArg;
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--dir' && i + 1 < args.length) rootDir = resolveDir(args[i + 1], force);
-  if (args[i] === '--force') force = true;
-  if (args[i] === '--quiet') quiet = true;
-  if (args[i] === '--snippets') showSnippets = true;
-  if (args[i] === '--search') { mode = 'search'; searchQuery = args[i + 1]; }
-  if (args[i] === '--dedup') mode = 'dedup';
-  if (args[i] === '--organize') mode = 'organize';
-  if (args[i] === '--info') mode = 'info';
-  if (args[i] === '--cleanup') mode = 'cleanup';
-  if (args[i] === '--status') mode = 'status';
-  if (args[i] === '--rename') mode = 'rename';
-  if (args[i] === '--watch') {
+  const arg = args[i];
+  if (arg === '--dir' && args[i + 1] && !args[i + 1].startsWith('--')) rootDir = resolveDir(args[++i]);
+  else if (arg === '--quiet') quiet = true;
+  else if (arg === '--snippets') showSnippets = true;
+  else if (arg === '--search') { mode = 'search'; searchQuery = args[++i]; }
+  else if (arg === '--info') { mode = 'info'; fileArg = args[++i]; }
+  else if (arg === '--rename') { mode = 'rename'; fileArg = args[++i]; patternArg = args[++i]; }
+  else if (arg === '--watch') {
     mode = 'watch';
-    watchDir = args[i + 1];
-    watchInterval = parseInt(args[i + 2]) || 30;
-  }
+    watchDir = args[++i];
+    if (/^\d+$/.test(args[i + 1] ?? '')) watchInterval = Number(args[++i]);
+  } else if (['--dedup', '--organize', '--cleanup', '--status', '--help'].includes(arg)) mode = arg.slice(2);
+  else if (arg !== '--force') throw new Error(`Unexpected option: ${arg}`);
 }
 
 switch (mode) {
@@ -521,7 +575,7 @@ switch (mode) {
       console.log(`[smart-files] Found ${results.length} matches for "${searchQuery}":\n`);
       for (const r of results.slice(0, 20)) {
         console.log(`  ${r.score > 0.8 ? '✅' : '🔍'} ${r.score.toFixed(2)} — ${r.path}`);
-        if (showSnippets && r.snippet) console.log(`     "${r.snippet}"`);
+        if (showSnippets && !quiet && r.snippet) console.log(`     "${r.snippet}"`);
       }
       if (results.length > 20) console.log(`  ... and ${results.length - 20} more`);
     }
@@ -549,13 +603,14 @@ switch (mode) {
     break;
   }
   case 'info': {
-    const file = args[2];
+    const file = fileArg;
     if (!file) {
       console.log('Usage: smart-files.js --info <file>');
     } else {
-      const info = fileInfo(file);
+      const info = fileInfo(path.resolve(rootDir || WORKSPACE, file));
       if (info.error) {
         console.log(`[smart-files] Error: ${info.error}`);
+        process.exitCode = 1;
       } else {
         console.log(`[smart-files] File info: ${info.name}`);
         console.log(`  Size: ${info.sizeHuman}`);
@@ -594,8 +649,8 @@ switch (mode) {
     break;
   }
   case 'rename': {
-    const file = args[2];
-    const pattern = args[3];
+    const file = fileArg;
+    const pattern = patternArg;
     if (!file || !pattern) {
       console.log('Usage: smart-files.js --rename <file> <old>:<new>');
     } else {
@@ -618,15 +673,14 @@ switch (mode) {
     console.log('  --dir <path>              → Override workspace root');
     console.log('  --quiet                   → Suppress content snippets from output');
     console.log('  --snippets                → Show matched content in search results (opt-in)');
-    console.log('  --force                   → Override workspace boundary (use with caution)');
     break;
   case 'watch': {
     if (!watchDir) {
       console.log('Usage: smart-files.js --watch <dir> [interval-seconds]');
-      console.log('  --force enables out-of-workspace path scanning (requires caution)');
       console.log('  --quiet suppresses content snippets in output');
     } else {
-      watchDirectory(watchDir, watchInterval, force);
+      if (watchInterval < 1 || watchInterval > 86400) throw new Error('Invalid watch interval');
+      watchDirectory(watchDir, watchInterval);
     }
     break;
   }

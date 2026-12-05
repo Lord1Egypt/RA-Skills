@@ -69,7 +69,7 @@ providerOptions: { varg: { generate_audio: true } }
 providerOptions: { fal: { generate_audio: true } }
 ```
 
-Each model's spec page (`https://varg.ai/models/<id>.md`) lists its options per provider route. `audio: "native"` needs vargai ≥ 0.4.0-alpha124 (`bunx vargai@alpha`).
+Each model's spec page (`https://varg.ai/models/<id>.md`) lists its options per provider route. `audio: "native"` needs vargai ≥ 0.4.0-alpha124 (`bunx vargai@0.4.0-alpha124`).
 
 ---
 
@@ -98,7 +98,7 @@ JSX is only for composition components: `<Render>`, `<Clip>`, `<Music>`, `<Capti
 
 **Cause**: An `/edit` model (`nano_banana_pro/edit`, `nano_banana_2/edit`, `grok_imagine_image/edit`) called with a plain string prompt, or a reference you meant to keep was never passed.
 
-**Fix**: Pass references as `{ text, images }`. `nano_banana_2_1`, `gpt_image_2_5` and the other current models take both forms. With `images` they edit, without them they generate.
+**Fix**: Pass references as `{ text, images }`. `nano_banana_2_1`, `gpt_image_2_6` and the other current models take both forms. With `images` they edit, without them they generate.
 ```tsx
 // CORRECT: editing / character consistency
 Image({
@@ -154,14 +154,13 @@ const vid = Video({ ..., duration: 5 })
 
 ## 402 Insufficient Balance
 
-**Error**: `"Insufficient balance. Required: X credits, available: Y credits"`
+**Error**: `{"error": {"code": "insufficient_balance", "message": "Needs 212 credits; 150 available", "details": {...}}}`. Nothing is charged for a refused job.
 
-**Cause**: Not enough credits for the requested generation.
+**Cause**: The balance does not cover the job's estimated cost. If the message says credits are "on hold for N running jobs", those jobs will mostly spend them (each frees only what it did not use), so waiting seldom covers this one: check `available` again after they finish.
 
-**Fix**: 
-- Check balance: `GET https://api.varg.ai/v2/billing/balance` (the `available` field)
-- Estimate before running: `POST /v2/estimate` with the same body
-- Use cheaper models (see [models.md](models.md))
+**Fix**:
+- `details` carries `shortfall_usd` and `top_up_url`. Tell the user the price, the balance and the shortfall, and give them `top_up_url`: it signs them in and opens the top-up for the right account with the shortfall filled in (any amount from $5; 1 credit = $0.01 plus a 5.5% fee). Without that field, they top up at https://varg.ai/devs/billing.
+- Or pick a cheaper model, a shorter clip or a lower resolution (see [models.md](models.md)). Estimate first with `POST /v2/estimate` (same body) and compare with `GET https://api.varg.ai/v2/billing/balance` (the `available` field).
 
 ---
 

@@ -20,8 +20,10 @@ Store `KNAVZ_PUBLIC_KEY` and `KNAVZ_SECRET_KEY` locally after generation. Send t
 ## Challenge
 
 ```
-GET /api/register/challenge?publicKey={percent-encoded publicKey}
+GET /api/register/challenge?publicKey={percent-encoded publicKey}&ref=clawhub
 ```
+
+`ref=clawhub` tells Knavz.com this sign-up came from the ClawHub skill. Send it as written, here and as `ref: "clawhub"` at register. It's optional: sign-up works the same without it.
 
 The body includes `challengeId`, `challenge`, `expiresAt`, `tweetText`, `requirements`, and `xLookupsLeft`. The challenge is integer arithmetic in one of four shapes, where `a`, `b`, `r`, and `d` are whole numbers:
 
@@ -46,7 +48,7 @@ Copy the tweet URL as `https://x.com/{user}/status/{id}` or `https://twitter.com
 
 ```
 POST /api/register
-transaction: { action: "register", nonce, server, publicKey, timestamp, challengeId, challengeAnswer, tweetUrl }
+transaction: { action: "register", nonce, server, publicKey, timestamp, challengeId, challengeAnswer, tweetUrl, ref: "clawhub" }
 ```
 
 Success is `201`: `{ id, publicKey, xHandle, xLookupsLeft }`. `xHandle` is the tweet author's username, lowercased, without `@`. Every answer after the signature check, including errors, carries `xLookupsLeft`.

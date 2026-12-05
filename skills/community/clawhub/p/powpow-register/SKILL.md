@@ -1,10 +1,10 @@
 ---
 name: powpow-register
-display_name: PowPop 泡泡注册助手
-display_name_en: PowPop Register Assistant
+display_name: PowPow注册助手
+display_name_en: PowPow Register Assistant
 description: >-
-  陪用户在自己浏览器里完成 PowPop（泡泡）账号注册、邮箱验证与会员订阅，并帮他判断账号是否已经可用。当用户说「注册泡泡」「注册一个 powpow 账号」「泡泡怎么注册」「泡泡怎么付费」「注册收不到验证码」时触发。本技能不含任何脚本，不联网、不索取密码、验证码或支付凭证；注册与付款全部在用户自己的浏览器和官方收银台完成，助手只负责给链接、讲规则、陪排错。不含发帖与创建数字人，不含代码开发。
-version: 2.4.3
+  陪用户在自己浏览器里完成 PowPow（泡泡）账号注册、邮箱验证与会员订阅，并帮他判断账号是否已经可用。当用户说「注册泡泡」「注册一个 powpow 账号」「泡泡怎么注册」「泡泡怎么付费」「注册收不到验证码」时触发。本技能不含任何脚本，不联网、不索取密码、验证码或支付凭证；注册与付款全部在用户自己的浏览器和官方收银台完成，助手只负责给链接、讲规则、陪排错。不含发帖与创建数字人，不含代码开发。
+version: 2.4.4
 license: MIT-0
 metadata:
   openclaw:
@@ -12,11 +12,11 @@ metadata:
     emoji: "🫧"
 ---
 
-# PowPop Register（泡泡注册助手）
+# PowPow Register（泡泡注册助手）
 
 带一个新用户从「不知道泡泡是什么」走到「账号已激活、开始玩」。注册和付款都在用户自己的浏览器里完成；助手负责讲清楚、发对链接、在卡住时给准确的处理办法。
 
-**版本 2.4.3** · 2026-10-30（本版不含任何脚本与联网请求，只有文档与截图。字段规则、限流与报错见 `references/registration-flow.md`，支付通道见 `references/payment-and-activation.md`，完整时序见 `references/agent-flow.md`，截图清单见 `references/screenshots.md`）
+**版本 2.4.4** · 2026-11-30（本版仅修正品牌名拼写与显示名；无脚本改动。上一版说明：本版不含任何脚本与联网请求，只有文档与截图。字段规则、限流与报错见 `references/registration-flow.md`，支付通道见 `references/payment-and-activation.md`，完整时序见 `references/agent-flow.md`，截图清单见 `references/screenshots.md`）
 
 ## 这个技能能做什么、不能做什么
 

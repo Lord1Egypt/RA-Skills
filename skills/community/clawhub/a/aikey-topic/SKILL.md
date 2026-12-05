@@ -11,7 +11,7 @@ displayName: AI KEY·今天拍什么
 metadata:
   openclaw:
     emoji: 📐
-version: 0.7.0
+version: 0.7.1
 ---
 
 > 本技能原名 `/zmm-…`，v1.0.0 起改名为 **AI KEY**（`/aikey-…`），旧名字不再更新。老用户升级见 [README](https://github.com/iamzifei/aikey#老用户升级zmm-已改名为-ai-key)。
@@ -103,6 +103,7 @@ version: 0.7.0
 
 三问答完判断自然出来，且**一定和别人不一样**——别人讲现象，你讲验证结构。
 → 判断依据见 `aikey/references/认知框架.md`
+→ 一个热点要打几波、第一波发什么、爆了之后第二三波怎么接（节奏和读数）→ `/aikey-hotspot`；它的第二波入口词定下后会接力回本技能模式 B。
 
 ## 触发形态
 
@@ -250,7 +251,7 @@ version: 0.7.0
 - **接手**：不知道今天拍什么；有个想法想判能不能做；有话题但讲不出两头
 - **交出**：带证据的候选题，或单题三档判定（值得做 / 换角度 / 别做），过了的写进选题管道
 - **不交出**：发布标题和封面大字（→ aikey-title）、成稿后的转发预测（→ aikey-review）
-- **之后常接**：题过了进 Ready → aikey-script（题的核心是重讲一个大家都在用的概念 → aikey-concept，它代替写稿那一步）；判完仍拿不准 → aikey-mvp
+- **之后常接**：题过了进 Ready → aikey-script（题的核心是重讲一个大家都在用的概念 → aikey-concept，它代替写稿那一步）；判完仍拿不准 → aikey-mvp；是个热点、要连着发几条 → aikey-hotspot
 
 ## 绝对不做
 

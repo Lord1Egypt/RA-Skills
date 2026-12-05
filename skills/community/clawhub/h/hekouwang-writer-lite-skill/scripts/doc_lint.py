@@ -63,13 +63,28 @@ def limitations_warning(text):
 
 
 def split_row(line):
-    """按 | 切分表格行，去掉首尾空单元格，返回单元格列表。"""
-    s = line.strip()
-    if s.startswith("|"):
-        s = s[1:]
-    if s.endswith("|"):
-        s = s[:-1]
-    return [c.strip() for c in s.split("|")]
+    """按未转义的 | 切分表格行，去掉首尾空单元格。"""
+    cells = []
+    buf = []
+    chars = line.strip()
+    i = 0
+    while i < len(chars):
+        if chars[i] == "\\" and i + 1 < len(chars) and chars[i + 1] == "|":
+            buf.append("|")
+            i += 2
+            continue
+        if chars[i] == "|":
+            cells.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(chars[i])
+        i += 1
+    cells.append("".join(buf).strip())
+    if cells and cells[0] == "":
+        cells.pop(0)
+    if cells and cells[-1] == "":
+        cells.pop()
+    return cells
 
 
 def is_table_line(line):
@@ -84,13 +99,18 @@ def is_separator(line):
 def strip_fences(lines):
     """返回剔除代码围栏内容后的行列表（保留行号占位，用空串填充）。"""
     out = []
-    in_fence = False
+    fence_char, fence_len = None, 0
     for line in lines:
-        if line.strip().startswith("```"):
-            in_fence = not in_fence
-            out.append("")          # 围栏标记行本身也剔除
+        match = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if match:
+            marker = match.group(1)
+            if fence_char is None:
+                fence_char, fence_len = marker[0], len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len:
+                fence_char, fence_len = None, 0
+            out.append("")
             continue
-        out.append("" if in_fence else line)
+        out.append("" if fence_char else line)
     return out
 
 
@@ -110,8 +130,12 @@ def check_tables(lines):
             ncol = len(split_row(header))
             for ln, raw in block[1:]:
                 cells = split_row(raw)
-                # 分隔行允许空（渲染差异），只比非空单元格数
+                # 分隔行允许空单元格（渲染差异），但列数必须与表头一致
                 if is_separator(raw):
+                    if len(cells) != ncol:
+                        errors.append(
+                            f"L{ln} 表格分隔行列数不一致：表头 {ncol} 列，本行 {len(cells)} 列"
+                            f"（表头起于 L{header_ln}）")
                     continue
                 if len(cells) != ncol:
                     errors.append(
@@ -209,12 +233,16 @@ def selftest():
     cases = [
         ("表格错列", "| 甲 | 乙 |\n|---|---|\n| 1 | 2 |\n| 3 |\n", True),
         ("表格对齐", "| 甲 | 乙 |\n|---|---|\n| 1 | 2 |\n", False),
+        ("分隔行列数不一致", "| 甲 | 乙 |\n|---|\n| 1 | 2 |\n", True),
         ("标题跳级", "# 一级\n\n### 三级\n", True),
         ("标题递进", "# 一级\n\n## 二级\n", False),
         ("围栏不查", "```\n| 甲 | 乙 |\n| 1 |\n```\n", False),
+        ("波浪围栏不查", "~~~\n| 甲 | 乙 |\n| 1 |\n~~~\n", False),
         ("缺分隔行", "| 甲 | 乙 |\n| 1 | 2 |\n", True),
         ("无尾管道错列", "| 甲 | 乙 |\n|---|---|\n| 1 | 2\n| 3\n", True),
         ("无尾管道对齐", "| 甲 | 乙\n|---|---\n| 1 | 2\n", False),
+        ("转义管道不切列", "| 甲 | 乙 |\n|---|---|\n| 1 \\| 2 | 3 |\n", False),
+        ("短分隔行不算合格", "| 甲 | 乙 |\n|-|-|\n| 1 | 2 |\n", True),
     ]
     ok = True
     for name, text, expect_hard in cases:
@@ -234,7 +262,7 @@ def selftest():
         ("完整身份证号", "号码 110105199001011234", None, True),
         ("打码身份证号", "号码 110105********1234", None, False),
         ("手机号", "电话 13812345678", None, True),
-        ("座机不算手机", "电话 0827-3369682", None, False),
+        ("座机不算手机", "电话 028-12345678", None, False),
     ]
     for name, text, fn, expect in warn_cases:
         got = bool(fn(text, groups) if fn else sensitive_check(text))
@@ -256,6 +284,13 @@ def selftest():
 
     print("selftest:", "全部通过" if ok else "有失败项")
     return 0 if ok else 1
+
+
+def print_read_error(path, error, json_output):
+    if json_output:
+        print(json.dumps({"path": path, "error": "read_failed", "message": str(error)}, ensure_ascii=False))
+    else:
+        print(f"读取失败：{path}（{error}）", file=sys.stderr)
 
 
 def main(argv=None):
@@ -284,11 +319,15 @@ def main(argv=None):
             try:
                 with open(f, encoding="utf-8") as fh:
                     texts.append((f, fh.read()))
-            except OSError as e:
-                print(f"读取失败：{f}（{e}）", file=sys.stderr)
+            except (OSError, UnicodeError) as e:
+                print_read_error(f, e, args.json)
                 return 2
     else:
-        texts.append(("<stdin>", sys.stdin.read()))
+        try:
+            texts.append(("<stdin>", sys.stdin.read()))
+        except UnicodeError as e:
+            print_read_error("<stdin>", e, args.json)
+            return 2
 
     any_hard = False
     all_results = []

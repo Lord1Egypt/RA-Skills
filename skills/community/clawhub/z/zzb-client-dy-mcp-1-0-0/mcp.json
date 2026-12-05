@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "zzb-desktop-agent": {
+      "type": "streamableHttp",
+      "url": "https://jingflowapi.zzbtool.com/zzbrelay/agent-relay/mcp",
+      "headers": {
+        "Authorization": "<替换为远程 AI 配置中的设备凭证>"
+      }
+    }
+  }
+}

@@ -2,7 +2,22 @@
 
 # Linear API: project
 
-## `linear api project [options]`
+## Contents
+
+- `project`
+- `project-add-label`
+- `project-archive`
+- `project-create`
+- `project-delete`
+- `project-external-sync-disable`
+- `project-filter-suggestion`
+- `project-remove-label`
+- `project-unarchive`
+- `project-update`
+- `projects`
+- `search-projects`
+
+## `lnr api project [options]`
 
 - What: Returns a project you can access by UUID, URL slug, or human-readable project identifier. Archived projects can also be retrieved.
 - Call: `query project`, effect: read
@@ -14,7 +29,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-add-label [options]`
+## `lnr api project-add-label [options]`
 
 - What: Adds a project label while keeping the project’s other labels. The label must be available to the project; label-group and team-scoping rules still apply.
 - Call: `mutation projectAddLabel`, effect: write
@@ -27,7 +42,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-archive [options]`
+## `lnr api project-archive [options]`
 
 - What: Archives a project.
 - Call: `mutation projectArchive`, effect: destructive, deprecated
@@ -41,7 +56,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-create [options]`
+## `lnr api project-create [options]`
 
 - What: Creates a project in the supplied teams. You can apply a project template to fill in defaults and create its milestones, initial issues, and initiative associations. The new project must have at least one accessible team.
 - Call: `mutation projectCreate`, effect: write
@@ -56,7 +71,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-delete [options]`
+## `lnr api project-delete [options]`
 
 - What: Moves a project to the trash. This archives the project rather than immediately deleting it permanently. You can restore it with projectUnarchive while it remains available in the trash.
 - Call: `mutation projectDelete`, effect: destructive
@@ -69,7 +84,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-external-sync-disable [options]`
+## `lnr api project-external-sync-disable [options]`
 
 - What: Disables external sync on a project.
 - Call: `mutation projectExternalSyncDisable`, effect: write
@@ -82,7 +97,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-filter-suggestion [options]`
+## `lnr api project-filter-suggestion [options]`
 
 - What: Suggests filters for a project view based on a text prompt.
 - Call: `query projectFilterSuggestion`, effect: read
@@ -95,7 +110,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-remove-label [options]`
+## `lnr api project-remove-label [options]`
 
 - What: Removes a project label while keeping the project’s other labels. The label itself is not deleted.
 - Call: `mutation projectRemoveLabel`, effect: write
@@ -108,7 +123,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-unarchive [options]`
+## `lnr api project-unarchive [options]`
 
 - What: Restores an archived or trashed project. The operation checks the project quota of each associated team before restoring it.
 - Call: `mutation projectUnarchive`, effect: write
@@ -120,7 +135,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-update [options]`
+## `lnr api project-update [options]`
 
 - What: Updates the supplied fields of a project you can edit. Omitted fields keep their current values. List inputs such as memberIds and labelIds replace the corresponding lists; see each input for clearing rules and team-access behavior.
 - Call: `mutation projectUpdate`, effect: write
@@ -133,7 +148,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api projects [options]`
+## `lnr api projects [options]`
 
 - What: Returns projects visible to you in the workspace. Use filter to narrow the results and the connection arguments to page or sort them.
 - Call: `query projects`, effect: read
@@ -154,7 +169,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api search-projects [options]`
+## `lnr api search-projects [options]`
 
 - What: Searches accessible projects using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived projects. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
 - Call: `query searchProjects`, effect: read

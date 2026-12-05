@@ -5,7 +5,11 @@ description: "汇付支付/斗拱支付交易接入与排障。用于聚合支�
 
 # 汇付支付集成
 
+支持 checkout-js 及微信、支付宝、银联、抖音渠道下单、查单、关单，查询微信付款码用户标识、服务商/商户分润汇总及明细、账户余额/流水/汇总。涵盖主动取现、资金代发、出金与批量出金查询、结算记录及 DM 额度查询。支持 Java/PHP/Python 官方 SDK、完整 DTO、签名验签、敏感字段加密、通知幂等与终态查单补偿。商户进件、开户、子账户/结算配置和业务开通使用 huifu-merchant-onboarding，跨域任务联用两者。
+
 汇付官方资料的版权与使用边界见 `references/shared-copyright-notice.md`。
+
+订阅支付KAC、合同分期账单、绑卡授权、短信日志和自动代扣使用 `$huifu-subscription-pay`；与本领域并存时分别使用各产品合同。
 
 ## 执行流程
 
@@ -28,6 +32,11 @@ description: "汇付支付/斗拱支付交易接入与排障。用于聚合支�
 
 | 场景 | 按需读取的 reference |
 | --- | --- |
+| 微信用户标识查询 | `references/wechat-user-id.md` |
+| 服务商分润月/日汇总数据查询 | `references/profit-channel-query.md` |
+| 商户分润月/日汇总数据查询 | `references/profit-merchant-query.md` |
+| 分润明细查询/下载 | `references/profit-detail-query.md` |
+| 电子回单查询 | `references/electronic-receipt-query.md` |
 | 首次接入、产品线不明 | `references/shared-overview.md`；需要接入判断时补 `references/copilot-onboarding.md` |
 | 存量系统接入 | `references/copilot-existing-system.md`、`references/copilot-solution-selection.md` |
 | 聚合支付快速接入 | `references/aggregation-quickstart.md`、`references/aggregation-customer-preparation.md` |
@@ -103,7 +112,7 @@ description: "汇付支付/斗拱支付交易接入与排障。用于聚合支�
 
 - 保留调用方的日期、流水、金额、角色ID和原交易定位键；缺失或非法报错，不重写，扩展不能覆盖已声明字段。细节见 `references/shared-request-field-preservation.md`。
 - 私钥与敏感资料使用服务端安全配置和脱敏示例；不得进入前端、日志或仓库。
-- 按当前请求实际加载并参与生成的 Skill 集合取值：仅本 Skill 使用 `hfps/1.6.0`；两个 Skill 都参与当前请求时使用 `hfps/1.6.0;hfms/1.2.0`。顺序固定为支付、进件，用一个英文分号且不加空格；仅安装未参与的不计入。显式合同值原样透传，不追加 `sys_id`。
+- 按当前请求实际加载并参与生成的 Skill 集合取值：仅本 Skill 使用 `hfps/1.7.0`；两个 Skill 都参与当前请求时使用 `hfps/1.7.0;hfms/1.2.0`。顺序固定为支付、进件，用一个英文分号且不加空格；仅安装未参与的不计入。显式合同值原样透传，不追加 `sys_id`。
 - Java调试在初始化及任何请求前全局关闭，不能并发临时切换。PHP官方 `BsPayDemo/loader.php` 与 `Composer/BsPayConfig.php` 会启用敏感调试日志：在加载任何 SDK 文件前固定 `DEBUG=false`，启动拒绝已启用DEBUG的进程；生成安全loader骨架不需先索取配置证明。
 
 ## 官方 SDK-only 传输规则
@@ -122,6 +131,6 @@ description: "汇付支付/斗拱支付交易接入与排障。用于聚合支�
 
 | 项目 | 口径 |
 | --- | --- |
-| Skill 版本 | `1.6.0` |
-| 支付来源 | 2026-11-04，37 API / 3,532字段路径；基础24 API / 3,096，累计追加13 API / 436（本轮新增6 API / 198） |
+| Skill 版本 | `1.7.0` |
+| 支付来源 | 2026-11-22 全量复核，2026-11-26 单独更新分润明细。42 API / 3,764 字段路径。基础 24 API / 3,096，累计追加 18 API / 668 |
 | 版本与升级 | `references/skill-version-policy.md` |

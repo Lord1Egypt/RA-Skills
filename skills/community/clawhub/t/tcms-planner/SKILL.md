@@ -2,7 +2,7 @@
 slug: tcms-planner
 displayName: Tcms Planner
 name: tcms-planner
-version: "1.1.11"
+version: "1.1.12"
 not_for:
   - Content creation or drafting (brief output only)
   - Portfolio-level topic evaluation with scoring gates (use a portfolio skill)
@@ -142,6 +142,7 @@ After a topic brief is produced it **must be confirmed by a human** before enter
 | Knowledge-base file missing | prompt "product knowledge base not found, please confirm path" |
 | All scheduled content already has drafts | report "this week's scheduled content already has drafts, no new topic needed" |
 | Product requested by user not in knowledge base | prompt "[product name] has no corresponding entry in the knowledge base, suggest supplementing first" |
+| Dedupe window contains fewer than 12 historical items | State the actual window size in the output and label dedupe as partial rather than silently comparing against a shorter history |
 
 ---
 

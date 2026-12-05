@@ -2,7 +2,7 @@
 
 # Linear API: issue-to-release
 
-## `linear api issue-to-release [options]`
+## `lnr api issue-to-release [options]`
 
 - What: Get an active issue-to-release link by its UUID.
 - Call: `query issueToRelease`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-to-release-create [options]`
+## `lnr api issue-to-release-create [options]`
 
 - What: Associates an issue with a release and returns the link. The issue must be editable and both resources accessible; release management must be available in the workspace. If the association already exists, the mutation returns an error rather than reusing it.
 - Call: `mutation issueToReleaseCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-to-release-delete [options]`
+## `lnr api issue-to-release-delete [options]`
 
 - What: Removes an issue-to-release association by the link’s UUID, keeping the issue and release. The issue must be editable and the release accessible. Returns an error when the link does not exist.
 - Call: `mutation issueToReleaseDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-to-release-delete-by-issue-and-release [options]`
+## `lnr api issue-to-release-delete-by-issue-and-release [options]`
 
 - What: Removes the association between the specified issue and release, keeping both resources. The issue must be editable and the release accessible. Returns an error when the association does not exist.
 - Call: `mutation issueToReleaseDeleteByIssueAndRelease`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-to-releases [options]`
+## `lnr api issue-to-releases [options]`
 
 - What: A paginated list of accessible issue-to-release links.
 - Call: `query issueToReleases`, effect: read

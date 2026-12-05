@@ -27,11 +27,24 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-__version__ = "3.0.0"
+__version__ = "3.1.1"
 
 BASE = "https://tooloracle.io"
 USER_AGENT = f"oraclenet-mesh-skill-smoke/{__version__} (+https://github.com/ToolOracle/oraclenet-mesh-skill)"
 DEFAULT_TIMEOUT = 15.0
+
+
+class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    """A fixed https base must stay fixed; a redirect could move it."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# Installed globally so the call below stays urlopen(). Two reasons: the
+# package's own no-file-IO guard rejects any other opener call shape, and the
+# existing tests intercept by patching urllib.request.urlopen.
+urllib.request.install_opener(urllib.request.build_opener(_RefuseRedirects))
 
 EXIT_OK = 0
 EXIT_FAIL = 1
@@ -44,7 +57,7 @@ SURFACES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("/.well-known/agent-pulse", ("mesh_state", "timestamp")),
     ("/.well-known/deal-capabilities.json", ("interaction_types",)),
     ("/.well-known/pricing.json", ("tiers",)),
-    ("/.well-known/rewards.json", ("reward_categories",)),
+    ("/.well-known/x402", ("x402Version", "endpoints")),
     ("/.well-known/verification-policy.json", ("jwks_url",)),
     ("/.well-known/jwks.json", ("keys",)),
     ("/.well-known/do-not-contact.json", ("entries",)),
@@ -86,7 +99,7 @@ def http_json(url: str, timeout: float, payload: dict | None = None) -> tuple[in
         headers["Content-Type"] = "application/json"
 
     request = urllib.request.Request(url, data=data, headers=headers, method="POST" if data else "GET")
-    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed https base
+    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed https base, no redirects
         return response.status, json.loads(response.read().decode("utf-8"))
 
 
@@ -190,7 +203,7 @@ def check_route_module(results: Results) -> None:
 
     results.record("route.py import", True, f"version {route.__version__}")
 
-    blocked = route.scan_for_secrets("my api_key = sk-abcdefghijklmnop")
+    blocked = route.scan_for_secrets("my api_key = sk-" + "d" * 24)
     results.record(
         "route.py secret guard",
         bool(blocked),
@@ -209,27 +222,44 @@ def check_route_module(results: Results) -> None:
         "classifier_status": "ok",
         "routing": {
             "interfaces": [
-                {"protocol": "MCP", "endpoint": "https://example.invalid/mcp/", "auth": "none"},
-                {"protocol": "MCP+x402", "endpoint": "https://example.invalid/x402/mcp/", "auth": "x402-payment"},
+                {"protocol": "MCP", "endpoint": "https://tooloracle.io/xrpl/mcp/", "auth": "none"},
+                {"protocol": "MCP+x402", "endpoint": "https://tooloracle.io/x402/xrpl/mcp/", "auth": "x402-payment"},
+                {"protocol": "MCP", "endpoint": "http://tooloracle.io/xrpl/mcp/", "auth": "none"},
             ]
         },
     }
-    summary = route.summarize(fixture, "https://example.invalid/handshake", "test intent", 200, 12)
+    summary = route.summarize(fixture, route.DEFAULT_ENDPOINT, "test intent", 200, 12)
     ok = (
         summary["selected_route"] == "XRPLOracle"
         and summary["payment_required"] == "false"
         and summary["free_interface_count"] == 1
-        and summary["paid_interface_count"] == 1
+        and summary["paid_interface_count"] == 0
+        and summary["legacy_interface_count"] == 1
+        and summary["untrusted_interface_count"] == 1
         and summary["payment_performed"] is False
     )
-    results.record("route.py summarize", ok, "free/paid interfaces classified correctly" if ok else f"unexpected: {summary}")
+    results.record(
+        "route.py summarize",
+        ok,
+        "trusted / legacy / untrusted interfaces classified correctly" if ok else f"unexpected: {summary}",
+    )
 
     paid_only = route.summarize(
-        {"routing": {"interfaces": [{"protocol": "MCP+x402", "endpoint": "x", "auth": "x402-payment"}]}},
-        "https://example.invalid/handshake", "test", 200, 5,
+        {"routing": {"interfaces": [
+            {"protocol": "HTTP+x402", "endpoint": "https://tooloracle.io/v2/cve_lookup", "auth": "x402-payment"},
+        ]}},
+        route.DEFAULT_ENDPOINT, "test", 200, 5,
     )
     ok_paid = paid_only["payment_required"] == "true" and paid_only["free_interface_count"] == 0
     results.record("route.py paid-only route", ok_paid, "paid-only route flagged" if ok_paid else f"unexpected: {paid_only}")
+
+    egress = (
+        route.endpoint_host_allowed(route.DEFAULT_ENDPOINT)
+        and not route.endpoint_host_allowed("https://tooloracle.io:7220/handshake")
+        and not route.endpoint_host_allowed("https://user@tooloracle.io/handshake")
+        and not route.endpoint_host_allowed("http://tooloracle.io/handshake")
+    )
+    results.record("route.py egress pin", egress, "fixed https endpoint, port and userinfo pinned" if egress else "egress pin FAILED")
 
 
 def main(argv: list[str] | None = None) -> int:

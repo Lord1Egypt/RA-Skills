@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape as xml_escape
 import zipfile
 
@@ -128,16 +129,21 @@ def _p(
         ppr_parts.append(f"<w:pBdr>{''.join(b_items)}</w:pBdr>")
     ppr_parts.append(f'<w:spacing w:before="{before}" w:after="{after}" w:line="{line_twips}" w:lineRule="{line_rule}"/>')
     ind_attrs = []
+    use_char_units = abs(char_twips - 3.2) < 1e-6
     if left_chars:
-        ind_attrs.append(f'w:leftChars="{left_chars}" w:left="{round(left_chars * char_twips)}"')
+        tw = round(left_chars * char_twips)
+        ind_attrs.append(f'w:leftChars="{left_chars}" w:left="{tw}"' if use_char_units else f'w:left="{tw}"')
     if right_chars:
-        ind_attrs.append(f'w:rightChars="{right_chars}" w:right="{round(right_chars * char_twips)}"')
+        tw = round(right_chars * char_twips)
+        ind_attrs.append(f'w:rightChars="{right_chars}" w:right="{tw}"' if use_char_units else f'w:right="{tw}"')
     if first_line_chars:
-        ind_attrs.append(f'w:firstLineChars="{first_line_chars}" w:firstLine="{round(first_line_chars * char_twips)}"')
+        tw = round(first_line_chars * char_twips)
+        ind_attrs.append(f'w:firstLineChars="{first_line_chars}" w:firstLine="{tw}"' if use_char_units else f'w:firstLine="{tw}"')
     if hanging_chars:
-        ind_attrs.append(f'w:hangingChars="{hanging_chars}" w:hanging="{round(hanging_chars * char_twips)}"')
+        tw = round(hanging_chars * char_twips)
+        ind_attrs.append(f'w:hangingChars="{hanging_chars}" w:hanging="{tw}"' if use_char_units else f'w:hanging="{tw}"')
     elif left_chars and not first_line_chars:
-        ind_attrs.append('w:firstLineChars="0" w:firstLine="0"')
+        ind_attrs.append('w:firstLineChars="0" w:firstLine="0"' if use_char_units else 'w:firstLine="0"')
     if ind_attrs:
         ppr_parts.append(f"<w:ind {' '.join(ind_attrs)}/>")
     ppr_parts.append(f'<w:jc w:val="{jc}"/>')
@@ -388,6 +394,29 @@ def parse_document(raw_text: str, explicit_title: str | None = None) -> dict:
     }
 
 
+MD_INLINE_BOLD_RE = re.compile(r"\*\*([^*\n]+?)\*\*")
+
+
+def _strip_inline_bold_markers(text: str) -> str:
+    return MD_INLINE_BOLD_RE.sub(r"\1", text)
+
+
+def _runs_from_inline_md(text: str, font_name: str, size_half_pt: int, *, base_bold: bool = False) -> str:
+    """Convert inline Markdown **bold** spans inside table cells into real OOXML bold runs."""
+    if "**" not in text:
+        return _run(text, font_name, size_half_pt, bold=base_bold)
+    parts: list[str] = []
+    pos = 0
+    for m in MD_INLINE_BOLD_RE.finditer(text):
+        if m.start() > pos:
+            parts.append(_run(text[pos : m.start()], font_name, size_half_pt, bold=base_bold))
+        parts.append(_run(m.group(1), font_name, size_half_pt, bold=True))
+        pos = m.end()
+    if pos < len(text):
+        parts.append(_run(text[pos:], font_name, size_half_pt, bold=base_bold))
+    return "".join(parts) if parts else _run(text, font_name, size_half_pt, bold=base_bold)
+
+
 def _render_markdown_table(tbl_data: dict) -> str:
     """Render a Markdown pipe table as a clean GB/T 9704 156mm fixed-width OOXML table."""
     headers: list[str] = tbl_data["headers"]
@@ -398,8 +427,8 @@ def _render_markdown_table(tbl_data: dict) -> str:
     col_weights = []
     for c_idx in range(ncols):
         max_w = max(
-            [_display_width_chars(headers[c_idx])]
-            + [_display_width_chars(r[c_idx]) for r in rows if c_idx < len(r)]
+            [_display_width_chars(_strip_inline_bold_markers(headers[c_idx]))]
+            + [_display_width_chars(_strip_inline_bold_markers(r[c_idx])) for r in rows if c_idx < len(r)]
         )
         col_weights.append(max(4.0, max_w))
     total_w = sum(col_weights)
@@ -409,7 +438,8 @@ def _render_markdown_table(tbl_data: dict) -> str:
 
     def _cell(txt: str, width: int, jc: str, *, header: bool = False) -> str:
         shd = '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' if header else ""
-        p = _p(_run(txt, FONT_BODY, sz, bold=header), jc=jc, line_twips=360, line_rule="atLeast", before=40, after=40)
+        runs = _runs_from_inline_md(txt, FONT_BODY, sz, base_bold=header)
+        p = _p(runs, jc=jc, line_twips=360, line_rule="atLeast", before=40, after=40)
         return f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{shd}<w:vAlign w:val="center"/></w:tcPr>{p}</w:tc>'
 
     grid_xml = "".join(f'<w:gridCol w:w="{w}"/>' for w in col_widths)
@@ -519,6 +549,16 @@ def _display_width_chars(s: str) -> float:
     for ch in s:
         w += 0.5 if ord(ch) < 128 else 1.0
     return w
+
+
+def _build_empty_footer_xml() -> str:
+    """Empty footer part used to explicitly sever OOXML Link-to-Previous inheritance on separate colophon pages."""
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        "<w:p/>"
+        "</w:ftr>"
+    )
 
 
 def _build_footer_xml(align: str, *, right_chars: int = 0, left_chars: int = 0) -> str:
@@ -753,14 +793,24 @@ def build_docx(
         )
 
     # 7. Optional Colophon (版记，四号仿宋，156mm 定宽表格保障 Word/WPS/QuickLook 一致渲染)
+    need_empty_footer = False
     if cc or print_org or print_date:
         p_org = print_org or org or sign_unit or ""
         p_date = print_date or sign_date or ""
         if colophon_separate_page:
-            # GB/T 9704 §7.4: separate colophon page carries no page number footer
+            # GB/T 9704 §7.4: separate colophon page carries no page number footer;
+            # bind explicit empty footer(s) so Word/WPS does NOT inherit previous section footers (ECMA-376 §17.10.5)
+            need_empty_footer = True
             blocks.append(f"<w:p><w:pPr>{_make_sect_pr(footer_refs)}</w:pPr></w:p>")
             blocks.append(_colophon_table(cc=cc, print_org=p_org, print_date=p_date))
-            sect_pr = _make_sect_pr("", break_type="nextPage")
+            if effective_pn == "standard":
+                empty_refs = (
+                    '<w:footerReference w:type="default" r:id="rIdFooterEmpty"/>'
+                    '<w:footerReference w:type="even" r:id="rIdFooterEmpty"/>'
+                )
+            else:
+                empty_refs = '<w:footerReference w:type="default" r:id="rIdFooterEmpty"/>'
+            sect_pr = _make_sect_pr(empty_refs, break_type="nextPage")
         else:
             blocks.append(_blank_p())
             blocks.append(_colophon_table(cc=cc, print_org=p_org, print_date=p_date))
@@ -850,6 +900,10 @@ def build_docx(
         rels_entries.append('<Relationship Id="rIdFooterCenter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer_center.xml"/>')
         ct_overrides.append('<Override PartName="/word/footer_center.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>')
         extra_parts["word/footer_center.xml"] = _build_footer_xml("center")
+    if need_empty_footer:
+        rels_entries.append('<Relationship Id="rIdFooterEmpty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer_empty.xml"/>')
+        ct_overrides.append('<Override PartName="/word/footer_empty.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>')
+        extra_parts["word/footer_empty.xml"] = _build_empty_footer_xml()
 
     doc_rels_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -896,9 +950,9 @@ def build_docx(
     )
     pagination_note = ""
     if est_pages >= 2 and 1 <= tail_lines <= 3:
-        pagination_note = f"按国标22行/页粗略估算约{est_pages}页、末页余约{tail_lines}行（仅供参考，非实际渲染页数），打印前可在 Word/WPS 核对分页"
+        pagination_note = f"按国标22行/页粗略估算约{est_pages}页、末页余约{tail_lines}行（仅供参考，非实际渲染页数），供用户印制前在 Word/WPS 核对分页，无需调用本机办公软件探针"
 
-    verify_report = verify_docx(output_path, profile=profile)
+    verify_report = verify_docx(output_path, profile=profile, page_numbers=effective_pn)
     if not verify_report["zip_ok"]:
         raise OSError(f"DOCX ZIP CRC 校验失败: {verify_report.get('error')}")
 
@@ -911,9 +965,13 @@ def build_docx(
         delivery_mode="draft-body",
     )
     lint_labels = [item.label for item in lint_items]
+    blocking_lint_labels = [item.label for item in lint_items if item.severity == "high"]
+    content_ok = len(blocking_lint_labels) == 0
 
     return {
-        "ok": verify_report["ok"],
+        "ok": verify_report["ok"] and content_ok,
+        "format_ok": verify_report["ok"],
+        "content_ok": content_ok,
         "output": str(output_path.resolve()),
         "profile": profile,
         "seal_mode": seal_mode,
@@ -934,6 +992,7 @@ def build_docx(
         "gbt9704_failed": verify_report["failed_items"],
         "lint_findings_count": len(lint_items),
         "lint_labels": lint_labels,
+        "blocking_lint_labels": blocking_lint_labels,
         "warnings": warnings,
     }
 
@@ -986,45 +1045,98 @@ def _estimate_pagination(
     return pages, tail
 
 
-def verify_docx(docx_path: Path, *, profile: str | None = None) -> dict:
+def verify_docx(docx_path: Path, *, profile: str | None = None, page_numbers: str = "auto") -> dict:
     """确定性核验任意 .docx 文件是否符合 GB/T 9704-2012 关键 OpenXML 版式规范。"""
     if not docx_path.is_file():
         return {"ok": False, "zip_ok": False, "error": f"文件不存在: {docx_path}", "passed": 0, "total": 0, "failed_items": ["file-exists"]}
 
-    checks: list[tuple[str, bool, str]] = []
-    with zipfile.ZipFile(docx_path, "r") as zf:
-        bad = zf.testzip()
-        if bad is not None:
-            return {"ok": False, "zip_ok": False, "error": f"ZIP CRC 损坏: {bad}", "passed": 0, "total": 1, "failed_items": ["zip-crc"]}
-        names = set(zf.namelist())
-        doc_xml = zf.read("word/document.xml").decode("utf-8", errors="replace") if "word/document.xml" in names else ""
-        sty_xml = zf.read("word/styles.xml").decode("utf-8", errors="replace") if "word/styles.xml" in names else ""
-        set_xml = zf.read("word/settings.xml").decode("utf-8", errors="replace") if "word/settings.xml" in names else ""
-        all_xml = doc_xml + "\n" + sty_xml
-        footer_xmls = [zf.read(n).decode("utf-8", errors="replace") for n in names if "footer" in n.lower()]
-        footer_all = "\n".join(footer_xmls)
+    w_ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
-        checks.append(("a4-page-size", f'w:w="{A4_W}"' in doc_xml and f'w:h="{A4_H}"' in doc_xml, "A4 (210mm×297mm)"))
-        checks.append(
-            (
-                "gbt9704-margins",
-                all(tok in doc_xml for tok in (f'w:top="{M_TOP}"', f'w:bottom="{M_BOT}"', f'w:left="{M_LEFT}"', f'w:right="{M_RIGHT}"')),
-                "上37mm/下35mm/左28mm/右26mm",
-            )
-        )
-        checks.append(("body-font-fangsong", "仿宋_GB2312" in all_xml or "仿宋" in all_xml, "正文三号仿宋_GB2312"))
-        checks.append(("title-font-xiaobiaosong", "方正小标宋简体" in all_xml or "方正小标宋" in all_xml, "标题二号方正小标宋简体"))
-        checks.append(("exact-28pt-line-spacing", 'w:line="560"' in all_xml and 'w:lineRule="exact"' in all_xml, "28磅固定行距"))
-        checks.append(("heading-styles-defined", all(f'w:styleId="Heading{n}"' in sty_xml for n in (1, 2, 3, 4)), "Heading1-4 样式已定义"))
+    def _w(tag: str) -> str:
+        return f"{{{w_ns}}}{tag}"
+
+    checks: list[tuple[str, bool, str]] = []
+    try:
+        with zipfile.ZipFile(docx_path, "r") as zf:
+            bad = zf.testzip()
+            if bad is not None:
+                return {"ok": False, "zip_ok": False, "error": f"ZIP CRC 损坏: {bad}", "passed": 0, "total": 1, "failed_items": ["zip-crc"]}
+            names = set(zf.namelist())
+            if "word/document.xml" not in names:
+                return {"ok": False, "zip_ok": False, "error": f"无效 DOCX（缺少 word/document.xml）: {docx_path}", "passed": 0, "total": 1, "failed_items": ["document-xml"]}
+            doc_xml = zf.read("word/document.xml").decode("utf-8", errors="replace")
+            sty_xml = zf.read("word/styles.xml").decode("utf-8", errors="replace") if "word/styles.xml" in names else ""
+            set_xml = zf.read("word/settings.xml").decode("utf-8", errors="replace") if "word/settings.xml" in names else ""
+            footer_xmls = [zf.read(n).decode("utf-8", errors="replace") for n in names if "footer" in n.lower()]
+            footer_all = "\n".join(footer_xmls)
+
+            doc_root = ET.fromstring(doc_xml)
+            sty_root = ET.fromstring(sty_xml) if sty_xml.strip() else None
+    except (zipfile.BadZipFile, ET.ParseError, OSError) as exc:
+        return {"ok": False, "zip_ok": False, "error": f"无效或已损坏的 DOCX 文件: {exc}", "passed": 0, "total": 1, "failed_items": ["zip-valid"]}
+
+    def _rfonts_matches(root: ET.Element | None, tokens: tuple[str, ...]) -> bool:
+        if root is None:
+            return False
+        for rf in root.iter(_w("rFonts")):
+            vals = " ".join(v for v in rf.attrib.values() if v)
+            if any(tok in vals for tok in tokens):
+                return True
+        return False
+
+    sect_prs = list(doc_root.iter(_w("sectPr")))
+    has_a4 = any(
+        (pgsz := sp.find(_w("pgSz"))) is not None
+        and pgsz.get(_w("w")) == str(A4_W)
+        and pgsz.get(_w("h")) == str(A4_H)
+        for sp in sect_prs
+    )
+    has_margins = any(
+        (pgmar := sp.find(_w("pgMar"))) is not None
+        and pgmar.get(_w("top")) == str(M_TOP)
+        and pgmar.get(_w("bottom")) == str(M_BOT)
+        and pgmar.get(_w("left")) == str(M_LEFT)
+        and pgmar.get(_w("right")) == str(M_RIGHT)
+        for sp in sect_prs
+    )
+    normal_style = None
+    heading_ids: set[str] = set()
+    if sty_root is not None:
+        for st in sty_root.findall(_w("style")):
+            sid = st.get(_w("styleId")) or ""
+            if sid == "Normal":
+                normal_style = st
+            if sid in {"Heading1", "Heading2", "Heading3", "Heading4"}:
+                heading_ids.add(sid)
+
+    has_body_font = _rfonts_matches(normal_style, ("仿宋_GB2312", "仿宋")) or _rfonts_matches(doc_root, ("仿宋_GB2312", "仿宋"))
+    has_title_font = _rfonts_matches(doc_root, ("方正小标宋简体", "方正小标宋")) or _rfonts_matches(sty_root, ("方正小标宋简体", "方正小标宋"))
+    has_28pt_spacing = any(
+        sp.get(_w("line")) == "560" and sp.get(_w("lineRule")) == "exact"
+        for root_el in (normal_style, doc_root, sty_root)
+        if root_el is not None
+        for sp in root_el.iter(_w("spacing"))
+    )
+
+    checks.append(("a4-page-size", has_a4, "A4 (210mm×297mm)"))
+    checks.append(("gbt9704-margins", has_margins, "上37mm/下35mm/左28mm/右26mm"))
+    checks.append(("body-font-fangsong", has_body_font, "正文三号仿宋_GB2312"))
+    checks.append(("title-font-xiaobiaosong", has_title_font, "标题二号方正小标宋简体"))
+    checks.append(("exact-28pt-line-spacing", has_28pt_spacing, "28磅固定行距"))
+    checks.append(("heading-styles-defined", heading_ids == {"Heading1", "Heading2", "Heading3", "Heading4"}, "Heading1-4 样式已定义"))
+    if page_numbers == "none":
+        checks.append(("page-number-footer-none", "PAGE" not in footer_all, "按参数关闭页码（无 PAGE 域）"))
+    else:
         checks.append(("page-number-footer", "PAGE" in footer_all and "—" in footer_all, "一字线页码域"))
 
-        if profile in {"formal-preprinted", "formal-digital"}:
-            checks.append(("mirror-margins", "mirrorMargins" in set_xml, "镜像页边距"))
+    if profile in {"formal-preprinted", "formal-digital"}:
+        checks.append(("mirror-margins", "mirrorMargins" in set_xml, "镜像页边距"))
+        if page_numbers != "none":
             checks.append(("even-odd-footers", "evenAndOddHeaders" in set_xml and len(footer_xmls) >= 2, "奇偶不同页脚"))
-        if profile == "formal-preprinted":
-            checks.append(("no-redhead-drawn", f'w:val="{RED_HEX}"' not in doc_xml and 'w:val="FF0000"' not in doc_xml, "预印套打不重绘红头红线"))
-        if profile == "formal-digital":
-            checks.append(("digital-redhead-present", f'w:val="{RED_HEX}"' in doc_xml or 'w:val="FF0000"' in doc_xml, "电子红头含红色要素"))
+    if profile == "formal-preprinted":
+        checks.append(("no-redhead-drawn", f'w:val="{RED_HEX}"' not in doc_xml and 'w:val="FF0000"' not in doc_xml, "预印套打不重绘红头红线"))
+    if profile == "formal-digital":
+        checks.append(("digital-redhead-present", f'w:val="{RED_HEX}"' in doc_xml or 'w:val="FF0000"' in doc_xml, "电子红头含红色要素"))
 
     failed = [name for name, ok, _ in checks if not ok]
     return {
@@ -1032,6 +1144,7 @@ def verify_docx(docx_path: Path, *, profile: str | None = None) -> dict:
         "zip_ok": True,
         "file": str(docx_path.resolve()),
         "profile": profile or "auto",
+        "page_numbers": page_numbers,
         "passed": len(checks) - len(failed),
         "total": len(checks),
         "failed_items": failed,
@@ -1141,7 +1254,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.verify:
-            v_res = verify_docx(Path(args.verify), profile=args.profile)
+            v_res = verify_docx(Path(args.verify), profile=args.profile, page_numbers=args.page_numbers)
             print(json.dumps(v_res, ensure_ascii=False, indent=2))
             return 0 if v_res["ok"] else 1
         if not args.input or not args.output:
@@ -1167,11 +1280,11 @@ def main(argv: list[str] | None = None) -> int:
             colophon_separate_page=args.colophon_separate_page,
             overwrite=args.overwrite,
         )
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, zipfile.BadZipFile, ET.ParseError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0
+    return 0 if result["ok"] else 1
 
 
 if __name__ == "__main__":

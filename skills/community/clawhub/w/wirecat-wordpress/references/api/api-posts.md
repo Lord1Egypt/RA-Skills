@@ -2,6 +2,20 @@
 
 # WordPress API: posts
 
+## Contents
+
+- `posts-autosaves-create`
+- `posts-autosaves-get`
+- `posts-autosaves-list`
+- `posts-create`
+- `posts-delete`
+- `posts-get`
+- `posts-list`
+- `posts-revisions-delete`
+- `posts-revisions-get`
+- `posts-revisions-list`
+- `posts-update`
+
 ## `wordpress api posts-autosaves-create [options]`
 
 - What: postWpV2PostsByIdAutosaves — write (POST /wp/v2/posts/{id}/autosaves)

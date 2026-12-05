@@ -1,7 +1,7 @@
 {
-  "version": "1.0.9",
+  "version": "1.0.14",
   "name": "rozo-intents",
-  "description": "Cross-chain crypto payments and bridging via Rozo. Send USDC/USDT across Ethereum, Arbitrum, Base, BNB Chain (BSC), Polygon, Solana, and Stellar (Base and Stellar are USDC-only; Solana receives USDC only but can pay in USDT).",
+  "description": "Create USDC payment intents on Ethereum, Arbitrum, Base, BNB Chain, Polygon, Solana, Stellar and HyperEVM. Accept USDT pay-ins on supported networks, EURC on Base and Stellar, and the Stellar USDT0 beta.",
   "author": "rozo",
   "homepage": "https://rozo.ai",
   "repository": "https://github.com/RozoAI/rozo-intents-skills.git",

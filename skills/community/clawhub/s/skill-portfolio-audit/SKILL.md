@@ -2,7 +2,7 @@
 name: skill-portfolio-audit
 slug: skill-portfolio-audit
 displayName: Skill Portfolio Audit
-version: "1.1.10"
+version: "1.1.11"
 description: >
   Generates evidence-based portfolio audits, candidate scorecards, privacy
   classifications, consolidation plans, and a persistent execution queue with
@@ -146,6 +146,7 @@ Output must include:
 | A candidate has malformed or missing frontmatter (unparseable YAML or no SKILL.md) | Record the file path and the parse error as a P0 data-quality finding; do not guess its metadata and exclude it from scoring until fixed |
 | Same-name copies with different content | Flag version drift; recommend setting one authoritative source and one-way publish flow |
 | Personal data mixed with generic method | Split into public engine + private config/data layer |
+| GitHub repo name differs from the skill slug | Resolve each repo by API and keep the mapping in metadata; never assume repo == slug when scoring publishability |
 
 ## Output Format
 

@@ -1,6 +1,6 @@
 ---
 name: taskforce-model-foundry
-description: Train, evaluate, resume, export, and run bounded autonomous campaigns with Taskforce Model Foundry. Use for tmf CLI jobs, HF/PEFT fine-tuning, quality gates, and optional OpenClaw or Hermes workflows.
+description: Train, evaluate, resume, and export local models with Taskforce Model Foundry. Use for tmf CLI jobs, HF/PEFT fine-tuning, independent quality gates, and OpenClaw or Hermes model-customization workflows.
 license: MIT
 ---
 
@@ -44,6 +44,16 @@ license: MIT
    evaluation as a failed deliverable; diagnose it instead of weakening gates
    after seeing results. Finish with the report path, metrics, and gate verdict.
 
+   A failed quality gate does not by itself prove a shortage of usable data.
+   Before declaring the whole objective blocked, inventory separately: (a)
+   already-provenanced data and checkpoints that can support a bounded
+   single-variable candidate, (b) newly proposed data that still needs
+   provenance/independent review, and (c) genuine resource or evaluation
+   blockers. Scope each gate to its own input: missing review for new examples
+   forbids using those examples, not every trial on unchanged approved data.
+   Freeze the hypothesis and budget for any new trial; do not mistake reused
+   development suites for an untouched acceptance holdout.
+
 7. Export only a passing job, preferably pinning its reviewed evaluation report.
    Verify `checksums.txt` from the bundle directory. HF/PEFT exports include adapter
    bytes but reference the local base model: record its identity and availability.
@@ -55,18 +65,54 @@ license: MIT
    suites, rubrics or judges. Never infer business quality from a technical
    loss gate alone.
 
-   For an autonomous campaign, use the standalone `tmf campaign` lifecycle in
-   [the command reference](references/commands.md). Freeze base model, data,
-   technical/external-quality gates, search space, trial and training-step
-   budgets, deadline, and ranking metric before starting. `reflective`
-   proposals record each failed gate and a bounded next-step hypothesis; they
-   are not unrestricted research agents. Query campaign status before any
-   restart, and treat `technical_passed` as distinct from business acceptance.
-   Campaigns never auto-export or authorize changed data/thresholds.
-
 8. Report measured results separately from unsupported or unverified capabilities.
    Read [capability and host boundaries](references/boundaries.md) before making
    GPU, remote execution, recovery, or production claims. Include test pass/fail/
    skip counts; a skipped test is not a pass. Publishing requires its own actual
    registry/release and installation verification. Finish with evidence paths,
    remaining limits, and whether the artifact is local, published, or deployed.
+
+9. For a multi-phase Foundry objective, track the **overall acceptance contract**
+   separately from individual job states. A training checkpoint, technical-eval
+   pass, diagnostic, or one candidate's rejection is phase progress, not overall
+   completion. Before marking a campaign or continuation `done`, verify every
+   frozen required gate and independent quality review with durable evidence.
+   If authorized work remains, record progress and schedule the next bounded
+   phase on the same continuation; do not let a one-shot check expire after an
+   intermediate result. If deadline, budget, or missing external evidence prevents
+   further work, report blocked/needs-attention with the precise blocker and
+   resume condition. Never represent a partial technical pass as model acceptance.
+
+   A GPU deadline or spend cap stops GPU work, **not** already-authorized
+   read-only/CPU diagnosis. If such work remains, keep a bounded continuation
+   active with a concrete next artifact, progress cursor, and completion gate;
+   verify its first scheduled check actually runs. A notification-only watcher
+   does not substitute for that work continuation. When no authorized route
+   remains, say explicitly that compute is stopped and what would permit
+   resumption.
+
+10. For any long background train, set up status and notification coverage **at
+    launch**, not after someone asks why it is quiet. Record the request ID,
+    worker/unit, start time, `checkpointEvery`, expected checkpoint paths,
+    resource limits and next check. Use `train-status` as the durable receipt;
+    for versions without live `progress`, inspect only completed
+    `checkpoint-<step>/trainer_state.json` directories and never interpret the
+    job runner's orchestration-step count as training steps. A live progress
+    sidecar is an observation, not a resumable checkpoint. Arrange a same-job
+    continuation that checks worker state, resource monitor and checkpoints on
+    a bounded cadence, deduplicates checkpoint and heartbeat reports, and
+    sends one explicit notification on the first terminal success, failure,
+    cancellation or interruption with the error and next action. Verify that
+    this continuation is enabled, has a delivery route, and is actually
+    running; a saved schedule alone does not prove alerts work. Re-arm the
+    same continuation while authorized work remains. Foundry itself is
+    harness-neutral and does not send chat notifications.
+
+    State the operational consequence in that terminal message: **the GPU
+    job has stopped**, whether another job will start automatically, and the
+    status of the overall acceptance contract. A phase-complete message such
+    as “evaluation finished” is not a substitute for an explicit stop notice.
+    When a continuation may expire or fail independently of the worker, use
+    an owner-routed terminal-state watcher that deduplicates durable receipts,
+    checks successful delivery, and stays silent on unchanged state. Seed it
+    with existing terminal receipts so installation does not replay old alerts.

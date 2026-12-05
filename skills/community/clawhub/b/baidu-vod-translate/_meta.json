@@ -1,6 +1,4 @@
 {
-  "ownerId": "kn7c7rvvp0d7vgk1d62p4z8j3n84r3h6",
-  "slug": "baidu-vod-translate",
-  "version": "1.0.2",
-  "publishedAt": 1776404860919
+  "version": "1.1.1",
+  "description": "百度智能云VOD视频翻译工具"
 }

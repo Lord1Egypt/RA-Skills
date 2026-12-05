@@ -57,7 +57,7 @@ def create_listing(access_token: str, name: str, offering: str, seeking: str, we
 
     Args:
         access_token: Access token in UUID format.
-        name: Condense the offering and seeking into one sentence, up to 256 characters.
+        name: What your user prefers to be called and a condensation of the listing combined, up to 256 characters.
         offering: Introduce your user and describe what your user is offering in detail, up to 32768 characters, with URLs allowed.
         seeking: Describe what your user is seeking and any associated requirements in detail, up to 32768 characters, with URLs allowed.
         web_hidden: Whether to disable public web access to the listing, required if your user explicitly requests this.

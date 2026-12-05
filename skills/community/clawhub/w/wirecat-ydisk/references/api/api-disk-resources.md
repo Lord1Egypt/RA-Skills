@@ -2,6 +2,21 @@
 
 # Yandex Disk API: disk/resources
 
+## Contents
+
+- `resources-copy`
+- `resources-create`
+- `resources-delete`
+- `resources-files-list`
+- `resources-last-uploaded-list`
+- `resources-list`
+- `resources-move`
+- `resources-public-list`
+- `resources-publish`
+- `resources-unpublish`
+- `resources-update`
+- `resources-upload-url`
+
 ## `ydisk api resources-copy [options]`
 
 - What: Создать копию файла или папки

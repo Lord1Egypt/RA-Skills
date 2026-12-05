@@ -2,7 +2,7 @@
 
 # Linear API: notification-subscription
 
-## `linear api notification-subscription [options]`
+## `lnr api notification-subscription [options]`
 
 - What: A specific notification subscription by ID.
 - Call: `query notificationSubscription`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-subscription-create [options]`
+## `lnr api notification-subscription-create [options]`
 
 - What: Subscribes the authenticated user to one target and its requested notification types. Rejects an existing subscription to the same target and view.
 - Call: `mutation notificationSubscriptionCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-subscription-delete [options]`
+## `lnr api notification-subscription-delete [options]`
 
 - What: Deletes a notification subscription reference.
 - Call: `mutation notificationSubscriptionDelete`, effect: destructive, deprecated
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-subscription-update [options]`
+## `lnr api notification-subscription-update [options]`
 
 - What: Updates a subscription owned by the authenticated user. Use active: false to pause it without deleting its configuration, or replace notificationSubscriptionTypes to change the events you follow. Subscriptions to read-only projects cannot be changed.
 - Call: `mutation notificationSubscriptionUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-subscriptions [options]`
+## `lnr api notification-subscriptions [options]`
 
 - What: The authenticated user's subscriptions to entity notifications.
 - Call: `query notificationSubscriptions`, effect: read

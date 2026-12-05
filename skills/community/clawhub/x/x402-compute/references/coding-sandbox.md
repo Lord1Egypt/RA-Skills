@@ -23,8 +23,8 @@ Everything below uses the compute API at `https://compute.x402layer.cc`.
   Compute "Extend, resize, destroy" (`compute:write`) and the Agent Pods permission "Read and write pod files, install skills, create and restore backups"
   (**`pods:control:write`**).
 - **Or a Solana keypair** (wallet signature, same scheme as the rest of the compute API).
-- Keys made from a Google, GitHub or X login can use the terminal, SSH and the OpenAI-compatible keys.
-  `exec` and files need a key from a wallet login.
+- Any key works, whichever way the owner signed in (wallet, Google, GitHub or X). No wallet needed:
+  the key gets the terminal, SSH, exec, files and the OpenAI-compatible keys.
 
 ---
 

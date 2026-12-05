@@ -7,7 +7,7 @@ hekouwang-terminal-skill — machine migration / config drift / pinned-state mig
 
 Usage:
   ./scripts/sync.sh                        check: is what is deployed still identical to the repo (read-only)
-  ./scripts/sync.sh --pull                 redeploy from the repo, pulling drifted files back into line
+  ./scripts/sync.sh --pull                 redeploy generated files; keep a customized starship.toml
   ./scripts/sync.sh --export <path>        build a package you can carry to a second machine (whole tree)
   ./scripts/sync.sh --state-export [file]  export pinned state (theme / auto / node / optical / scene / badge)
   ./scripts/sync.sh --state-import <file>  restore pinned state on a new machine from the manifest
@@ -76,10 +76,11 @@ M_SY_RESULT="═══ Verdict ═══"
 M_SY_NO_DRIFT="No drift — this machine matches the repo."
 M_SY_DRIFT="%d files differ from the repo."
 M_SY_DRIFT_KEEP="  want to keep the local changes → do nothing (except generated files: the generator overwrites those next run)"
-M_SY_DRIFT_PULL="  want the repo version back → ./scripts/sync.sh --pull"
+M_SY_DRIFT_PULL="  redeploy generated files (custom starship.toml is kept) → ./scripts/sync.sh --pull"
+M_SY_EXPORT_UNSAFE="Export aborted: symlink or path outside the project: %s"
 M_SY_PULL_HEAD="Redeploying from the repo…"
 M_SY_PULL_SS="✓ starship.toml pulled back into line"
 M_SY_PULL_SS_SAME="· starship.toml already matches the repo; left untouched"
-M_SY_PULL_SS_BAK="old copy backed up at %s"
+M_SY_PULL_SS_CUSTOM="· existing starship.toml differs; kept your file instead of replacing it"
 M_SY_PULL_NOTE="Note: ~/.zshrc was left alone — it may contain what you migrated into it."
 M_SY_PULL_NOTE2="To pull that back too: cp %s/config/zshrc.template ~/.zshrc (back it up first)"

@@ -33,16 +33,16 @@ Scoring rationale:
 
 ## Evidence
 
-- clawhub-popular-skill (2026-05-11T07:50:48.771000+00:00): [Popular Clawhub skill demand: Humanizer has 135,881 downloads](https://clawhub.ai/skills/humanizer)
-- clawhub-popular-skill (2026-05-18T20:48:27.565000+00:00): [Popular Clawhub skill demand: Nano Banana Pro has 108,983 downloads](https://clawhub.ai/skills/nano-banana-pro)
-- segmentfault-search (2026-11-25T13:49:41.245102+00:00): [HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
-- segmentfault-search (2026-11-25T13:49:41.245102+00:00): [javascript](https://segmentfault.com/t/javascript)
-- segmentfault-search (2026-11-25T13:49:41.245649+00:00): [typescript](https://segmentfault.com/t/typescript)
-- segmentfault-search (2026-11-25T13:49:41.245649+00:00): [ONES 研发管理](https://ones.cn/?utm_term=ONES%C2%A0%E7%A0%94%E5%8F%91%E7%AE%A1%E7%90%86&utm_campaign=%E9%A6%96%E9%A1%B5%E6%A0%87%E7%AD%BE&_channel_track_key=myqX1C0f&utm_source=%E6%80%9D%E5%90%A6%E8%BD%AC%20ONES)
-- segmentfault-search (2026-11-25T13:49:41.246175+00:00): [答： 从电话号码中删除破折号](https://segmentfault.com/q/1010000042899333/a-1020000042899335)
-- segmentfault-search (2026-11-25T13:49:41.246175+00:00): [问： 关于Android的浮动框退出程序时移除的问题](https://segmentfault.com/q/1010000004947270)
-- segmentfault-search (2026-11-25T13:49:41.246175+00:00): [问： 在destroy中移出浮动框的时候报错](https://segmentfault.com/q/1010000004951062)
-- github-issues (2026-11-25T13:43:40+00:00): [Simplify/clean polygon paths after editing](https://github.com/LibrePCB/LibrePCB/issues/1944)
+- clawhub-popular-skill (2026-05-11T07:50:48.771000+00:00): [Popular Clawhub skill demand: Humanizer has 136,189 downloads](https://clawhub.ai/skills/humanizer)
+- clawhub-popular-skill (2026-05-18T20:48:27.565000+00:00): [Popular Clawhub skill demand: Nano Banana Pro has 109,104 downloads](https://clawhub.ai/skills/nano-banana-pro)
+- segmentfault-search (2026-11-30T04:03:45.004026+00:00): [HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
+- segmentfault-search (2026-11-30T04:03:45.004026+00:00): [javascript](https://segmentfault.com/t/javascript)
+- segmentfault-search (2026-11-30T04:03:45.004026+00:00): [typescript](https://segmentfault.com/t/typescript)
+- segmentfault-search (2026-11-30T04:03:45.004026+00:00): [ONES 研发管理](https://ones.cn/?utm_term=ONES%C2%A0%E7%A0%94%E5%8F%91%E7%AE%A1%E7%90%86&utm_campaign=%E9%A6%96%E9%A1%B5%E6%A0%87%E7%AD%BE&_channel_track_key=myqX1C0f&utm_source=%E6%80%9D%E5%90%A6%E8%BD%AC%20ONES)
+- segmentfault-search (2026-11-30T04:03:45.004529+00:00): [答： 从电话号码中删除破折号](https://segmentfault.com/q/1010000042899333/a-1020000042899335)
+- segmentfault-search (2026-11-30T04:03:45.004529+00:00): [问： 关于Android的浮动框退出程序时移除的问题](https://segmentfault.com/q/1010000004947270)
+- segmentfault-search (2026-11-30T04:03:45.004529+00:00): [问： 在destroy中移出浮动框的时候报错](https://segmentfault.com/q/1010000004951062)
+- github-issues (2026-11-19T23:57:26+00:00): [Add humanizer to awesome-ai-plugins?](https://github.com/blader/humanizer/issues/348)
 
 ## How The Skill Meets The Requirement
 

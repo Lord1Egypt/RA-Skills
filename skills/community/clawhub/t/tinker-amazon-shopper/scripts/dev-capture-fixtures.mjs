@@ -41,4 +41,7 @@ async function main() {
   console.error("DONE.");
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -13,7 +13,7 @@ from strategies.scoring import CONSTELLATION_SPLIT
 def strategy_constellation(profile: dict, sf: str, target_size: int = 25,
                            rng: random.Random | None = None) -> list[dict]:
     """Gradual discovery: familiar → expansion → frontier."""
-    top_artists = profile.get("top_artists", [])[:5]
+    top_artists = profile.get("top_artists", [])[:8]
     user_genres = [g["genre"] for g in profile.get("genre_distribution", [])[:10]]
     library_ids = set(profile.get("library_song_ids", []))
     library_artists = {a["name"].lower() for a in profile.get("top_artists", [])}
@@ -28,6 +28,7 @@ def strategy_constellation(profile: dict, sf: str, target_size: int = 25,
         print(f"  Exploring from {artist_name}...", file=sys.stderr)
 
         # Apple's similar artists when the catalog has them; otherwise search by name + genre
+        artist_genres: list[str] = []
         candidates = _similar_artists(sf, artist["id"]) if artist.get("id") else []
         if not candidates:
             artist_obj = search_artist(sf, artist_name)
@@ -47,7 +48,8 @@ def strategy_constellation(profile: dict, sf: str, target_size: int = 25,
 
             c_genres = [g for g in c.get("attributes", {}).get("genreNames", [])
                         if g.lower() != "music"]
-            proximity = best_genre_match(c_genres, user_genres)
+            # "Familiar" means sounds like the seed artist, not "matches any of the user's top genres"
+            proximity = best_genre_match(c_genres, artist_genres or user_genres)
 
             # Classify zone: your genres or their sub-genres are familiar, the same family expands
             if proximity >= SUBGENRE_PROXIMITY:

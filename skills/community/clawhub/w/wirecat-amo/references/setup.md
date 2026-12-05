@@ -23,6 +23,8 @@ Gemini CLI and OpenClaw look; `--for hermes` adds Hermes Agent too.
      administrator, so this way is for administrators.
    - `AMO_TOKEN` with `AMO_HOST` (the account's address) signs in without a saved sign-in, for a script. `AMO_TOKEN`
      alone is refused (`account.host-missing`).
+   - A token with a character an HTTP header cannot carry (a line break, a non-Latin letter) fails before any request
+     with `account.token-unsendable`, not as a network error: the owner copies the token again.
 4. **Choose whose deals to copy.** A sync copies the deals of the sign-in's own user and the clients on them. An
    administrator may choose other users in `crm.amocrm:<address>.unassigned`, with their own id among them, since the
    list replaces it: `amo work users list` shows the ids, and the owner runs

@@ -16,15 +16,24 @@ if [[ -n "${APPLE_MUSIC_API_BASE:-}" ]]; then
 fi
 
 # ── Token check ───────────────────────────────────────────────────
+# Tokens go into a curl config file inside double quotes, so a quote, backslash or newline in one
+# could inject curl options. Real tokens only use these characters.
+_token_is_safe() { [[ "$1" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; }
 require_dev_token() {
   if [[ -z "${APPLE_MUSIC_DEV_TOKEN:-}" ]]; then
     echo "ERROR: APPLE_MUSIC_DEV_TOKEN not set. Run scripts/setup_auth.py, or try scripts/demo.py tour first." >&2; exit 1
+  fi
+  if ! _token_is_safe "$APPLE_MUSIC_DEV_TOKEN"; then
+    echo "ERROR: APPLE_MUSIC_DEV_TOKEN has characters a token never contains; refusing to use it." >&2; exit 1
   fi
 }
 require_user_token() {
   require_dev_token
   if [[ -z "${APPLE_MUSIC_USER_TOKEN:-}" ]]; then
     echo "ERROR: APPLE_MUSIC_USER_TOKEN not set. Run scripts/setup_auth.py, or try scripts/demo.py tour first." >&2; exit 1
+  fi
+  if ! _token_is_safe "$APPLE_MUSIC_USER_TOKEN"; then
+    echo "ERROR: APPLE_MUSIC_USER_TOKEN has characters a token never contains; refusing to use it." >&2; exit 1
   fi
 }
 

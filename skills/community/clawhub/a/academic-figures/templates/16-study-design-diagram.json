@@ -5,6 +5,7 @@
  "_command": "python3 scripts/gen_figure.py -t diagram -d templates/16-study-design-diagram.json -o diagram.pdf --theme glm --verify",
  "_caption_template": "图X | 研究设计：240 例患者 1:1 随机分组，随访 24 周后评估主要终点。",
  "_note": "示例数字仅示意；block 用 x/y/w/h 定位，arrows 用 id 连接（背景恒为浅色）",
+ "_insight": "研究设计精确示意（显式坐标 blocks+arrows）。误用警示：坐标全显式——块与箭头重叠靠自查；需要自动布局时改用 -t flow 更省力。要点：background=light+sublabel 样本量。",
  "background": "light",
  "blocks": [
   {

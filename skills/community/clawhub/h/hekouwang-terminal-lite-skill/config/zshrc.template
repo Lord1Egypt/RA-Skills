@@ -1,6 +1,6 @@
 # ============================================================
 # hekouwang-terminal-skill — recommended .zshrc template
-# Order matters: omz → znap/plugins → starship → CLI suite →
+# Order matters: omz → optional plugins → starship → CLI suite →
 #                syntax-highlighting (second to last) → iTerm2 integration (last)
 # Private things (SSH aliases / proxies / work config) go in ~/.zshrc.local,
 # which never goes into git.
@@ -26,13 +26,10 @@ ZSH_THEME=""          # the prompt is starship's job, so leave the theme empty
 plugins=(git)         # keep it lean; optional extras: sudo extract
 source $ZSH/oh-my-zsh.sh
 
-# ---- 2. Znap plugin manager + zsh-autocomplete (optional, heavy) ----
-zstyle ':znap:*' repos-dir ~/.zsh-plugins
-[[ -r ~/.zsh-plugins/znap/znap.zsh ]] ||
-    git clone --depth 1 -- \
-        https://github.com/marlonrichert/zsh-snap.git ~/.zsh-plugins/znap
-source ~/.zsh-plugins/znap/znap.zsh
-znap source marlonrichert/zsh-autocomplete
+# ---- 2. zsh-autocomplete (optional, heavy; local installs only) ----
+if [[ -r ~/.zsh-plugins/marlonrichert/zsh-autocomplete/zsh-autocomplete.plugin.zsh ]]; then
+  source ~/.zsh-plugins/marlonrichert/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+fi
 
 # ---- 3. zsh-autosuggestions (the grey ghost text) -----------
 [ -f "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ] && \
@@ -61,20 +58,11 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 export PATH="$PATH:$HOME/.local/bin"
 
 # locale (keeps remote SSH sessions from garbling non-ASCII)
-export LC_ALL=en_US.UTF-8
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
 
 # ---- 6. Homebrew tuning -------------------------------------
 export HOMEBREW_AUTO_UPDATE_SECS=3600
-# Mirrors for networks inside China. They are commented out on purpose: pointing
-# everyone's Homebrew at a Chinese mirror makes downloads slower (or fails) from
-# anywhere else. Uncomment if you are on a Chinese network — and check the mirror
-# is still being updated before you rely on it.
-# export HOMEBREW_BOTTLE_DOMAIN=https://mirrors.ustc.edu.cn/homebrew-bottles
-# export HOMEBREW_API_DOMAIN=https://mirrors.ustc.edu.cn/homebrew-bottles/api
-# export HOMEBREW_PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
-# (Do not use the Aliyun homebrew mirror: it stopped being updated and Homebrew 6.x
-#  then downloads from the official source but looks the file up under the mirror's
-#  hash, so installs fail with "No such file or directory ... bottle.tar.gz".)
+# China mirrors apply only to the CN=1 ./scripts/install.sh process, never persistent shell config.
 
 # ---- 7. Short git aliases -----------------------------------
 alias gc="git commit -am "

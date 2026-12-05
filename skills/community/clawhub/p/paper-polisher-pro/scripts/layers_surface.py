@@ -179,3 +179,11 @@ def all_surface_layers(text: str) -> dict:
             "spectrum": spectrum_layer(text),
             "cot": cot_layer(text),
             "surprisal": surprisal_variation_layer(text)}
+
+
+if __name__ == "__main__":
+    # v7.10.0（马拉松 P2 同族）：纯库模块显式说明，防"静默 rc=0"假安心。
+    import sys as _s
+    print("layers_surface 是库模块（无 CLI）：由 ai_detector 导入融合。"
+          "\n用法示例：from layers_surface import all_surface_layers", file=_s.stderr)
+    _s.exit(2)

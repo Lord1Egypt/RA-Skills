@@ -1,0 +1,172 @@
+{
+  "bundleVersion": "1.0.1",
+  "checkedOn": "2026-12-04",
+  "source": "https://portal.safesellai.com/mcp",
+  "tools": [
+    {
+      "name": "sellerstar_diagnose_issue",
+      "description": "一站式只读异常诊断工具：传入 jobId、stagingId、feedId 或 storeId 中的任意一项，自动识别塞星 9 大异常场景（缺项/类目/缺货/品牌/Label Image/图文冲突/待核对回执/Feed 失败/授权或余额问题）并输出排序后的安全修复指令（MCP 工具 + CLI 命令）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "stagingId": {
+            "type": "string"
+          },
+          "feedId": {
+            "type": "string"
+          },
+          "storeId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_resolve_job_item",
+      "description": "处理任务中的单品/批级异常：设置类目（set_category）、智能解析类目（resolve_category）、修改售价/库存/SKU/换图（edit_item）、刷新货源库存（refresh_inventory）、移除缺货商品（remove_out_of_stock）、展开变体（expand_variants）、忽略图文冲突（vision_dismiss）、核对平台 Feed（reconcile / platform_check）、继续（continue）或重试（retry，pending_step='publish' 时自动禁止）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId",
+          "action"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string",
+            "description": "单品操作时必填（remove_out_of_stock / batch refresh_inventory 可省略）"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "set_category",
+              "resolve_category",
+              "edit_item",
+              "refresh_inventory",
+              "remove_out_of_stock",
+              "expand_variants",
+              "vision_dismiss",
+              "platform_check",
+              "reconcile",
+              "continue",
+              "retry",
+              "delete_item"
+            ]
+          },
+          "productType": {
+            "type": "string",
+            "description": "set_category 时的 Walmart 类目名"
+          },
+          "confirmManual": {
+            "type": "boolean",
+            "default": false
+          },
+          "expectedPlanVersion": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string",
+            "description": "resolve_category 时的补充说明"
+          },
+          "product": {
+            "type": "object",
+            "description": "edit_item 时更新的商品字段（price / stock / sku / title / replacement_images 等）"
+          },
+          "confirmNoSubmission": {
+            "type": "boolean",
+            "default": false,
+            "description": "reconcile 未查到回执且人工已在沃尔玛后台确认未提交时才传 true"
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "remove_out_of_stock / delete_item 时须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_feeds",
+      "description": "查询平台 Feed 提交记录列表，或传入 feedId 查看逐 SKU 成功/失败回执明细并按错误原因归类。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "feedId": {
+            "type": "string",
+            "description": "可选：查询单个 Feed 的逐 SKU 明细"
+          },
+          "storeId": {
+            "type": "string",
+            "description": "可选：按店铺 ID 筛选"
+          },
+          "status": {
+            "type": "string",
+            "description": "可选：按 Feed 状态筛选"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_handle_feed",
+      "description": "刷新平台 Feed 最新状态（action='refresh'），或将失败 SKU 一键退回暂存区等待修复重提（action='return_failed'，须 confirm:true）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "feedId",
+          "action"
+        ],
+        "properties": {
+          "feedId": {
+            "type": "string",
+            "description": "Feed 记录 ID"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "refresh",
+              "return_failed"
+            ]
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "return_failed 时须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "examples": [
+    {
+      "tool": "sellerstar_list_feeds",
+      "arguments": {
+        "page": 1,
+        "limit": 20
+      }
+    },
+    {
+      "tool": "sellerstar_diagnose_issue",
+      "arguments": {}
+    }
+  ]
+}

@@ -8,17 +8,47 @@
 #   bash scripts/k10-sim.sh --demo                       # build+run examples/smiley, 3 frames
 #
 # Options: --out PNG  --script FILE  --env NAME  --console uart0|usb|both|none  --show-console
+#   --light N          ambient light in lux for LTR303ALS (default 500)
+#   --temp C           temperature for AHT20 (default 25)
+#   --humidity PCT     relative humidity for AHT20 (default 50)
+#   --tilt NAME        none|left|right|forward|back|up|down for SC7A20H gesture
+#   --shake            one shake pulse on SC7A20H (clears any tilt gesture)
+#   --accel X,Y,Z      raw 12-bit signed accelerometer counts, overrides tilt
+#   --sensors FILE     KEY=VALUE lines from a file (keys: light temp humidity tilt shake accel)
 #
 # Script file lines are esp32sim host actions, e.g.
 #   1.2 press btnA 200        press A for 200 ms at t=1.2 s
 #   3.0 stop
-# Environment: ESP32SIM=/path/to/esp32sim, ESP32SIM_ROM=/path/to/esp32s3_rev0_rom.elf
+# Sensor values reach the board through K10_SIM_* environment variables. CLI flags win over
+# values from --sensors; both win over values already present in the environment.
+# Other environment: ESP32SIM=/path/to/esp32sim, ESP32SIM_ROM=/path/to/esp32s3_rev0_rom.elf
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SKILL="$(cd "$HERE/.." && pwd)"
 ORIG_PWD="$PWD"
 PROJ=""; SECS="3.0"; OUT=""; SCRIPT=""; ENVNAME=""; CONSOLE="uart0"; DEMO=0; SHOW=0
+LIGHT=""; TEMP=""; HUMIDITY=""; TILT=""; ACCEL=""; SHAKE=""
+
+read_sensors() {
+  local f="$1" line
+  f="$(cd "$ORIG_PWD" && cd "$(dirname "$f")" && pwd)/$(basename "$f")"
+  [ -f "$f" ] || { printf 'sensor file not found: %s\n' "$1" >&2; exit 2; }
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%%#*}"
+    line="$(printf '%s' "$line" | tr -d '[:space:]')"
+    [ -n "$line" ] || continue
+    case "$line" in
+      light=*|K10_SIM_LIGHT=*)       LIGHT="${line#*=}" ;;
+      temp=*|K10_SIM_TEMP=*)         TEMP="${line#*=}" ;;
+      humidity=*|K10_SIM_HUMIDITY=*) HUMIDITY="${line#*=}" ;;
+      tilt=*|K10_SIM_TILT=*)         TILT="${line#*=}" ;;
+      shake=*|K10_SIM_SHAKE=*)       SHAKE="${line#*=}" ;;
+      accel=*|K10_SIM_ACCEL=*)       ACCEL="${line#*=}" ;;
+      *) printf 'unknown sensor key: %s\n' "$line" >&2; exit 2 ;;
+    esac
+  done < "$f"
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -28,11 +58,31 @@ while [ $# -gt 0 ]; do
     --env)     ENVNAME="$2"; shift 2 ;;
     --console) CONSOLE="$2"; shift 2 ;;
     --show-console) SHOW=1; shift ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --light)   LIGHT="$2"; shift 2 ;;
+    --temp)    TEMP="$2"; shift 2 ;;
+    --humidity) HUMIDITY="$2"; shift 2 ;;
+    --tilt)    TILT="$2"; shift 2 ;;
+    --accel)   ACCEL="$2"; shift 2 ;;
+    --shake)   SHAKE=1; shift ;;
+    --sensors) read_sensors "$2"; shift 2 ;;
+    -h|--help) sed -n '2,/^# Other environment:/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)        printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
     *)         if [ -z "$PROJ" ]; then PROJ="$1"; else SECS="$1"; fi; shift ;;
   esac
 done
+
+case "$TILT" in
+  ""|none|flat|left|right|forward|back|up|down|screen-up|screen-down) ;;
+  *) printf 'unknown tilt: %s (expected none|left|right|forward|back|up|down)\n' "$TILT" >&2; exit 2 ;;
+esac
+case "$LIGHT" in ""|*[!0-9]*) [ -z "$LIGHT" ] || { printf 'light must be a non-negative integer\n' >&2; exit 2; } ;; esac
+# Only override variables the caller actually supplied; inherited K10_SIM_* still work.
+if [ -n "$LIGHT" ]; then export K10_SIM_LIGHT="$LIGHT"; fi
+if [ -n "$TEMP" ]; then export K10_SIM_TEMP="$TEMP"; fi
+if [ -n "$HUMIDITY" ]; then export K10_SIM_HUMIDITY="$HUMIDITY"; fi
+if [ -n "$TILT" ]; then export K10_SIM_TILT="$TILT"; fi
+if [ -n "$ACCEL" ]; then export K10_SIM_ACCEL="$ACCEL"; fi
+if [ -n "$SHAKE" ]; then export K10_SIM_SHAKE="$SHAKE"; fi
 
 # ---- simulator binary ------------------------------------------------------
 SIM="${ESP32SIM:-}"
@@ -65,8 +115,11 @@ case "$SIM" in *.exe) command -v cygpath >/dev/null && ROM="$(cygpath -w "$ROM")
 if [ "$DEMO" = 1 ]; then
   PROJ="$SKILL/examples/smiley"
   printf '==> building examples/smiley (pio run)\n'
+  PIO="$(command -v pio || true)"
+  [ -n "$PIO" ] || PIO="$HOME/.platformio/penv/bin/pio"
+  [ -x "$PIO" ] || { printf 'PlatformIO not found; expected pio on PATH or %s\n' "$PIO" >&2; exit 1; }
   # cd instead of `pio run -d`: a native Windows pio cannot open an MSYS path like /c/Users/...
-  ( cd "$PROJ" && pio run >/dev/null ) || { printf 'build failed\n' >&2; exit 1; }
+  ( cd "$PROJ" && "$PIO" run >/dev/null ) || { printf 'build failed\n' >&2; exit 1; }
   mkdir -p "$PROJ/sim"
   bash "$HERE/k10-sim.sh" "$PROJ" 3.00 --out sim/01-smile.png
   bash "$HERE/k10-sim.sh" "$PROJ" 3.26 --out sim/02-blink.png

@@ -57,7 +57,7 @@ Then one block per finding:
 
 ```
 [1] Escalation of commitment (close alternative: plan continuation bias)
-https://tarot.catarchy.space/biases/escalation-of-commitment/
+https://tarot.catarchy.org/biases/escalation-of-commitment/
 Step: "we've spent two years on it" is offered as the reason to keep going.
 Check: If you were starting today with no history, would you choose this?
 Strength: clear / possible
@@ -92,7 +92,7 @@ Before handing over the report, check it:
 
 ## The script
 
-`scripts/bias_lens.py` uses Python 3.9+ and its standard library to GET `https://tarot.catarchy.space/api/public/v1/catalog/`. No account, token, Tarot repo checkout or Python package installation is required. Only catalog requests reach the service; never send the input text. It stores public catalog JSON under `$XDG_CACHE_HOME/bias-lens`, defaulting to `~/.cache/bias-lens`, and revalidates it with ETags at the start of a reading. `BIAS_LENS_CATALOG_URL` can select another server implementing schema version 1; it only changes where the catalog is read from, and the client still sends nothing but catalog GET requests. Connection and schema failures exit with a clear error; stale content is used only when explicitly requested with `index --offline`.
+`scripts/bias_lens.py` uses Python 3.9+ and its standard library to GET `https://tarot.catarchy.org/api/public/v1/catalog/`. No account, token, Tarot repo checkout or Python package installation is required. Only catalog requests reach the service; never send the input text. It stores public catalog JSON under `$XDG_CACHE_HOME/bias-lens`, defaulting to `~/.cache/bias-lens`, and revalidates it with ETags at the start of a reading. `BIAS_LENS_CATALOG_URL` can select another server implementing schema version 1; it only changes where the catalog is read from, and the client still sends nothing but catalog GET requests. Connection and schema failures exit with a clear error; stale content is used only when explicitly requested with `index --offline`.
 
 ## Limits
 

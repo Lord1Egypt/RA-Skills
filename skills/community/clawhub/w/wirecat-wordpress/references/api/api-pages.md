@@ -2,6 +2,20 @@
 
 # WordPress API: pages
 
+## Contents
+
+- `pages-autosaves-create`
+- `pages-autosaves-get`
+- `pages-autosaves-list`
+- `pages-create`
+- `pages-delete`
+- `pages-get`
+- `pages-list`
+- `pages-revisions-delete`
+- `pages-revisions-get`
+- `pages-revisions-list`
+- `pages-update`
+
 ## `wordpress api pages-autosaves-create [options]`
 
 - What: postWpV2PagesByIdAutosaves — write (POST /wp/v2/pages/{id}/autosaves)

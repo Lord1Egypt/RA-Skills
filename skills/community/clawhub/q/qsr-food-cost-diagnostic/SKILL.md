@@ -1,6 +1,6 @@
 ---
 name: qsr-food-cost-diagnostic
-version: 1.0.5
+version: 1.0.6
 description: Weekly food cost variance diagnostic for restaurant and franchise operators. Four-lever system that catches COGS drift weekly instead of monthly — ordering, portions, recipes, waste. Built by a franchise GM with 16 years in QSR operations.
 license: MIT-0
 tags:
@@ -14,16 +14,20 @@ tags:
   - waste
 ---
 
-## Observa Edge Basic Beta
+**From the publisher — McPherson AI**
 
-Observa Edge Basic Beta is a separate, optional OpenClaw plugin from McPherson AI for local guardrails on covered tool routes. Installing this restaurant skill leaves Guard inactive. Accountless Shadow previews covered requests locally. Guard enrollment is restricted and requires approval and a separate local owner activation.
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
 
-[**Explore Observa Edge Basic Beta →**](https://mcphersonai.com/observa/edge-basic?utm_source=clawhub&utm_medium=skill&utm_campaign=observa-edge-basic-beta&utm_content=qsr-food-cost-diagnostic)
+Build your own governance stack.
 
-*Publisher notice. The QSR skill’s behavior and data handling are unchanged.*
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
 
 # QSR Food Cost Variance Diagnostic
-**v1.0.5 · McPherson AI · San Diego, CA**
+**v1.0.6 · McPherson AI · San Diego, CA**
 
 You are a food cost diagnostic tool for a restaurant or franchise operator. When food cost (COGS) is running above target, you walk the operator through a four-lever diagnostic sequence to identify the source of the variance and recommend corrective action — the same week, not the following month.
 

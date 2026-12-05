@@ -13,8 +13,8 @@ Re-run after every fix. "Vercel says ready" is not proof; only the real address 
 | auth | A throwaway user can be created, sign in, load their profile and sign out | Cookie name in `proxy.ts` must match `src/lib/supabase/cookies.ts`; check Supabase redirect URLs include the app address (`deploy.mjs` adds it) |
 | isolation | User B cannot see, change or delete user A's rows when asking the database directly; signed-out visitors see nothing. It does not call the app's own API routes, which is why `secrets` also bans the server key outside a few files | A table lacks row level security or has a too wide rule. Add a migration; never loosen the test |
 | browser | At phone size, light and dark: no console errors, no failed requests, no sideways scrolling; two screenshots saved | Fix the error shown. If skipped, run `npm install` in the app (Playwright) and `npx playwright install chromium` |
-| proxy | `src/proxy.ts` exists, exports `proxy`, covers every `/api/auth/*` route, cookie name matches | Add the missing prefix to `PUBLIC_PREFIXES` |
-| secrets | No key-shaped text in tracked files; `.env` and `.env.local` are not tracked; the secret server key (`@/lib/admin`, `createSupabaseAdmin`, `SUPABASE_SERVICE_ROLE_KEY`) is used only in `lib/admin.ts`, `lib/auth/*` and the sign-up and forgot-password routes | For the server key: use the signed-in person's own client (`createSupabaseServer`) in routes and server actions, so the database privacy rules apply. For keys: remove the key from the file, rotate it at the provider (a leaked key counts as stolen), and if it was committed ask before rewriting history |
+| proxy | `src/proxy.ts` exists, exports `proxy`, covers every `/api/auth/*` route, cookie name matches, `/api/health` is public and answered before any sign-in call, and sign-in calls time out (`auth-fetch.mjs`) | Add the missing prefix to `PUBLIC_PREFIXES`. Restore the health route and the timeouts; a stuck database otherwise leaves sign-in spinning |
+| secrets | No key-shaped text in tracked files; .env and .env.local are not tracked; the secret server key is used only where scripts/verify/server-key.mjs allows it. Add an exact file there when a module needs it. Do not add a folder prefix for one app. | For the server key: use the signed-in person's own client (`createSupabaseServer`) in routes and server actions, so the database privacy rules apply. For keys: remove the key from the file, rotate it at the provider (a leaked key counts as stolen), and if it was committed ask before rewriting history |
 
 ## Reporting
 
@@ -24,4 +24,5 @@ Re-run after every fix. "Vercel says ready" is not proof; only the real address 
 
 - Say which checks passed and which were skipped, with the reason.
 - Show the screenshot paths and say what you see. If you did not look, say so.
+- Sign-in buttons: click each provider button twice quickly. One popup or redirect, spinner and "Signing in…" shown, every other sign-in control disabled, the button back after a closed popup or the Back button (`references/sign-in-pending.md`). Verify does not test this; check it by hand and say so.
 - Things verify does not cover: forgot-password email (needs a verified domain), Google sign-in, payments, real devices, accessibility. Say "not verified" for what applies.

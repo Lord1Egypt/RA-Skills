@@ -185,6 +185,7 @@ def search_google_books(
     delay_ms: int = 400,
     max_retries: int = 2,
     max_retry_after_sec: int = 10,
+    candidate_matches: Optional[Callable[[MetadataDict], bool]] = None,
     request_get: Optional[RequestGet] = None,
     sleep: Sleep = time.sleep,
     now: Callable[[], float] = time.time,
@@ -205,7 +206,7 @@ def search_google_books(
     clean_key = str(api_key or "").strip()
     params: Dict[str, Any] = {
         "q": clean_query,
-        "maxResults": 1,
+        "maxResults": 1 if requested_isbn else 5,
         "fields": GOOGLE_BOOKS_FIELDS,
     }
     if clean_key:
@@ -256,6 +257,12 @@ def search_google_books(
         except Exception:
             return None, None, "google books returned invalid JSON"
 
+        if not requested_isbn and candidate_matches and isinstance(payload, dict) and isinstance(payload.get("items"), list):
+            for item in payload["items"]:
+                candidate, found, warning = parse_google_books_response({"items": [item]}, secret=clean_key)
+                if candidate and candidate_matches(candidate):
+                    return candidate, found, None
+            return None, None, "google books found no close title/author match"
         return parse_google_books_response(
             payload,
             requested_isbn=requested_isbn,

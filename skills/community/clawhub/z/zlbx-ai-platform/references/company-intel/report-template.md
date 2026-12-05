@@ -2,10 +2,14 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: ai-platform/1.0.1
-X-Skill-Package: zlbx-ai-platform/1.1.6
+X-Skill-Package: zlbx-ai-platform/1.1.8
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
+
+# 访前报告入口
+
+用户要拜访准备时，按 `references/company-intel/previsit.md` 的流程和 JSON 结构生成，使用 `mode=visit`；沿用下方渲染命令，详细内容只写入 HTML，对话给简短结果和绝对路径。下方单公司/对比模板保持原用途。
 
 # 企业情报报告模板
 
@@ -207,7 +211,7 @@ JSON 顶层可附 `citations` 字段（数据引用明细，结构同见 render_
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-ai-platform/1.1.6
+X-Skill-Package: zlbx-ai-platform/1.1.8
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

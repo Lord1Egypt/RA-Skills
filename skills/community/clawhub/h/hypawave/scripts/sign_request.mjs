@@ -38,6 +38,9 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { homedir } from "os";
 import { join } from "path";
 
+// Identifies this helper to the server (logged for support). Keep in step with package.json.
+const CLIENT_ID = "skill/0.5.0";
+
 const KEY_DIR = join(homedir(), ".hypawave");
 const KEY_FILE = join(KEY_DIR, "identity.json");
 
@@ -88,6 +91,7 @@ export async function signRequest({ body, privKey, timestamp, nonce }) {
       "x-signed-payload-hash": bodyHash,
       "x-timestamp": ts,
       "x-nonce": nce,
+      "x-hypawave-client": CLIENT_ID,
     },
     body: bodyStr || undefined,
     debug: { pubKey, termsHash, bodyHash, canonicalHash },

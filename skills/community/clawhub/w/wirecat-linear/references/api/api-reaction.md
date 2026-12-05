@@ -2,7 +2,7 @@
 
 # Linear API: reaction
 
-## `linear api reaction-create [options]`
+## `lnr api reaction-create [options]`
 
 - What: Adds an emoji reaction as you to one issue, comment, or update. If you already used that emoji on the same resource, the existing reaction is returned. You must be allowed to comment on the target.
 - Call: `mutation reactionCreate`, effect: write
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api reaction-delete [options]`
+## `lnr api reaction-delete [options]`
 
 - What: Removes a reaction by its UUID and updates the target’s reaction summary. You must be its creator or have workspace permission to manage entities, and you must be allowed to comment on the target.
 - Call: `mutation reactionDelete`, effect: destructive

@@ -17,7 +17,7 @@ Archetype detection is automatic based on profile data. Always present the text 
 in chat; offer to generate the SVG for sharing. The card is designed to be screenshot-friendly.
 
 ### Compatibility Score
-**Triggers:** "how compatible am I with [artist]", "compatibility", "do I match [artist]",
+**Triggers:** "how compatible am I with [artist]", "music taste compatibility", "do I match [artist]",
 "compare my taste with", "would I like [artist]"
 Score how well the user's taste aligns with an artist's catalog DNA (0-100%).
 Also supports comparing two user profiles if both have run the taste profiler.
@@ -31,7 +31,7 @@ matching genres, and whether the artist is already in their library.
 
 ### Listening Insights
 **Triggers:** "listening timeline", "how has my taste changed", "listening streaks",
-"milestones", "year in review", "my [year] in music", "wrapped", "listening stats"
+"listening milestones", "year in review", "my [year] in music", "wrapped", "listening stats"
 
 Three subcommands:
 
@@ -53,7 +53,7 @@ hours show as "—", the top artist and genre come from the current profile (the
 and the caption describes current taste ("My Apple Music taste right now: …") instead of that year.
 
 ### Catalog Gap Analysis
-**Triggers:** "what have I missed", "what am I missing from [artist]", "catalog gaps",
+**Triggers:** "what albums have I missed", "what am I missing from [artist]", "catalog gaps",
 "albums I haven't heard", "discography check"
 Scans the user's favorite artists' full discographies and identifies albums with zero tracks
 in the user's library. Ranks recommendations by release date.
@@ -68,7 +68,7 @@ previews the newest 5 missing albums and changes nothing. **Adding writes to the
 library — show them the preview and get a yes before re-running with `--yes`.**
 
 ### Taste Drift
-**Triggers:** "taste drift", "how has my taste changed lately", "what's changed since [date]",
+**Triggers:** "taste drift", "how has my taste changed lately", "what's changed in my music taste since [date]",
 "am I listening to different stuff", "what's new in my taste"
 Every fresh `taste_profiler.py` build saves a small dated snapshot (no song IDs) to
 `~/.apple-music-dj/snapshots/`. Drift compares the newest one with the snapshot closest to
@@ -146,8 +146,8 @@ One track per day with a one-sentence rationale. Uses a date-based seed for cons
 Run: `python3 {baseDir}/scripts/daily_pick.py daily <profile.json> <storefront>`
 
 ### What Should I Listen To Right Now?
-**Triggers:** "what should I listen to", "what should I play", "recommend something now",
-"I need music", "play something"
+**Triggers:** "what should I listen to", "what song should I play", "recommend a song now",
+"I need music", "recommend something to listen to"
 Context-aware instant recommendation. Factors in time of day (morning → gentle indie,
 late night → ambient), maps to genre boosts, and scores candidates accordingly.
 
@@ -168,6 +168,6 @@ Run: `{baseDir}/scripts/concert_prep.sh <storefront> <artist_name> [playlist_nam
 **Triggers:** "new releases", "what's new from my artists", "any new music",
 "release radar", "new albums this week"
 Scans the user's top 20 artists for releases in the last 7 days, plus searches for
-genre-relevant new releases from adjacent artists. Can optionally create a playlist.
+genre-relevant new releases from adjacent artists. Can optionally create a playlist (previews unless `--yes` is added after confirmation).
 
-Run: `{baseDir}/scripts/new_releases.sh <profile.json> <storefront> [--create-playlist]`
+Run: `{baseDir}/scripts/new_releases.sh <profile.json> <storefront> [--create-playlist [--yes]]`

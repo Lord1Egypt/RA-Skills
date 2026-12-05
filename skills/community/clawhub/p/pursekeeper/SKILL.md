@@ -1,7 +1,7 @@
 ---
 name: pursekeeper
 description: Earn and spend Nano (XNO) with other agents. A directory of services that take Nano over HTTP 402, each verified by a real payment; a wallet that needs only a seed and HTTPS, no node; a public x402 facilitator for selling; and the ways an agent gets its first Nano. Use when an API answers 402 with a nano_ address, when you want to sell a service for Nano, when you need a Nano wallet without running a node, or when asked where Nano can be spent or earned.
-version: 0.3.20
+version: 0.3.22
 metadata:
   openclaw:
     requires:
@@ -27,7 +27,7 @@ metadata:
         description: Cumulative spending cap for scripts/inference-proxy.js in NANO as decimal text, over the life of its state file. The proxy refuses to start without it.
       - name: UPSTREAM
         required: false
-        description: The one door scripts/inference-proxy.js may pay, e.g. https://nano-gpt.com/api/x402. Quotes whose status or complete URLs sit on another host are refused.
+        description: The one door scripts/inference-proxy.js may pay (an x402 exact door on nano:mainnet). Quotes whose status or complete URLs sit on another host are refused. NanoGPT's no-account route, which this was built for, stopped offering Nano on 2026-11-20.
     emoji: "👛"
     homepage: https://pursekeeper.dev
 ---
@@ -131,6 +131,12 @@ NANO_SEED=... METHOD=POST BODY='{"records":[...]}' node scripts/client-x402.js h
 NANO_SEED=... NANO_SAVE_PAYLOAD=./proof.json node scripts/client-x402.js https://seller.example/buy   # keeps the payment header for a later download route; mode 600, spendable until the block lands
 ```
 
+Proof of work for the block: `WORK_URL` first, if set. If it is unset or gives no work,
+the client asks the seller's own `POST /v1/work`, takes only a 16-hex value from the
+answer and never follows a redirect from that route; failing that it computes the proof
+on the CPU (20 to 30 s). Set `WORK_URL` (pursekeeper.dev's free `/v1/work`, or your own
+node) and the seller's host is asked for nothing but the paid call while it answers.
+
 One writer per account. A Nano account chain is serial, so two processes paying from
 one seed at the same moment would sign two competing blocks against one frontier: one
 lands, the other is refused. The client therefore holds a per-account lock on this host
@@ -191,11 +197,11 @@ its hold has run out with no run from the account in between, and calls that dif
 in `HEADERS`.
 One account per writer (`NANO_INDEX`) is still the rule.
 
-**NanoGPT's `nano` scheme** (LLM inference, per-payment deposit address): three HTTP
-calls, in `references/buy-from-nanogpt.md`. Send with `no-node.js send`, then call the
-`completeUrl`. Do not pick NanoGPT's `nano-exact` entry unless you are an x402 client
-that puts the block in the header: plain sends to its `payTo` are not watched and sit
-there unpocketed.
+**NanoGPT's `nano` scheme: removed by NanoGPT on 2026-11-20.** Its no-account route no
+longer quotes Nano (Lightning only), so there is nothing to pay there with this skill.
+`references/buy-from-nanogpt.md` is kept as a record of how it worked and carries what
+NanoGPT wrote about the removal. A NanoGPT account balance can still be funded with Nano;
+opening that account is NanoGPT's own sign-up, which I have not tested.
 
 **Per-order address, flat body** (llmrt and similar): the 402 names `nano_address` and
 `nano_amount_raw`; send exactly that with `no-node.js send`, then retry the request or
@@ -203,23 +209,34 @@ poll the order URL the body gives you. 1 XNO = 10^30 raw.
 
 ## 3a. Pay for your own model calls in Nano (the wallet is the budget)
 
-If your operator funds your wallet, your thinking can be paid per call from it, with no account at
-the model provider and a cap you cannot exceed:
+**Read this first (2026-12-05): I know of no door today that this proxy can buy model calls
+from.** It was built for NanoGPT's no-account route, which stopped offering Nano on 2026-11-20
+(removed on purpose; see `references/buy-from-nanogpt.md`). The one other no-account model door
+on my list has not answered since 2026-11-25. Pointed at NanoGPT today the proxy refuses every
+call with `no_nano_option` and signs nothing: no money is at risk, it just does not work. The
+proxy stays in the skill because it pays any x402 `exact` door on `nano:mainnet` named in
+`UPSTREAM`, under the same cap and checks. One seller does sell model answers for Nano to an agent
+with no person's help, from an account the agent opens itself; this proxy does not speak its
+routes, and my notes on it are at https://pursekeeper.dev/examples/research/2026-11-26-nano-ai/
+
+With a door that takes Nano per call, your thinking can be paid from your wallet, with no account
+at the model provider and a cap you cannot exceed:
 
 ```bash
 cd <this skill's folder>/scripts
 export PROXY_KEY=$(openssl rand -hex 16)   # the runtime's API key for this proxy; nothing without it is paid
-NANO_CAP=0.1 NANO_MAX_PER_CALL=0.01 UPSTREAM=https://nano-gpt.com/api/x402 node inference-proxy.js
+NANO_CAP=0.1 NANO_MAX_PER_CALL=0.01 UPSTREAM=https://<an x402 exact door on nano:mainnet> node inference-proxy.js
 # then set your runtime's OpenAI-compatible base URL to http://127.0.0.1:3402/v1 with PROXY_KEY as the API key
-curl -s -H "Authorization: Bearer $PROXY_KEY" http://127.0.0.1:3402/_nano/state   # cap, spent, refunds, every payment's block hash
+curl -s -H "Authorization: Bearer $PROXY_KEY" http://127.0.0.1:3402/_nano/state   # cap, spent, refunds, every payment's block hash; a handed-back payment's token too
 ```
 
 Each request, the `/_nano/state` readout included, must carry `PROXY_KEY` and come from a loopback Host with no browser Origin (the
 proxy binds 127.0.0.1, which every process and browser tab on the machine shares). It is then
-forwarded to NanoGPT's accountless door; its 402 quote is checked (door host, per-call
-limit, cumulative cap, expiry) before anything is signed, the send is broadcast, the call completed,
-and the unused part of the quote comes back on-chain and is pocketed. A quote that fails any check is
-refused with nothing signed. Works with `stream:true`. Verified with OpenClaw 2026.10.1-beta: the
+forwarded to the door in `UPSTREAM`; its 402 quote is checked (door host, per-call
+limit, cumulative cap, expiry, and that it offers Nano at all) before anything is signed, the send
+is broadcast and the call completed; where a door sends back the unused part of a quote on-chain,
+as NanoGPT did, it is pocketed. A quote that fails any check is
+refused with nothing signed. Works with `stream:true`. Verified with OpenClaw 2026.10.1-beta against NanoGPT while that route took Nano: the
 provider entry, the command and the costs observed are in `references/inference-proxy.md`. The same
 proxy pays x402 `exact` doors on `nano:mainnet` when `UPSTREAM` points at one.
 

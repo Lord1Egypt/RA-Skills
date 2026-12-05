@@ -1,6 +1,6 @@
 # AI Media Generation — Agent 入口
 
-> 本仓库是 skills-repo 组织下的 AI 媒体生成技能库。面向独立开发者和内容创作者，覆盖图像生成/编辑与视频生成/编辑，帮你把 AI 变成媒体生产流水线。
+> 本仓库是 skills-repo 组织下的 AI 媒体生成技能库。面向独立开发者和内容创作者，覆盖图像生成/编辑、视频生成/编辑与音频生成/转写，帮你把 AI 变成媒体生产流水线。
 
 ## 架构与加载顺序（superpower）
 
@@ -8,7 +8,7 @@
 
 1. **先读 `SKILL.md`（L1 路由层）** — 只做能力索引，不要在此找方法论正文。
 2. **按需读 `references/`（L2）** — ComfyUI 工作流、图像生成、视频生成三篇 playbook，按任务类型加载，不全量读。
-3. **落地具体能力时读 `skills/<name>/SKILL.md`（L3）** — 图像生成 / 图像编辑 / 视频生成 / 视频编辑的细粒度能力。
+3. **落地具体能力时读 `skills/<name>/SKILL.md`（L3）** — 图像生成 / 图像编辑 / 视频生成 / 视频编辑 / 音频生成与转写的细粒度能力。
 4. **确定性任务用 `scripts/`（L4）** — 工作流 JSON 校验、批量媒体处理，产物可复现。
 5. **模板套用看 `assets/`（L5）** — ComfyUI 工作流样例、prompt 模板库。
 
@@ -22,6 +22,7 @@
 | 图像 | image-editing | [skills/image-editing/SKILL.md](skills/image-editing/SKILL.md) | 修图：inpaint、扩图、ControlNet、去背景 |
 | 视频 | video-generation | [skills/video-generation/SKILL.md](skills/video-generation/SKILL.md) | 文生/图生视频：路线、工具、参数 |
 | 视频 | video-editing | [skills/video-editing/SKILL.md](skills/video-editing/SKILL.md) | 后期：拼接、字幕、转码、交付 |
+| 音频 | audio-generation | [skills/audio-generation/SKILL.md](skills/audio-generation/SKILL.md) | TTS 配音、音效生成、语音转写与字幕 |
 
 ## 使用场景
 

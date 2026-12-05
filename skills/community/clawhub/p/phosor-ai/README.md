@@ -1,6 +1,6 @@
 # Phosor AI — Agent Skill
 
-**Skill version 1.4.1** · API v1.3.0 · updated 2026-11-15
+**Skill version 1.4.2** · API v1.3.0 · updated 2026-11-15
 
 Two version numbers, on purpose: the skill version tracks this package
 (commands, docs, the bundled client), the API version tracks the gateway

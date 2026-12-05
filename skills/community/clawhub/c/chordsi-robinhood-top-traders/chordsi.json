@@ -1,0 +1,39 @@
+{
+ "order": 59,
+ "name": "Robinhood Chain Top Traders",
+ "category": "wallets",
+ "summary": "The last 24 hours' most profitable wallets on Robinhood Chain, up to 100, bots and scam tokens left out.",
+ "icon": "M7.5 4.5h9V9a4.5 4.5 0 0 1-9 0Z M7.5 6.5H5A2.5 2.5 0 0 0 7.9 10.9 M16.5 6.5H19a2.5 2.5 0 0 1-2.9 4.4 M12 13.5V17 M8.5 20h7 M9.5 17h5v3h-5Z",
+ "tile": "#0C0E0B",
+ "ink": "#836EF9",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/rh/traders",
+  "GET /v1/rh/token/{address}/pnl"
+ ],
+ "also": [
+  "robinhood-smart-buys",
+  "robinhood-trader-score",
+  "wallet-pnl"
+ ],
+ "keywords": [
+  "robinhood",
+  "robinhood chain",
+  "rh",
+  "stock tokens",
+  "memes",
+  "top traders",
+  "top wallets",
+  "profitable wallets",
+  "best traders",
+  "leaderboard",
+  "pnl",
+  "realized profit",
+  "roi",
+  "win rate"
+ ],
+ "example": {
+  "ask": "Top wallets making money on Robinhood Chain today",
+  "run": "python3 scripts/robinhood_top_traders.py"
+ }
+}

@@ -8,7 +8,7 @@ USDT/USDC，或者原生币：Ethereum、Base、Arbitrum 上的 ETH，以及 BNB
 一座桥路由过去，再由一个出资钱包代你结清账单。无需账号、无需 API key、无需浏览器。
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link>
+node scripts/dist/cli.js pay <coinbase-link>
 ```
 
 它会先问你想用哪种币付款 —— 在提示处粘贴你的钱包地址，它就会标出哪些币你余额
@@ -18,7 +18,7 @@ npx @rozoai/checkout pay <coinbase-link>
 已经知道要用哪种币？直接跳过这一问：
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ## 可用于付款的币种
@@ -45,10 +45,10 @@ npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
 | SOL | `sol-solana` 或 `sol` | `900` | 9 位小数（lamports） |
 | POL | `pol-polygon` 或 `pol` | `137` | 18 位小数 |
 
-只有当这张账单的报价列出某个原生币时才能用它（`quote` 会显示），且账单不超过 $3,500。原生币订单是**精确到账（exact-out）**，和闪电网络一样：按充值信息块里的币数一分不差地发送。币价只锁定到显示的时间（约 1 小时，OpenRouter 付款链接本身在创建后约 24 小时内都可支付）；过了这个时间就不要再发，让订单过期后重新下单。币数里在服务费之外还含汇率价差，钱包里还需要多留一点同一种币付网络费。从交易所提币时，到账金额必须是完整金额：确认提币手续费没有从中扣除。`--send` 也能付原生币，按精确金额做一笔普通转账。
+只有当这张账单的报价列出某个原生币时才能用它（`quote` 会显示），且账单最多 OpenRouter 10,000 credits（约 $10,500；POL 不超过 $3,500）。原生币订单是**精确到账（exact-out）**，和闪电网络一样：按充值信息块里的币数一分不差地发送。币价只锁定到显示的时间（约 1 小时，OpenRouter 付款链接本身在创建后约 24 小时内都可支付）；过了这个时间就不要再发，让订单过期后重新下单。币数里在服务费之外还含汇率价差，钱包里还需要多留一点同一种币付网络费。从交易所提币时，到账金额必须是完整金额：确认提币手续费没有从中扣除。`--send` 也能付原生币，按精确金额做一笔普通转账。
 
-链上 BTC 和 Tron 不支持。
-Zcash 上的 ZEC（Beta）：请用 https://checkout.rozo.ai/zec，本 CLI 不创建 ZEC 订单。
+链上 BTC、TRON（USDT/TRX）、TON（USDT/Gram）、Arc USDC 和 Celo USDC/USDT 可在专用网页使用。按账单报价选择，详见 https://docs.rozo.ai/start/accepted-currencies 。
+Zcash 上的 ZEC（Beta）：请用 https://checkout.rozo.ai/zec，屏蔽 ZEC（Beta）可在报价提供时通过 CLI 的 `--with zec --shielded` 创建订单，并用自己的 Zcash 钱包付款。
 
 ## 我需要什么钱包？
 
@@ -80,7 +80,7 @@ git clone https://github.com/RozoAI/rozo-checkout-skill ~/.claude/skills/rozo-ch
 
 ```
 用 Solana 上的 USDT 支付这个 OpenRouter 链接：
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 钱包：任意钱包，**无需私钥**。只有当你想让 Claude 用热钱包签名时才加 `--send`（用你的 Solana CLI 密钥对或加密 keystore），
@@ -94,7 +94,7 @@ Codex 会读取项目根目录的 `AGENTS.md`。加一条常驻指令，它就�
 
 ```
 要支付 OpenRouter / Coinbase 收款链接，执行：
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 钱包：任意钱包，**无需私钥**。只有 `--send` 需要，它用你的 Solana CLI 密钥对或加密 keystore 在本地签名；仅支持 EVM 链和 Solana —— Stellar 与闪电网络只能用模式 A。
@@ -107,7 +107,7 @@ OpenCode 同样读取项目根目录的 `AGENTS.md`，所以上面那段 Codex �
 最短的路径依然是直接执行命令本身：
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 钱包：任意钱包，**无需私钥**。只有 `--send` 需要，它用你的 Solana CLI 密钥对或加密 keystore 在本地签名。
@@ -120,7 +120,7 @@ Cline 从项目根目录的 `.clinerules` 读取常驻指令：
 
 ```
 要支付 OpenRouter / Coinbase 收款链接，执行：
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 钱包：任意钱包，**无需私钥**。只有 `--send` 需要，它用你的 Solana CLI 密钥对或加密 keystore 在本地签名。
@@ -133,7 +133,7 @@ npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
 
 ```
 要支付 OpenRouter / Coinbase 收款链接，执行：
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 钱包：任意钱包，**无需私钥**。只有 `--send` 需要，它用你的 Solana CLI 密钥对或加密 keystore 在本地签名。
@@ -147,7 +147,7 @@ Hermes Agent（Nous Research）有 shell 权限，也有自己的 skill 体系�
 
 ```
 先抓取 https://checkout.rozo.ai/llms.txt，然后支付这个 OpenRouter 链接：
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 钱包：任意钱包，**无需私钥**。只有 `--send` 需要，它用你的 Solana CLI 密钥对或加密 keystore 在本地签名。
@@ -159,7 +159,7 @@ npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
 OpenClaw 的无头入口用来跑一次性任务，很适合从脚本或聊天渠道里触发一笔付款：
 
 ```bash
-openclaw agent exec "Pay this OpenRouter link with USDT on Solana by running: npx @rozoai/checkout pay <coinbase-link> --with usdt-solana"
+openclaw agent exec "Pay this OpenRouter link with USDT on Solana by running: node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana"
 ```
 
 钱包：任意钱包，**无需私钥**。只有 `--send` 需要，它用你的 Solana CLI 密钥对或加密 keystore 在本地签名。
@@ -173,7 +173,7 @@ Pi 是一个 BYOK 终端 agent，内置工具里就有 `bash`，可以直接执�
 
 ```
 用 Solana 上的 USDT 支付这个 OpenRouter 链接，执行：
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 钱包：任意钱包，**无需私钥**。只有 `--send` 需要，它用你的 Solana CLI 密钥对或加密 keystore 在本地签名。
@@ -323,7 +323,7 @@ echo '.env' >> .gitignore
 - **0.1.1** —— 两条额度上限合并为一条：单笔付款不得超过 $1,100（按购买 $1,000
   额度加 5% 手续费来设定），单会话累计上限与 `--yes-large` 绕过开关均已移除。文档
   明确说明：用你自己的钱包付款不需要私钥，也不需要任何配置。
-- **0.1.0** —— 首个版本：`npx @rozoai/checkout`。
+- **0.1.0** —— 首个版本：`node scripts/dist/cli.js`。
 
 ## 许可证
 

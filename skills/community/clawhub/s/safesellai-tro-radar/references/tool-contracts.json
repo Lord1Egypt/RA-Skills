@@ -1,0 +1,181 @@
+{
+  "bundleVersion": "1.2.8",
+  "checkedOn": "2026-12-02",
+  "source": "https://safesellai.com/mcp",
+  "capture": "Exact candidate SDK Streamable HTTP tools/list; live equality checked after deployment",
+  "tools": [
+    {
+      "name": "check_tro",
+      "description": "使用网页版 TRO 案件查询。适用场景：确认某个词是否已有 TRO 涉诉案件。例：{\"brand\":\"nike\"}。费用和权限按网页版。 输出报告/卡片顶部必须按返回中的 reportDisplay 展示 SafeSell AI 品牌 Logo。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "brand"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "tro_lawfirms",
+      "description": "查询真实 TRO 律所下单地址黑名单：系统记录及本账号自定义记录。可选 keyword 筛选地址或风险备注；无匹配不代表没有风险。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "f6_hits",
+      "description": "使用网页版 F6 命中列表。权限及分页参数按网页版。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 50
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "website_tools",
+      "description": "列出当前版本可用的客户网页业务接口。MCP 继承网页计费、额度和账号隔离；目录不代表越权授权。可按 feature 搜索路径。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "website_request",
+      "description": "执行网页版业务接口，支持目录中的匹配库、店铺、绩效、专利、合规、上传与导出。使用原网页参数；query 为查询字段，body 为 JSON；上传用 files 数组（base64），不传鉴权头。写操作可能修改数据或扣费，规则和网页版相同；SSE 返回全部事件，文件返回内嵌资源。stream 可显式选择网页流式请求，默认按路由识别。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "body": {},
+          "stream": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "mimeType": {
+                  "type": "string"
+                },
+                "base64": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "name",
+                "mimeType",
+                "base64"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "method",
+          "path"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_balance",
+      "description": "查询网页版 S算力余额和套餐，不扣费。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ],
+  "websiteRequestOperations": [
+    "GET /api/cases/tro-candidates",
+    "GET /api/cases/card/:brand",
+    "GET /api/cases/stats",
+    "GET /api/cases",
+    "GET /api/cases/:id",
+    "GET /api/tro/search",
+    "GET /api/tro/case/:id",
+    "GET /api/tro/stats"
+  ]
+}

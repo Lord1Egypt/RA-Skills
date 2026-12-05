@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { extractDetailSpec } from "../scripts/extract-detail.mjs";
 

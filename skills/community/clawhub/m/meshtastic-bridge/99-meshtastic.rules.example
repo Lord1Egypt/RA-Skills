@@ -5,6 +5,9 @@
 #      1a86:7523  CH340 / 1a86:55d4 CH9102
 #      303a:1001  ESP32-S3 native USB (e.g. T-Deck)
 #      239a:xxxx  nRF52 boards (RAK4631, T-Echo, ThinkNode M-series)
-# 2. Replace YOUR_USER and the IDs below, save, then:
-#      sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=tty
+# 2. Replace YOUR_USER and the IDs below, save this file as 99-meshtastic.rules, then run these
+#    three commands one at a time:
+#      sudo install -m 0644 99-meshtastic.rules /etc/udev/rules.d/99-meshtastic.rules
+#      sudo udevadm control --reload
+#      sudo udevadm trigger --subsystem-match=tty
 SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="meshtastic", OWNER="YOUR_USER", GROUP="dialout", MODE="0660"

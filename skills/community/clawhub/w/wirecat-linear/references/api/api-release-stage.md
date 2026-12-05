@@ -2,7 +2,7 @@
 
 # Linear API: release-stage
 
-## `linear api release-stage [options]`
+## `lnr api release-stage [options]`
 
 - What: Fetch a single release stage by its UUID.
 - Call: `query releaseStage`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-stage-archive [options]`
+## `lnr api release-stage-archive [options]`
 
 - What: Archives a release stage. Only started-type stages can be archived, and only if they have no active releases and at least one other stage of the same type remains. Cannot archive the last non-frozen started stage.
 - Call: `mutation releaseStageArchive`, effect: destructive
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-stage-create [options]`
+## `lnr api release-stage-create [options]`
 
 - What: Creates a new release stage in a pipeline. Non-started stages must use default names and colors and are unique by type; creating a canonical duplicate returns the existing stage. Started stages can optionally be frozen, but at least one non-frozen started stage must remain.
 - Call: `mutation releaseStageCreate`, effect: write
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-stage-unarchive [options]`
+## `lnr api release-stage-unarchive [options]`
 
 - What: Unarchives a release stage.
 - Call: `mutation releaseStageUnarchive`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-stage-update [options]`
+## `lnr api release-stage-update [options]`
 
 - What: Updates an existing release stage. Only started-type stages can be edited. Supports updating name, color, position, and frozen status.
 - Call: `mutation releaseStageUpdate`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-stages [options]`
+## `lnr api release-stages [options]`
 
 - What: All release stages in the workspace, with optional filtering.
 - Call: `query releaseStages`, effect: read

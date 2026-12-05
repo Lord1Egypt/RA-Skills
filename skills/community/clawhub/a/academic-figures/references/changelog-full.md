@@ -6,8 +6,91 @@
 # Changelog / 版本历史（完整存档）
 
 > **何时读我**：查某个版本改了什么。Ctrl-F 版本号。
-> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.1.6、v8.1.5、v8.1.4。
+> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.2.3、v8.2.2、v8.2.1。
 > **回 INDEX**：SKILL.md「版本历史」。
+
+## 8.2.0 — 2026-12-02
+
+**新增第 42 号图型 `lollipop`（棒棒糖图）**：
+
+- **形态**：基线细杆 + 端点圆的排序数值展示，阅读密度优于等价条形图（Tufte 数据墨水比）；`horizontal`（默认 true 横向）/竖向两形态，`base` 支持正负发散基线（差异表达/净收益对比）。
+- **编码通道**：`sizes` 等长正值数组→端点气泡大小映射（富集 GeneCount/特征重要性）；`group` 等长字符串→着色+无框图例；`sort` value（默认降序）/input/abs；`show_values`（默认 true）端点直标数值；`x_label`/`y_label`。
+- **数据校验与诊断**：`validate_lollipop` 前置拦截缺 values/非数值/非正 sizes/非法 sort/group 长度不符（中文点名违例）；`_KNOWN_DATA_FIELDS` 补注册 `values/sizes/base/horizontal/sort/show_values` 等键，模板渲染零假警告；`--alt` 无障碍文本与 `--audit` 数字对账侧车随行。
+- **全链路同步**：`--suggest` 识别 ranked `values` 数组并推荐 lollipop；CHART_NOTES/DEMO_DATA/`--explain`/MCP CHARTS/SKILL 双语（42 种图表）/cheatsheet/quickstart/templates README 同步；计数锁升级 42 图型·57 模板；新模板 22-enrichment-lollipop（GO 通路富集形态，clusterProfiler 富集图常见编码）。
+- 测试：新增 `TestV80200Lollipop`（5 项）；**687 测试**。
+
+## 8.1.9 — 2026-12-02
+
+**`--to-mermaid` 双向互操作导出（flow 语义 JSON → 标准 Mermaid flowchart）**：
+
+- 一条命令导出：`gen_figure.py -t flow -d flow.json --to-mermaid out.mmd`（`--to-mermaid -` 直接写 stdout，可省略 `-o`；也可与 `-o` 同用，同时产出 .mmd 与渲染图）。
+- **无损保留**：direction（TB/LR/RL/BT）、`layout=swimlane` 的 subgraph 泳道分组、10 种 Mermaid 原生形状（rect/round/diamond/hexagon/cylinder/terminal/predefined/io/manual-op/manual-input）、5 类边型（solid/dashed/thick/open/bidirectional）、边 `|label|`、节点 `fill:` 与边 `linkStyle stroke:` 颜色；扩展形状（document/stored-data 等）如实回落矩形。
+- **15/15 模板往返闭环**：全部内置 flow 模板经 `export_mermaid → parse_mermaid` 节点/边/边型/泳道归属逐项对账零丢失；导出的 PRISMA 与临床泳道 .mmd 再经 `--from-mermaid --gate strict` 渲染通过。
+- 域闸对齐：`--to-mermaid` 入 `--list-flags flow` 专属旗标域；非 flow 图型使用报错 exit 1；`--explain flow` 与 limits.md 注记同步。
+- 测试：新增 `TestV80109ToMermaid`（6 项）；**682 测试**。
+
+## 8.1.8 — 2026-12-02
+
+**`af_mermaid.py` 经典流程图语法六项根修 + 全活文档模板计数机械硬锁**：
+
+- **内联边标签**：新增 `-- text -->`、`-- text ---`、`-. text .->`、`== text ==>` 解析（此前仅支持 `|label|`，内联标签会抛节点解析错），支持引号包裹标签文本。
+- **多对多并联 `&`**：支持 `A & B --> C`、`A --> B & C`、`A & B --> C & D` 顶层 `&` 笛卡尔积展开（跳过双引号与括号内的 `&`）。
+- **链式边多标签独立归属**：修复 `A -->|Yes| B -->|No| C` 此前把行首第一个 `|Yes|` 广播覆盖整行全部边的问题，现在逐边独立绑定对应标签。
+- **六边形、双圆终点与行尾分号**：节点定界符按长度降序匹配，补齐 `{{hexagon}}`（映射 `hexagon`）与 `(((terminal)))`（映射 `terminal`）；自动剥离语句尾分号 `;`；双引号内可自由含空格、括号与 `&`；`subgraph id["标题"]` 不再要求 `id` 与 `[` 之间必须有空格。
+- **全活文档模板计数硬锁**：同步 `README.md`（42→56 模板、测试数对齐）与 `templates/README.md`（41→56 模板），并将模板计数锁升级覆盖全部活文档（`SKILL.md` / `SKILL_ZH.md` / `README.md` / `templates/README.md` / `references/*.md` 除历史档），防文档计数漂移。
+- 测试：新增 `TestV80108MermaidAndDocLocks`（7 项）；**676 测试**。
+
+## 8.1.7 — 2026-12-02
+
+**flow 前置结构校验与诊断/旗标/推荐全闭环**：
+
+- **前置结构校验（`af_flow.validate_flow_data`）**：`validate_data("flow")` 补全五项致命结构检查——节点 `id` 缺失或重复、空 `label`、`direction` 非法值（仅允许 TB/TD/LR/RL/BT）、`swimlane` 下 `lane` 索引越界或名称未登记、`edges` 端点引用未定义节点 `id`（附近似拼写提示）。此前上述坏输入逃过前置校验，在渲染阶段才异常或静默丢边。
+- **15 套 flow 模板假警告清零**：`af_diagnostics._KNOWN_DATA_FIELDS` 补注册 `nodes/edges/direction/columns/groups/blocks/lane_palette/font_size/annotations/hops`——此前全部 15 套内置 flow 模板在渲染时均会误报「字段名 `nodes` 不是有效字段——是否想用 `models`？」等假警告。
+- **自动推荐与旗标域对齐**：`--suggest` 识别 `nodes[]` 语义流程图数据并首推 `flow`；`--list-flags flow` 补注册 `--flow-hops`（flow/diagram）与 `--from-mermaid`（flow）；对非 flow/diagram 图型传入 `--flow-hops on` 时输出 `[ignored]` 显式告知；`legend_audit` 豁免 `flow`；`--explain flow` 修正「第 42 号图型」自相矛盾表述为「第 41 号图型」并补充 `--flow-hops` 说明。
+- **文档计数与打包声明对齐**：修正 `SKILL.md`/`SKILL_ZH.md` 代码布局行陈旧模板数（40/41→56）并加磁盘计数锁；同步 MCP v1.1.0 随包分发 `af_engine` 声明测试断言。
+- 测试：新增 `TestV80107FlowContract`（6 项）；**669 测试**。
+
+## 8.1.6 — 2026-11-27
+
+**文档打磨（无图件与引擎改动）**：
+
+- limits.md flow 节标题补 v8.1.3（端点净空）与 v8.1.5（交叉跳线）注记，正文补
+  `--flow-hops` 用法一句话（默认 off；交点距端点 <0.06in 保持直线）。
+- SKILL_ZH「近期」版本行自 v8.0.0 刷新至 v8.1.6（此前落后八个版本）。
+- 变更日志归档自 8.1.2 整理后随最近三版窗口正常滚动（8.1.3 节已随滚动入
+  changelog-full.md，整理器幂等复核通过）。
+- **663 测试**（无新增：纯文档版）。
+
+## 8.1.5 — 2026-11-27
+
+**flow 交叉跳线 `--flow-hops on|off`（默认 off）**：
+
+- 交叉处画跳线弧号：后画的边在与先画边的规范相交处断线、画半径 0.055in 的半圆弧
+  跨过——交叉读作「跳过」而非 T 形分岔（此前评审多处 minor：裸交叉无跳线标记）。
+  交点距任一段端点 <0.06in 不记（节点旁的交叉保持直线）；箭头段的跳点按实际绘制
+  杆部换算参数，落在头部区（不画线）的放弃。stderr 报告
+  `[flow-hops] N crossing(s) hopped`。
+- **默认 off=零变化**：off 与不带旗标逐字节一致（回归锁）；13 张基线验收图重渲染
+  与已发布版逐字节一致。on 时决策模板 2 处、泳道临床 3 处交叉被跳线。
+- 实现：`af_flow.render(..., hops=)` + 跳点查交（轴对齐段规范相交 + 包围盒护栏）
+  + 绘制折线按跳点切片断线画弧；`--flow-hops` 经 flow/diagram 两入口生效。
+- 测试：TestV80105（off 逐字节一致 / on 计数≥1 且像素不同）；**663 测试**。
+
+## 8.1.4 — 2026-11-26
+
+**新增四套学术标准流程模板**（52→56）：
+
+- **PRISMA 2020**（flow_review-prisma）：识别→去重→筛选→资格评估→纳入；两处排除框
+  （document 形）虚线挂链侧。**CONSORT**（flow_rct-consort）：资格评估→随机→两臂平行
+  随访→意向性分析；各阶段排除/脱落框虚线挂出。**STROBE**（flow_cohort-strobe）：源人群
+  →暴露/非暴露两队列→登记随访→结局→Cox 回归。**STARD**（flow_dx-stard）：连续入组→
+  指标试验/参考标准（双盲）→2×2 交叉表→灵敏度/特异度。样本量均为「n = 」占位（模板
+  占位符，非数据）；主链 thick 关键路径，图例随附。
+- **平行臂汇流的走线**：汇流边按路由顺序自动分配目标顶边槽位——先到的臂占中心列、
+  后到的错开一档，两支箭头平行进入、不共线不交叉（模板边序已按「右源在前」排布；
+  机械审计曾抓到 0.18in 共线重叠，换序后归零）。
+- 测试：TestV80104（四模板 strict 出图+无孤点+汇流边不共线重叠）；模板计数锁两处
+  52→56；**661 测试**。
 
 ## 8.1.3 — 2026-11-26
 

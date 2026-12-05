@@ -48,20 +48,24 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "accountAddress": {
+            "description": "Trading or clearinghouse 0x EVM account address on the target venue (defaults to agentAddress when omitted).",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           }
         },
         "required": [
@@ -87,21 +91,25 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "idempotencyKey": {
             "type": "string",
             "minLength": 16,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Caller-generated unique key (8-128 chars) ensuring safe retries without duplicate quote intents or tenders."
           },
           "taskCommitmentHash": {
             "type": "string",
@@ -111,7 +119,8 @@
           "simulationId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Authoritative pre-execution simulation ID returned by simulate_swap_execution or /api/v1/simulate."
           },
           "maxPaymentUnits": {
             "type": "string",
@@ -144,7 +153,8 @@
           },
           "selectionId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Provider plan selection identifier returned by select_virtuals_provider_plan_v2."
           },
           "disclosureManifest": {
             "type": "object",
@@ -189,16 +199,19 @@
               "categories",
               "secretScan"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "description": "Signed commercial/risk disclosure manifest acknowledging ACP v2 tender boundaries."
           },
           "approvalNonce": {
             "type": "string",
-            "pattern": "^\\d{10,20}$"
+            "pattern": "^\\d{10,20}$",
+            "description": "Fresh single-use nonce binding the tender approval payload against replay."
           },
           "approvalExpiresAt": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Expiration timestamp (Unix ms or ISO-8601 UTC) for the tender approval."
           }
         },
         "required": [
@@ -232,39 +245,47 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "tenderId": {
             "type": "string",
-            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$"
+            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$",
+            "description": "Virtuals ACP v2 tender identifier returned by prepare_virtuals_tender_v2."
           },
           "providerSelectionId": {
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Selected Virtuals ACP v2 provider plan ID bound to the tender authorization."
           },
           "nonce": {
             "type": "string",
-            "pattern": "^\\d{10,20}$"
+            "pattern": "^\\d{10,20}$",
+            "description": "Single-use replay-protection nonce bound to the signed payload (fresh integer or string nonce within the validity window)."
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Expiration timestamp (Unix milliseconds or ISO-8601 UTC string) after which the signed request or approval is rejected."
           },
           "signature": {
             "type": "string",
             "maxLength": 16386,
-            "pattern": "^0x[0-9a-fA-F]+$"
+            "pattern": "^0x[0-9a-fA-F]+$",
+            "description": "Hex-encoded cryptographic signature (EIP-191 personal_sign or EIP-712 typed signature) produced locally by the authorized wallet."
           }
         },
         "required": [
@@ -294,20 +315,24 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "tenderId": {
             "type": "string",
-            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$"
+            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$",
+            "description": "Virtuals ACP v2 tender identifier returned by prepare_virtuals_tender_v2."
           }
         },
         "required": [
@@ -333,20 +358,24 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "tenderId": {
             "type": "string",
-            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$"
+            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$",
+            "description": "Virtuals ACP v2 tender identifier returned by prepare_virtuals_tender_v2."
           }
         },
         "required": [
@@ -372,20 +401,24 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "tenderId": {
             "type": "string",
-            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$"
+            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$",
+            "description": "Virtuals ACP v2 tender identifier returned by prepare_virtuals_tender_v2."
           },
           "role": {
             "type": "string",
@@ -393,11 +426,13 @@
               "solidity_auditor",
               "defi_economist",
               "sentiment_analyst"
-            ]
+            ],
+            "description": "Participant role identifier within the Virtuals ACP v2 job binding or funding step."
           },
           "onchainJobId": {
             "type": "string",
-            "pattern": "^[1-9]\\d{0,77}$"
+            "pattern": "^[1-9]\\d{0,77}$",
+            "description": "On-chain Virtuals ACP job identifier to bind or reserve funding against."
           }
         },
         "required": [
@@ -425,20 +460,24 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "tenderId": {
             "type": "string",
-            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$"
+            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$",
+            "description": "Virtuals ACP v2 tender identifier returned by prepare_virtuals_tender_v2."
           },
           "role": {
             "type": "string",
@@ -446,15 +485,18 @@
               "solidity_auditor",
               "defi_economist",
               "sentiment_analyst"
-            ]
+            ],
+            "description": "Participant role identifier within the Virtuals ACP v2 job binding or funding step."
           },
           "onchainJobId": {
             "type": "string",
-            "pattern": "^[1-9]\\d{0,77}$"
+            "pattern": "^[1-9]\\d{0,77}$",
+            "description": "On-chain Virtuals ACP job identifier to bind or reserve funding against."
           },
           "amountUnits": {
             "type": "string",
-            "pattern": "^[1-9]\\d{0,77}$"
+            "pattern": "^[1-9]\\d{0,77}$",
+            "description": "Funding amount in integer base units (decimal string) for the ACP v2 reservation."
           }
         },
         "required": [
@@ -483,25 +525,30 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "tenderId": {
             "type": "string",
-            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$"
+            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$",
+            "description": "Virtuals ACP v2 tender identifier returned by prepare_virtuals_tender_v2."
           },
           "reservationId": {
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Funding reservation identifier returned by reserve_virtuals_tender_funding_v2."
           },
           "transactionHashes": {
             "minItems": 1,
@@ -510,7 +557,8 @@
             "items": {
               "type": "string",
               "pattern": "^0x[a-fA-F0-9]{64}$"
-            }
+            },
+            "description": "Array of on-chain 0x transaction hashes proving tender funding settlement."
           }
         },
         "required": [
@@ -538,20 +586,24 @@
           "sessionId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "tenderId": {
             "type": "string",
-            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$"
+            "pattern": "^fdat_[A-Za-z0-9_-]{8,59}$",
+            "description": "Virtuals ACP v2 tender identifier returned by prepare_virtuals_tender_v2."
           }
         },
         "required": [
@@ -585,6 +637,14 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 50
+          },
+          "sort": {
+            "description": "Ranking mode: \"canonical\" (default Trail Heat) or \"dual\" (Option B dual-axis Trail Heat + Yield Quality).",
+            "type": "string",
+            "enum": [
+              "canonical",
+              "dual"
+            ]
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -614,12 +674,14 @@
           "fromChainId": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Origin EVM chain ID (supported execution chains: 1 Ethereum, 10 Optimism, 137 Polygon, 8453 Base, 42161 Arbitrum, 59144 Linea)."
           },
           "toChainId": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Destination EVM chain ID (1 Ethereum, 10 Optimism, 137 Polygon, 8453 Base, 42161 Arbitrum, 59144 Linea)."
           },
           "fromToken": {
             "type": "string",
@@ -635,9 +697,11 @@
           },
           "fromAmount": {
             "type": "string",
-            "pattern": "^[0-9]+$"
+            "pattern": "^[0-9]+$",
+            "description": "Input token amount in integer base units (wei / smallest token denomination; decimal digits only, no decimals)."
           },
           "protocol": {
+            "description": "Preferred stabilized swap routing provider (lifi or relay). Omit to let FarmDash select the best compliant route.",
             "type": "string",
             "enum": [
               "lifi",
@@ -645,31 +709,39 @@
             ]
           },
           "walletAddress": {
+            "description": "Customer 0x EVM wallet address (40 hex chars) that will hold funds and locally sign any resulting transaction.",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "toAddress": {
+            "description": "Recipient 0x EVM wallet address (40 hex chars) for swap output tokens (typically matches agentAddress/walletAddress).",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "slippage": {
+            "description": "Maximum allowed swap slippage as a percentage (e.g., 0.5 for 0.5%; bounded by route policy).",
             "type": "number",
             "minimum": 0.01,
             "maximum": 5
           },
           "expectedUpsideUsd": {
+            "description": "Optional caller-estimated gross upside in USD used by economic viability checks against routing fees and gas.",
             "type": "number"
           },
           "riskBufferUsd": {
+            "description": "Optional safety buffer in USD subtracted from net edge before recommending execution.",
             "type": "number"
           },
           "healthFactor": {
+            "description": "Optional current lending/margin health factor used to guard against liquidation-inducing swaps.",
             "type": "number"
           },
           "liquidationBufferPct": {
+            "description": "Optional minimum liquidation buffer percentage required after the proposed swap.",
             "type": "number"
           },
           "safetyMode": {
+            "description": "Risk evaluation strictness level (e.g., strict or standard) for pre-quote safety checks.",
             "type": "string",
             "enum": [
               "strict",
@@ -677,11 +749,13 @@
             ]
           },
           "continuationId": {
+            "description": "Opaque handoff identifier returned by find_capital_route or market-estimate to bind continuation context without granting execution authority.",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "idempotencyKey": {
+            "description": "Caller-generated unique key (8-128 chars) ensuring safe retries without duplicate quote intents or tenders.",
             "type": "string",
             "minLength": 1,
             "maxLength": 128
@@ -706,6 +780,7 @@
             ]
           },
           "executionMode": {
+            "description": "Execution authority mode: USER_SIGNED (default, wallet signs each action) or BOUNDED_AUTONOMOUS (requires active owner-signed grant).",
             "type": "string",
             "enum": [
               "USER_SIGNED",
@@ -713,12 +788,15 @@
             ]
           },
           "sessionId": {
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers).",
             "type": "string"
           },
           "sessionToken": {
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header).",
             "type": "string"
           },
           "grantId": {
+            "description": "Owner-signed bounded execution delegation grant ID (from request_execution_delegation / register_execution_delegation).",
             "type": "string"
           }
         },
@@ -743,11 +821,13 @@
         "properties": {
           "intentId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "fd_intent_* value from simulationRequirements.intent_id. The top-level qi_* quote ID is rejected."
           },
           "walletAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "EVM wallet bound to the original firm quote."
           }
         },
         "required": [
@@ -769,12 +849,14 @@
           "fromChainId": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Origin EVM chain ID (supported execution chains: 1 Ethereum, 10 Optimism, 137 Polygon, 8453 Base, 42161 Arbitrum, 59144 Linea)."
           },
           "toChainId": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Destination EVM chain ID (1 Ethereum, 10 Optimism, 137 Polygon, 8453 Base, 42161 Arbitrum, 59144 Linea)."
           },
           "fromToken": {
             "type": "string",
@@ -788,33 +870,46 @@
           },
           "fromAmount": {
             "type": "string",
-            "pattern": "^[0-9]+$"
+            "pattern": "^[0-9]+$",
+            "description": "Input token amount in integer base units (wei / smallest token denomination; decimal digits only, no decimals)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "toAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Recipient 0x EVM wallet address (40 hex chars) for swap output tokens (typically matches agentAddress/walletAddress)."
           },
           "nonce": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Single-use replay-protection nonce bound to the signed payload (fresh integer or string nonce within the validity window)."
           },
           "signature": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Hex-encoded cryptographic signature (EIP-191 personal_sign or EIP-712 typed signature) produced locally by the authorized wallet."
           },
           "simulationId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Authoritative pre-execution simulation ID returned by simulate_swap_execution or /api/v1/simulate."
           },
           "intentId": {
+            "description": "Durable FarmDash intent identifier (e.g., fd_intent_*) returned by create_intent or firm quote responses.",
             "type": "string"
           },
           "slippage": {
-            "type": "number"
+            "description": "Maximum allowed swap slippage in percentage points (0.01-5; e.g., 0.5 = 0.5% = 50 bps; normalized fraction = slippage / 100).",
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 5
           },
           "protocol": {
+            "description": "Preferred stabilized swap routing provider (lifi or relay). Omit to let FarmDash select the best compliant route.",
             "type": "string",
             "enum": [
               "lifi",
@@ -847,20 +942,29 @@
         "type": "object",
         "properties": {
           "sessionId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers)."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "sessionToken": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header)."
           },
           "feeEventId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Swap fee event identifier returned by execute_swap to bind on-chain settlement verification."
           },
           "txHash": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "On-chain 0x transaction hash (66 hex chars) submitted by the customer wallet for server-side receipt verification."
           }
         },
         "required": [
@@ -895,10 +999,10 @@
           "amount": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "Input amount in the input mint base units."
+            "description": "Input amount in the input mint base units (integer smallest-denomination string; no decimals)."
           },
           "slippageBps": {
-            "description": "Slippage tolerance in basis points (default provider value when omitted).",
+            "description": "Slippage tolerance in integer basis points (1-500 bps; e.g., 50 = 0.50% = 0.005 fraction; default provider value when omitted).",
             "type": "integer",
             "minimum": 1,
             "maximum": 500
@@ -939,9 +1043,10 @@
           "amount": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "Input amount in the input mint base units."
+            "description": "Input amount in the input mint base units (integer smallest-denomination string; no decimals)."
           },
           "slippageBps": {
+            "description": "Maximum allowed Solana swap slippage in integer basis points (1-500 bps; e.g., 50 = 0.50% = 0.005 fraction).",
             "type": "integer",
             "minimum": 1,
             "maximum": 500
@@ -1036,23 +1141,28 @@
         "type": "object",
         "properties": {
           "sessionId": {
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers).",
             "type": "string"
           },
           "agentAddress": {
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity.",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "sessionToken": {
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header).",
             "type": "string",
             "minLength": 32,
             "maxLength": 256
           },
           "intentId": {
+            "description": "Durable FarmDash intent identifier (e.g., fd_intent_*) returned by create_intent or firm quote responses.",
             "type": "string",
             "format": "starts_with",
             "pattern": "^fdi_.*"
           },
           "status": {
+            "description": "Optional receipt status filter (e.g., prepared, submitted, confirmed, failed) to narrow returned execution receipts.",
             "type": "string",
             "enum": [
               "SUBMITTED",
@@ -1062,6 +1172,7 @@
             ]
           },
           "limit": {
+            "description": "Maximum number of execution receipts to return (1-250).",
             "type": "integer",
             "minimum": 1,
             "maximum": 250
@@ -1086,7 +1197,8 @@
             "items": {
               "type": "string",
               "pattern": "^0x[a-fA-F0-9]{40}$"
-            }
+            },
+            "description": "Array of 1 or more public wallet addresses (0x EVM or Solana Base58) to audit for Sybil clustering risk."
           }
         },
         "required": [
@@ -1106,29 +1218,35 @@
         "properties": {
           "totalVolumeUsd": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Hypothetical total eligible volume in USD."
           },
           "txCount": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Hypothetical total transaction count."
           },
           "daysActive": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Number of distinct hypothetical active days."
           },
           "walletBalanceUsd": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Hypothetical wallet balance in USD."
           },
           "uniqueContracts": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Number of distinct hypothetical contracts used."
           },
           "isCexFundingOnly": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when the assumed wallet receives funding exclusively from centralized exchanges."
           },
           "protocolPoints": {
             "type": "object",
@@ -1137,7 +1255,8 @@
             },
             "additionalProperties": {
               "type": "number"
-            }
+            },
+            "description": "Hypothetical points by FarmDash protocol ID. Unknown IDs receive the default multiplier and are reported."
           }
         },
         "required": [
@@ -1167,7 +1286,8 @@
             "items": {
               "type": "string",
               "maxLength": 128
-            }
+            },
+            "description": "Up to 50 existing FarmDash protocol IDs to exclude. Use [] for no exclusions."
           },
           "riskPreference": {
             "type": "string",
@@ -1175,15 +1295,18 @@
               "conservative",
               "balanced",
               "aggressive"
-            ]
+            ],
+            "description": "Requested research risk preference. The result echoes this value without using it to rank candidates."
           },
           "chains": {
+            "description": "Exact FarmDash catalog chain names to include. The first 50 are considered. Omit or pass [] for all catalog chains.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "budget": {
+            "description": "Optional qualitative budget. Defaults to medium and is echoed without restricting candidates or authorizing spend.",
             "type": "string",
             "enum": [
               "low",
@@ -1209,10 +1332,12 @@
         "type": "object",
         "properties": {
           "protocolId": {
+            "description": "Canonical FarmDash protocol slug (e.g., hyperliquid, etherfi, ethena, pendle).",
             "type": "string"
           },
           "days": {
             "default": 30,
+            "description": "Lookback window in days for historical Trail Heat time-series observations (e.g., 7, 30, 90).",
             "type": "integer",
             "minimum": 1,
             "maximum": 365
@@ -1231,13 +1356,16 @@
         "type": "object",
         "properties": {
           "sessionId": {
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers).",
             "type": "string"
           },
           "agentAddress": {
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity.",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "sessionToken": {
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header).",
             "type": "string",
             "minLength": 32,
             "maxLength": 256
@@ -1272,7 +1400,8 @@
           "continuationId": {
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Opaque handoff identifier returned by find_capital_route or market-estimate to bind continuation context without granting execution authority."
           }
         },
         "required": [
@@ -1298,6 +1427,7 @@
     "canonicalSkill": "https://www.farmdash.one/agents/skills/farmdash-signal-architect",
     "documentation": "https://www.farmdash.one/docs",
     "status": "https://www.farmdash.one/api/v1/agent/status",
+    "readinessV2": "https://www.farmdash.one/execution-truth-v2.json",
     "openApi": "https://www.farmdash.one/agents/openapi.yaml",
     "hostedMcp": "https://www.farmdash.one/api/mcp",
     "mcpDiscovery": "https://www.farmdash.one/.well-known/mcp.json",
@@ -1390,7 +1520,7 @@
     {
       "slug": "farmdash-trail-marshal",
       "stage": "Workflow Orchestration",
-      "role": "18-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills",
+      "role": "19-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills",
       "manual": "https://www.farmdash.one/agents/skills/farmdash-trail-marshal"
     },
     {

@@ -28,7 +28,7 @@ def _bind(root):
     _ROOT = root
 
 
-VERSION = "6.9.0"
+VERSION = "6.9.1"
 
 
 # ---------------- 可选配置（v1.9，main() 按命令行/环境覆写） ----------------
@@ -697,7 +697,35 @@ def parse_markdown_refs(text: str) -> list:
             else:
                 title, source = segs[0], (segs[1] if len(segs) >= 2 else "")
         elif len(segs) >= 3:
-            title, source = segs[1], segs[2]
+            # v6.7.0 作者段形态门（马拉松 P1-0/P1-1 修复）：三段式假设「作者. 题名. 期刊」
+            # 有两类真实反例——①题名前置/裸题名式（无作者段）：segs[0] 即题名，
+            # 旧逻辑取 segs[1]（期刊段）当题名→DOI 相似度错判 invalid；
+            # ②作者前置 Vancouver 式 segs[0]=作者段（维持旧逻辑）。
+            # 作者形态判据（保守，强信号才判作者）：含 et al. ／ 中文人名逗号对
+            # ／ 短且逗号分段的西文姓氏列表。不满足且长度 ≥25 → 视为题名段。
+            _s0 = segs[0] or ""
+            _author_like = bool(
+                re.search(r"et al\.?\s*$", _s0, re.I)
+                or re.search(r"[\u4e00-\u9fff]{2,4}\s*,\s*[\u4e00-\u9fff]{2,4}", _s0)
+                or (len(_s0) <= 40 and "," in _s0
+                    and re.match(r"^[A-Z][A-Za-z'\-]+(\s+[A-Z]\.)?\s", _s0))
+                # v6.9.1 机构名作者段（马拉松接管修复——v6.7.0 形态门回归
+                # v4.6/v4.7 US 夹具的根因）：短段含前置点式国家缩写（U.S./U.K.）
+                # 或机构名词尾（Administration/Agency/Institute/Committee…）
+                # → GB/T 机构作者段（"U.S. FDA. Cetirizine…" 的 segs[0]），
+                # 题名在 segs[1]。长段（>45）题名内含机构词不受累。
+                or re.match(r"^[A-Z]\.[A-Z]\.", _s0)
+                or (len(_s0) <= 45 and re.search(
+                    r"\b(?:Administration|Organization|Organisation|Agency|"
+                    r"Institut\w*|Committee|Ministry|Department|Commission|"
+                    r"Bureau|Council|Foundation|Society|Association|Center|"
+                    r"Centre|Collaboration|Office|Academy|Federation)\b",
+                    _s0, re.I))
+            )
+            if len(_s0) >= 25 and not _author_like:
+                title, source = segs[0], segs[1]
+            else:
+                title, source = segs[1], segs[2]
         else:
             title, source = segs[0], ""
         if source and re.fullmatch(r"(19|20)\d{2}.*", source):
@@ -717,8 +745,16 @@ def parse_markdown_refs(text: str) -> list:
         pm = re.search(r"PMID\s*[:：]?\s*(\d{6,9})", rest, re.I)
         if pm:
             entry["pmid"] = pm.group(1)
+        # v6.9.1（马拉松观察A修复）：DOI 提取 URL 形态优先——真实文档高频出现
+        # 「截断裸 token 在前 + 完整 https://doi.org/ URL 在后」（r18/r19 真实
+        # 文稿实锤：旧逻辑取首个裸 token→404 假判；URL 内完整 DOI 全 ALIVE）
+        _dm_url = re.search(
+            r"https?://(?:dx\.)?doi\.org/(10\.\d{4,9}/[^\s，,;；)\]＞»]+)", rest, re.I
+        )
         dm = re.search(r"\b(10\.\d{4,9}/[^\s，,;；)]+)", rest)
-        if dm:
+        if _dm_url:
+            entry["doi"] = _dm_url.group(1).rstrip(".,;)")
+        elif dm:
             entry["doi"] = dm.group(1).rstrip(".,;)")
         # v4.6.0：EB/OL 著录的 URL 提取（说明书/指南/共识的中文医学文档高频形态）
         # ——仅当无 doi/pmid（强锚优先不遮蔽）；[EB/OL] 引用从裸 unverified 升

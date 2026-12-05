@@ -1,6 +1,6 @@
 ---
 name: deepseek
-description: Call the DeepSeek API (deepseek-flash, deepseek-v4-pro, deepseek-v4-flash, and deepseek-v4-flash-vision-exp) through RunAPI using OpenAI-compatible Chat Completions and Responses. Use deepseek-flash for the current V4.1 Flash 1017 model; the v4 names remain compatibility aliases.
+description: Call the DeepSeek API through RunAPI using OpenAI-compatible clients. Use deepseek-flash for the current V4.1 Flash revision, deepseek-v4.1-flash-1017 for the pinned Flash revision through Chat Completions or Anthropic Messages, or deepseek-v4-pro-0813 for the pinned V4 Pro revision; other models retain their documented protocol support.
 documentation: https://runapi.ai/models/deepseek.md
 provider_page: https://runapi.ai/providers/deepseek.md
 catalog: https://runapi.ai/models.md
@@ -81,6 +81,8 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 | `deepseek-v4-flash-vision-exp` | Historical compatibility alias, not a separate vision model |
 | `deepseek-v4-pro` | Higher-quality verified text workloads |
 | `deepseek-v4-flash` | Compatibility alias for Flash |
+| `deepseek-v4.1-flash-1017` | Pinned V4.1 Flash 1017 revision; Chat Completions and Messages only |
+| `deepseek-v4-pro-0813` | Pinned V4 Pro 0813 revision |
 
 ## References
 

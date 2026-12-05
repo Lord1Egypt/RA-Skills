@@ -184,3 +184,4 @@
 3. **禁用条件**: 设置 `--enabled N` 可以禁用某个级别的观看条件
 4. **价格单位**: `--price` 参数单位为元，会自动转换为分
 5. **配置文件**: 复杂配置建议使用 JSON 文件方式
+6. **缺失项一次报全**: `--rank`、`--enabled` 缺失时，命令一次报出全部缺失项，例如 `watch-condition set is missing required options: --rank, --enabled.`；`--auth-type code` 还需要 `--auth-code`，`--auth-type pay` 还需要 `--price`。`phone` 类型要求的白名单由接口检查。

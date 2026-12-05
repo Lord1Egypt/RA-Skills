@@ -1,0 +1,988 @@
+{
+ "apps": [
+  {
+   "id": "ably",
+   "packages": [
+    "@ably/pubsub-device",
+    "@ably/pubsub-server",
+    "ably"
+   ],
+   "env": [
+    "ABLY_"
+   ],
+   "host": "ably"
+  },
+  {
+   "id": "airtable",
+   "name": "Airtable",
+   "packages": [
+    "airtable",
+    "pyairtable"
+   ],
+   "env": [
+    "AIRTABLE_"
+   ],
+   "host": "airtable"
+  },
+  {
+   "id": "algolia",
+   "name": "Algolia",
+   "packages": [
+    "algoliasearch"
+   ],
+   "env": [
+    "ALGOLIA_"
+   ],
+   "host": "algolia"
+  },
+  {
+   "id": "anthropic",
+   "name": "Anthropic",
+   "packages": [
+    "@anthropic-ai/sdk",
+    "anthropic"
+   ],
+   "env": [
+    "ANTHROPIC_"
+   ],
+   "host": "anthropic"
+  },
+  {
+   "id": "arcjet",
+   "name": "Arcjet",
+   "packages": [
+    "@arcjet/next",
+    "@arcjet/node"
+   ],
+   "env": [
+    "ARCJET_"
+   ],
+   "host": "arcjet"
+  },
+  {
+   "id": "auth-js",
+   "name": "Auth.js",
+   "packages": [
+    "next-auth"
+   ],
+   "env": [
+    "NEXTAUTH_"
+   ],
+   "host": "auth-js"
+  },
+  {
+   "id": "auth0",
+   "name": "Auth0",
+   "packages": [
+    "@auth0/auth0-react",
+    "@auth0/nextjs-auth0",
+    "auth0",
+    "auth0-python"
+   ],
+   "env": [
+    "AUTH0_"
+   ],
+   "host": "okta"
+  },
+  {
+   "id": "axiom",
+   "packages": [
+    "@axiomhq/js"
+   ],
+   "env": [
+    "AXIOM_"
+   ]
+  },
+  {
+   "id": "better-auth",
+   "packages": [
+    "better-auth"
+   ],
+   "env": []
+  },
+  {
+   "id": "brevo",
+   "name": "Brevo",
+   "packages": [
+    "@getbrevo/brevo",
+    "brevo-python"
+   ],
+   "env": [
+    "BREVO_"
+   ],
+   "host": "brevo"
+  },
+  {
+   "id": "browserbase",
+   "name": "Browserbase",
+   "packages": [
+    "@browserbasehq/sdk"
+   ],
+   "env": [
+    "BROWSERBASE_"
+   ],
+   "host": "browserbase"
+  },
+  {
+   "id": "bullmq",
+   "name": "BullMQ",
+   "packages": [
+    "bullmq"
+   ],
+   "env": []
+  },
+  {
+   "id": "clerk",
+   "name": "Clerk",
+   "packages": [
+    "@clerk/backend",
+    "@clerk/clerk-react",
+    "@clerk/nextjs",
+    "@clerk/react"
+   ],
+   "env": [
+    "CLERK_"
+   ],
+   "host": "clerk"
+  },
+  {
+   "id": "cloudinary",
+   "name": "Cloudinary",
+   "packages": [
+    "cloudinary"
+   ],
+   "env": [
+    "CLOUDINARY_"
+   ],
+   "host": "cloudinary"
+  },
+  {
+   "id": "contentful",
+   "name": "Contentful",
+   "packages": [
+    "contentful"
+   ],
+   "env": [
+    "CONTENTFUL_"
+   ],
+   "host": "contentful"
+  },
+  {
+   "id": "convex",
+   "packages": [
+    "convex"
+   ],
+   "env": [
+    "CONVEX_"
+   ]
+  },
+  {
+   "id": "courier",
+   "packages": [
+    "@trycourier/courier",
+    "trycourier"
+   ],
+   "env": [
+    "COURIER_"
+   ]
+  },
+  {
+   "id": "customer-io",
+   "name": "Customer.io",
+   "packages": [
+    "@customerio/cdp-analytics-node",
+    "customerio",
+    "customerio-cdp-analytics",
+    "customerio-node"
+   ],
+   "env": [
+    "CUSTOMERIO_"
+   ]
+  },
+  {
+   "id": "datadog",
+   "name": "Datadog",
+   "packages": [
+    "dd-trace"
+   ],
+   "env": [],
+   "host": "datadog"
+  },
+  {
+   "id": "descope",
+   "name": "Descope",
+   "packages": [
+    "@descope/nextjs-sdk",
+    "@descope/node-sdk",
+    "@descope/react-sdk",
+    "descope"
+   ],
+   "env": [
+    "DESCOPE_"
+   ],
+   "host": "descope"
+  },
+  {
+   "id": "drizzle",
+   "packages": [
+    "drizzle-orm"
+   ],
+   "env": []
+  },
+  {
+   "id": "exa",
+   "packages": [
+    "exa-js",
+    "exa-py"
+   ],
+   "env": [
+    "EXA_"
+   ]
+  },
+  {
+   "id": "fal",
+   "packages": [
+    "@fal-ai/client"
+   ],
+   "env": [
+    "FAL_"
+   ]
+  },
+  {
+   "id": "firebase",
+   "name": "Firebase",
+   "packages": [
+    "firebase",
+    "firebase-admin"
+   ],
+   "env": [
+    "FIREBASE_"
+   ],
+   "host": "google"
+  },
+  {
+   "id": "firecrawl",
+   "name": "Firecrawl",
+   "packages": [
+    "@mendable/firecrawl-js",
+    "firecrawl"
+   ],
+   "env": [
+    "FIRECRAWL_"
+   ],
+   "host": "firecrawl"
+  },
+  {
+   "id": "growthbook",
+   "name": "GrowthBook",
+   "packages": [
+    "@growthbook/growthbook"
+   ],
+   "env": [
+    "GROWTHBOOK_"
+   ],
+   "host": "growthbook"
+  },
+  {
+   "id": "hatchet",
+   "name": "Hatchet",
+   "packages": [
+    "@hatchet-dev/typescript-sdk"
+   ],
+   "env": [
+    "HATCHET_"
+   ]
+  },
+  {
+   "id": "inngest",
+   "name": "Inngest",
+   "packages": [
+    "inngest"
+   ],
+   "env": [
+    "INNGEST_"
+   ],
+   "host": "inngest"
+  },
+  {
+   "id": "kinde",
+   "name": "Kinde",
+   "packages": [
+    "@kinde-oss/kinde-auth-nextjs"
+   ],
+   "env": [
+    "KINDE_"
+   ],
+   "host": "kinde"
+  },
+  {
+   "id": "klaviyo",
+   "name": "Klaviyo",
+   "packages": [
+    "klaviyo-api"
+   ],
+   "env": [
+    "KLAVIYO_"
+   ],
+   "host": "klaviyo"
+  },
+  {
+   "id": "knock",
+   "packages": [
+    "@knocklabs/node",
+    "knockapi"
+   ],
+   "env": [
+    "KNOCK_"
+   ],
+   "host": "knock-labs-inc"
+  },
+  {
+   "id": "launchdarkly",
+   "name": "LaunchDarkly",
+   "packages": [
+    "@launchdarkly/node-server-sdk",
+    "launchdarkly-server-sdk"
+   ],
+   "env": [
+    "LAUNCHDARKLY_"
+   ],
+   "host": "launchdarkly"
+  },
+  {
+   "id": "lemon-squeezy",
+   "packages": [
+    "@lemonsqueezy/lemonsqueezy.js"
+   ],
+   "env": [
+    "LEMONSQUEEZY_"
+   ]
+  },
+  {
+   "id": "logto",
+   "name": "Logto",
+   "packages": [
+    "@logto/express",
+    "@logto/next",
+    "@logto/node"
+   ],
+   "env": [
+    "LOGTO_"
+   ]
+  },
+  {
+   "id": "loops",
+   "packages": [
+    "loops"
+   ],
+   "env": [
+    "LOOPS_"
+   ]
+  },
+  {
+   "id": "mailchimp",
+   "name": "Mailchimp",
+   "packages": [
+    "@mailchimp/mailchimp_marketing",
+    "mailchimp-marketing"
+   ],
+   "env": [
+    "MAILCHIMP_"
+   ],
+   "host": "intuit-mailchimp"
+  },
+  {
+   "id": "mailersend",
+   "name": "MailerSend",
+   "packages": [
+    "mailersend"
+   ],
+   "env": [
+    "MAILERSEND_"
+   ]
+  },
+  {
+   "id": "mailgun",
+   "name": "Mailgun",
+   "packages": [
+    "mailgun.js"
+   ],
+   "env": [
+    "MAILGUN_"
+   ],
+   "host": "mailgun-technologies-inc"
+  },
+  {
+   "id": "mailjet",
+   "name": "Mailjet",
+   "packages": [
+    "mailjet-rest",
+    "node-mailjet"
+   ],
+   "env": [
+    "MAILJET_"
+   ],
+   "host": "mailjet-sas"
+  },
+  {
+   "id": "mongodb",
+   "name": "MongoDB",
+   "packages": [
+    "mongodb",
+    "pymongo"
+   ],
+   "env": [
+    "MONGODB_"
+   ],
+   "host": "mongodb"
+  },
+  {
+   "id": "mux",
+   "packages": [
+    "@mux/mux-node",
+    "@mux/ts",
+    "mux-python"
+   ],
+   "env": [
+    "MUX_"
+   ]
+  },
+  {
+   "id": "neon",
+   "packages": [
+    "@neondatabase/serverless"
+   ],
+   "env": [
+    "NEON_"
+   ]
+  },
+  {
+   "id": "new-relic",
+   "packages": [
+    "newrelic"
+   ],
+   "env": [],
+   "host": "new-relic"
+  },
+  {
+   "id": "notion",
+   "packages": [
+    "@notionhq/client",
+    "notion-client"
+   ],
+   "env": [
+    "NOTION_"
+   ]
+  },
+  {
+   "id": "novu",
+   "packages": [
+    "@novu/api",
+    "@novu/nextjs",
+    "@novu/react",
+    "novu-py"
+   ],
+   "env": [
+    "NOVU_"
+   ]
+  },
+  {
+   "id": "okta",
+   "packages": [
+    "@okta/okta-auth-js"
+   ],
+   "env": [
+    "OKTA_"
+   ],
+   "host": "okta"
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "packages": [
+    "openai"
+   ],
+   "env": [
+    "OPENAI_"
+   ]
+  },
+  {
+   "id": "paddle",
+   "name": "Paddle",
+   "packages": [
+    "@paddle/paddle-node-sdk",
+    "paddle-python-sdk"
+   ],
+   "env": [
+    "PADDLE_"
+   ],
+   "host": "paddle"
+  },
+  {
+   "id": "paypal",
+   "name": "PayPal",
+   "packages": [
+    "@paypal/paypal-server-sdk"
+   ],
+   "env": [
+    "PAYPAL_"
+   ],
+   "host": "paypal"
+  },
+  {
+   "id": "planetscale",
+   "name": "PlanetScale",
+   "packages": [
+    "@planetscale/database"
+   ],
+   "env": [
+    "PLANETSCALE_"
+   ],
+   "host": "planetscale"
+  },
+  {
+   "id": "polar",
+   "packages": [
+    "@polar-sh/sdk"
+   ],
+   "env": [
+    "POLAR_"
+   ]
+  },
+  {
+   "id": "posthog",
+   "name": "PostHog",
+   "packages": [
+    "posthog",
+    "posthog-js",
+    "posthog-node"
+   ],
+   "env": [
+    "POSTHOG_"
+   ],
+   "host": "posthog"
+  },
+  {
+   "id": "postmark",
+   "name": "Postmark",
+   "packages": [
+    "postmark"
+   ],
+   "env": [
+    "POSTMARK_"
+   ],
+   "host": "postmark-by-activecampaign"
+  },
+  {
+   "id": "prisma",
+   "name": "Prisma",
+   "packages": [
+    "@prisma/client",
+    "@prisma/orm-mongo",
+    "@prisma/orm-postgres"
+   ],
+   "env": [],
+   "host": "prisma"
+  },
+  {
+   "id": "propelauth",
+   "name": "PropelAuth",
+   "packages": [
+    "@propelauth/nextjs",
+    "@propelauth/node",
+    "propelauth-py"
+   ],
+   "env": [
+    "PROPELAUTH_"
+   ]
+  },
+  {
+   "id": "replicate",
+   "name": "Replicate",
+   "packages": [
+    "replicate"
+   ],
+   "env": [
+    "REPLICATE_"
+   ],
+   "host": "replicate"
+  },
+  {
+   "id": "resend",
+   "name": "Resend",
+   "packages": [
+    "resend"
+   ],
+   "env": [
+    "RESEND_"
+   ],
+   "host": "resend"
+  },
+  {
+   "id": "rollbar",
+   "name": "Rollbar",
+   "packages": [
+    "rollbar"
+   ],
+   "env": [
+    "ROLLBAR_"
+   ],
+   "host": "rollbar"
+  },
+  {
+   "id": "sanity",
+   "packages": [
+    "@sanity/client"
+   ],
+   "env": [
+    "SANITY_"
+   ]
+  },
+  {
+   "id": "sendgrid",
+   "name": "SendGrid",
+   "packages": [
+    "@sendgrid/mail",
+    "sendgrid"
+   ],
+   "env": [
+    "SENDGRID_"
+   ]
+  },
+  {
+   "id": "sentry",
+   "name": "Sentry",
+   "packages": [
+    "@sentry/nextjs",
+    "@sentry/node",
+    "sentry-sdk"
+   ],
+   "env": [
+    "SENTRY_"
+   ],
+   "host": "sentry"
+  },
+  {
+   "id": "slack",
+   "name": "Slack",
+   "packages": [
+    "@slack/web-api",
+    "slack-sdk"
+   ],
+   "env": [
+    "SLACK_"
+   ]
+  },
+  {
+   "id": "sparkpost",
+   "name": "SparkPost",
+   "packages": [
+    "sparkpost"
+   ],
+   "env": [
+    "SPARKPOST_"
+   ]
+  },
+  {
+   "id": "square",
+   "packages": [
+    "square",
+    "squareup"
+   ],
+   "env": [
+    "SQUARE_"
+   ]
+  },
+  {
+   "id": "stack-auth",
+   "packages": [
+    "@hexclave/js",
+    "@hexclave/next",
+    "@hexclave/react",
+    "@stackframe/stack"
+   ],
+   "env": []
+  },
+  {
+   "id": "statsig",
+   "name": "Statsig",
+   "packages": [
+    "statsig-node"
+   ],
+   "env": [
+    "STATSIG_"
+   ],
+   "host": "statsig"
+  },
+  {
+   "id": "storyblok",
+   "name": "Storyblok",
+   "packages": [
+    "@storyblok/js"
+   ],
+   "env": [
+    "STORYBLOK_"
+   ],
+   "host": "storyblok"
+  },
+  {
+   "id": "stytch",
+   "name": "Stytch",
+   "packages": [
+    "@stytch/nextjs",
+    "@stytch/vanilla-js",
+    "stytch"
+   ],
+   "env": [
+    "STYTCH_"
+   ]
+  },
+  {
+   "id": "svix",
+   "packages": [
+    "svix"
+   ],
+   "env": [
+    "SVIX_"
+   ],
+   "host": "svix"
+  },
+  {
+   "id": "temporal",
+   "packages": [
+    "@temporalio/client",
+    "@temporalio/worker",
+    "@temporalio/workflow",
+    "temporalio"
+   ],
+   "env": [
+    "TEMPORAL_"
+   ]
+  },
+  {
+   "id": "trigger-dev",
+   "name": "Trigger.dev",
+   "packages": [
+    "@trigger.dev/react-hooks",
+    "@trigger.dev/sdk"
+   ],
+   "env": [
+    "TRIGGER_"
+   ],
+   "host": "trigger-dev"
+  },
+  {
+   "id": "turso",
+   "name": "Turso",
+   "packages": [
+    "@libsql/client"
+   ],
+   "env": [
+    "TURSO_"
+   ],
+   "host": "turso"
+  },
+  {
+   "id": "twilio",
+   "name": "Twilio",
+   "packages": [
+    "twilio"
+   ],
+   "env": [
+    "TWILIO_"
+   ],
+   "host": "twilio-inc"
+  },
+  {
+   "id": "unkey",
+   "packages": [
+    "@unkey/api",
+    "@unkey/nextjs",
+    "@unkey/ratelimit",
+    "unkey.py"
+   ],
+   "env": [
+    "UNKEY_"
+   ]
+  },
+  {
+   "id": "uploadthing",
+   "name": "UploadThing",
+   "packages": [
+    "uploadthing"
+   ],
+   "env": [
+    "UPLOADTHING_"
+   ]
+  },
+  {
+   "id": "upstash",
+   "name": "Upstash",
+   "packages": [
+    "@upstash/redis",
+    "upstash-redis"
+   ],
+   "env": [
+    "UPSTASH_"
+   ],
+   "host": "upstash"
+  },
+  {
+   "id": "upstash-qstash",
+   "packages": [
+    "@upstash/qstash"
+   ],
+   "env": [
+    "QSTASH_"
+   ],
+   "host": "upstash"
+  },
+  {
+   "id": "vercel-analytics",
+   "packages": [
+    "@vercel/analytics"
+   ],
+   "env": [],
+   "host": "vercel"
+  },
+  {
+   "id": "vercel-blob",
+   "packages": [
+    "@vercel/blob"
+   ],
+   "env": [],
+   "host": "vercel"
+  },
+  {
+   "id": "workos",
+   "name": "WorkOS",
+   "packages": [
+    "@workos-inc/node",
+    "workos"
+   ],
+   "env": [
+    "WORKOS_"
+   ],
+   "host": "workos-inc"
+  },
+  {
+   "id": "xata",
+   "packages": [
+    "@xata.io/client"
+   ],
+   "env": [
+    "XATA_"
+   ],
+   "host": "xata"
+  }
+ ],
+ "platforms": [
+  {
+   "id": "hubspot",
+   "name": "HubSpot",
+   "packages": [
+    "@hubspot/api-client",
+    "hubspot-api-client"
+   ],
+   "env": [
+    "HUBSPOT_"
+   ],
+   "host": "hubspot",
+   "platform": "hubspot"
+  },
+  {
+   "id": "netlify",
+   "name": "Netlify",
+   "packages": [
+    "@netlify/functions",
+    "netlify-cli"
+   ],
+   "env": [
+    "NETLIFY_"
+   ],
+   "host": "netlify-inc",
+   "platform": "netlify"
+  },
+  {
+   "id": "quickbooks-online",
+   "packages": [
+    "intuit-oauth",
+    "node-quickbooks",
+    "python-quickbooks"
+   ],
+   "env": [
+    "INTUIT_",
+    "QBO_",
+    "QUICKBOOKS_"
+   ],
+   "host": "intuit",
+   "platform": "quickbooks-online"
+  },
+  {
+   "id": "shopify",
+   "name": "Shopify",
+   "packages": [
+    "@shopify/shopify-api",
+    "@shopify/shopify-app-remix",
+    "ShopifyAPI"
+   ],
+   "env": [
+    "SHOPIFY_"
+   ],
+   "host": "shopify",
+   "platform": "shopify"
+  },
+  {
+   "id": "stripe",
+   "name": "Stripe",
+   "packages": [
+    "@stripe/stripe-js",
+    "stripe"
+   ],
+   "env": [
+    "STRIPE_"
+   ],
+   "host": "stripe",
+   "platform": "stripe"
+  },
+  {
+   "id": "supabase",
+   "name": "Supabase",
+   "packages": [
+    "@supabase/ssr",
+    "@supabase/supabase-js",
+    "supabase"
+   ],
+   "env": [
+    "SUPABASE_"
+   ],
+   "host": "supabase",
+   "platform": "supabase"
+  },
+  {
+   "id": "vercel",
+   "name": "Vercel",
+   "packages": [
+    "@vercel/functions",
+    "vercel"
+   ],
+   "env": [
+    "VERCEL_"
+   ],
+   "host": "vercel",
+   "platform": "vercel"
+  },
+  {
+   "id": "xero",
+   "packages": [
+    "xero-node",
+    "xero-python"
+   ],
+   "env": [
+    "XERO_"
+   ],
+   "host": "xero-limited",
+   "platform": "xero"
+  }
+ ]
+}

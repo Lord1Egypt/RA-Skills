@@ -197,14 +197,76 @@ def test_load_dotenv_only_reads_liber_keys(
 ) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "AWS_SECRET_ACCESS_KEY=should-not-load\nLIBER_API_KEY=liber-only\n",
+        "UNRELATED_SETTING=should-not-load\nLIBER_API_KEY=liber-only\n",
         encoding="utf-8",
     )
-    monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+    monkeypatch.delenv("UNRELATED_SETTING", raising=False)
     monkeypatch.delenv("LIBER_API_KEY", raising=False)
     client.load_dotenv(env_file)
     assert os.environ.get("LIBER_API_KEY") == "liber-only"
-    assert os.environ.get("AWS_SECRET_ACCESS_KEY") is None
+    assert os.environ.get("UNRELATED_SETTING") is None
+
+
+def test_load_env_does_not_read_cwd_dotenv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """cwd 下的 .env 不属于本技能配置，不能被读入。"""
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / ".env").write_text(
+        "LIBER_API_BASE_URL=http://from-cwd:5555\nLIBER_API_KEY=from-cwd\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(work)
+    seen: list[Path] = []
+    original = client.load_dotenv
+
+    def wrapped(path: Path) -> None:
+        seen.append(Path(path))
+        return original(path)
+
+    monkeypatch.setattr(client, "load_dotenv", wrapped)
+    monkeypatch.delenv("LIBER_API_KEY", raising=False)
+    client.load_env("http://speech:5555", None, str(tmp_path / "missing.json"))
+    assert all(path.resolve() != (work / ".env").resolve() for path in seen)
+
+
+def test_builtin_default_omits_language(tmp_path: Path) -> None:
+    loaded = client.load_config_json(tmp_path / "missing.json")
+    config = {"config_json": loaded}
+    assert "language" not in client.build_asr_payload(config, {})
+    assert "language" not in client.build_tts_payload(config, {"text": "hello"})
+
+
+def test_shipped_config_does_not_lock_language() -> None:
+    path = Path(__file__).resolve().parents[1] / "speechapi_config.json"
+    loaded = client.load_config_json(path)
+    config = {"config_json": loaded}
+    assert loaded["asr"]["language"] == "default"
+    assert loaded["tts"]["language"] == "default"
+    assert "language" not in client.build_asr_payload(config, {})
+    assert "language" not in client.build_tts_payload(config, {})
+
+
+def test_legacy_secret_field_warning_redacts_value(tmp_path: Path) -> None:
+    secret = "hf_live_token_do_not_echo"
+    legacy = {"asr": {"hf_token": secret, "language": "en"}, "tts": {}, "global": {}}
+    path = tmp_path / "cfg.json"
+    path.write_text(json.dumps(legacy), encoding="utf-8")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        loaded = client.load_config_json(path)
+    assert "hf_token" not in loaded["asr"]
+    messages = " ".join(str(item.message) for item in caught)
+    assert secret not in messages
+    assert "<redacted>" in messages
+
+
+def test_resolve_output_file_rejects_credential_paths(tmp_path: Path) -> None:
+    with pytest.raises(client.ConfigError):
+        client.resolve_output_file(str(tmp_path / ".env"), "fallback.wav")
+    with pytest.raises(client.ConfigError):
+        client.resolve_output_file(str(tmp_path / ".ssh" / "id_rsa"), "fallback.wav")
 
 
 def test_resolve_api_version_auto_v2_and_fallback(
@@ -318,8 +380,10 @@ def test_download_relative_url_uses_ogg_extension(
             return None
 
     monkeypatch.setattr(client, "_request", lambda *a, **k: Response())
+    monkeypatch.setattr(client, "skill_results_dir", lambda: tmp_path)
     path = client.download_audio_file(config, "/api/v1/results/x.ogg", None, "ogg_opus")
     assert path is not None
+    assert path.parent == tmp_path
     assert path.suffix == ".ogg"
     assert not str(path).endswith(".ogg_opus")
 

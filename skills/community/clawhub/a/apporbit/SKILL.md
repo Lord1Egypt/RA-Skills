@@ -5,12 +5,12 @@ license: MIT
 compatibility: Requires Node.js 22.12+ and HTTPS access to GitHub; website access enriches app metadata.
 metadata:
   author: ivershuo
-  version: "0.1.0"
+  version: "1.0.1"
 ---
 
 # AppOrbit data
 
-Use the read-only helper in this skill's `scripts/query.mjs` for deterministic selection and calculations. Run the examples below from this skill's directory, or pass the script's absolute path to Node. It reads the run index and immutable ranking snapshots directly from the repository's public `data` branch on GitHub. For app names, search, and detail fields it may read the public website's generated metadata files at `https://apporbit.ooxxz.com/`. It does not call Apple or Google. Node.js 22.12+ is required; `curl` is used only as a network fallback when the environment specifies an HTTP proxy that Node cannot use.
+Use the read-only helper in this skill's `scripts/query.mjs` for deterministic selection and calculations. Run the examples below from this skill's directory, or pass the script's absolute path to Node. It reads the run index and immutable ranking snapshots directly from the repository's public `data` branch on GitHub. For app names, search, and detail fields it may read the public website's generated metadata files at `https://apporbit.top/`. It does not call Apple or Google. Node.js 22.12+ is required; `curl` is used only as a network fallback when the environment specifies an HTTP proxy that Node cannot use.
 
 The default ranking source is `https://raw.githubusercontent.com/ivershuo/apporbit/data/v1/`. Set `APPORBIT_SOURCE` or pass `--source` to use a fork's raw `data/v1/` URL or an absolute path to a local `v1` data directory. Under the bundled v1 contract, the source contains `views/agent-index-v1.json`, generated automatically by the collection workflow. If it is absent, follow the format-recovery steps below before concluding that the next collection must build it. The helper can still return ranks and movement when website metadata is temporarily unavailable; names then appear as `null` with a `metadataWarning`.
 
@@ -36,7 +36,7 @@ Pass `--source URL_OR_DIRECTORY` on a command to override the default. `rankings
 
 When a page helps the user inspect a result, provide the specific `websiteUrl` returned by the helper as a clickable link alongside the raw data citation. Use the chart URL for a ranking, the app URL for an app, and the data page for overall coverage. For movement, link both dated chart pages; `trendingWebsiteUrl` is useful for further exploration but its default seven-day window may not match the helper's exact comparison dates.
 
-Prefer the helper's returned URLs. If a newer data format requires manual reading, construct encoded chart links at `/?store=...&market=...&scope=...&chart=...&date=...`, app links at `/app.html?store=...&market=...&scope=...&chart=...&id=...`, trend links at `/trending.html?store=...&market=...&scope=...&chart=...`, or the coverage link at `/data.html` on `https://apporbit.ooxxz.com/`. A dated website chart can select a different observation if multiple snapshots exist on that market date, so the immutable `snapshotUrl` remains the citation for an exact ranking. If the site is behind the GitHub data branch, report the discrepancy and use the GitHub snapshot for ranking claims. Visit the website when visual context or the latest published metadata would help; do not make website browsing a prerequisite for a rank calculation.
+Prefer the helper's returned URLs. If a newer data format requires manual reading, construct encoded chart links at `/?store=...&market=...&scope=...&chart=...&date=...`, app links at `/app.html?store=...&market=...&scope=...&chart=...&id=...`, trend links at `/trending.html?store=...&market=...&scope=...&chart=...`, or the coverage link at `/data.html` on `https://apporbit.top/`. A dated website chart can select a different observation if multiple snapshots exist on that market date, so the immutable `snapshotUrl` remains the citation for an exact ranking. If the site is behind the GitHub data branch, report the discrepancy and use the GitHub snapshot for ranking claims. Visit the website when visual context or the latest published metadata would help; do not make website browsing a prerequisite for a rank calculation.
 
 ## Interpreting results
 

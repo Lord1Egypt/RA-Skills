@@ -221,17 +221,19 @@ def main():
         epilog="""
 示例:
   # 字幕翻译
-  python3 translate.py video.mp4 --source zh --target en
-  
+  python3 translate.py --video video.mp4 --source zh --target en
+
   # 语音翻译（配音）
-  python3 translate.py video.mp4 --source zh --target en --speech
-  
+  python3 translate.py --video video.mp4 --source zh --target en --speech
+
   # 用户上传字幕
-  python3 translate.py video.mp4 --source zh --target en --subtitle-file subs.srt
-  
+  python3 translate.py --video video.mp4 --source zh --target en --subtitle-source user --subtitle-file subs.srt
+
   # 自定义字幕样式
-  python3 translate.py video.mp4 --source zh --target en --font-size 60 --font-color "#FFFFFFFF"
-  
+  python3 translate.py --video video.mp4 --source zh --target en --font-size 60 --font-color "#FFFFFFFF"
+
+  # 不等待任务完成（推荐，任务耗时 10-60 分钟）
+  python3 translate.py --video video.mp4 --source zh --target en --no-wait
   # 项目管理
   python3 translate.py --list-projects
   python3 translate.py --delete-project pjt-xxx

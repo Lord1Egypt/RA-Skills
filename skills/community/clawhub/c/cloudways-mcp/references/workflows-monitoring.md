@@ -1,5 +1,7 @@
 # Workflows — Monitoring (read-only)
 
+> **User-run documentation.** The shell, curl and setup snippets in this file are examples for the user to review and run in their own environment. They are not executed by the agent as part of this skill.
+
 Monitoring scenarios only. Almost everything here is read-only and needs no confirmation. One exception: `server_disk_usage_fetch` is classified **W** (it triggers a fresh disk-usage calculation), so per the skill's rule it **still requires a quick confirmation** before running — no local carve-outs from the every-W-confirms invariant. Default to the cached values `monitoring_server_summary` already returns; confirm-and-fetch only when the user needs fresh numbers (and note the fetch may be blocked on a READ token — fall back to cached data if so).
 
 > **Basic rule:** Before reporting to the user that something is wrong, gather enough data to be sure. A report with a single data point is noise — a report with 3-4 data points that all point to the same thing is a signal.
@@ -166,8 +168,8 @@ loop under conditions; they should not have. Collect the dates **outside the con
 
 - the Cloudways Platform UI (Application → SSL Certificate), or
 - a direct `GET /server` / app call piped through a field filter on your side, so only
-  `label`, `app_fqdn` and the certificate fields come back. `workflows-automation.md`
-  § “SSL expiry monitoring” already runs exactly this as a Sunday cron, outside any agent
+  `label`, `app_fqdn` and the certificate fields come back. The repository's automation recipes
+  (https://github.com/Digitizers/cloudways-mcp/blob/main/docs/workflows-automation.md) § “SSL expiry monitoring” already runs exactly this as a Sunday cron, outside any agent
   session — that is the collector this step wants. It must be a **script**, not a headless
   agent: an agent asked for expiry dates has only `app_get` to get them with, which is the
   sweep this section exists to prevent.

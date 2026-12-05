@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "endpoint": "/scientific/hybrid-plate",
+  "quota_cost": 2,
+  "delivery_tiers": [
+    "formal",
+    "draft_with_warnings",
+    "fallback_split_column"
+  ],
+  "templates": {
+    "SF-01": {
+      "planned_backend_profile": "bio_cellular_cutaway",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows",
+        "right_subject_left_flow"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-02": {
+      "planned_backend_profile": "bio_signaling_cascade",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "top_subject_bottom_flow",
+        "left_subject_right_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-03": {
+      "planned_backend_profile": "bio_pathology_section",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-04": {
+      "planned_backend_profile": "bio_cell_interaction",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-05": {
+      "planned_backend_profile": "bio_molecular_branching",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-06": {
+      "planned_backend_profile": "materials_device_multiscale",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "open_bands_mid_wide",
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "mid_subject_open_bands"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-07": {
+      "planned_backend_profile": "chemistry_catalysis_interface",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "top_subject_bottom_flow",
+        "left_subject_right_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-08": {
+      "planned_backend_profile": "experimental_protocol_timeline",
+      "track": "run",
+      "default_composition": null,
+      "allowed_compositions": [],
+      "allow_split_column_fallback": false
+    },
+    "SF-09": {
+      "planned_backend_profile": "comparative_twin_tracks",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_dual_stacked_right_flow",
+        "left_subject_right_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-10": {
+      "planned_backend_profile": "ga_overview_or_roadmap",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "open_bands_mid_wide",
+        "right_subject_left_flow"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-11": {
+      "planned_backend_profile": "multiomics_integrative_workflow",
+      "track": "run",
+      "default_composition": null,
+      "allowed_compositions": [],
+      "allow_split_column_fallback": false
+    },
+    "SF-12": {
+      "planned_backend_profile": "drug_delivery_compartmental",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-13": {
+      "planned_backend_profile": "neural_circuit_readouts",
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    },
+    "SF-14": {
+      "planned_backend_profile": "ai_science_tensor_framework",
+      "track": "run",
+      "default_composition": null,
+      "allowed_compositions": [],
+      "allow_split_column_fallback": false
+    }
+  },
+  "active_templates": [
+    "center_subject_side_flows",
+    "left_dual_stacked_right_flow",
+    "left_subject_right_flow",
+    "mid_subject_open_bands",
+    "open_bands_mid_wide",
+    "right_subject_left_flow",
+    "top_subject_bottom_flow"
+  ]
+}

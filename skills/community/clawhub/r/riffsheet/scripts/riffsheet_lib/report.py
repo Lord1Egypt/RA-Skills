@@ -1,13 +1,29 @@
-"""riffsheet.md: the plain-words report."""
+"""riffsheet.md: the agent's account, with the measured tables put where its placeholders stand.
 
-import json
+The account is the agent's own words and goes out as written: nothing here reads it. Each placeholder, `{{shots}}`,
+`{{lines}}`, `{{captions}}`, `{{graphics}}` or `{{sound}}`, becomes a table of what was measured (and what the
+agent read where it gave its own value, said so); a table whose placeholder the account lacks is put at the end.
+A value the tool could not settle is written as not measured."""
+
 import os
 import re
 
-from .capabilities import sound_line, stage_lines, untested_lines
-from .constants import CLOSING_QUOTES
+from .audio import SOUND_WORDS
+from .capabilities import stage_lines, untested_lines
+from .constants import CLOSING_QUOTES, LINE_PAUSE_S
+from .sound import event_text
 from .util import mmss
+from .voice import word_mark
 
+PLACEHOLDERS = ("shots", "lines", "captions", "graphics", "sound")
+PAUSES_LISTED = 8  # past this many pauses under the voice, the sound table gives their floors' range, not each one
+HEADINGS = {
+    "shots": "Shots",
+    "lines": "Spoken lines",
+    "captions": "On-screen text",
+    "graphics": "Graphics",
+    "sound": "Sound",
+}
 FORMAT_WORDS = {
     "single_shot": "one picture at a time",
     "split_screen_left_right": "split screen, left and right",
@@ -21,91 +37,47 @@ SPEAKING_WORDS = {
     "on_camera": "spoken on camera",
     "voiceover": "spoken as voiceover",
     "mixed": "spoken on camera and as voiceover",
+    "not given": "speech",
 }
-STAGE_WORDS = {"cta": "call to action", "call to action": "call to action"}
-ORDINALS = ("second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
+MODE_WORDS = {"on_camera_dialogue": "on camera", "voiceover": "voiceover", "no_dialogue": "not dialogue"}
+UNDER_WORDS = {
+    "no_continuous_bed": "no continuous bed",
+    "something_continues": "something continues under the voice",
+    "unclear": "unclear",
+    "too_few_pauses": "not measured (too few pauses)",
+}
+END_WORDS = {
+    "digital_silence": "in digital silence",
+    "quiet": "in a quiet stretch",
+    "sound": "with sound",
+    "low": "low, with no quiet stretch at its end",
+    "channels_cancel": "with its two channels cancelling in the mono mix",
+}
 
 
-def _sentence(x, cap=True):
-    """A formula value as a sentence: closing full stop (none after a . ! or ? that ends it, closing quotes
-    after it included), and a capital first letter unless it continues a sentence of the report."""
-    x = str(x or "").strip()
-    if not x:
-        return ""
-    if cap:
-        x = x[0].upper() + x[1:]
-    return x if x.rstrip(CLOSING_QUOTES).endswith((".", "!", "?")) else x + "."
+def clock(t):
+    """t as mm:ss.ss: the times of spoken lines and their words, to the hundredth."""
+    t = round(max(0.0, t), 2)
+    m = int(t // 60)
+    return f"{m:02d}:{t - 60 * m:05.2f}"
 
 
-def fix_articles(text):
-    """'a' before a word said with a vowel sound becomes 'an' ("a oatmeal sweater" -> "an oatmeal
-    sweater"). Lower-case words only, and not the ones said with a consonant sound (one, unit, euro)."""
-
-    def an(m):
-        w = m.group(2)
-        if re.match(r"(one|once|eu|ewe|uni|use|usu|uti|ura|ure|uri|uro|u-)", w):
-            return m.group(0)
-        return m.group(1) + "n " + w
-
-    return re.sub(r"(?<![\w'’-])([Aa]) ([aeiou][\w'’-]*)", an, text)
+def ms(t):
+    """A time to the millisecond, as the tables give picture times."""
+    return f"{t:.3f}"
 
 
-def _readable(text, names, lines, seen=None):
-    """Prose for a person: markers become plain words, [voice:vsN] becomes the line in quotes. `names`
-    maps an id to (first mention, later mentions); `seen` holds the ids already named in the document."""
-    seen = set() if seen is None else seen
-
-    def person(m):
-        nm = names.get(m.group(1))
-        if not nm:
-            return "someone"
-        first = m.group(1) not in seen
-        seen.add(m.group(1))
-        return nm[0] if first else nm[1]
-
-    def voice(m):
-        t = lines.get(m.group(1))
-        return f"“{t}”" if t else ""
-
-    text = re.sub(r"\[image:([^\]]+)\]", person, text)
-    text = fix_articles(text)
-    # a quoted line straight after the words that introduce it ("says, smiling [voice:vs2]") gets a colon
-    text = re.sub(r"([\w)])\s*(\[voice:[^\]]+\])", r"\1: \2", text)
-    text = re.sub(r"\[voice:([^\]]+)\]", voice, text)
-    # a quoted line keeps its own closing mark: no second full stop after it, and the sentence after it
-    # starts with a capital (the full stop that ended the quoting sentence is gone)
-    text = re.sub(r"([.!?…。？！])”\.(\s+)([a-z])", lambda m: m.group(1) + "”" + m.group(2) + m.group(3).upper(), text)
-    text = re.sub(r"([.!?…。？！])”\.", r"\1”", text)
-    # a sentence that now starts with a lower-case name gets its capital back
-    text = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), text)
-    return re.sub(r"  +", " ", text).strip()
-
-
-def merge_items(items, keep_order=False):
-    """A list for the report with each point once: an item whose words all appear in a longer item
-    ("tone of voice and pitch" beside "tone of voice, pitch and energy of every line") is dropped."""
-
-    def words(x):
-        return set(re.findall(r"[\w'’-]+", str(x).lower()))
-
-    out = []
-    uniq = list(dict.fromkeys(str(x).strip() for x in items if str(x).strip()))
-    for x in uniq:
-        wx = words(x)
-        if any(y != x and wx <= words(y) and (len(words(y)) > len(wx) or uniq.index(y) < uniq.index(x)) for y in uniq):
-            continue
-        out.append(x)
-    return out if keep_order else sorted(out)
+def cell(x):
+    """Text for a table cell: one line, no bar."""
+    return " ".join(str(x).split()).replace("|", "/")
 
 
 def headline(m, n_shots, n_lines):
-    """The line under the title: length, shots, layout, speech and its language. With no speech the
-    agent gives the on-screen text's language (METHOD: metadata), named as that; a language only the
-    transcript gave is then a guess on sound without speech, and is left out. With the speech not
-    transcribed, whether anyone speaks is not known, and the line says so instead of "no speech"."""
+    """Length, shots, layout, speech and its language. With the speech not transcribed, whether anyone speaks is not
+    known, and the line says so instead of "no speech"."""
     lang = m.get("language")
     speech = SPEAKING_WORDS.get(m["speaking_mode"], m["speaking_mode"])
-    if m["speaking_mode"] == "none" and (m.get("_src") or {}).get("speaking_mode") == "cannot_judge_locally":
+    if (m.get("_src") or {}).get("speaking_mode") == "not_measured":
         speech = "speech not transcribed"
     if m["speaking_mode"] != "none":
         speech += f" ({lang})" if lang else ""
@@ -118,190 +90,443 @@ def headline(m, n_shots, n_lines):
     )
 
 
-def beat_of(span, beats):
-    """The beat a time span is told in (its index in `beats`, a list of [start, end]): the beat it overlaps
-    most, a tie going to the earlier beat. A point in time, or a span that overlaps no beat, goes to the beat
-    that holds its start: the last beat starting at or before it, so a time at or after the last beat's end
-    goes to the last beat. Overlaps are compared to the millisecond, the precision the times are written in."""
-    a, b = span
-    over = [round(min(b, t1) - max(a, t0), 3) for t0, t1 in beats]
-    k = max(range(len(beats)), key=lambda i: (over[i], -i))
-    if over[k] > 0:
-        return k
-    return max((i for i, (t0, _) in enumerate(beats) if t0 <= a), default=0)
+# ----------------------------------------------------------------------------- shots
+def framing_brief(rec):
+    """A shot change's framing in a few words: what the fit of the frame after against the frame before found."""
+    if not rec or rec.get("same_framing") is None:
+        return "framing not measured"
+    if not rec["same_framing"]:
+        return "another picture"
+    if rec.get("change") == "same size":
+        return "same framing, same size (the background in place)"
+    box = ",".join(f"{v:.2f}" for v in rec["crop"])
+    whose = "before" if rec["change"] == "pushed in" else "after"
+    return f"same framing {rec['change']} {max(rec['scale'], 1 / rec['scale']):.2f}x (box {box} of the frame {whose})"
 
 
-def report_md(idx, A, J):
-    """riffsheet.md: an account of the video, beat by beat, for a person who has not seen it."""
-    R = J.get("report", {})
-    m = A["metadata"]
-    ents = A["scene_entities"]
-    names, k = {}, 0  # id -> (first mention in the document, every later mention)
-    for e in ents:
-        if e["kind"] == "person":
-            if e["id"] == "protagonist":
-                nm = ("the video's main person", "the main person")
-            else:
-                o = ORDINALS[min(k, len(ORDINALS) - 1)]
-                nm = (f"a {o} person", f"the {o} person")
-                k += 1
-            # what the agent tagged uncertain about the person itself (whether every clip shows the same
-            # one) is said where the person is first named, so the account does not state it as settled
-            own = [x for x in e.get("_notes") or [] if not str(x).startswith("not confirmed on a large view")]
-            names[e["id"]] = ((nm[0] + " (uncertain: " + "; ".join(own) + ")") if own else nm[0], nm[1])
-        elif e["kind"] == "source_image":
-            sem = re.sub(r"^(a|an|the)\s+", "", e["semantic"].strip().rstrip("."), flags=re.I)
-            nm = ("the " + sem[0].lower() + sem[1:]) if sem and len(sem.split()) <= 6 else "the labeled object"
-            names[e["id"]] = (nm, nm)
-    seen = set()
-    lines = {v["id"]: v["text"] for v in A["audio"]["voice_segments"]}
-    title = os.path.splitext(os.path.basename(idx["video"]))[0]
-    n_lines = len(A["audio"]["voice_segments"])
-    L = [f"# {title}", "", headline(m, len(idx["shots"]), n_lines)]
+def came_in(e):
+    """How a shot change brings its picture in, in a few words."""
+    a, b = e.get("span") or [e["t"], e["t"]]
+    word = {"fade": "fade", "dissolve": "dissolve"}.get(e.get("transition"))
+    if e.get("jump_cut"):
+        box = ",".join(f"{x:.2f}" for x in e["box"])
+        out = f"jump cut: only box {box} changed ({e['changed_fraction']:.2f} of the frame)"
+    elif e.get("onset") == "abrupt":
+        out = "cut"
+    elif word:
+        out = f"{word} {ms(a)}–{ms(b)} s"
+    elif e.get("switch"):
+        out = f"cut at {ms(e['switch']['t'])} s inside a gradual change {ms(a)}–{ms(b)} s"
+    else:
+        out = f"gradual change {ms(a)}–{ms(b)} s, no switch frame measured"
+    if e.get("framing"):
+        out += "; " + framing_brief(e["framing"])
+    return out
+
+
+def sound_on(c):
+    """What a sound event does at a picture change (sound_at_cuts), in a few words."""
+    if c is None:
+        return "not measured"
+    if c["on"]:
+        return ", ".join(f"on a {SOUND_WORDS[x['type']]} {x['t']:.2f} s ({x['dt']:+.2f} s)" for x in c["on"])
+    if c.get("nearest"):
+        x = c["nearest"]
+        return f"none on it; nearest {SOUND_WORDS[x['type']]} {x['t']:.2f} s ({x['dt']:+.2f} s)"
+    return "none within 1 s"
+
+
+def shots_md(idx, A):
+    sc = idx.get("sound_at_cuts")
+    snd = {c["id"]: c for c in (sc or {}).get("changes", []) + ((sc or {}).get("flashes") or {}).get("changes", [])}
+    gone = {w["event"]: w for w in A["_local"].get("withdrawn") or []}
+    rows = []
+    for k, sh in enumerate(idx["shots"]):
+        ev = (
+            next((e for e in idx["events"] if e["kind"] == "cut" and e["frame"] == sh["frames"][0]), None)
+            if k
+            else None
+        )
+        if ev is not None and ev["id"] in gone:
+            rows[-1]["end"] = sh["end"]
+            rows[-1]["ids"].append(sh["id"])
+            continue
+        rows.append(
+            {
+                "ids": [sh["id"]],
+                "start": sh["start"],
+                "end": sh["end"],
+                "how": came_in(ev) if ev else "the video's start",
+                "sound": sound_on(snd.get(ev["id"])) if ev and sc else "",
+            }
+        )
+    head = "| Shot | Time | How it comes in |" + (" Sound at the change |" if sc else "")
+    L = [head, "|---|---|---|" + ("---|" if sc else "")]
+    for r in rows:
+        who = r["ids"][0] + (f" (with {', '.join(r['ids'][1:])})" if len(r["ids"]) > 1 else "")
+        L.append(
+            f"| {who} | {ms(r['start'])}–{ms(r['end'])} s | {cell(r['how'])} |"
+            + (f" {cell(r['sound'])} |" if sc else "")
+        )
+    flashes = [e for e in idx["events"] if e["kind"] in ("flash", "dip") and e["id"] not in gone]
+    if flashes:
+        L += [
+            "",
+            "Flashes and dips (the whole picture turns lighter or darker and the same framing comes back: no new "
+            "shot): "
+            + "; ".join(
+                f"{e['kind']} {ms(e['t'])} s" + (f" ({sound_on(snd.get(e['id']))})" if sc else "") for e in flashes
+            )
+            + ".",
+        ]
+    if gone:
+        L += [
+            "",
+            "Withdrawn by the analysis: "
+            + "; ".join(
+                f"the {w['kind']} at {ms(w['t'])} s"
+                + (f" into {w['shot']}" if w["shot"] else "")
+                + f" ({w['why'].rstrip('.')})"
+                for w in gone.values()
+            )
+            + ".",
+        ]
+    return L
+
+
+# ----------------------------------------------------------------------------- spoken lines
+def pauses_in(ws):
+    """The pauses between a line's words, LINE_PAUSE_S or longer, as start–end."""
+    return [
+        f"{a['end']:.2f}–{b['start']:.2f}" for a, b in zip(ws, ws[1:]) if b["start"] - a["end"] >= LINE_PAUSE_S - 1e-9
+    ]
+
+
+def lines_md(idx, A):
+    stages = A["_local"].get("stages") or {}
+    L = []
+    gaps = stage_lines(stages, idx["facts"])
+    if gaps:
+        L.append("Not in this analysis: " + " ".join(gaps))
+    other = untested_lines(stages)
+    if other:
+        L += ([""] if L else []) + ["Outside the tool's tested path: " + " ".join(other)]
+    vsegs = A["audio"]["voice_segments"]
+    if not vsegs and not gaps:
+        L += ([""] if L else []) + ["No spoken lines."]
+    if vsegs:
+        L += [""] if L else []
+        L += lines_table(vsegs)
     music = A["_local"].get("dropped_as_music") or []
-    if music:  # words the agent judged not speech (music_words): the line above rests on that judgment
-        ws = idx.get("_words") or []
+    if music:
+        words = idx.get("_words") or []
         told = []
         for x in music:
             a_, _, b_ = str(x["words"]).partition("-")
-            span = f"{mmss(ws[int(a_)]['start'])}–{mmss(ws[int(b_ or a_)]['end'])}"
-            # one paragraph: a line break in the agent's reason or the recognizer's words would end it
-            why = _sentence(" ".join(str(x.get("why") or "").split()))
-            told.append(f"“{' '.join(x['text'].split())}” ({span})." + (f" Its reason: {why}" if why else ""))
-        L += [
-            "",
-            "**Set aside as not speech.** The agent judged these words, which the speech recognizer returned, not to "
-            "be speech, so no spoken line holds them: " + " ".join(told),
-        ]
-    hearing = A["_local"].get("hearing")
-    if hearing and hearing["state"] != "no_audio_track":  # what the sound is: heard, or not judged and why
-        L += ["", "**Sound.** " + sound_line(hearing)]
-    gaps = stage_lines(A["_local"].get("stages") or {}, idx["facts"])
-    if gaps:  # an optional stage that failed or did not run, said where the reader starts
-        L += ["", "**Not in this analysis.** " + " ".join(gaps)]
-    other = untested_lines(A["_local"].get("stages") or {})
-    if other:  # a stage that ran by the agent's choice of means, not the tool's tested path
-        L += ["", "**Outside the tool's tested path.** " + " ".join(other)]
-    sp = A["_local"].get("sound_at_picture")
-    if sp:  # measured coincidence of sound events with picture changes and caption appearances (times only)
-        parts = [g["summary"] for g in (sp["cuts"], sp.get("flashes"), sp["captions"]) if g and g["changes"]]
-        if parts:
-            L += ["", "Sound and picture (measured times, not what the sound is): " + "; ".join(parts) + "."]
-    if R.get("what_happens"):
-        L += ["", "## What happens", "", fix_articles(R["what_happens"].strip())]
-    if R.get("why_it_holds"):
-        L += ["", "## Why it holds a viewer", "", fix_articles(R["why_it_holds"].strip())]
-    # beats: the slots, each with the prose segments told in it (beat_of); without slots, each segment
-    segs = A["_prose_segments"]
-    beats = [(s["time_range"], s["formula"]) for s in A["slots"]] if A["slots"] else [(p["window"], None) for p in segs]
-    spans = [tr for tr, _ in beats]
-    # each prose segment and heard statement is told in exactly one beat, and none is left out; an item on
-    # screen is told in every beat it overlaps, and one that overlaps none in the beat beat_of gives it
-    prose_in, heard_in = {}, {}  # beat index -> the prose segments, the heard statements told in it
-    alone = {}  # index in ents -> the beat of an item on screen that overlaps no beat
-    if beats:
-        L += ["", "## Beat by beat"]
-        for p in segs:
-            prose_in.setdefault(beat_of(p["window"], spans), []).append(p)
-        for h in A["audio"].get("heard") or []:
-            heard_in.setdefault(beat_of(h["time_range"], spans), []).append(h)
-        for k, e in enumerate(ents):
-            a_, b_ = e["time_range"]
-            if not any(a_ < t1 and b_ > t0 for t0, t1 in spans):
-                alone[k] = beat_of(e["time_range"], spans)
-    for n, ((t0, t1), f) in enumerate(beats, 1):
-        stage = str((f or {}).get("funnel_stage") or "").strip().replace("_", " ")
-        stage = STAGE_WORDS.get(stage.lower(), stage)
-        L += [
-            "",
-            f"### {n}. " + (stage[:1].upper() + stage[1:] + " · " if stage else "") + f"{mmss(t0)}–{mmss(t1)}",
-            "",
-        ]
-        for p in prose_in.get(n - 1, []):
-            body = re.sub(r"^\[[0-9:.]+-[0-9:.]+\]\s*", "", p["text"])
-            L += [f"**{mmss(p['window'][0])}–{mmss(p['window'][1])}** " + _readable(body, names, lines, seen), ""]
-        shown, spoken = [], []
-        for k, e in enumerate(ents):
-            a_, b_ = e["time_range"]
-            if not (a_ < t1 and b_ > t0 or alone.get(k) == n - 1):
-                continue
-            if e["kind"] == "subtitle" and e["params"].get("voice_anchor"):
-                spoken.append(f"“{e['params']['text']}” ({mmss(a_)}–{mmss(b_)})")
-            elif e["kind"] == "subtitle":
-                shown.append(f"“{e['params']['text']}” ({mmss(a_)}–{mmss(b_)})")
-            elif e["kind"] == "graphic":
-                what = (e["semantic"] or e["params"].get("description") or "").strip().rstrip(".")
-                said = [str(v).strip() for v in (e["params"].get("inline_text") or {}).values() if str(v).strip()]
-                if said:  # the words on a card or graphic, as read
-                    what = (what + ": " if what else "") + ", ".join(f"“{x}”" for x in said)
-                if what:
-                    shown.append(f"{what} ({mmss(a_)}–{mmss(b_)})")
-        heard = heard_in.get(n - 1)
-        if heard:  # what the agent heard, after it passed the hearing check
-            L += [
-                "**Heard by the agent.** "
-                + "; ".join(
-                    f"{mmss(h['time_range'][0])}–{mmss(h['time_range'][1])}, {h['about']}: {h['text'].rstrip('.')}"
-                    for h in heard
-                )
-                + ".",
-                "",
-            ]
-        if shown:
-            L += ["Also on screen: " + "; ".join(shown) + ".", ""]
-        if spoken:
-            L += ["Captions of the spoken words: " + "; ".join(spoken) + ".", ""]
-        if f:
-            does = " ".join(x for x in (_sentence(f.get("function")), _sentence(f.get("mechanism"))) if x)
-            before = _sentence(f.get("viewer_state_before"), cap=False)
-            after = _sentence(f.get("viewer_state_after"), cap=False)
-            if before and after:
-                does += f" Before this beat: {before} After it: {after}"
-            if does.strip():
-                L += ["**What it does for the viewer.** " + does.strip(), ""]
-            if f.get("constraint"):
-                L += ["**Keep when remaking.** " + _sentence(f["constraint"]), ""]
-        while L and L[-1] == "":
-            L.pop()
-    if R.get("swappable"):
-        L += ["", "## What you can change when remaking", ""] + [f"- {fix_articles(str(x))}" for x in R["swappable"]]
-    cj = merge_items(
-        list(A["_local"].get("cannot_judge_locally", []))
-        + [x for p in segs for x in p.get("claims", {}).get("cannot_judge_locally", [])]
-    )
-    if cj:
-        heard_or_silent = (hearing or {}).get("state") in ("passed", "no_audio_track")
-        heading = (
-            "## Not judged (what the pictures and measurements do not settle)"
-            if heard_or_silent
-            else "## Not judged (needs hearing, or motion the still pictures do not settle)"
+            span = f"{mmss(words[int(a_)]['start'])}–{mmss(words[int(b_ or a_)]['end'])}"
+            why = " ".join(str(x.get("why") or "").split()).rstrip(".")
+            told.append(f"“{' '.join(x['text'].split())}” ({span})" + (f": {why}" if why else ""))
+        said = "; ".join(told)
+        stop = "" if said.rstrip(CLOSING_QUOTES).endswith((".", "!", "?")) else "."
+        L += ["", "Set aside as not speech by the analysis (words the speech recognizer returned): " + said + stop]
+    return L
+
+
+def lines_table(vsegs):
+    """The spoken lines: their times, speaker, mode, rate, pauses and words, then each line word by word."""
+    L = []
+    L += [
+        "Times to 0.01 s, measured on the voice (~ = the speech recognizer's time, where the sound did not settle the "
+        "edge: no quiet between two words, or a sound under or touching the voice; read = the analysis's own, read on "
+        "frames). Rate over each line's words, counted on the line as it reads.",
+        "",
+        "| Line | Time | Speaker | Mode | Rate | Pauses | Words |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for v in vsegs:
+        ws = v.get("_words") or []
+        a, b = v["time_range"]
+        if v["_src"].get("time_range") == "seen":
+            when = f"{clock(a)}–{clock(b)} (read)"
+        else:
+            ma = word_mark(ws[0], "start") if ws else ""
+            mb = word_mark(ws[-1], "end") if ws else ""
+            when = f"{ma}{clock(a)}–{mb}{clock(b)}"
+        p = v["_pace"]
+        rate = f"{p['per_s']} {p['unit']}/s, {p['band']}" + (
+            f", {p['trend']}" if p["trend"] and p["trend"] != "even" else ""
         )
-        L += ["", heading, ""] + [f"- {x}" for x in cj]
-    unc = []
-    for e in ents:
-        if e["kind"] == "person" and e.get("_notes"):
-            unc += [f"{names[e['id']][1]}: {x}" for x in e["_notes"]]
-    for v in A["audio"]["voice_segments"]:
-        unc += [
-            f"“{v['text']}” ({mmss(v['time_range'][0])}): {x[len('uncertain: ') :]}"
-            for x in v.get("_notes") or []
-            if str(x).startswith("uncertain: ")
-        ]
-    for p in segs:
-        unc += [f"{mmss(p['window'][0])}–{mmss(p['window'][1])}: {x}" for x in p.get("claims", {}).get("uncertain", [])]
-    if unc:
-        L += ["", "## Marked uncertain", ""] + [f"- {x}" for x in merge_items(unc, keep_order=True)]
-    own = A["_local"].get("own_means") or []
-    if own:
-        L += ["", "## Established by the agent's own means, outside the tool", ""] + [
-            f"- {fix_articles(x['fact'].rstrip('.'))} (used: {x['used'].rstrip('.')}"
-            + (f"; {mmss(x['time_range'][0])}–{mmss(x['time_range'][1])}" if x.get("time_range") else "")
-            + ")."
-            for x in own
-        ]
-    gaps_ = [x if isinstance(x, str) else json.dumps(x, ensure_ascii=False) for x in A["_local"].get("tool_gaps") or []]
-    if gaps_:
-        L += ["", "## What the tool lacked here (recorded by the agent)", ""] + [f"- {x}" for x in gaps_]
-    if A["_local"]["checks"] != "all passed":
-        L += ["", "## Open checks", ""] + [f"- {_readable(x, names, lines, set(names))}" for x in A["_local"]["checks"]]
+        L.append(
+            f"| {v['id']} | {when} | {cell(v.get('speaker') or 'not given')} | "
+            f"{MODE_WORDS.get(v.get('mode'), 'not given')} | {rate} | {', '.join(pauses_in(ws)) or 'none'} | "
+            f"“{cell(v['text'])}” |"
+        )
+    L += ["", "Word by word, as the speech recognizer heard them (start times; ~ = the recognizer's):"]
+    for v in vsegs:
+        ws = v.get("_words") or []
+        L.append(
+            f"- {v['id']}: " + " · ".join(f"{w['word'].strip()} {word_mark(w, 'start')}{w['start']:.2f}" for w in ws)
+        )
+    return L
+
+
+# ----------------------------------------------------------------------------- captions and graphics
+def style_words(e):
+    """A caption's style: each value measured, read by the analysis, or taken from a caption of the same region."""
+    p, src = e["params"], e["_src"]
+
+    def val(k, show=str):
+        if k not in p:
+            return "not measured"
+        tag = {"seen": " (read)", "inferred": " (from a caption of the same region)"}.get(src.get("params." + k), "")
+        return show(p[k]) + tag
+
+    ms = e["_measured_style"]
+    none = "none" if ms.get("states_measured") else "not measured"  # measured with none, or not measured at all
+    fill = (
+        val("color")
+        if "color" in p
+        else "white"
+        if ms.get("fill")
+        else "white (from a caption of the same region)"
+        if src.get("params.color") == "inferred"
+        else "not measured"
+    )
+    out = (
+        f"y {val('position_y_ratio')}"
+        + (f", x {val('position_x_ratio')}" if "position_x_ratio" in p else "")
+        + f", size {val('approximate_size', lambda s: s.replace('_', ' '))}, fill {fill}, "
+        f"outline {val('outline_color') if 'outline_color' in p else none}, "
+        f"box {val('box_color') if 'box_color' in p else none}, "
+        + (
+            f"at most {p['cue_max_words']} word{'s' * (p['cue_max_words'] != 1)} at a time"
+            + {"seen": " (read)"}.get(src.get("params.cue_max_words"), "")
+            if "cue_max_words" in p
+            else "words at a time not measured"
+        )
+    )
+    if p.get("highlight_words"):
+        out += f", highlighted {p['highlight_words']} in {p.get('highlight_color', 'another color')}"
+    return out
+
+
+def entrance_words(p):
+    """A measured entrance in a few words, or None."""
+    if "enter_dur" not in p:
+        return None
+    at = []
+    if abs(p["enter_scale"] - 1) > 0.005:
+        at.append(f"{p['enter_scale']:.2f}x its size")
+    if abs(p["enter_opacity"] - 1) > 0.02:
+        at.append(f"opacity {p['enter_opacity']:.2f}")
+    if abs(p["enter_dx"]) > 0.002 or abs(p["enter_dy"]) > 0.002:
+        at.append(f"moved {p['enter_dx']:+.3f},{p['enter_dy']:+.3f} of the frame")
+    style = f" ({p['enter_style']})" if p.get("enter_style") else ""
+    return f"comes in{style} over {p['enter_dur']:.3f} s" + (", at first " + ", ".join(at) if at else "")
+
+
+def captions_md(idx, A):
+    caps = [e for e in A["scene_entities"] if e["kind"] == "subtitle"]
+    if not caps:
+        return ["No captions read."]
+    L = ["| Caption | Words | On | Off | Times from |", "|---|---|---|---|---|"]
+    for e in caps:
+        for c in e.get("_cues") or [{"text": e["params"]["text"], "time_range": e["time_range"], "from": ""}]:
+            frm = "read on frames" if c.get("from") == "read" else f"measured ({c.get('from')})"
+            L.append(
+                f"| {e['id']} | “{cell(c['text'])}” | {ms(c['time_range'][0])} s | {ms(c['time_range'][1])} s | {frm} |"
+            )
+    L.append("")
+    for e in caps:
+        of = f" (the caption of {e['params']['voice_anchor']})" if e["params"].get("voice_anchor") else ""
+        enter = entrance_words(e["params"])
+        L.append(f"- {e['id']}{of}: {style_words(e)}" + (f"; {enter}" if enter else "") + ".")
+    return L
+
+
+def graphics_md(idx, A):
+    grs = [e for e in A["scene_entities"] if e["kind"] == "graphic"]
+    if not grs:
+        return ["No graphics read."]
+    L = ["| Graphic | What | Box | On | Off | Times from |", "|---|---|---|---|---|---|"]
+    for e in grs:
+        p, src = e["params"], e["_src"]
+        if "x_ratio" in p:
+            box = f"{p['x_ratio']:.3f},{p['y_ratio']:.3f},{p['x_ratio'] + p['width_ratio']:.3f},"
+            box += f"{p['y_ratio'] + p['height_ratio']:.3f}" + (
+                " (read)" if src.get("params.x_ratio") == "seen" else ""
+            )
+        else:
+            box = "not measured"
+        frm = "read on frames" if src.get("time_range") == "seen" else "measured"
+        a, b = e["time_range"]
+        L.append(f"| {e['id']} | {cell(e.get('what') or '')} | {box} | {ms(a)} s | {ms(b)} s | {frm} |")
+    L.append("")
+    for e in grs:
+        p = e["params"]
+        said = [str(v).strip() for v in (p.get("inline_text") or {}).values() if str(v).strip()]
+        enter = entrance_words(p)
+        bits = [p.get("description", "").strip().rstrip(".")]
+        bits += ["the words on it: " + ", ".join(f"“{x}”" for x in said)] if said else []
+        bits += [enter] if enter else []
+        bits += ["one pane of a split screen"] if p.get("split") else []
+        bits = [x for x in bits if x]
+        if bits:
+            L.append(f"- {e['id']}: " + "; ".join(bits) + ".")
+    return L
+
+
+# ----------------------------------------------------------------------------- sound
+def sound_md(idx, A):
+    au = A["audio"].get("sound")
+    if not au:
+        return ["The video has no audio track." if not idx["facts"].get("has_audio") else "Not measured."]
+    heard = (A["_local"].get("stages") or {}).get("speech_recognition", {}).get("state") == "ran"
+    L = ["Measured on the mixed track: numbers, not what the sound is."]
+    lo = au.get("loudness") or {}
+    parts = [
+        f"{what} {lo[k]:.1f} {unit}"
+        for k, what, unit in (
+            ("integrated_lufs", "integrated", "LUFS"),
+            ("range_lu", "loudness range", "LU"),
+            ("true_peak_dbtp", "true peak", "dBTP"),
+        )
+        if lo.get(k) is not None
+    ]
+    lt = lo.get("loudest_10ms")
+    if lt:
+        band = max(lt[2], key=lt[2].get)
+        per = lt[3] if len(lt) > 3 else None
+        parts.append(
+            f"the loudest 10 ms {lt[1]:.0f} dB at {lt[0]:.2f} s, most of it in the {band} band"
+            + (f" (a 40 ms frame over it repeats at {per[0]} Hz)" if per else "")
+        )
+    L.append("- Loudness: " + ("; ".join(parts) if parts else "not measured") + ".")
+    uv = au.get("under_voice") or {}
+    if uv.get("pauses") is not None and "speech_db" in uv:
+        fl = [f for _, _, f, _ in uv["pauses"]]
+        if len(fl) > PAUSES_LISTED:  # the range and the median; every pause is in riffsheet.json
+            floors = f"from {min(fl):.0f} to {max(fl):.0f} dB, median {sorted(fl)[len(fl) // 2]:.0f} dB"
+        else:
+            floors = ", ".join(f"{a:.2f}–{b:.2f} s {f:.0f} dB" for a, b, f, _ in uv["pauses"]) or "none"
+        bq = au.get("bands_in_quiet")
+        together = (
+            f"; in them together {bq['full']:.0f} dB ({uv['speech_db'] - bq['full']:.0f} dB under the speech): sub "
+            f"{bq['sub']:.0f}, low {bq['low']:.0f}, mid {bq['mid']:.0f}, high {bq['high']:.0f} dB"
+            if bq
+            else ""
+        )
+        pw = au.get("pause_windows")
+        held = (
+            "; over their windows, "
+            + " and ".join(
+                f"{what} {pw[k][0]:.2f} to {pw[k][2]:.2f} (median {pw[k][1]:.2f})"
+                for k, what in (("pitch_stability", "pitch stability"), ("harmonic_ratio", "harmonic ratio"))
+                if k in pw
+            )
+            if pw
+            else ""
+        )
+        L.append(
+            f"- Speech: median {uv['speech_db']:.0f} dB. Under the voice: {UNDER_WORDS[uv['verdict']]} ("
+            f"{uv.get('continues', 0)} of {len(uv['pauses'])} pauses stay within 20 dB of the speech, "
+            f"{uv.get('silent', 0)} fall to near silence); the quietest 20 ms of each pause: {floors}{together}{held}."
+        )
+    elif heard:
+        L.append("- Under the voice: not measured (no pause between the words to measure it in).")
+    if "no_word" in au:
+        nw = ", ".join(f"{a:.2f}–{b:.2f} s {k}" for a, b, k in au["no_word"]) or "none"
+        L.append(f"- Sound no word holds (a breath, a hum, a click, an effect, or words the transcript lacks): {nw}.")
+    ev = au.get("events_no_word") or []
+    what = "Rises and drops with no word under them" if heard else "Rises and drops (the words are not known)"
+    L.append(f"- {what}: " + (", ".join(event_text(e) for e in ev) or "none") + ".")
+    p = au.get("pulse")
+    if p is not None:
+        if "why" in p:
+            L.append(f"- Pulse: not measured: {p['why']}.")
+        else:
+            verdict = "repeats more than chance" if p["score"] > p["chance"] else "no period repeats more than chance"
+            L.append(
+                f"- Pulse (onsets repeating at one period): strongest every {p['period_s']:.2f} s in the {p['band']} "
+                f"band, {p['score']:.2f} against a chance of {p['chance']:.2f}: {verdict}."
+            )
+    e = au.get("end")
+    if e:
+        frm = f" from {e['from_s']:.2f} s" if e["state"] == "quiet" and e.get("from_s") is not None else ""
+        L.append(
+            f"- End: the track ends at {e['end_s']:.3f} s {END_WORDS.get(e['state'], e['state'])}{frm}; its last "
+            f"20 ms {e['last_20ms_db']:.0f} dB."
+        )
+    if "mono" in au:
+        L.append(
+            "- Channels: one, or two the same."
+            if au["mono"]
+            else f"- Channels: two; what differs between them is {au['side_under_mix_db']:.0f} dB under the mix."
+        )
+    sp = A["_local"].get("sound_at_picture")
+    if sp:
+        for key, what in (
+            ("cuts", "At the shot changes"),
+            ("flashes", "At the flashes and dips"),
+            ("captions", "At caption appearances"),
+        ):
+            g = sp.get(key)
+            if g and g["changes"]:
+                L.append(f"- {what}: {g['summary']}.")
+    return L
+
+
+TABLES = {"shots": shots_md, "lines": lines_md, "captions": captions_md, "graphics": graphics_md, "sound": sound_md}
+
+
+def checks_md(A):
+    """The times the analysis read that the tool's edges do not agree with, or could not check."""
+    cs = A["_local"].get("checks") or []
+    if not cs:
+        return []
+    n = A["_local"]["check_counts"]
+    L = [
+        "## Checks",
+        "",
+        f"Times the analysis read on frames, set against the same item's measured edge (the reading stands): "
+        f"{n['agrees']} agree, {n['differs']} differ, {n['not measured']} not measured.",
+    ]
+    rows = [c for c in cs if c["state"] != "agrees"]
+    if rows:
+        L.append("")
+    for c in rows:
+        if c["state"] == "not measured":
+            L.append(f"- {c['item']} {c['what']}: read {ms(c['read'])} s; not measured ({c['why']}).")
+        else:
+            way = "later" if c["measured"] > c["read"] else "earlier"
+            L.append(
+                f"- {c['item']} {c['what']}: read {ms(c['read'])} s; measured {ms(c['measured'])} s ({c['edge']}), "
+                f"{c['frames']} frame{'s' * (c['frames'] != 1)} {way}."
+            )
+    return L
+
+
+def report_md(idx, A):
+    """riffsheet.md: a title and the headline, the account with each placeholder replaced by its table, the tables
+    its placeholders lack, and the time checks."""
+    title = os.path.splitext(os.path.basename(idx["video"]))[0]
+    tables = {k: "\n".join(fn(idx, A)) for k, fn in TABLES.items()}
+    body = A.get("account") or ""
+    found = set()
+
+    def put(m):
+        found.add(m.group(1))
+        return tables[m.group(1)]
+
+    body = re.sub(r"\{\{(" + "|".join(PLACEHOLDERS) + r")\}\}", put, body).strip()
+    shots = len(idx["shots"]) - sum(1 for w in A["_local"].get("withdrawn") or [] if w.get("shot"))  # as the table
+    L = [f"# {title}", "", headline(A["metadata"], shots, len(A["audio"]["voice_segments"]))]
+    if body:
+        L += ["", body]
+    for k in PLACEHOLDERS:
+        if k not in found:
+            L += ["", f"## {HEADINGS[k]}", "", tables[k]]
+    checks = checks_md(A)
+    if checks:
+        L += [""] + checks
     return "\n".join(L) + "\n"

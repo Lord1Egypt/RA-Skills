@@ -8,7 +8,7 @@ Track a creator over time, collect metric snapshots, and get AI analysis reports
 
 ## Agent Steps
 
-1. Start tracking the creator (initial cycle starts immediately and usually finishes in 1-2 minutes; the $0.25 is refunded if the creator can't be found). Add `collection_depth` to also back-fill older posts (and per-post sound) right away: `standard` (up to 50 videos, +$0.50), `deep` (up to 200, +$1.00), or `full` (up to 500, +$2.00). It is refunded if the collection finds no posts or fails.
+1. Start tracking the creator (initial cycle starts immediately and usually finishes in 1-2 minutes; the $0.15 is refunded if the creator can't be found). Add `collection_depth` to also back-fill older posts (and per-post sound) right away: `standard` (up to 50 videos, +$0.50), `deep` (up to 200, +$1.00), or `full` (up to 500, +$2.00). It is refunded if the collection finds no posts or fails.
 ```bash
 curl -X POST https://api.virlo.ai/v1/tracking/creators \
   -H "Authorization: Bearer $VIRLO_API_KEY" \
@@ -63,4 +63,4 @@ curl -X PATCH https://api.virlo.ai/v1/tracking/creators/{id} \
 
 ## Total Cost
 
-$0.25 per tracking cycle, including the initial cycle when you start tracking. Later cycles are charged only when they succeed. An optional initial `collection_depth` adds $0.50/$1.00/$2.00 (standard/deep/full), and on-demand `posts/collect` costs the same by depth; both are charged when the request is accepted and refunded in full if the collection finds no posts or fails. All GET, PATCH, and DELETE endpoints are free.
+$0.15 per creator tracking cycle ($0.10 for a video), including the initial cycle when you start tracking. Later cycles are charged only when they succeed. An optional initial `collection_depth` adds $0.50/$1.00/$2.00 (standard/deep/full), and on-demand `posts/collect` costs the same by depth; both are charged when the request is accepted and refunded in full if the collection finds no posts or fails. All GET, PATCH, and DELETE endpoints are free.

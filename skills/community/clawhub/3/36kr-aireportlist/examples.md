@@ -1,5 +1,7 @@
 # 使用示例集合 — 36kr 自助报道栏目文章
 
+本页部分 Python 示例使用 `httpx`，先执行 `python3 -m pip install httpx==0.27.0`。配套 `scripts/fetch_aireport.py` 只依赖标准库，可直接使用 `--csv ai.csv` 或 `--recent 7 --csv week.csv`；近期 JSON 使用 `--recent 7 --json`。详见 [工具脚本](SKILL.md#工具脚本)。
+
 ## 示例 1：Python — 基础查询（今日自助报道）
 
 ```python

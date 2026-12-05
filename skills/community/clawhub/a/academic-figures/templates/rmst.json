@@ -2,6 +2,7 @@
  "_chart_type": "rmst",
  "_command": "python3 scripts/gen_figure.py -t rmst -d templates/rmst.json -o rmst.png --cjk",
  "_note": "场景：PH 假设不成立/生存曲线交叉时的两臂疗效对比（模拟数据，n=120）。阶梯 S 曲线+τ 截断阴影 AUC+τ 竖线；注释框报每臂 RMST(95%CI)与 ΔRMST 差值（Greenwood 方差，SE=√(V₁+V₂)，正态近似）。τ 缺省=最小最大随访之半（--rmst-tau 可指定）；RMST 不依赖比例风险假设，报告应说明 τ 选取依据。真实数据示例见 examples/realworld/oncology_colon_rmst.json。",
+ "_insight": "RMST 限制平均生存时间（曲线交叉时替代 log-rank）。误用警示：τ 须预先定义（默认=min-max 随访之半，stderr 披露）；ΔRMST CI 不依赖 PH 假设——这是选它的理由。要点：双臂曲线下面积阴影+τ 标记+ΔRMST 显著性。",
  "groups": {
   "免疫联合": [
    [

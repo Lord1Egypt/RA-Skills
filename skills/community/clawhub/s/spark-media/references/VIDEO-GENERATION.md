@@ -30,7 +30,7 @@ JSON 参数：
 
 每 5–10 秒轮询一次并限制总时长。`pending`（等待中）、`submitted`（已提交）、`queued`（已排队）、`running`（运行中）等状态
 视为进行中；`succeeded`（成功）为成功；`failed`（失败）、`error`、`cancelled`（已取消）、`canceled`（已取消）为终态失败。
-成功后读取响应中的 `video_url` 或 `result` 并立即保存需要的内容。
+成功后查看 `archive.status`：`pending`／`processing` 表示平台副本还在保存，可有限轮询原任务；`saved` 表示可在 `expires_at` 之前使用 `GET /api/v1/spark-media/video/{task_id}/download`（携带同一用户平台 Bearer）下载本人私有副本。`failed` 表示生成成功但保存失败，提示用户及时保存仍有效的上游 `video_url`；`expired` 表示平台保留期结束。历史任务可能没有 archive。不得因保存失败重新生成或声称生成失败。平台副本保留 30 天，视频及下载地址不应公开分享。
 
 `refunded: true` 表示失败任务的本次费用已退回。不要仅凭失败文本自行宣称退款；以该字段
 及账单记录为准。失败状态不能当作可无限重试的理由，新任务必须由用户意图或明确恢复策略

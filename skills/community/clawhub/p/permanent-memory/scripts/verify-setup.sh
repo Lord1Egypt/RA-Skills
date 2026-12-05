@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Verify Auto-Memory setup — checks API key, account info, and remaining credits
-# Usage: ./scripts/verify-setup.sh
+# Usage: bash scripts/verify-setup.sh
 
 set -euo pipefail
 
-# shellcheck source=_lib.sh
+# shellcheck source=SCRIPTDIR/_lib.sh
 source "$(dirname "$0")/_lib.sh"
 
 am_warn_git_bash
@@ -33,14 +33,14 @@ echo ""
 # Check for API key
 if [[ -z "${AUTO_DRIVE_API_KEY:-}" ]]; then
   echo -e "${RED}✗ AUTO_DRIVE_API_KEY is not set${NC}" >&2
-  echo "  Run: scripts/setup-auto-memory.sh" >&2
+  echo "  Run: bash scripts/setup-auto-memory.sh" >&2
   exit 1
 fi
 echo -e "${GREEN}✓ AUTO_DRIVE_API_KEY is set${NC}"
 
 # Verify key and fetch account info
 if ! automemory_verify_key "$AUTO_DRIVE_API_KEY"; then
-  echo "  The key may be invalid or expired. Run: scripts/update-api-key.sh" >&2
+  echo "  The key may be invalid or expired. Run: bash scripts/update-api-key.sh" >&2
   exit 1
 fi
 
@@ -73,5 +73,5 @@ fi
 echo ""
 echo -e "${GREEN}All checks passed. Auto-Memory is ready.${NC}"
 echo ""
-echo "Try: scripts/automemory-upload.sh /path/to/any/file"
+echo "Try: bash scripts/automemory-upload.sh /path/to/any/file"
 echo ""

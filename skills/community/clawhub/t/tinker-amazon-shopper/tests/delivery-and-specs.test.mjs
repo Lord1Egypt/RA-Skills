@@ -2,10 +2,10 @@
 // ZERO next-day options on a page containing 40 of them, and produced
 // "https://www.amazon.es#" as every product link.
 
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { extractSearchResults } from "../scripts/extract-search.mjs";
 import { parseMemCardSpec, speedTier } from "../scripts/memcard-spec.mjs";
@@ -26,7 +26,7 @@ test("next-day delivery is detected in the Spanish no-'el' + randomised-id shape
   assert.equal(p.delivery_tomorrow, true);
 });
 
-test("next-day delivery is detected in the English logged-in-tab shape", async () => {
+test("next-day delivery is detected in the English page's shape", async () => {
   const p = (await load()).find((x) => x.asin === "B0FFENGLSH");
   assert.equal(p.delivery_tomorrow, true);
 });
@@ -76,7 +76,10 @@ test("UHS-II is not mistaken for UHS-I", () => {
 test("tier ranks by sustained write and IOPS, not by the headline MB/s", () => {
   const flashy = speedTier(parseMemCardSpec("NoName 512GB hasta 200 MB/s"));
   const solid = speedTier(parseMemCardSpec("Samsung 512GB V30 A2 U3 UHS-I hasta 130 MB/s"));
-  assert.ok(solid.rank > flashy.rank, "A2/V30 must outrank an unmarked card with a bigger MB/s number");
+  assert.ok(
+    solid.rank > flashy.rank,
+    "A2/V30 must outrank an unmarked card with a bigger MB/s number",
+  );
   assert.equal(solid.label, "V30 · A2");
 });
 

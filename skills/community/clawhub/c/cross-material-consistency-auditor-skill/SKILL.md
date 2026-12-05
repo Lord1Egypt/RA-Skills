@@ -2,7 +2,7 @@
 name: cross-material-consistency-auditor
 slug: cross-material-consistency-auditor-skill
 displayName: Cross-Material Consistency Auditor
-version: "1.0.10"
+version: "1.0.11"
 description: This skill should be used when two or more materials on the same topic or event need to be compared for cross-material consistency before publication. It identifies mismatched numbers, product names, fact wording, terminology, source attributions, structural promises, and cross-platform expression drift across articles, press releases, slide decks, web pages, white papers, and social posts. It produces a diff matrix with severity ratings and recommended unified wording, without modifying originals. Trigger keywords: 口径审计, 跨材料核对, 多平台一致性, 口径不一致, consistency audit, cross-material check, PR vs 稿, 初稿 vs 通稿, multi-platform review, fact drift.
 description_zh: 跨材料口径一致性审计
 description_en: Cross-material consistency auditor
@@ -174,6 +174,7 @@ For each applied change, record file, original wording, unified wording and sour
 | Identical text across all materials | Report "no inconsistencies found" and pass |
 | P0 mismatch detected in already-published material | Flag with additional severity and recommend a correction |
 | A file was revised during the audit session | Re-extract and re-diff only the changed material |
+| Two materials use the same product name for different versions | Split the comparison by version identifier and report each pair separately; do not merge them into one row |
 
 ## Output Format
 

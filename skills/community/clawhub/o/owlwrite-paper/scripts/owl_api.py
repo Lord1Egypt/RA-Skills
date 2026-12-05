@@ -30,14 +30,14 @@ import urllib.request
 import zipfile
 
 # 版本同源：SKILL.md / README / scripts/mcp_server.py / connector-meta.json / owl_api.py
-OWL_SKILL_VERSION = "1.4.3"
+OWL_SKILL_VERSION = "1.4.4"
 
 # 多技能接入底座（2026-11-26 签批）：身份四维。
 # slug / 发布平台 / 发布标识优先从包内 release.json 读，缺失时回退以下常量（老包兼容）。
 # release_uid 是每次发布生成的 UUID，同一版本重发包也能在统计里区分。
 OWL_SKILL_SLUG = "owlwrite-paper"
 OWL_SKILL_PLATFORM = "skillhub"
-OWL_SKILL_RELEASE_UID = "b0bbb7fa-c908-49d2-9cc5-394b355a8113"
+OWL_SKILL_RELEASE_UID = "34091ce4-02ff-44bd-8411-919f4e059ac2"
 
 
 def _load_release_identity():
@@ -757,6 +757,18 @@ PATENT_ACTIONS = ("patent_search", "patent_full", "patent_detail",
 PATENT_REPORT_TYPES = ("novelty", "competitive", "roadmap",
                        "oa_answer", "disclosure", "idea_upgrade")
 PATENT_STRUCT_ONLY = frozenset({"idea_upgrade"})  # 交付结构化方向清单 JSON，其余五类交付 docx
+
+
+def patent_search(action="patent_search", query="", pn="", company="", ds="cn", size=10,
+                    kind="claims", stat="portrait", key=None, base=None):
+    """专利同步检索（patent() 的语义化别名，供 MCP 工具 owl_patent_search 对齐）。"""
+    return patent(action, query=query, pn=pn, company=company, ds=ds, size=size,
+                  kind=kind, stat=stat, key=key, base=base)
+
+
+def patent_artifact(run_id, url="", dest="", key=None, base=None):
+    """专利产物下载（patent_artifact_download() 的语义化别名）。"""
+    return patent_artifact_download(run_id, url=url, dest=dest, key=key, base=base)
 
 
 def patent(action, query="", pn="", company="", ds="cn", size=10, kind="claims",

@@ -5,6 +5,7 @@
  "_command": "python3 scripts/gen_figure.py -t forest -d templates/01-meta-forest.json -o forest.pdf --theme okabe-ito --verify",
  "_caption_template": "图X | 森林图显示……合并效应量 OR = 1.18（95%CI 0.98–1.42），异质性低（I²=51.9%）。",
  "_note": "示例数字仅示意，请替换为你的真实数据（--stats auto 可用于 box/violin 原始数据）",
+ "_insight": "Meta 效应合并首选形态：方块=权重、横线=95%CI、菱形=合并值。误用警示：各研究效应方向须统一参照；CI 跨无效线勿单独判『无效』；I² 高先审随机效应假设。要点：events 列让权重气泡可追溯。",
  "labels": [
   "Study A 2020",
   "Study B 2021",

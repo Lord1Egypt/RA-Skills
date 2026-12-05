@@ -119,6 +119,72 @@ k7d9f2h1l5     测试场次2     直播中    2024-01-15 14:00     -
 观看地址: https://live.polyv.net/2588188/e9s2h3jd8f
 ```
 
+## 场次创建
+
+### 语法
+
+```bash
+<CLI> session create -c <频道ID> --name <名称> --plan-start-time <时间戳> --plan-end-time <时间戳> [选项]
+```
+
+场次只能在系列直播频道上创建，也就是 `channel create --new-session-enabled Y` 建出来的频道（见[频道管理](channel-management.md)）。
+
+### 伪直播与回放选项
+
+| 参数 | 说明 |
+|------|------|
+| `--stream-type` | `client` 普通直播，`realDiskVideo` 伪直播 |
+| `--video-pool-id` | 伪直播视频ID，`--stream-type realDiskVideo` 时必填。来源是素材库时传素材ID，来源是点播时传点播视频ID（vid） |
+| `--video-source` | 伪直播视频来源：`Material` 素材库，`VideoPool` 点播。区分大小写，不传为 `Material`。`--video-pool-id` 传点播视频ID时必须传 `VideoPool` |
+| `--playback-enabled` | 场次回放开关 `Y` 或 `N`，不传时跟随频道的回放总开关 |
+| `--playback-origin` | 场次回放来源：`record` 本场直播录制，`material` 素材库，`vod` 点播。不传为 `record` |
+| `--playback-video-id` | 场次回放视频ID，回放来源是 `material` 或 `vod` 时必填，素材库传素材ID，点播传点播视频ID |
+
+### 示例
+
+```bash
+# 建一个关闭回放的场次
+<CLI> session create -c 2588188 --name "第一讲" --plan-start-time 1705284000000 --plan-end-time 1705291200000 --playback-enabled N --force
+
+# 建一个点播伪直播场次
+<CLI> session create -c 2588188 --name "回放场" --plan-start-time 1705284000000 --plan-end-time 1705291200000 --stream-type realDiskVideo --video-pool-id v0123456789 --video-source VideoPool --force
+
+# 建好后用 session get 读回场次设置
+<CLI> session get -c 2588188 --session-id <场次ID> -o json
+```
+
+## 场次更新
+
+### 语法
+
+```bash
+<CLI> session update -c <频道ID> --session-id <场次ID> --name <名称> --plan-start-time <时间戳> --plan-end-time <时间戳> [选项]
+```
+
+### 伪直播与回放选项
+
+| 参数 | 说明 |
+|------|------|
+| `--stream-type` | `client` 普通直播，`realDiskVideo` 伪直播 |
+| `--video-pool-id` | 伪直播视频ID，`--stream-type realDiskVideo` 时必填。来源是素材库时传素材ID，来源是点播时传点播视频ID（vid） |
+| `--video-source` | 伪直播视频来源：`Material` 素材库，`VideoPool` 点播。区分大小写，不传为 `Material`。`--video-pool-id` 传点播视频ID时必须传 `VideoPool` |
+| `--playback-enabled` | 场次回放开关 `Y` 或 `N`，不传时保持场次原有开关 |
+| `--playback-origin` | 场次回放来源：`record` 本场直播录制，`material` 素材库，`vod` 点播。只在传了 `--playback-enabled` 时生效 |
+| `--playback-video-id` | 场次回放视频ID，素材库传素材ID，点播传点播视频ID。回放来源是 `material` 或 `vod` 且场次原先没有回放视频时必填 |
+
+### 示例
+
+```bash
+# 把场次改成点播伪直播
+<CLI> session update -c 2588188 --session-id e9s2h3jd8f --name "产品演示" --plan-start-time 1705284000000 --plan-end-time 1705291200000 --stream-type realDiskVideo --video-pool-id v0123456789 --video-source VideoPool --force
+
+# 关闭场次回放
+<CLI> session update -c 2588188 --session-id e9s2h3jd8f --name "产品演示" --plan-start-time 1705284000000 --plan-end-time 1705291200000 --playback-enabled N --force
+
+# 回放改用素材库里的视频
+<CLI> session update -c 2588188 --session-id e9s2h3jd8f --name "产品演示" --plan-start-time 1705284000000 --plan-end-time 1705291200000 --playback-enabled Y --playback-origin material --playback-video-id <素材ID> --force
+```
+
 ## 场次状态
 
 | 状态值 | 中文名称 | 说明 |

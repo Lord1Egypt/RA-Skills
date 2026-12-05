@@ -1,11 +1,11 @@
-# superx-studio v1.0.18 —— 在 Agent 里用 SuperX 生图、做视频、写歌
+# superx-studio v1.0.19 —— 在 Agent 里用 SuperX 生图、做视频、写歌
 
 装上之后，在 Claude Code、Codex、WorkBuddy 这类 AI 工具里直接说「帮我画一张……」「把这张图做成视频」
 「写首歌」，它就会用你在 SuperX（https://superx.chat/art/）的账号调网站上的模型，按网站价格扣你的点数，
 结果下载到本地。
 
 - **登录**：第一次用时 Agent 给你一条授权链接，在浏览器里核对授权码、点「授权」就行，不用把密码交给 Agent；
-- **模型**：GPT Image 2.5 Flare、GPT Image 2.5 Sunburst、GPT Image 2、Nano Banana Pro、GPT-4o 图片、即梦 Seedream 5.0、Midjourney、即梦 Seedance 2.5、即梦 Seedance 2.0、即梦 Seedance 2.0 Fast、即梦 Seedance 2.0 mini、即梦 Seedance 1.0 Pro、MiniMax H3、Suno 音乐、文字转语音，以及图片高清放大、AI 换脸、AI 抠图；
+- **模型**：GPT Image 2.5 Flare、GPT Image 2.5 Sunburst、GPT Image 2、Nano Banana Pro、GPT-4o 图片、即梦 Seedream 5.0 Flash、Midjourney、即梦 Seedance 2.5、即梦 Seedance 2.0、即梦 Seedance 2.0 Fast、即梦 Seedance 2.0 mini、即梦 Seedance 1.0 Pro、MiniMax H3、Suno 音乐、文字转语音，以及图片高清放大、AI 换脸、AI 抠图；
 - **点数**：随时问「我还有多少点数」；不够了 Agent 会列出套餐，你选好后它生成微信支付二维码，扫码付款即可；
 - **自动更新**：网站加了新模型、调了参数，技能会自己更新。
 

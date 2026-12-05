@@ -11,6 +11,12 @@
 | 发布与安装器 | 按矩阵同步 publish、签名路径、ZIP 清单和下载说明；安装范围或提权方式变化也同步说明。模板要求四份 profile 和安装器；有明确包型例外时，同时适配工作流与打包脚本，不能只删除安装器步骤。 |
 | 签名 | 按下节配置服务与验证要求。 |
 
+## CI 决定版本
+
+需要 CI 定版时，用可信主分支 push 通过 test 后的计划 job 替换模板的手动 tag 入口。检出完整历史，从最近公开的稳定版开始，按 Conventional Commits 取最高升幅（破坏性变更、feat、fix / perf）；纯维护提交跳过发布。裸 tag 和其他草稿占用的号码要避开。计划输出稳定版本、tag 和已测试的提交 SHA。
+
+release job 依赖计划结果并检出该 SHA。将模板的 TAG 改为计划输出，用同一版本执行每个 profile 的 `dotnet publish -p:Version=$v`，并传给安装器、便携包、更新清单及 Release。项目文件保留开发默认值。按稳定通道串行发布，在公开前复核候选与 SHA；重跑只补齐本次产物，保护已公开的版本。
+
 ## 签名
 
 可使用 [Azure Artifact Signing](https://azure.microsoft.com/products/artifact-signing)（前身 Trusted Signing）。按服务当前身份、地区与证书要求核对发布者资格，配置 Azure 联合身份及仓库变量。应用 exe 在封装安装器前签名，安装器生成后再签名；所有最终签名先于打包和摘要生成。启用签名时给打包脚本传 `-RequireSigning`，任一应用或安装器签名无效即失败。
@@ -40,7 +46,21 @@
 | GitHub 送达 | 检查 PR 门禁和同一 tag 的 release run，沿 needs 追踪测试、构建、签名、打包与上传。公开后从干净目录下载实际资产，与本次构建清单、SHA256、所选架构及 latest／下载入口核对，并按上行复验下载包。 |
 | 安装与更新 | 按[安装器配置](project-setup.md#inno-setup-6-最佳实践配置要点)核验英文安装／卸载向导，再执行下文升级卸载或应用内更新检查。 |
 
-发布说明给出本版本变更、实际下载类型、运行时要求、架构与签名状态。默认自动生成版本说明；维护 changelog 时链接真实版本段。交付记录区分本地检查、hosted runner 与设备运行，注明 release run、所选包和待验项。
+交付记录区分本地检查、hosted runner 与设备运行，注明 release run、所选包和待验项。
+
+## GitHub Release 正文
+
+按实际资产说明安装器、便携包与框架依赖包的选择，注明适用架构、所需 Desktop Runtime、签名状态和 SHA256 校验入口。
+
+需要起草或审阅正文时，使用可用的 `release-notes` 技能并交付可粘贴的 Markdown。用户明确要求更新 GitHub Release 时，按目标 tag 写入并回读确认。CI 模板继续生成更新记录和下载说明。
+
+## 选择发布模式和运行时
+
+- 直接下载优先提供自包含安装器或完整 ZIP。框架依赖版较小，需匹配目标 TFM 和架构的 Windows Desktop Runtime。两种模式显式设置 `SelfContained`；单文件也按 RID 构建。自包含版收到运行时安全补丁后要重新构建和发布。[.NET 发布模式](https://learn.microsoft.com/dotnet/core/deploying/) · [单文件部署](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview)
+- WPF 发布保持 `PublishTrimmed` 和 `PublishAot` 关闭。需要缩小下载时优先量测框架依赖包与 ZIP，ReadyToRun 则分别量测发布体积、启动和目标 CPU 兼容性。[WPF 剪裁限制](https://learn.microsoft.com/dotnet/core/deploying/trimming/incompatibilities#wpf)
+- 面向 Microsoft Store 时，按渠道配置 MSIX 包身份、签名、提交和更新。不改变已有 GitHub 安装版的包身份或更新协议，除非需求包含发行迁移并已验收原地升级。[微软桌面分发指南](https://learn.microsoft.com/windows/apps/package-and-deploy/publish-first-app)
+- PR 校验实际 SDK 和应用 TFM，发布校验各 profile 的 TFM、RID 与自包含设置。精简包统一使用 `-needs-dotnet10` 后缀。在装有与未装 .NET 10 Desktop Runtime 的干净环境分别验证精简包和自包含包，并在 ARM64 设备上启动对应产物。
+- Inno Setup 7 已正式发布，现有模板使用 6.x 的编译器发现流程。项目采用 7 时更新 CI 编译器安装和 `ISCC.exe` 路径。若设置 `SetupArchitecture=x64`，重新核对安装器 PE、安装模式、注册表视图、脚本调用的 DLL 位数及 ARM64 payload 选择，再跑旧版到新版的升级和卸载。[Inno Setup 7 变更](https://jrsoftware.org/files/is7-whatsnew.htm)
 
 ## SDK、权限与重跑
 

@@ -5,10 +5,11 @@ import shutil
 import statistics
 
 from .constants import CELL_FLOOR, CELL_JUMP_X, EXACT_T, HOLD_T, STEP_X, STILL_LOCKED
+from .holds import StillStates, still_stretches
 from .layers import LAYER_MAX_W, layer_frames, layer_line, layer_style, style_not_measured, trust_styles
-from .media import decode_rgb, extract_cells, run
+from .media import EXACT, decode_rgb, extract_cells, run
 from .picture import picture_change_frames
-from .scandir import frames_between, load_dir, parse_box, record_followup, scratch_dir
+from .scandir import claim_name, frames_between, load_dir, parse_box, record_followup, scratch_dir
 from .sheets import cell_dims, compose, label_fs, report_images, wrap
 from .transcript import join_words, words_in
 from .util import _box_px, _pc, above, die, even, fmt_t, write_json
@@ -38,6 +39,12 @@ NEW_SHARE_MAX = 0.1  # ... and new held strokes are under this share of those th
 NEW_SHOWN = 24  # frames new strokes must hold to be a layer that arrived (or the state, if it is shorter)
 INNER_MIN_FRAMES = 6  # a state this long or longer is checked for a layer changing inside it
 INNER_HOLDS = 0.5  # ... over a picture where this share of the region holds exactly
+STROKE_SHARE = 0.003  # over a still picture, the smallest layer change: a short word at the analysis size
+LAYER_MAX_SHARE = 0.15  # ... where each frame between holds moves at most this share of it (a word, not the picture)
+STILL_GAP_S = 0.33  # ... and in a row for at most this long (an entrance or exit animation; longer is motion)
+STILL_MIN = 10  # a stretch of this many frames or more is split by its holds (frames: each is one look at the holds)
+SINGLE_SHARE = 0.5  # a one-frame change inside a run bringing this share of the strokes it leaves held is the change
+EVENT_SPAN = 10  # the picture's own rate of strokes starting and stopping to hold: the frames 2 to this many away
 
 
 def _flags(buf, t):
@@ -54,30 +61,36 @@ def _frames_of(path, n, pad):
 
 class RegionStates:
     """Split a region into states defined by its own layer's pixels (a caption, a card), not by what
-    moves behind it. `states()` returns [(first, last, transition-or-None, unsure, inner, empty)] over
-    the frames `sel`.
+    moves behind it. `states()` returns [(first, last, transition-or-None, unsure, inner, empty, between)]
+    over the frames `sel`.
 
     Candidates: any frame where >= 1% of the region changes, runs of changing 8x8 cells (a pop,
     wipe or fade), and every cut. A candidate is a layer change when:
     - still picture behind (locked shot, or the region holds around the change): it is a step (the
       pixels that change held for 2-3 frames before and after: a swap) or a one-frame spike of
-      change, or it changes most of the layer the state began with. A person who starts or stops
-      moving changes pixels that held on one side only, so is not a step.
+      change, or it changes most of the layer the state began with, or most of the strokes the state
+      brought (its entrance included). A person who starts or stops moving changes pixels that held on
+      one side only, so is not a step.
     - moving picture behind: the layer (pixels that held to within compression noise through the
-      state) changes, or new pixels hold that way for 8 frames on drawn edges; until such a layer
-      has held for 8 frames, a step, spike or one-sided change also splits (nothing yet separates
-      layer from picture), and the state is marked unsure.
+      state) changes, or new pixels hold that way on drawn edges for 7 frames, or up to the next
+      stroke event where strokes start and stop holding against the picture's own rate (the layer
+      before left there, or none was shown); until such a layer has held for 8 frames, a step,
+      spike, one-sided change or stroke end also splits (nothing yet separates layer from picture),
+      and the state is marked unsure.
     - a cut: the state continues only when >= 85% of the known layer survives it unchanged.
     A layer proven by surviving a cut or holding through motion (a small part of the region) must
     itself change, or gain new edge pixels, for a later step to count."""
 
-    def __init__(self, video, crop_px, sel, N, tmp, cuts=(), moving_frames=frozenset()):
+    def __init__(self, video, crop_px, sel, N, tmp, cuts=(), moving_frames=frozenset(), fps=30.0):
         self.crop_px = crop_px
+        self.fps = fps
         self.sel, self.N = sel, N
         self.cutset = set(cuts)
         self.moving_frames = moving_frames
         self.first, self.last = sel[0], sel[-1]
         self.edge_cache = {}
+        self._events = None
+        self.began = sel[0]  # the first frame of the state in hand, its arrival included (set by `split`)
         self.decode(video, tmp)
         self.T = max(8, int(LAYER_CHANGE_SHARE * self.n_px))  # the smallest layer change, in pixels
         self.small = max(8, self.T // 4)  # the fewest pixels a layer in hand can have
@@ -89,11 +102,11 @@ class RegionStates:
         aw = even(min(SEG_W, cw))
         ah = max(8, round(aw * ch / cw / 2) * 2)
         gc, gr = max(1, aw // CELL), max(1, ah // CELL)
-        self.aw, self.ah, self.n_px, self.nc = aw, ah, aw * ah, gc * gr
+        self.aw, self.ah, self.n_px, self.n_cells = aw, ah, aw * ah, gc * gr
         gpath, fpath, cpath = (os.path.join(tmp, f"seg_{x}.raw") for x in "gdc")
         fc = (
-            f"[0:v]crop={cw}:{ch}:{cx}:{cy},scale={aw}:{ah}:flags=area,format=gray,split[g][t];"
-            f"[t]tblend=all_mode=difference,split[d][e];[e]scale={gc}:{gr}:flags=area[c]"
+            f"[0:v]crop={cw}:{ch}:{cx}:{cy},scale={aw}:{ah}:flags=area{EXACT},format=gray,split[g][t];"
+            f"[t]tblend=all_mode=difference,split[d][e];[e]scale={gc}:{gr}:flags=area{EXACT}[c]"
         )
         out = []
         for label, path in (("[g]", gpath), ("[d]", fpath), ("[c]", cpath)):
@@ -105,10 +118,10 @@ class RegionStates:
         )
         if r.returncode != 0:
             die("region decode failed: " + r.stderr.decode()[-400:])
-        n_px, nc = self.n_px, self.nc
+        n_px, n_cells = self.n_px, self.n_cells
         self.G = _frames_of(gpath, n_px, None)
         dif = _frames_of(fpath, n_px, bytes(n_px))
-        self.cel = [[v / 255 for v in b] for b in _frames_of(cpath, nc, bytes(nc))]
+        self.cel = [[v / 255 for v in b] for b in _frames_of(cpath, n_cells, bytes(n_cells))]
         if not (len(self.G) == len(dif) == len(self.cel) == self.N):
             die(f"region decode gave {len(self.G)}/{len(dif)}/{len(self.cel)} frames, index has {self.N}")
         self.lo = [_flags(b, HOLD_T) for b in dif]
@@ -191,6 +204,76 @@ class RegionStates:
         L_ = self.exact(a_, b_) & self.edges(b_)
         return L_ if _pc(L_) >= self.small else None
 
+    def stroke_events(self):
+        """Frames where a layer changes by its strokes, whatever the picture behind does: strokes (edge pixels)
+        that held exactly into the frame before and change at the frame, plus strokes that change at it and then
+        hold exactly into the next one. A drawn layer's strokes hold while it is shown, so a layer that leaves,
+        arrives or is replaced makes many at once, even when it is shown for only a few frames; a moving picture
+        makes them too, by chance, at a rate of its own. The frames counted are those where the count exceeds the
+        median over the frames 2 to EVENT_SPAN away (never across a cut) by the smallest layer change and is at
+        least twice it."""
+        if self._events is not None:
+            return self._events
+        first, last, tight, hi = self.first, self.last, self.tight, self.hi
+        ends, begins, ev = {}, {}, {}
+        for f in self.sel:
+            if f - 2 < first or f + 1 > last:
+                continue
+            ended = hi[f] & ~tight[f - 1] & self.edges(f - 1)
+            begins[f] = _pc(hi[f] & ~tight[f + 1] & self.edges(f))
+            ev[f] = _pc(ended) + begins[f]
+            # the layer before left: strokes that held over the two frames before stop holding (a picture that
+            # holds a frame, as one does where a shot begins, is not counted)
+            ends[f] = _pc(ended & ~tight[f - 2]) if f - 3 >= first else 0
+        cuts = sorted(self.cutset)
+
+        def spikes(cnt):
+            out = set()
+            for f, v in cnt.items():
+                lo_c = max([c for c in cuts if c <= f] + [first])
+                hi_c = min([c for c in cuts if c > f] + [last + 1])
+                near = range(max(lo_c, f - EVENT_SPAN), min(hi_c, f + EVENT_SPAN + 1))
+                w = [cnt[g] for g in near if g in cnt and abs(g - f) >= 2]
+                r = statistics.median(w) if w else 0
+                if v - r >= self.T and v >= 2 * r:
+                    out.add(f)
+            return out
+
+        self._events, self._ends, self._begins = spikes(ev), spikes(ends), spikes(begins)
+        return self._events
+
+    def stroke_ends(self):
+        """The stroke events (stroke_events) made by strokes that held stopping to hold: the layer before
+        left or was replaced, not only new strokes arriving."""
+        self.stroke_events()
+        return self._ends
+
+    def shows_none(self, s0):
+        """Does the state beginning at s0 begin with no layer shown: at the window's start or a cut, or where
+        the strokes that held stopped holding and none began to (the layer left)? A layer arriving there may
+        be a word shown for a few frames; one arriving beside a layer that stays is an addition to it."""
+        self.stroke_events()
+        return s0 == self.first or s0 in self.cutset or (s0 in self._ends and s0 not in self._begins)
+
+    def hold_after(self, t1):
+        """How many frames new strokes arriving at t1 must hold exactly: up to the next frame where strokes start
+        or stop holding (a word shown for three frames holds for two), at most NEW_HOLD frames, at least one."""
+        nxt = min([f for f in self.stroke_events() if f > t1] + [self.last + 1])
+        return max(1, min(NEW_HOLD, nxt - 1 - t1))
+
+    def hold_len(self, t0, t1, hold=None, locstill=True):
+        """Frames new strokes arriving at t1 must hold exactly: NEW_HOLD, or no longer than the region holds after a
+        settle-to-settle change (a word that bounces into place); over a moving picture, only up to the next stroke
+        event (hold_after), where the frames between hold nothing else to tell a short word from the picture."""
+        hn = NEW_HOLD if not hold else max(2, min(NEW_HOLD, hold))
+        return min(hn, self.hold_after(t1)) if t0 in self.moving_frames and not locstill else hn
+
+    def new_held(self, D, t1, hold, L8):
+        """Pixels of the change D that hold exactly after it, on edges, outside the drawn layer in hand."""
+        hn = NEW_HOLD if not hold else max(2, min(NEW_HOLD, hold))
+        Nw = D & self.exact(t1, t1 + hn) & self.edges(min(self.last, t1 + min(3, hn)))
+        return Nw & ~L8 if L8 is not None else Nw
+
     def is_cut(self, t0, t1, nD):
         """A change over most of the region, or one that includes a cut."""
         return nD >= 0.5 * self.n_px or any(c in self.cutset for c in range(t0, t1 + 1))
@@ -209,7 +292,7 @@ class RegionStates:
             prv = cel[i - 1] if i - 1 > first else None
             nxt = cel[i + 1] if i + 1 <= last else None
             w = [k for k in range(max(first + 1, i - 15), min(last, i + 15) + 1) if abs(k - i) > 1]
-            for c in range(self.nc):
+            for c in range(self.n_cells):
                 x = cel[i][c]
                 if x < CELL_FLOOR or x < STEP_X * max(prv[c] if prv else 0.0, nxt[c] if nxt else 0.0):
                     continue
@@ -314,14 +397,23 @@ class RegionStates:
         exact, edges = self.exact, self.edges
         keep, lay2, why = self.decide_picture(t0, t1, D, nD, still, spike, locstill, s0, lay, proven)
         L8 = self.drawn_before(t0, s0)
+        if keep and t1 > t0 and why == "still behind: step test" and not self.is_cut(t0, t1, nD):
+            # a run of changes over a still picture is a layer arriving (a pop, wipe or fade) only when what
+            # it leaves then holds exactly on drawn edges; a person or object moving and coming to rest
+            # leaves no such strokes
+            Nw = self.new_held(D, t1, hold, L8)
+            if _pc(Nw) < max(8, round(STROKE_SHARE * n_px)) or self.contrasty(Nw, min(last, t1 + 3)) < EDGE_SHARE:
+                return False, lay2, why + f"; vetoed: {_pc(Nw)} new px hold exactly on edges after the run"
         if not keep and t0 - s0 < 3 and nD < 0.5 * n_px and t0 not in cutset:
             # the state began less than three frames ago (a caption left, and the next one arrives a
             # frame or two later): the step test looks at the frames before this change, which then
             # hold the previous change, so it cannot see a step. New strokes that change here and then
-            # hold exactly on edges are a new layer (held up to the next cut, at least three frames)
+            # hold exactly on edges are a new layer (held up to the next cut, at least three frames; over a
+            # moving picture up to the next stroke event, and for fewer than three frames only where strokes
+            # start or stop holding against the picture's own rate)
             nxt = min([c for c in cutset if c > t1] + [last + 1])
-            end = min(t1 + NEW_HOLD, nxt - 1)
-            if end - t1 >= 3:
+            end = min(t1 + self.hold_len(t0, t1, None, locstill), nxt - 1)
+            if end - t1 >= 3 or (end > t1 and t0 in self.stroke_events() and t0 in self.moving_frames):
                 Nw = D & exact(t1, end) & edges(min(last, t1 + 3))
                 if L8 is not None:
                     Nw &= ~L8
@@ -349,10 +441,12 @@ class RegionStates:
             if keep and nL >= T // 2 and hit <= CUT_HIT_MAX * nL and own:
                 return False, L8 & ~D, why + f"; vetoed: {nL - hit}/{nL} of the drawn layer's strokes survive the cut"
             return keep, lay2, why + f"; drawn layer {hit}/{nL} changed at the cut, own {own}"
-        # new strokes must then hold exactly: for NEW_HOLD frames, or for as long as the region holds
-        # after a settle-to-settle change (a word that bounces into place and is replaced soon after)
-        hn = NEW_HOLD if not hold else max(2, min(NEW_HOLD, hold))
-        Nw = D & exact(t1, t1 + hn) & ~L8 & edges(min(last, t1 + min(3, hn)))
+        # new strokes must then hold exactly: up to the next stroke event (at most NEW_HOLD frames), or for as
+        # long as the region holds after a settle-to-settle change (a word that bounces into place)
+        short = t0 in self.stroke_events() and (t0 in self.stroke_ends() or self.shows_none(s0))
+        Nw = 0
+        for hn in {self.hold_len(t0, t1, hold), self.hold_len(t0, t1, hold, locstill) if short else NEW_HOLD}:
+            Nw |= D & exact(t1, t1 + hn) & ~L8 & edges(min(last, t1 + min(3, hn)))
         if keep and own and hit <= STEP_HIT_MAX * nL and _pc(Nw) < T // 2:
             return False, lay2, why + f"; vetoed: the drawn layer held ({hit}/{nL} strokes changed, {_pc(Nw)} new)"
         if not keep and nL >= T // 2 and hit >= LAYER_GONE * nL:
@@ -391,21 +485,33 @@ class RegionStates:
             return surv < CUT_SURVIVES, lay & P, f"cut, layer {_pc(lay)} px, {surv:.2f} of it survives"
         if moving:
             # the layer changed (its own pixels moved), or a new layer appeared: pixels that change
-            # here and then hold to within compression noise for 8 frames, on edges (drawn strokes)
+            # here and then hold to within compression noise up to the next stroke event (for 7 frames, or
+            # for fewer where that event stands out of the picture's own rate), on edges (drawn strokes)
             gone = _pc(D & lay) / _pc(lay) if known else 0.0
             if gone >= LAYER_GONE:
                 return True, lay, f"moving behind: {gone:.2f} of the layer changed"
-            Nw = D & exact(t1, t1 + NEW_HOLD) & (~lay if known else self.ALL)
-            new = _pc(Nw)
-            edge = self.contrasty(Nw, min(last, t1 + 3)) if new >= self.T else 0.0
-            if edge >= EDGE_SHARE:
-                return True, lay, f"moving behind: {new} new px hold exactly, edges {edge:.2f}"
+            # strokes added to a layer that stays (a highlight or underline stepping along a caption) hold for
+            # NEW_HOLD frames before they count; a word shown for fewer frames counts where strokes start and
+            # stop holding against the picture's own rate, and the layer before ended there (or none was shown)
+            event = t0 == t1 and t0 in self.stroke_events() and (t0 in self.stroke_ends() or self.shows_none(s0))
+            for hn in (NEW_HOLD, self.hold_after(t1)) if event else (NEW_HOLD,):
+                # pixels of the layer in hand that change here and then hold are part of what arrives; a layer
+                # held for fewer than MOVING_HELD frames is mostly picture that held a frame or two, so it is
+                # not taken out
+                Nw = D & exact(t1, t1 + hn) & (~lay if known and t0 - s0 >= MOVING_HELD else self.ALL)
+                new = _pc(Nw)
+                edge = self.contrasty(Nw, min(last, t1 + 3)) if new >= self.T else 0.0
+                if edge >= EDGE_SHARE:
+                    return True, lay, f"moving behind: {new} new px hold exactly for {hn} fr, edges {edge:.2f}"
             if still and t0 == t1 and not proven:
                 return True, lay, "moving behind, but this change is a step (held before and after)"
             # no layer has held through 8+ frames of this motion yet: nothing separates the layer
             # from the picture, so a step splits (a spike of the whole change, or a change made
             # mostly of pixels that held on one side: a layer leaving or arriving)
             settled = known and t0 - s0 >= MOVING_HELD and _pc(lay) <= SETTLED * n_px  # held, and only a small part
+            if t0 == t1 and t0 in self.stroke_ends() and not settled:
+                # strokes that held stop holding all at once, against the picture's own rate: the layer before left
+                return True, lay, "moving behind: held strokes stop holding here, against the picture's own rate"
             return (
                 spike and not settled,
                 lay,
@@ -417,6 +523,20 @@ class RegionStates:
             gone = _pc(D & lay) / _pc(lay)
             if gone >= LAYER_GONE:
                 return True, lay, f"still behind: {gone:.2f} of the layer it began with changed"
+        if (
+            t0 == t1
+            and locstill
+            and t0 - 3 >= max(s0, self.began)
+            and self.began > self.first
+            and not self.is_cut(t0, t1, nD)
+        ):
+            # the strokes this state brought, as they stand: what differs from the frame before it began (its
+            # entrance animation, a pop or a fade, included) and has held for the three frames before this change.
+            # Most of them changing in one frame is the layer changing, even when what comes next keeps moving
+            # (a word that pops in over several frames, under another layer that fades)
+            own = self.changed(self.began - 1, t0 - 1) & self.exact(t0 - 3, t0 - 1) & self.edges(t0 - 1)
+            if _pc(own) >= self.T and _pc(D & own) >= LAYER_GONE * _pc(own):
+                return True, lay, f"still behind: {_pc(D & own)}/{_pc(own)} of the strokes the state brought changed"
         if still and proven and known:
             # a layer proven by holding through motion or a cut: the change must touch it, or add
             # pixels that sit on edges (drawn strokes), not a smooth change of light or a settling
@@ -442,12 +562,23 @@ class RegionStates:
             else:
                 groups.append([st_])
         out, s0, tr0, lay, proven, startD = [], self.first, None, None, False, None
+        self.began = self.first  # the first frame of the state in hand, its arrival included
         for grp in groups:
             singles = sorted((x for x in grp if x[0] == x[1]), key=lambda x: x[0])
             runs = sorted((x for x in grp if x[0] < x[1]), key=lambda x: (x[1] - x[0], x[0]))
             took = False
             for phase in (singles, runs):
                 if took:
+                    break
+                first = self.arrival_frame(singles, runs, s0) if phase is runs else None
+                if first is not None:
+                    # the one-frame change that brought the run's new strokes is the change
+                    t0, t1, D, S, nD = first[:5]
+                    out.append((s0, t0 - 1, tr0))
+                    s0, tr0, startD = t1, None, D
+                    self.began = t0
+                    lay = S if nD < 0.5 * n_px and t0 not in cutset else None
+                    proven = False
                     break
                 for t0, t1, D, S, nD, still, spike, locstill, hold in phase:
                     if t0 <= s0:
@@ -456,6 +587,7 @@ class RegionStates:
                     if keep:
                         out.append((s0, t0 - 1, tr0))
                         s0, tr0, startD = t1, ((t0, t1 - 1) if t1 > t0 else None), D
+                        self.began = t0
                         lay = S if nD < 0.5 * n_px and t0 not in cutset else None
                         took, proven = True, False
                         if phase is runs:
@@ -472,6 +604,31 @@ class RegionStates:
                         lay, proven = lay2, True
         out.append((s0, self.last, tr0))
         return out
+
+    def arrival_frame(self, singles, runs, s0):
+        """Over a still picture, a one-frame change inside a run of changes that brought most of the strokes
+        the run leaves held (the layer's own pixels change in one frame; the rest of the run is the picture
+        moving around it) is the change. Returns that candidate or None."""
+        if not runs or not singles:
+            return None
+        rn = [x for x in runs if x[0] > s0 and x[0] not in self.moving_frames and not self.is_cut(x[0], x[1], x[4])]
+        if not rn:
+            return None
+        L8 = None
+        best = None
+        for t0, t1, D, S, nD, *_, hold in singles:
+            if t0 <= s0 or self.is_cut(t0, t1, nD) or t0 in self.moving_frames:
+                continue
+            L8 = self.drawn_before(t0, s0)
+            Nw = self.new_held(D, t1, hold, L8)
+            if best is None or _pc(Nw) > best[0]:
+                best = (_pc(Nw), (t0, t1, D, S, nD), Nw)
+        if best is None or best[0] < self.T:
+            return None
+        Nr = max(_pc(self.new_held(x[2], x[1], x[8], self.drawn_before(x[0], s0))) for x in rn)
+        if best[0] >= SINGLE_SHARE * Nr and self.contrasty(best[2], min(self.last, best[1][1] + 3)) >= EDGE_SHARE:
+            return best[1]
+        return None
 
     def empty(self, a_, b_, tr, prev0):
         """A state that shows no drawn layer: the strokes that held to within compression noise in the
@@ -494,6 +651,11 @@ class RegionStates:
         # outline has no edges there
         ends = {min(b_, a_ + NEW_SHOWN - 1), b_}
         new = max(_pc(D & self.exact(a_, e) & ~L8 & self.edges(e)) for e in ends)
+        # a layer that arrives with an animation (a pop, a fade) changes over its first frames: strokes that differ
+        # from the frame before the state and hold through its second half are a layer too
+        ts = a_ + (b_ - a_ + 1) // 2
+        if b_ > ts:
+            new = max(new, _pc(self.changed(t0_ - 1, ts) & self.exact(ts, b_) & ~L8 & self.edges(b_)))
         if hit >= max(self.T // 2, LEFT_SHARE * nL) and new < min(self.T // 4, NEW_SHARE_MAX * hit):
             return (hit, nL, new)
         return None
@@ -545,20 +707,88 @@ class RegionStates:
         ]
 
     def states(self):
-        res = []
-        prev0 = None  # first frame of the state before
-        for a_, b_, tr in self.split():
-            if b_ < a_:
+        """[(first, last, transition, unsure, inner, empty, between)]: the split above, with each stretch
+        over which the picture behind holds still split again by its holds and the layers on both sides of
+        the frames between them (holds.StillStates), which separates a word shown for one frame and an
+        entrance animation from the word it brings."""
+        base = [x for x in self.split() if x[1] >= x[0]]
+        starts = [(tr[0] if tr else a_, a_, None) for a_, b_, tr in base]
+        still = {}
+        Ts = max(8, round(STROKE_SHARE * self.n_px))
+        for s_, e_ in still_stretches(
+            self.hi,
+            self.lo,
+            self.sel,
+            self.cutset,
+            Ts,
+            self.n_px,
+            max(1, round(STILL_GAP_S * self.fps)),
+            LAYER_MAX_SHARE,
+            STILL_MIN,
+        ):
+            # split again where the split above found the layer changing inside the stretch, or strokes changing
+            # inside a state (~) in a stretch whose first hold shows the picture alone: there what differs from the
+            # least drawn moment is the layer. In a stretch that begins with something over the picture already (a
+            # caption that stays), what differs is only what changes, which may be a part of the picture changing
+            # in steps (a cursor, a counter, specks): such a state stays as found, marked ~ for the agent to read
+            ss = StillStates(self.G, self.aw, self.ah, s_, e_, self.hi, self.lo, CHG_T, Ts, self.edges)
+            if not any(s_ < x[0] <= e_ for x in starts) and not (
+                any(a_ <= e_ and b_ >= s_ and self.inner(max(a_, s_), min(b_, e_)) for a_, b_, _ in base)
+                and ss.starts_bare()
+            ):
                 continue
-            empty = self.empty(a_, b_, tr, prev0)
-            prev0 = a_
-            res.append((a_, b_, tr, self.unsure(a_, b_), self.inner(a_, b_), empty))
+            if not ss.separable():
+                continue  # the holds do not separate the caption from the picture: the split above stands
+            ds = ss.displays()
+            keep = [x for x in starts if not s_ < x[0] <= e_]
+            for d in ds:
+                if d[0] == s_ and not any(x[0] == s_ for x in starts):
+                    continue  # the display before the stretch goes on into it
+                if d[0] == s_:
+                    keep = [x for x in keep if x[0] != s_]
+                settled = d[2][1] + 1 if d[2] else d[0]
+                keep.append((d[0], settled, d))
+            starts = sorted(keep)
+            still.update({f: True for f in range(s_, e_ + 1)})
+        res = []
+        prev0 = None
+        for k, (a0, s0, d) in enumerate(starts):
+            b_ = (starts[k + 1][0] - 1) if k + 1 < len(starts) else self.last
+            tr = (a0, s0 - 1) if a0 < s0 else None
+            if b_ < s0:
+                s0, tr = a0, None
+            if d is not None:
+                # a display of a still stretch: no layer over the picture behind (blank), or one shown only
+                # between two displays that matches neither (between)
+                info = d[4]
+                res.append(
+                    (s0, b_, tr, False, None, info if d[3] == "blank" else None, info if d[3] == "own" else None)
+                )
+            else:
+                inside_still = all(still.get(f) for f in range(s0, b_ + 1))
+                res.append(
+                    (
+                        s0,
+                        b_,
+                        tr,
+                        False if inside_still else self.unsure(s0, b_),
+                        None if inside_still else self.inner(s0, b_),
+                        self.empty(s0, b_, tr, prev0),
+                        None,
+                    )
+                )
+            prev0 = s0
         return res
 
 
-def region_states(video, crop_px, sel, N, tmp, cuts=(), moving_frames=frozenset()):
-    """The states of a region (RegionStates), as [(first, last, transition, unsure, inner, empty)]."""
-    return RegionStates(video, crop_px, sel, N, tmp, cuts, moving_frames).states()
+def region_states(video, crop_px, sel, N, tmp, cuts=(), moving_frames=frozenset(), fps=30.0):
+    """The states of a region (RegionStates), as [(first, last, transition, unsure, inner, empty, between)]."""
+    return RegionStates(video, crop_px, sel, N, tmp, cuts, moving_frames, fps).states()
+
+
+def mark(st):
+    """The one-character mark a state's line carries: ? unsure, ~ changes inside, ^ between two states."""
+    return "?" if st.get("unsure") else "~" if st.get("changes_inside") else "^" if st.get("between") else " "
 
 
 def cmd_text(a):
@@ -575,6 +805,8 @@ def cmd_text(a):
     sel = frames_between(pts, a0, a1)
     if len(sel) < 2:
         die("window holds fewer than 2 frames")
+    tag = a.name or f"text_{int(box[1] * 100):02d}_{int(box[3] * 100):02d}"
+    claim_name(idx, tag, "text")
     tmp = scratch_dir(d, "text")
     merged = region_states(
         video,
@@ -589,13 +821,13 @@ def cmd_text(a):
             if sh.get("still_share") is not None and sh["still_share"] < STILL_LOCKED
             for i in range(sh["frames"][0], sh["frames"][1] + 1)
         },
+        fps=(len(pts) - 1) / max(1e-9, pts[-1] - pts[0]) if len(pts) > 1 else 30.0,
     )
     # render: one crop per state (+ a mid-transition crop for changes lasting >= 3 frames)
     long_side = min(int(max(bw, bh)), 320)
     cwr, chr_, _ = cell_dims(info, box, max(64, long_side))
     rows, need = [], set()
-    tag = a.name or f"text_{int(box[1] * 100):02d}_{int(box[3] * 100):02d}"
-    for si, (s, e, tr, unsure, inner, empty) in enumerate(merged, 1):
+    for si, (s, e, tr, unsure, inner, empty, between) in enumerate(merged, 1):
         rep = (s + e) // 2
         off = pts[e + 1] if e + 1 < len(pts) else idx["facts"]["duration_video_s"]
         st = {
@@ -618,9 +850,15 @@ def cmd_text(a):
             st["unsure"] = True
             st["shown_frames"] = [s, e]
             need.update((s, e))
-        if empty:
+        if isinstance(empty, dict):
+            # over a still picture: what differs from the picture behind is under the smallest layer change
+            st["empty"] = {"layer_px": empty["layer_px"], "smallest_change_px": empty["smallest_change_px"]}
+        elif empty:
             # the strokes held before this state left as it began and nothing drawn held through it
             st["empty"] = {"strokes_left": empty[0], "strokes_held_before": empty[1], "new_held": empty[2]}
+        if between:
+            # shown only between two states over a still picture, matching neither
+            st["between"] = {"layer_px": between["layer_px"]}
         if inner:
             st["changes_inside"] = [
                 round(inner[0] / W, 3),
@@ -640,7 +878,7 @@ def cmd_text(a):
     N = len(pts)
     lw_ = even(min(cw, LAYER_MAX_W))
     lh_ = max(2, round(lw_ * ch / cw / 2) * 2)
-    sts = [(s, e, (tr[0] - 1) if tr else None) for s, e, tr, _, _, _ in merged]
+    sts = [(s, e, (tr[0] - 1) if tr else None) for s, e, tr, *_ in merged]
     F = decode_rgb(video, layer_frames(sts, N), (cx, cy, cw, ch), lw_, lh_, tmp)
     for st, se in zip(rows, sts):
         st["layer"] = (
@@ -705,7 +943,7 @@ def cmd_text(a):
     record_followup(d, {"cmd": "text", "json": f"look/{tag}.json", "images": res["images"]})
     nun = sum(1 for st in rows if st.get("unsure"))
     print(
-        f"text region {a.box}: {len(rows)} states in {fmt_t(a0)}–{fmt_t(a1)}. A state changes where the "
+        f"text region {a.box}: {len(rows)} states in {fmt_t(a0)}–{fmt_t(a1)} s. A state changes where the "
         f"layer's own pixels change (a swap, pop, fade, highlight move), not where the picture behind "
         f"moves or cuts. on = first frame showing it, off = first frame not showing it (measured)."
     )
@@ -713,15 +951,26 @@ def cmd_text(a):
         print(
             f"  {nun} state(s) marked ?: on a moving picture where no layer held still, a change inside "
             f"can be missed; their first and last frames are both shown: if the words differ, read both "
-            f"and note the change under tool_gaps"
+            f"and give each its own times, read on frames"
         )
     nemp = [st["id"] for st in rows if st.get("empty")]
     if nemp:
         print(
-            f"  {len(nemp)} state(s) marked NO LAYER ({', '.join(nemp)}): no drawn layer is on. "
-            f"The strokes that held in the state "
-            f"before left where it begins and nothing drawn held through it (a caption gone, the picture "
-            f"behind still moving). Leave it out of every caption; `build` ends a chunk before it"
+            f"  {len(nemp)} state(s) marked NO LAYER ({', '.join(nemp)}): no drawn layer is on. Over a moving "
+            f"picture: the strokes that held in the state before left where it begins and nothing drawn held "
+            f"through it (a caption gone, the picture behind still moving). Over a still picture: no more of the "
+            f"region differs from the picture behind (each part at its least drawn moment in that stretch) than "
+            f"the smallest layer change, and no trace of the state before or after shows (2% of it, over "
+            f"compression noise). Leave it out of every caption; `build` ends a chunk before it"
+        )
+    nbet = [st["id"] for st in rows if st.get("between")]
+    if nbet:
+        print(
+            f"  {len(nbet)} state(s) marked ^ ({', '.join(nbet)}): over a still picture, shown only between two "
+            f"states that hold, and matching neither (not part of either, nor either one moved, scaled, faded or "
+            f"posed at another size). Read the frame: a word of its own is its own chunk; a frame of the next or "
+            f"last state's animation (that word, much larger, smaller or off its place) is part of that state: give "
+            f"the chunk both ids (T4-T5), so it begins (ends) on this frame"
         )
     nin = sum(1 for st in rows if st.get("changes_inside"))
     if nin:
@@ -748,7 +997,7 @@ def cmd_text(a):
         if lo + 0.02 < P["seam"] < hi - 0.02:
             print(
                 f"  This box crosses the seam between the panes of {P['id']} (at {P['seam']:.3f}, "
-                f"{fmt_t(P['on'])}–{fmt_t(P['off'])}): the two pictures change at different times, so the "
+                f"{fmt_t(P['on'])}–{fmt_t(P['off'])} s): the two pictures change at different times, so the "
                 f"style of many states cannot be separated from them and is left unmeasured. The times are "
                 f"measured. A caption lying wholly on one side measures better with a box on that side; one "
                 f"that sits across the seam keeps its measured times; where `build` then has no measured "
@@ -761,7 +1010,7 @@ def cmd_text(a):
     )
     for st in rows:
         tr = (
-            f"  appears from {fmt_t(st['appearing_from'])} over {st['transition_frames']} fr"
+            f"  appears from {fmt_t(st['appearing_from'])} s over {st['transition_frames']} fr"
             if "appearing_from" in st
             else ""
         )
@@ -772,8 +1021,8 @@ def cmd_text(a):
             else ""
         )
         print(
-            f"  {st['id']:>4}{'?' if st.get('unsure') else '~' if st.get('changes_inside') else ' '}"
-            f"{fmt_t(st['on'])}–{fmt_t(st['off'])} "
+            f"  {st['id']:>4}{mark(st)}"
+            f"{fmt_t(st['on'])}–{fmt_t(st['off'])} s "
             f"{st['frames']:>3} fr{tr}{clip}"
             + ("  NO LAYER" if st.get("empty") else "")
             + (

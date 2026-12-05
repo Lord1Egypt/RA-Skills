@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "code-output-is-items-array",
+      "seeds": {
+        "Webhook": [
+          {
+            "json": {
+              "body": {
+                "value": 0,
+                "enabled": false
+              }
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "node": "Build Response",
+          "from": "Webhook"
+        }
+      ],
+      "expected": [
+        {
+          "json": {
+            "ok": true,
+            "received": {
+              "value": 0,
+              "enabled": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "respond-output-is-body-object",
+      "seeds": {
+        "Webhook": [
+          {
+            "json": {
+              "body": {
+                "value": 0,
+                "enabled": false
+              }
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "node": "Build Response",
+          "from": "Webhook"
+        },
+        {
+          "node": "Respond",
+          "from": "Build Response"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "received": {
+          "value": 0,
+          "enabled": false
+        }
+      }
+    }
+  ]
+}

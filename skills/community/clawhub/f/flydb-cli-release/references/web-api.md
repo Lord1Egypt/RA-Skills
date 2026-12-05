@@ -1,6 +1,6 @@
 # 本机 Web API 与执行记录 v1
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/web-api.md`；源码版本 0.3.9，提交 `c8cc5ff89a1f`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/web-api.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 本接口服务于 `flydb web`，不是远程管理平台或替代 MCP 的公开机器协议。
 CLI JSON 和 Plan Artifact v1 继续保持原契约。所有请求仅允许服务打印的回环来源；
@@ -36,6 +36,10 @@ POST 操作提交成功返回 HTTP 200 和 Run 快照，不代表数据库执行
 discover 使用 `paths` 数组；duplicate 使用 `sourceId/configPath`。0.3.9 起可携带源文件的 `revision` 和 `values` 差异补丁。
 `inherit: true` 时生成引用源文件的环境配置，仅保存覆盖值；删除继承键需要使用独立副本。显示元数据是可选的，
 同一真实文件路径去重。配置内容保存到原文件，登记只保存路径和显示信息。
+
+紧凑 bootstrap 的 `latestMigrations` 按配置 ID 返回最近一条可归属的迁移运行摘要（ID、执行状态、开始/结束时间），
+不受最近 200 条列表窗口限制。没有可归属记录的配置没有条目；旧记录没有配置 ID 时才按配置路径归属。
+检查、预演与核验不替代迁移的执行状态，报告由原运行 ID 读取。
 
 bootstrap 的 `groups` 为有序分组名称数组，包括空分组；旧登记的 profile.group 自动纳入列表。
 `POST /groups` 输入 `action`：create 使用 `newName`；rename 使用 `name/newName`；delete 使用 `name`；

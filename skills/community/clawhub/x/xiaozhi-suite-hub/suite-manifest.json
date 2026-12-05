@@ -1,0 +1,21 @@
+{
+  "suiteId": "xiaozhi-suite-hub",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-skill-coordinator",
+  "subskills": [
+    "subskills/xiaozhi-learning-dna/SKILL.md",
+    "subskills/xiaozhi-correction-notebook/SKILL.md",
+    "subskills/xiaozhi-im-reminder/SKILL.md",
+    "subskills/xiaozhi-feynman-learning/SKILL.md",
+    "subskills/xiaozhi-weekly-review/SKILL.md",
+    "subskills/xiaozhi-cornell-notes/SKILL.md",
+    "subskills/xiaozhi-skill-coordinator/SKILL.md",
+    "subskills/xiaozhi-learning-plan/SKILL.md",
+    "subskills/xiaozhi-time-focus-coach/SKILL.md",
+    "subskills/xiaozhi-cross-subject-detective/SKILL.md",
+    "subskills/xiaozhi-interest-explorer/SKILL.md",
+    "subskills/xiaozhi-bridge-planner/SKILL.md",
+    "subskills/xiaozhi-openbook-coach/SKILL.md"
+  ]
+}

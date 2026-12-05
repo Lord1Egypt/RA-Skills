@@ -1,287 +1,91 @@
 # Plutio PowerShell 7 Workflows
 
-Complete examples using PowerShell 7 for common Plutio task management workflows.
+The workflows from [examples.md](examples.md) in PowerShell 7. The same rules apply: credentials
+come from the environment, changes run only after the user has agreed, and results are shown in the
+conversation, never sent anywhere except the Plutio API.
 
-## Setup & Environment Variables
+## Setup
 
-Store credentials securely, and give them to the CLI through the environment, never as arguments. The CLI caches the access token locally (~1 hour). In OpenClaw, set them in the skill's settings; in a terminal:
+In OpenClaw, set `PLUTIO_SUBDOMAIN`, `PLUTIO_APP_KEY` and `PLUTIO_SECRET` in the skill's settings.
+In a terminal, read the secrets without echo:
 
 ```powershell
-# Set environment variables (for your session), read without echo so nothing lands in your history
-$env:PLUTIO_SUBDOMAIN = "grewing"
+$env:PLUTIO_SUBDOMAIN = "your-subdomain"
 $env:PLUTIO_APP_KEY = Read-Host -MaskInput 'Plutio app key'
 $env:PLUTIO_SECRET = Read-Host -MaskInput 'Plutio secret'
-
-# Every example below then runs without credential flags
+$cli = "$env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py"
+python3 $cli list-projects
 ```
 
-Without the variables, the CLI asks for the credentials with a hidden prompt, or reads them from stdin with `--credentials-stdin` (two lines: app key, then secret).
+Without the variables, the CLI asks with a hidden prompt, or reads two lines (app key, then secret)
+from stdin with `--credentials-stdin`.
 
-## Workflow 1: Check Today's Tasks
+Each `list-*` call returns one page (50 items by default, `--limit` up to 1000). The workflows
+below use `--limit 1000`; for larger projects, repeat with `--skip 1000`, ... until a page comes
+back shorter, or say that the result covers only the first page.
 
-List all open tasks due today:
+## Workflow 1: Today's open tasks in a project
 
 ```powershell
-$projectId = "your_project_id"
 $today = Get-Date -Format "yyyy-MM-dd"
-
-# Get all open tasks in a project
-python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
-  --project-id $projectId `
-  --subdomain grewing `
-  --status open `
-  --json | ConvertFrom-Json | Where-Object { $_.dueDate -like "$today*" }
+$tasks = python3 $cli list-tasks --project-id "PROJECT_ID" --limit 1000 --status open --json | ConvertFrom-Json
+$tasks | Where-Object { "$($_.dueDate)".StartsWith($today) } | Select-Object -ExpandProperty title
 ```
 
-## Workflow 2: Create a Task from Variables
+## Workflow 2: Create a task the user described
 
-Programmatically create a task with dynamic values:
+Show the title, board, column and due date first; create it once the user agrees:
 
 ```powershell
-$projectId = "your_project_id"
-$taskTitle = "New Task: $(Get-Date -Format 'ddd, MMM d')"
-$dueDate = (Get-Date).AddDays(7).ToString("yyyy-MM-dd")
-
-python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py create-task `
-  --project-id $projectId `
-  --title $taskTitle `
-  --description "Automatically created task" `
-  --due-date $dueDate `
-  --priority "medium" `
-  --status "open" `
-  --subdomain grewing
+python3 $cli create-task --title "Prepare notes for the client meeting" `
+  --board-id "BOARD_ID" --group-id "GROUP_ID" --due-date "2026-03-15" --dry-run
 ```
 
-## Workflow 3: Batch Close Tasks
-
-Close all high-priority tasks in a project:
+## Workflow 3: Close several tasks, with one confirmation
 
 ```powershell
-$projectId = "your_project_id"
+$open = python3 $cli list-tasks --project-id "PROJECT_ID" --limit 1000 --status open --json | ConvertFrom-Json
+$open | Where-Object priority -eq "high" | Select-Object _id, title    # show this list to the user
 
-# Get all high-priority open tasks
-$tasks = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
-  --project-id $projectId `
-  --subdomain grewing `
-  --json | ConvertFrom-Json | Where-Object { $_.priority -eq "high" }
-
-# Close each task
-foreach ($task in $tasks) {
-  Write-Host "Closing: $($task.title)"
-  python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py update-task `
-    --task-id $task._id `
-    --status "closed" `
-    --subdomain grewing
+# preview every change and show all of them to the user together
+foreach ($id in @("ID_1", "ID_2")) {
+  python3 $cli update-task --task-id $id --status closed --dry-run
 }
+# after the user has approved exactly this list, run each with its own code:
+python3 $cli update-task --task-id ID_1 --status closed --confirm CODE_1
 ```
 
-## Workflow 4: Find and Assign Task to Person
+## Workflow 4: Assign a task to a person
 
-Search for a person by name, then assign a task:
+`list-people` returns names, emails and IDs; use it to find the ID and don't repeat emails unless
+asked.
 
 ```powershell
-$projectId = "your_project_id"
-$taskId = "your_task_id"
-$searchName = "John"
-
-# List all people and find by name
-$person = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-people `
-  --subdomain grewing `
-  --json | ConvertFrom-Json | Where-Object { $_.name.first -eq $searchName } | Select-Object -First 1
-
-if ($person) {
-  Write-Host "Found: $($person.name.first) $($person.name.last) ($($person._id))"
-  
-  # Assign task
-  python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py update-task `
-    --task-id $taskId `
-    --assignee-id $person._id `
-    --subdomain grewing
-} else {
-  Write-Host "Person not found: $searchName"
-}
+$people = python3 $cli list-people --json | ConvertFrom-Json
+$person = $people | Where-Object { $_.name.first -eq "John" } | Select-Object -First 1
+if ($person) { python3 $cli update-task --task-id "TASK_ID" --assignee-id $person._id --dry-run }
 ```
 
-## Workflow 5: Daily Task Summary to Console
-
-Get a daily briefing of all tasks (overdue, due today, due this week):
+## Workflow 5: High-priority summary for the user
 
 ```powershell
-$projectId = "your_project_id"
-$today = Get-Date
-$nextWeek = $today.AddDays(7)
-
-# Get all tasks
-$tasks = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
-  --project-id $projectId `
-  --subdomain grewing `
-  --json | ConvertFrom-Json
-
-# Categorize
-$overdue = $tasks | Where-Object { [datetime]$_.dueDate -lt $today }
-$dueToday = $tasks | Where-Object { [datetime]$_.dueDate -like "$($today.ToString('yyyy-MM-dd'))*" }
-$dueThisWeek = $tasks | Where-Object { 
-  $d = [datetime]$_.dueDate
-  $d -ge $today -and $d -le $nextWeek 
-}
-
-Write-Host "━━━ PLUTIO DAILY BRIEFING ━━━`n"
-
-if ($overdue) {
-  Write-Host "🔴 OVERDUE:" -ForegroundColor Red
-  $overdue | ForEach-Object { Write-Host "  • $($_.title) (was due $($_.dueDate.Split('T')[0]))" }
-}
-
-if ($dueToday) {
-  Write-Host "`n🟡 DUE TODAY:" -ForegroundColor Yellow
-  $dueToday | ForEach-Object { Write-Host "  • $($_.title)" }
-}
-
-if ($dueThisWeek) {
-  Write-Host "`n🟢 DUE THIS WEEK:" -ForegroundColor Green
-  $dueThisWeek | ForEach-Object { Write-Host "  • $($_.title) (due $($_.dueDate.Split('T')[0]))" }
-}
-
-Write-Host "`n━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+$tasks = python3 $cli list-tasks --project-id "PROJECT_ID" --limit 1000 --status open --json | ConvertFrom-Json
+$tasks | Where-Object priority -eq "high" | ForEach-Object { "- $($_.title)" }
 ```
 
-## Workflow 6: List All Projects with Task Count
-
-Get a summary of projects and how many tasks each has:
+## Workflow 6: Update custom fields
 
 ```powershell
-# Get all projects
-$projects = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-projects `
-  --subdomain grewing `
-  --json | ConvertFrom-Json
-
-Write-Host "📋 PROJECTS SUMMARY`n"
-
-foreach ($project in $projects) {
-  # Get task count for this project
-  $tasks = python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py list-tasks `
-    --project-id $project._id `
-    --subdomain grewing `
-    --json | ConvertFrom-Json
-  
-  $taskCount = if ($tasks -is [array]) { $tasks.Count } else { 1 }
-  Write-Host "$($project.name): $taskCount tasks"
-}
+python3 $cli update-task --task-id "TASK_ID" --custom-fields '{"status_custom":"in_progress"}' --dry-run
 ```
 
-## Workflow 7: Update Multiple Task Fields at Once
+## Checking for errors
 
-Update a task with multiple fields in one call:
+`python3` sets `$LASTEXITCODE`: 0 on success, 1 for an API error, 2 for missing credentials or an
+invalid argument. Messages never contain the credentials. Local argument errors never repeat the
+values you passed; errors from the Plutio API are shown as Plutio returns them and may quote them.
 
 ```powershell
-$taskId = "your_task_id"
-
-python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py update-task `
-  --task-id $taskId `
-  --status "in_progress" `
-  --priority "high" `
-  --due-date "2026-03-20" `
-  --description "Updated description with more details" `
-  --subdomain grewing
+python3 $cli list-projects
+if ($LASTEXITCODE -ne 0) { Write-Warning "plutio-cli failed with exit code $LASTEXITCODE" }
 ```
-
-## Workflow 8: Create Task with Custom Fields
-
-Add a task with custom field values:
-
-```powershell
-$projectId = "your_project_id"
-
-# Custom fields as JSON (replace with your field IDs)
-$customFields = ConvertTo-Json @{
-  "field_id_1" = "value1"
-  "field_id_2" = "value2"
-}
-
-python3 $env:USERPROFILE\.openclaw\workspace\skills\plutio\scripts\plutio-cli.py create-task `
-  --project-id $projectId `
-  --title "Task with Custom Data" `
-  --description "Task containing custom field data" `
-  --priority "medium" `
-  --custom-fields $customFields `
-  --subdomain grewing
-```
-
-## Workflow 9: Scheduled Daily Check (Windows Task Scheduler)
-
-Create a PowerShell script and schedule it with Windows Task Scheduler:
-
-**File: `C:\Scripts\plutio-daily-check.ps1`**
-```powershell
-# Plutio Daily Check Script
-$env:PLUTIO_SUBDOMAIN = "grewing"
-# Credentials come from a secret vault (Microsoft.PowerShell.SecretManagement), never from this file:
-$env:PLUTIO_APP_KEY = Get-Secret -Name PlutioAppKey -AsPlainText
-$env:PLUTIO_SECRET = Get-Secret -Name PlutioSecret -AsPlainText
-
-# Run the daily briefing workflow
-& "C:\Scripts\plutio-daily-briefing.ps1"
-
-# Optional: Log to file
-Add-Content -Path "C:\Logs\plutio.log" -Value "$(Get-Date): Daily check completed"
-```
-
-**To schedule (PowerShell as Admin):**
-```powershell
-$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-File C:\Scripts\plutio-daily-check.ps1"
-$trigger = New-ScheduledTaskTrigger -Daily -At 9:00AM
-Register-ScheduledTask -Action $action -Trigger $trigger -TaskName "Plutio-Daily-Check" -Description "Check Plutio tasks daily"
-```
-
-## Error Handling in PowerShell
-
-### Check Command Success
-```powershell
-$result = python3 ... 2>&1
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "Error occurred!" -ForegroundColor Red
-  Write-Host $result
-} else {
-  Write-Host "Success!" -ForegroundColor Green
-}
-```
-
-### Parse and Handle JSON Errors
-```powershell
-try {
-  $tasks = python3 ... `
-    --json | ConvertFrom-Json
-} catch {
-  Write-Host "Failed to parse response: $_" -ForegroundColor Red
-}
-```
-
-### Retry Logic
-```powershell
-$maxRetries = 3
-$retry = 0
-
-while ($retry -lt $maxRetries) {
-  try {
-    $result = python3 ... --json | ConvertFrom-Json
-    break
-  } catch {
-    $retry++
-    if ($retry -lt $maxRetries) {
-      Write-Host "Retry $retry/$maxRetries..."
-      Start-Sleep -Seconds 5
-    }
-  }
-}
-```
-
-## Performance Tips
-
-- **Batch operations**: Use loops to process multiple items instead of individual calls
-- **Cache results**: Store `list-projects` results in variables to avoid repeated calls
-- **JSON parsing**: Use `ConvertFrom-Json` only when needed
-- **Error suppression**: Add `2>$null` to suppress error output if expected
-
----
-
-*Last updated: 2026-03-01*

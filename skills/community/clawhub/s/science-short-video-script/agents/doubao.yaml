@@ -1,0 +1,7 @@
+interface:
+  display_name: "儿童科普分镜脚本"
+  short_description: "输入主题或科普文案，产出5镜分镜脚本、封面与发布文案"
+  default_prompt: "使用 $kids-science-short-video-script-40-50s-with-parents 帮我完成……"
+
+policy:
+  allow_implicit_invocation: true

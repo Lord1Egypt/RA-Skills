@@ -1,6 +1,4 @@
 {
-  "ownerId": "kn7c7rvvp0d7vgk1d62p4z8j3n84r3h6",
-  "slug": "baidu-vod-desubtitle",
-  "version": "1.0.2",
-  "publishedAt": 1776404895942
+  "version": "1.1.1",
+  "description": "百度智能云VOD字幕擦除工具"
 }

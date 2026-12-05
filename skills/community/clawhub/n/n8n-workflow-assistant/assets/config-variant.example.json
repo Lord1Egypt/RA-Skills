@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "constants": [
+    {
+      "node": "Config",
+      "name": "apiUrl",
+      "expected": "",
+      "value": "https://api.example.invalid/query"
+    },
+    {
+      "node": "Config",
+      "name": "contractReady",
+      "expected": false,
+      "value": true
+    }
+  ]
+}

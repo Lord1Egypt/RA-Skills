@@ -1,0 +1,185 @@
+{
+  "bundleVersion": "1.0.2",
+  "checkedOn": "2026-12-04",
+  "source": "https://portal.safesellai.com/mcp",
+  "tools": [
+    {
+      "name": "sellerstar_get_skill_guide",
+      "description": "免费（0 积分）读取塞星 SellerStar 智能体配套 Skill 操作规范。专为豆包、托管 WorkBuddy 等未安装本地 Skill 文件的客户端设计，一键载入最新自定义选项向导、双模板流程、9 大异常自救指南与全站接口规范。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "sop",
+              "listing-wizard",
+              "templates",
+              "exceptions",
+              "operations",
+              "connect",
+              "all"
+            ],
+            "default": "sop",
+            "description": "默认 sop 全流程精简版，也可指定专项主题或 all"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_whoami",
+      "description": "查询当前登录身份、租户角色（owner/admin/operations/procurement/viewer）、鉴权方式（Portal API Key / JWT 及是否只读）、可见店铺列表及授权状态、积分与品牌扫描余额。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_manage_api_keys",
+      "description": "管理用于 MCP 与 CLI 的 Portal API Key（sxk_live_...）：list 查看、create 创建（可选 scopeMode='full'|'read_only' 与过期天数）、revoke 吊销。注意：只读 API Key 不能创建或吊销密钥。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "create",
+              "revoke"
+            ]
+          },
+          "allTenant": {
+            "type": "boolean",
+            "default": false,
+            "description": "list 时 admin/owner 可传 true 查看全租户密钥"
+          },
+          "name": {
+            "type": "string",
+            "description": "create 时必填的密钥名称"
+          },
+          "scopeMode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read_only"
+            ],
+            "default": "full"
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "keyId": {
+            "type": "string",
+            "description": "revoke 时必填的密钥 ID"
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "revoke 时须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_portal_routes",
+      "description": "全站对齐路由发现：列出当前塞星门户全部已挂载的租户 API 路由（覆盖 Ozon listing、suppliers、WFS、选品中心、AI 图片、UPC 池、打卡/任务/邀请等全站接口，不含超管路由），并标注当前角色与 API Key 权限是否可调用。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "按模块名过滤（如 stores / listing / wfs / selection / suppliers / upc-pool / ai）"
+          },
+          "query": {
+            "type": "string",
+            "description": "按路径关键词过滤"
+          },
+          "includeWrites": {
+            "type": "boolean",
+            "default": true
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 250,
+            "default": 80
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_portal_request",
+      "description": "全站对齐通用请求工具：直接调用任意已发现的租户门户 API（严格经过真实 RBAC、store-scope、店铺授权、审计与 PII 脱敏，禁止超管与密码类字段）。高危写接口必须传 confirm:true；任意写接口支持 dryRun:true 预检。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "method",
+          "path"
+        ],
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "必须以 /api/ 开头的门户路径（不可含 /api/admin-*）"
+          },
+          "query": {
+            "type": "object",
+            "description": "URL 查询参数键值对"
+          },
+          "body": {
+            "type": "object",
+            "description": "JSON 请求体"
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "高危写操作（提交/发布/发货/取消/删除/退回等）须传 true"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅校验权限与路由安全等级，不发出实际写请求"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "examples": [
+    {
+      "tool": "sellerstar_get_skill_guide",
+      "arguments": {
+        "topic": "sop"
+      }
+    },
+    {
+      "tool": "sellerstar_whoami",
+      "arguments": {}
+    },
+    {
+      "tool": "sellerstar_portal_routes",
+      "arguments": {
+        "domain": "wfs",
+        "limit": 20
+      }
+    }
+  ]
+}

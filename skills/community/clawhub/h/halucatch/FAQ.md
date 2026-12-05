@@ -114,7 +114,7 @@ python3 -m halucatch --skill-dir . --output-dir ./ci-reports  # 完整审查出�
 
 **Q: HaluCatch 会在电脑上写文件吗？**
 
-会。审查完成后自动在 `HaluCatch/reports/` 目录生成三份报告（标准版、专业版、行动版 .md 文件）。不会修改目标 Skill 目录中的任何文件。如需自定义输出路径，使用 `--output-dir` 参数。
+会。审查完成后自动在 HaluCatch 仓库的 `halucatch/reports/` 目录生成三份报告（标准版、专业版、行动版 .md 文件）。不会修改目标 Skill 目录中的任何文件。如需自定义输出路径，使用 `--output-dir` 参数。
 
 **Q: 审查结果长什么样？**
 
@@ -152,7 +152,7 @@ python3 -m halucatch --skill-dir . --output-dir ./ci-reports  # 完整审查出�
 
 **Q: 为什么工具库型 Skill 的护栏分数看起来比分析型低？**
 
-护栏检查按类型分层——工具库型只查 5 项核心项（跳过数据来源/时效性/置信度），分析型查全 8 项。分母不同，分数不可直接比较。
+护栏检查按类型分层——代码工程分析型查全 11 项，工具库型与纯方法论型跳过「置信度/数据来源/时效性」3 项、按 8 项核心护栏评估。分母不同，分数不可直接比较。
 
 ---
 
@@ -172,7 +172,7 @@ python3 -m halucatch --skill-dir . --output-dir ./ci-reports  # 完整审查出�
 
 **Q: 为什么有些 Skill 被分类为「代码工程型」而有些是「纯方法论型」？**
 
-含 .py 文件、或 SKILL.md 中嵌入了 `\`\`\`python` 代码块、或引用了 pandas 等数据处理库的 Skill → 代码工程型（启用全四维评估）。其余 → 纯方法论型（只查方法论+护栏）。
+含 .py 文件、或 SKILL.md 中嵌入了 `\`\`\`python` 代码块、或引用了 pandas 等数据处理库的 Skill → 代码工程型（启用全五维评估）。其余 → 纯方法论型（只查方法论+护栏）。
 
 ---
 
@@ -184,7 +184,7 @@ HaluCatch 会尝试以 UTF-8 读取所有文件。如果遇到非 UTF-8 编码�
 
 **Q: 代码风险检查有哪些规则？**
 
-当前 7 条通用规则：异常处理（裸 except: pass）、浮点比较（== 0.0）、除零风险（return 中无保护除法）、硬编码阈值（固定 skiprows）、路径拼接（字符串拼路径）、静默覆盖（open 写模式无警告）、超时缺失（requests 无 timeout）。
+Python 代码 7 条规则：异常处理（裸 except: pass）、浮点比较（== 0.0）、除零风险（return 中无保护除法）、硬编码阈值（固定 skiprows）、路径拼接（字符串拼路径）、静默覆盖（open 写模式无警告）、超时缺失（requests 无 timeout）；Shell/Go/JS/TS/Ruby/Rust/Perl 另有各自规则，另有 2 条跨语言通用规则（硬编码密钥、超长行）。
 
 ---
 

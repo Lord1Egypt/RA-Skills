@@ -8,21 +8,28 @@ import os
 import re
 import socket
 import sys
-import tempfile
 import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
-from echo_cli import litepage_access, litepage_mail, litepage_referrals, transport
+from echo_cli import (
+    litepage_access,
+    litepage_comments,
+    litepage_db,
+    litepage_mail,
+    litepage_referrals,
+    litepage_update,
+    transport,
+)
 from echo_cli.client import API, APIError, checked
-from echo_cli.compat import subparsers, unlink
+from echo_cli.compat import subparsers
 from echo_cli.credentials import CredentialStore, atomic_json
 from echo_cli.litepage_bundle import bundle
 from echo_cli.litepage_feedback import submit as submit_feedback
 from echo_cli.litepage_tags import exact as exact_tag
 from echo_cli.litepage_tags import parse as parse_tags
 from echo_cli.notices import output as notice_output
-from echo_cli.qr import create_login_qr, png
+from echo_cli.qr import create_login_qr
 from echo_cli.skill_version import LITEPAGE_SKILL_VERSION
 
 DEFAULT_SERVER = "https://lightpage.hqdx.store"
@@ -111,6 +118,10 @@ def parser():
     root.add_argument("--server", default=os.getenv("LITEPAGE_SERVER", DEFAULT_SERVER))
     commands = subparsers(root, dest="command")
     litepage_referrals.commands(commands)
+    litepage_db.commands(commands)
+    commands.add_parser(
+        "update-version", help="Update this installation from the official Skill release"
+    )
     read = commands.add_parser("read", help="Read a bounded HTML document and record Agent visits")
     read.add_argument("url")
     read.add_argument("--read-id", type=uuid.UUID, default=None)
@@ -121,6 +132,7 @@ def parser():
     )
     capabilities.add_argument("name", nargs="?")
     litepage_mail.commands(commands)
+    litepage_comments.commands(commands)
     litepage_access.commands(commands)
     profile = commands.add_parser("profile", help="Read public profiles or update your own profile")
     profile_commands = subparsers(profile, dest="profile_command")
@@ -162,7 +174,9 @@ def parser():
         )
         selection = cmd.add_mutually_exclusive_group()
         selection.add_argument("--visibility", choices=["public", "private"])
-        selection.add_argument("--sharing", choices=["public", "link", "password", "approval"])
+        selection.add_argument(
+            "--sharing", choices=["public", "link", "password", "approval", "onlyme"]
+        )
         home = cmd.add_mutually_exclusive_group()
         home.add_argument(
             "--without-home",
@@ -177,6 +191,20 @@ def parser():
             action="store_true",
             help="Restore the standard Home entry",
         )
+        comments = cmd.add_mutually_exclusive_group()
+        comments.add_argument(
+            "--without-comments",
+            dest="comments_enabled",
+            action="store_false",
+            default=None,
+            help="Hide the standard comments entry; preserve on subsequent updates",
+        )
+        comments.add_argument(
+            "--with-comments",
+            dest="comments_enabled",
+            action="store_true",
+            help="Restore the standard comments entry",
+        )
         tags = cmd.add_mutually_exclusive_group()
         tags.add_argument("--tags", help="Comma-separated tags (English or Chinese comma)")
         tags.add_argument("--clear-tags", action="store_true", help="Remove all tags")
@@ -188,14 +216,6 @@ def parser():
         cmd.add_argument(
             "--check", action="store_true", help="Validate locally; no registration or upload"
         )
-    qr = commands.add_parser("qr", help="Generate a share-link PNG locally, only on request")
-    qr.add_argument("url", help="Exact published work URL")
-    qr.add_argument(
-        "--output", type=Path, required=True, help="Output PNG; missing directories are created"
-    )
-    qr.add_argument(
-        "--overwrite", action="store_true", help="Replace output after user confirmation"
-    )
     tags = commands.add_parser("tags", help="Change tags without uploading content")
     tags.add_argument("site_id", type=uuid.UUID)
     choice = tags.add_mutually_exclusive_group(required=True)
@@ -204,15 +224,12 @@ def parser():
     tags.add_argument("--revision", type=int)
     status = commands.add_parser("status")
     status.add_argument("site_id", type=uuid.UUID)
-    claim = commands.add_parser("claim", help="Get a private creator WeChat claim link")
-    claim.add_argument("site_id", type=uuid.UUID)
     listing = commands.add_parser("list")
     listing.add_argument("--limit", type=int, choices=range(1, 51), default=10, metavar="1-50")
     listing.add_argument("--cursor")
     filters = listing.add_mutually_exclusive_group()
     filters.add_argument("--tag", help="Filter by a single exact tag")
     filters.add_argument("--untagged", action="store_true")
-    commands.add_parser("usage")
     analytics = commands.add_parser("analytics", help="Read owned works' visit statistics")
     analytics.add_argument("site_id", type=uuid.UUID, nargs="?", help="Omit for all owned works")
     analytics.add_argument("--days", type=int, choices=range(1, 31), default=7, metavar="1-30")
@@ -255,43 +272,6 @@ def parser():
     commands.add_parser("bind-wechat")
     commands.add_parser("logout")
     return root
-
-
-def share_qr(url, output, overwrite=False):
-    """Encode a published work link offline, without identity or API access."""
-    target = urlparse(url)
-    if (
-        target.scheme != "https"
-        or not target.hostname
-        or target.username
-        or target.password
-        or target.query
-        or target.fragment
-        or not re.fullmatch(r"/p/(?:[a-z0-9]{8}|[0-9a-f]{32})/", target.path)
-    ):
-        raise RuntimeError("Use the exact published HTTPS work URL, not a private claim link")
-    path = output.expanduser().absolute()
-    if path.suffix.lower() != ".png":
-        raise RuntimeError("QR output must be a .png file")
-    data = png(url)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if overwrite:
-        fd, temporary = tempfile.mkstemp(prefix=".share-qr-", suffix=".png", dir=str(path.parent))
-        try:
-            with os.fdopen(fd, "wb") as stream:
-                stream.write(data)
-            os.replace(temporary, str(path))
-        finally:
-            unlink(Path(temporary))
-    else:
-        try:
-            with path.open("xb") as stream:
-                stream.write(data)
-        except FileExistsError:
-            raise FileExistsError(
-                "二维码文件已存在。请询问用户：换文件名还是覆盖？确认覆盖后才添加 --overwrite。"
-            ) from None
-    return {"url": url, "qr_path": str(path)}
 
 
 def ensure_identity(api):
@@ -355,6 +335,8 @@ def read_password(path, *, allow_empty=False):
 
 
 def sharing_hint(result):
+    if result.get("sharing") == "onlyme":
+        return "作品仅所有者可见，不可分享，访客不能申请访问。"
     if result.get("sharing") == "approval":
         return "作品需要发布者授权；访客微信登录后主动申请，获批账号可访问，转发链接不会转移权限。"
     if result.get("password_protected"):
@@ -384,6 +366,7 @@ def publish(api, args):
         for k, v in {
             "tags": tags,
             "home_enabled": args.home_enabled,
+            "comments_enabled": args.comments_enabled,
             "sharing": args.sharing,
             "visibility": args.visibility,
             "description": args.description,
@@ -500,6 +483,11 @@ def publish(api, args):
     if password is not None and not result.get("password_protected"):
         raise RuntimeError("Server did not confirm password protection; do not share the URL")
     if result["status"] == "ready" and result["deployment_id"] == record["deployment_id"]:
+        if (
+            record.get("options", {}).get("sharing") == "onlyme"
+            and result.get("sharing") != "onlyme"
+        ):
+            raise RuntimeError("Server did not confirm owner-only access; do not share the URL")
         # Fresh unauthenticated connection: never leak platform credentials to uploaded HTML.
         probe_url = result.get("content_url") or result["url"]
         url = urlparse(probe_url)
@@ -518,7 +506,15 @@ def publish(api, args):
         try:
             with transport.Client(timeout=15, follow_redirects=False) as visitor:
                 response = visitor.head(probe_url)
-            if result.get("sharing") == "approval":
+            if result.get("sharing") == "onlyme":
+                if (
+                    response.status_code not in (303, 404)
+                    or response.headers.get("x-litepage-onlyme-protected") != "1"
+                ):
+                    raise RuntimeError(
+                        "Owner-only protection was not verified; do not share the URL"
+                    )
+            elif result.get("sharing") == "approval":
                 if (
                     response.status_code != 303
                     or response.headers.get("x-litepage-approval-protected") != "1"
@@ -563,6 +559,8 @@ def publish(api, args):
 
 
 def execute(api, args):
+    if args.command == "db":
+        return litepage_db.execute(api, args)
     if args.command == "referral":
         return litepage_referrals.execute(api, args, ensure_identity)
     if args.command == "profile":
@@ -700,12 +698,12 @@ def execute(api, args):
             authenticated=True,
             json={"sharing": args.value, "password": password, "expected_revision": args.revision},
         )
+    if args.command == "comments":
+        return litepage_comments.execute(api, args)
     if args.command in {"author", "mail"}:
         return litepage_mail.execute(api, args, ensure_identity)
     if args.command == "feedback":
         return submit_feedback(api, args)
-    if args.command == "qr":
-        return share_qr(args.url, args.output, args.overwrite)
     if args.command in {"publish", "update"}:
         return publish(api, args)
     if args.command == "password":
@@ -738,10 +736,6 @@ def execute(api, args):
         return result
     if args.command == "status":
         return api.request("GET", f"/v1/hosting/sites/{args.site_id}", authenticated=True)
-    if args.command == "claim":
-        return claim_handoff(
-            api, api.request("POST", f"/v1/hosting/sites/{args.site_id}/claim", authenticated=True)
-        )
     if args.command == "unpublish":
         return api.request(
             "PUT",
@@ -761,8 +755,6 @@ def execute(api, args):
             authenticated=True,
             json={"confirmation_token": args.confirm_token},
         )
-    if args.command == "usage":
-        return api.request("GET", "/v1/hosting/usage", authenticated=True)
     if args.command == "analytics":
         path = (
             f"/v1/hosting/sites/{args.site_id}/analytics"
@@ -785,9 +777,19 @@ def execute(api, args):
 
 def main():
     args = parser().parse_args()
+    if args.command == "update-version":
+        try:
+            print(json.dumps(litepage_update.update(), ensure_ascii=False))
+        except (RuntimeError, OSError, ValueError) as exc:
+            print(
+                json.dumps({"error": {"code": "skill_update_failed", "message": str(exc)}}),
+                file=sys.stderr,
+            )
+            raise SystemExit(1) from None
+        return
     server = args.server.rstrip("/")
     origin = urlparse(server)
-    if args.command != "qr" and (
+    if (
         origin.scheme != "https"
         or not origin.hostname
         or origin.username
@@ -803,9 +805,8 @@ def main():
         raise SystemExit(1)
     api = None
     try:
-        if args.command != "qr":
-            store = credential_store(server, os.getenv("LITEPAGE_CONFIG_DIR", "~/.config/litepage"))
-            api = LitePageAPI(server, store)
+        store = credential_store(server, os.getenv("LITEPAGE_CONFIG_DIR", "~/.config/litepage"))
+        api = LitePageAPI(server, store)
         result = execute(api, args)
         print(json.dumps(notice_output(result, api), ensure_ascii=False))
     except APIError as exc:

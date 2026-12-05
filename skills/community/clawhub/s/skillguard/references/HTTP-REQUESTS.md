@@ -6,7 +6,7 @@
 API_ROOT="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}/api/v1"
 
 curl --fail-with-body "$API_ROOT/skillguard/audit" \
-  -H "Authorization: Bearer ${SKILLGUARD_API_KEY:-$AI_SKILLS_API_KEY}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$SKILLGUARD_API_KEY}" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: audit-uuid-001" \
   -d '{

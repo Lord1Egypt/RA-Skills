@@ -143,24 +143,144 @@ export async function writeJsonl(records, output) {
   return lines.length;
 }
 
-function similarity(left, right) {
-  const a = canonicalText(left).toLocaleLowerCase("en-US");
-  const b = canonicalText(right).toLocaleLowerCase("en-US");
-  if (a === b) return 1;
-  if (!a.length || !b.length) return 0;
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let row = 1; row <= a.length; row += 1) {
-    const current = [row];
-    for (let column = 1; column <= b.length; column += 1) {
-      current[column] = Math.min(
-        current[column - 1] + 1,
-        previous[column] + 1,
-        previous[column - 1] + (a[row - 1] === b[column - 1] ? 0 : 1),
-      );
+const JACCARD_METHOD = "token-jaccard-prefix-filter";
+const ALL_PAIRS_METHOD = "all-pairs-token-jaccard";
+
+function comparisonKey(text) {
+  return canonicalText(text).toLocaleLowerCase("en-US");
+}
+
+function tokensOf(key) {
+  const words = key.match(/[\p{L}\p{N}]+/gu) || [];
+  const tokens = [];
+  for (const word of words) {
+    if (word.length <= 32) {
+      tokens.push(`w:${word}`);
+      continue;
     }
-    previous = current;
+    const width = 8;
+    for (let index = 0; index + width <= word.length; index += width) {
+      tokens.push(`g:${word.slice(index, index + width)}`);
+    }
+    if (word.length % width !== 0) tokens.push(`g:${word.slice(word.length - width)}`);
   }
-  return 1 - previous[b.length] / Math.max(a.length, b.length);
+  if (!tokens.length && key) {
+    const compact = key.replace(/\s+/gu, "");
+    const width = Math.min(2, compact.length);
+    for (let index = 0; index < compact.length; index += 1) {
+      tokens.push(`c:${compact.slice(index, index + width)}`);
+    }
+  }
+  return [...new Set(tokens)];
+}
+
+function jaccard(left, right) {
+  if (!left.length || !right.length) return 0;
+  const rightSet = new Set(right);
+  let intersection = 0;
+  for (const token of left) if (rightSet.has(token)) intersection += 1;
+  const union = new Set([...left, ...right]).size;
+  return union === 0 ? 0 : intersection / union;
+}
+
+function belowExact(score) {
+  if (!Number.isFinite(score) || score <= 0) return 0;
+  const capped = score >= 0.99995 ? 0.9999 : score;
+  const reported = Number(capped.toFixed(4));
+  return reported >= 1 ? 0.9999 : reported;
+}
+
+// Similarity 1 is reserved for full normalized text. A shared prefix, including
+// a 10k-character slice, is never reported as an exact or complete match.
+export function approximateSimilarity(left, right) {
+  const leftKey = comparisonKey(left);
+  const rightKey = comparisonKey(right);
+  if (leftKey === rightKey) {
+    return { similarity: 1, method: "normalized-equality", complete_text: true };
+  }
+  return {
+    similarity: belowExact(jaccard(tokensOf(leftKey), tokensOf(rightKey))),
+    method: "token-jaccard",
+    complete_text: false,
+  };
+}
+
+function prefixLength(size, threshold) {
+  if (size <= 0) return 0;
+  const needed = Math.ceil((threshold * size) - 1e-12);
+  const length = size - needed + 1;
+  if (length < 1) return 1;
+  if (length > size) return size;
+  return length;
+}
+
+function compareTokens(frequency, left, right) {
+  const byFrequency = (frequency.get(left) || 0) - (frequency.get(right) || 0);
+  if (byFrequency !== 0) return byFrequency;
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+}
+
+function collectCandidates(records, tokenSets, threshold) {
+  const count = records.length;
+  const pairs = [];
+  const sameHash = (left, right) => records[left].content_hash === records[right].content_hash;
+  if (threshold === 0) {
+    for (let left = 0; left < count; left += 1) {
+      for (let right = left + 1; right < count; right += 1) {
+        if (!sameHash(left, right)) pairs.push([left, right]);
+      }
+    }
+    return { pairs, method: ALL_PAIRS_METHOD };
+  }
+  const frequency = new Map();
+  for (const tokens of tokenSets) {
+    for (const token of tokens) frequency.set(token, (frequency.get(token) || 0) + 1);
+  }
+  const prefixes = tokenSets.map((tokens) => [...tokens]
+    .sort((left, right) => compareTokens(frequency, left, right))
+    .slice(0, prefixLength(tokens.length, threshold)));
+  const postings = new Map();
+  for (let index = 0; index < prefixes.length; index += 1) {
+    for (const token of prefixes[index]) {
+      const bucket = postings.get(token);
+      if (bucket) bucket.push(index);
+      else postings.set(token, [index]);
+    }
+  }
+  for (let left = 0; left < count; left += 1) {
+    const seen = new Set();
+    for (const token of prefixes[left]) {
+      for (const right of postings.get(token) || []) {
+        if (right <= left || seen.has(right)) continue;
+        seen.add(right);
+        if (!sameHash(left, right)) pairs.push([left, right]);
+      }
+    }
+  }
+  pairs.sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+  return { pairs, method: JACCARD_METHOD };
+}
+
+function coverageStatement({ truncated, performed, candidateCount, coverage, pairSpace }) {
+  const editDistance = "This scan does not compute character-level edit distance.";
+  if (truncated) {
+    return [
+      `Incomplete token-Jaccard scan: scored ${performed} of ${candidateCount}`,
+      `candidates that could meet the threshold (coverage ${coverage}).`,
+      `Pair space is ${pairSpace}.`,
+      "Unscored candidates are not evidence that those pairs are unique.",
+      editDistance,
+    ].join(" ");
+  }
+  return [
+    `Complete token-Jaccard scan: scored all ${candidateCount}`,
+    "candidates that could meet the threshold.",
+    `Pair space is ${pairSpace}.`,
+    "Pairs outside that candidate set cannot meet the threshold under token-Jaccard.",
+    editDistance,
+  ].join(" ");
 }
 
 function sortedCounts(values) {
@@ -171,7 +291,6 @@ function sortedCounts(values) {
 export function auditRecords(records, {
   approximateThreshold = 0.9,
   maxComparisons = 10_000,
-  maxTextLength = 10_000,
 } = {}) {
   if (!(approximateThreshold >= 0 && approximateThreshold <= 1)) {
     throw new RangeError("approximateThreshold must be between 0 and 1");
@@ -184,28 +303,39 @@ export function auditRecords(records, {
   const hashes = new Map();
   records.forEach((record, index) => hashes.set(record.content_hash, [...(hashes.get(record.content_hash) || []), index]));
   const exactGroups = [...hashes.values()].filter((group) => group.length > 1).sort((a, b) => a[0] - b[0]);
+  const keys = records.map((record) => comparisonKey(record.text));
+  const tokenSets = keys.map((key) => tokensOf(key));
+  const { pairs, method } = collectCandidates(records, tokenSets, approximateThreshold);
+  const scoredPairs = pairs.slice(0, maxComparisons);
   const approximate = [];
-  let comparisons = 0;
-  outer: for (let left = 0; left < records.length; left += 1) {
-    for (let right = left + 1; right < records.length; right += 1) {
-      if (records[left].content_hash === records[right].content_hash) continue;
-      if (comparisons >= maxComparisons) break outer;
-      comparisons += 1;
-      const score = similarity(records[left].text.slice(0, maxTextLength), records[right].text.slice(0, maxTextLength));
-      if (score >= approximateThreshold) {
-        approximate.push({ indices: [left, right], similarity: Number(score.toFixed(4)) });
-      }
+  for (const [left, right] of scoredPairs) {
+    const scored = keys[left] === keys[right]
+      ? { similarity: 1, method: "normalized-equality", complete_text: true }
+      : {
+        similarity: belowExact(jaccard(tokenSets[left], tokenSets[right])),
+        method: "token-jaccard",
+        complete_text: false,
+      };
+    if (scored.similarity >= approximateThreshold) {
+      approximate.push({ indices: [left, right], ...scored });
     }
   }
-  const allNonExactPairs = records.length * (records.length - 1) / 2
-    - [...hashes.values()].reduce((total, group) => total + group.length * (group.length - 1) / 2, 0);
-  const approximateTruncated = comparisons < allNonExactPairs;
-  const approximateCoverage = allNonExactPairs === 0
+  const pairSpace = (records.length * (records.length - 1) / 2)
+    - [...hashes.values()].reduce((total, group) => total + (group.length * (group.length - 1) / 2), 0);
+  const candidateCount = pairs.length;
+  const performed = scoredPairs.length;
+  const approximateTruncated = performed < candidateCount;
+  const approximateCoverage = candidateCount === 0
     ? 1
-    : Number((comparisons / allNonExactPairs).toFixed(6));
-  const warnings = approximateTruncated
-    ? [`approximate duplicate scan incomplete: ${comparisons}/${allNonExactPairs} candidate pairs compared`]
-    : [];
+    : Number((performed / candidateCount).toFixed(6));
+  const statement = coverageStatement({
+    truncated: approximateTruncated,
+    performed,
+    candidateCount,
+    coverage: approximateCoverage,
+    pairSpace,
+  });
+  const warnings = approximateTruncated ? [statement] : [];
   return {
     total: records.length,
     counts: {
@@ -219,15 +349,20 @@ export function auditRecords(records, {
     approximate_text_duplicates: approximate,
     approximate_threshold: approximateThreshold,
     approximate_comparisons: {
-      performed: comparisons,
+      method,
+      performed,
       limit: maxComparisons,
-      total_candidates: allNonExactPairs,
+      total_candidates: candidateCount,
+      pair_space: pairSpace,
       truncated: approximateTruncated,
       coverage: approximateCoverage,
+      exhaustive_edit_distance: false,
+      coverage_statement: statement,
     },
     completeness: {
       exact_audit_complete: true,
       approximate_audit_complete: !approximateTruncated,
+      exhaustive_edit_distance: false,
     },
     coverage: {
       approximate_comparisons: approximateCoverage,
@@ -238,6 +373,12 @@ export function auditRecords(records, {
 
 function markdownText(text) {
   return String(text).replaceAll("\r", "").trim();
+}
+
+function dailyEntry(text) {
+  const body = markdownText(text);
+  if (!body.includes("\n")) return `- ${body}`;
+  return body;
 }
 
 function provenanceMarker(record) {
@@ -293,7 +434,7 @@ export function renderMemoryCore(records) {
       "",
       ...values.flatMap((record) => [
         provenanceMarker(record),
-        `- ${markdownText(record.text)}`,
+        dailyEntry(record.text),
       ]),
       "",
     ];

@@ -12,9 +12,9 @@ _TEMPLATE_SYNTAX = re.compile(r'\{\{|\{%|<%=|%>')
 
 def check_guardrails(info, skill_type='code-engineered'):
     """护栏评估：检查解读规则是否到位，防止 AI 自信地输出错误结论。
-    code-engineered 分析型: 全 8 项（置信度/数据来源/时效性 全查）;
-    code-engineered 工具库型: 精简 5 项（跳过置信度/数据来源/时效性）;
-    methodology 型: 精简 5 项（同上）。"""
+    code-engineered 分析型: 全 11 项（置信度/数据来源/时效性 全查）;
+    code-engineered 工具库型: 精简 8 项（跳过置信度/数据来源/时效性）;
+    methodology 型: 精简 8 项（同上）。"""
     md = info['skill_md']
     issues = []
 

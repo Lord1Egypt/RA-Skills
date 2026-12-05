@@ -7,7 +7,8 @@ Chrome 157 (Google's arm64 build) on 2026-11-16. Background:
 ## Choose a browser and a mode
 
 Defaults come from `~/.local/bin/metacomputer browser` (out of the box:
-Firefox, human mode, human pacing). Words in the request override them.
+Firefox, human mode, human pacing). Words in the request override them. This file is an Ubuntu computer's browsers
+(Firefox, Chrome, GNOME Web); a macOS computer has Safari, in human mode only: [MACOS-DESKTOP.md](MACOS-DESKTOP.md#safari).
 
 | Mode | What the agent does | Browsers | Use it for |
 | --- | --- | --- | --- |

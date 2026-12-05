@@ -1,7 +1,9 @@
 ---
 name: useapi-muse
 description: Make Meta Muse AI images and 10-second videos with sound and spoken dialogue (muse.ai, Meta's AI agent) on your own Muse account, the free plan included, through the useapi.net Muse API, a third-party paid API not affiliated with Meta. Text to image, combine up to 9 photos into one picture, edit an image, restore and colorize an old photo, image to video that makes a photo talk, and video to video such as swapping a person in a clip. Saves the .webp or .mp4. Use when the user asks for a Muse or Meta Muse image or video, a talking photo, an old photo restored or animated, or a person swapped in a video. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.0
+version: 1.0.1
+permissions:
+  - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-muse-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-muse
 metadata:
   author: useapi.net

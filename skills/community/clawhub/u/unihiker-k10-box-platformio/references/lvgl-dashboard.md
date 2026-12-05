@@ -31,6 +31,81 @@ do not mix repeated Canvas redraws with the same LVGL screen.
 Update label text or other changed widgets only. Full-screen clearing in the
 sensor loop causes visible flicker.
 
+## Fonts: the prebuilt library only ships 14 px
+
+LVGL is not compiled from `libraries/lvgl`. The K10 framework links a prebuilt
+`tools/sdk/esp32s3/lib/liblvgl.a` that defines exactly one font, `lv_font_montserrat_14`:
+
+```bash
+nm --defined-only ~/.platformio/packages/framework-arduinounihiker/tools/sdk/esp32s3/lib/liblvgl.a \
+  | grep montserrat     # one symbol, no 16/20/28/36
+```
+
+Every other size exists there only as an undefined reference, so:
+
+- Editing the framework `libraries/lvgl/lv_conf.h` to enable `LV_FONT_MONTSERRAT_28`, or
+  shipping your own `lv_conf.h` with `-DLV_CONF_INCLUDE_SIMPLE`, changes only your own
+  translation units. The build then fails at link time with
+  `undefined reference to lv_font_montserrat_28`.
+- Hand-written `LV_FONT_DECLARE(...)` does not help either: the declaration compiles, the
+  glyph data is simply not in the archive.
+
+If 14 px is enough, use `lv_font_montserrat_14` and skip all of this. For a dashboard that
+needs large numbers, generate the sizes you need as ordinary source files — the framework
+ships the TTF and Node is usually already installed:
+
+```bash
+TTF=~/.platformio/packages/framework-arduinounihiker/libraries/lvgl/scripts/built_in_font/Montserrat-Medium.ttf
+for s in 16 20 28; do
+  npx --yes lv_font_conv --font "$TTF" --size $s --bpp 4 --no-compress \
+    --format lvgl --lv-include lvgl.h --range 0x20-0x7F -r 0xB0 \
+    --lv-font-name lv_font_dash_$s -o src/fonts/font_$s.c
+done
+```
+
+`--range 0x20-0x7F` covers ASCII; `-r 0xB0` adds the degree sign so `°C` renders.
+
+**`--no-compress` is mandatory.** `lv_font_conv` defaults to RLE compression
+(`bitmap_format = 1`), which this prebuilt library cannot expand. The failure is completely
+silent and easy to misdiagnose: no error, no panic, no heap problem,
+`lv_font_get_glyph_dsc()` returns plausible metrics, `lv_obj_get_width()` reports a sensible
+size — and not one pixel reaches the panel. Generate with `--no-compress`
+(`bitmap_format = 0`) and the text appears immediately.
+
+## Set the font before the text
+
+`lv_label_set_text()` caches the object extent using the font that is set at that moment.
+Changing `lv_obj_set_style_text_font()` afterwards swaps the glyphs but not the cached size,
+so a 28 px number is laid out inside the width computed for the 14 px default and is clipped
+away. Create labels through a helper that fixes the order:
+
+```cpp
+static lv_obj_t *makeLabel(lv_obj_t *parent, int x, int y, const char *txt,
+                           const lv_font_t *font, uint32_t color) {
+  lv_obj_t *l = lv_label_create(parent);
+  lv_obj_set_pos(l, x, y);
+  lv_obj_set_style_text_font(l, font, 0);            // font first
+  lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
+  lv_label_set_text(l, txt);                         // then the text
+  return l;
+}
+```
+
+This is the same class of bug as the silent RLE one: the screen shows nothing where text is
+expected while every API call reports success.
+
+## Reserve width for numbers that change length
+
+Sensor values change character count (`26.4`, `-12.5`, `2000`). A label that grows pushes its
+unit suffix and neighbouring widgets around, so the whole row twitches on every refresh. Give
+the numeric label a fixed width, right-align it, and position the unit at the resulting edge:
+
+```cpp
+lv_obj_set_width(lblTemp, 62);
+lv_obj_set_style_text_align(lblTemp, LV_TEXT_ALIGN_RIGHT, 0);
+// unit label starts at x = 12 + 62 + gap, not at a guess
+```
+
 ## Safe formatting
 
 The K10 BSP's LVGL configuration sets `LV_SPRINTF_USE_FLOAT` to `0`. Format

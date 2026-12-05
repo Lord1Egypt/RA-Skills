@@ -2,10 +2,10 @@
 
 > **English** · [简体中文](iterm2-gui-settings.zh-CN.md)
 >
-> **These three things are already written by `setup-gui.sh` (which `install.sh` calls), so
+> **These three things are already written by `setup-gui.sh` (which `hkw install` calls), so
 > you normally never click them.** The manual steps are kept here as (1) a fallback when the
 > automation did not take, and (2) a way to understand what each item changes.
-> To verify: run section 4 of `./scripts/doctor.sh`. To open the settings panel: `Cmd+,`
+> To verify: run section 4 of `./bin/hkw doctor`. To open the settings panel: `Cmd+,`
 >
 > `setup-gui.sh` writes these three with `defaults write` (plus removing the window border
 > and hiding the tab bar when there is only one tab):
@@ -32,7 +32,7 @@ the window as one flat canvas. While you are in that panel:
 
 ### 1.2 Set the default profile
 
-`install.sh` has already put `hekouwang-active-theme.json` into the DynamicProfiles folder
+`hkw install` has already put `hekouwang-active-theme.json` into the DynamicProfiles folder
 (live on save, no restart needed).
 `Settings → Profiles` → select the profile carrying the **Dynamic** tag →
 `Other Actions... → Set as Default`
@@ -111,10 +111,9 @@ defaults write -g ApplePressAndHoldEnabled -bool false
 ### 4.1 Shell Integration (official add-on)
 
 ```bash
-# Official script; review it before running.
-curl -L -o /tmp/iterm2-shell-integration.sh https://iterm2.com/shell_integration/install_shell_integration_and_utilities.sh
-# Saved to: /tmp/iterm2-shell-integration.sh
-bash /tmp/iterm2-shell-integration.sh
+# The installer downloads the official script and prints its SHA-256.
+# Only this explicit opt-in allows the downloaded script to execute.
+HKW_ASSUME_YES=1 ./bin/hkw install
 ```
 
 | Capability | How |
@@ -135,8 +134,8 @@ You can add a little transparency and blur in that profile's Window settings.
 
 ### 4.3 tmux integration mode (iTerm2 exclusive) ⭐ essential for heavy SSH users
 
-Install it first: `brew install tmux` (already part of the CLI set in `install.sh` and a
-`doctor.sh` check).
+Install it first: `brew install tmux` (already part of the CLI set in `hkw install` and a
+`hkw doctor` check).
 
 **Why it matters**: in `-CC` control mode, tmux windows and panes map to **native** iTerm2
 tabs and splits (not character art — mouse, scrolling and copying are all native). An SSH
@@ -214,8 +213,8 @@ alias ecs:prod:web="ssh -o ServerAliveInterval=60 -t root@<YOUR_SERVER_IP> 'tmux
 ### 4.4 Triggers (output-driven automation) ⭐ shipped with the profile by default
 
 **These 4 are already written into the theme profile JSON and are delivered automatically by
-`install.sh` / `theme.sh` — no GUI clicking.**
-Section 3 of `doctor.sh` checks they are there; to see or change them, go to
+`./bin/hkw install` / `./bin/hkw theme apply <theme>` — no GUI clicking.**
+Section 3 of `hkw doctor` checks they are there; to see or change them, go to
 `Settings → Profiles → Advanced → Triggers → Edit`.
 
 | Regex (excerpt) | Action | Effect |
@@ -235,12 +234,12 @@ Section 3 of `doctor.sh` checks they are there; to see or change them, go to
   ([official docs](https://iterm2.com/documentation-dynamic-profiles.html)), taken from the
   theme. The background is a **solved semantic surface** (`error_bg` / `warn_bg` /
   `success_bg`), not raw ANSI red/yellow/green; its text color is chosen to stay ≥4.5:1 —
-  which is why the highlight follows `./scripts/theme.sh` when you reskin.
+  which is why the highlight follows `./bin/hkw theme apply` when you reskin.
 - `action` is just iTerm2's trigger class name: `HighlightTrigger` / `PasswordTrigger`.
 - `partial:true` is **Instant** in the GUI (fire without waiting for a newline); a password
   prompt has no newline, so it must be Instant.
 - To change the rules: edit `triggers()` → `cd config/themes && python3 _generate.py` →
-  `./scripts/theme.sh <current theme>` → **open a new tab** (Triggers only apply to new sessions;
+  `./bin/hkw theme apply <current-theme>` → **open a new tab** (Triggers only apply to new sessions;
   existing tabs keep the old set).
 
 > Why there is no "notify me when a long job finishes": macOS notifications have a fixed
@@ -267,8 +266,8 @@ Semantic History action = `best editor` (Cursor / VS Code / … if installed).
 `setup-gui.sh` pins `CommandSelection=YES` so Cmd-click is not silently off.
 
 ```bash
-./scripts/doctor.sh --status          # semantic line must show product rules + SH=best editor
-./scripts/theme.sh <theme> && Cmd+T   # new tab required
+./bin/hkw doctor --status          # semantic line must show product rules + SH=best editor
+./bin/hkw theme apply <theme> && Cmd+T   # new tab required
 ```
 
 ### 4.5 Status bar (optional)
@@ -278,31 +277,31 @@ You can drag in CPU / memory / network / git-branch components; under the Minima
 it at the bottom with a background matching the theme.
 Heavy starship users may prefer to leave it off to avoid saying everything twice.
 
-## 5. Switching themes (use theme.sh)
+## 5. Switching themes (use `hkw theme`)
 
-This skill ships seven themes (3 community + 4 brand). **One command, live on save, no
+Hekouwang Terminal ships seven themes across Lite and Pro (3 community + 4 brand). **One command, live on save, no
 restart**:
 
 ```bash
-./scripts/theme.sh                    # theme gallery (with true-color swatches) + the current one
-./scripts/theme.sh ember           # back to the default (Ember: warm dark + warm orange cursor)
-./scripts/theme.sh voltage            # Voltage (near-black + mint cursor)
-./scripts/theme.sh tokyo-night        # Tokyo Night (also gruvbox-dark / catppuccin-mocha)
-./scripts/theme.sh --preview voltage  # look without switching: a whole fake terminal
+./bin/hkw theme list                  # theme gallery (with true-color swatches) + the current one
+./bin/hkw theme apply ember           # back to the default (Ember: warm dark + warm orange cursor)
+./bin/hkw theme apply voltage            # Voltage (near-black + mint cursor)
+./bin/hkw theme apply tokyo-night        # Tokyo Night (also gruvbox-dark / catppuccin-mocha)
+./bin/hkw theme preview voltage  # look without switching: a whole fake terminal
 ```
 
-How it works: the profiles in `config/themes/*.json` **all share one Guid**, and `theme.sh`
+How it works: the profiles in `config/themes/*.json` **all share one Guid**, and `hkw theme apply`
 copies the selected one to
 `~/Library/Application Support/iTerm2/DynamicProfiles/hekouwang-active-theme.json`, removing
 older files that would collide on that Guid. Because the Guid never changes, the "default
 profile" binding never breaks. The theme list is discovered by scanning
-`config/themes/*.json`, so adding a theme does not mean editing `theme.sh`.
+`config/themes/*.json`, so adding a theme does not mean editing `hkw theme apply`.
 
 **Adding a theme**: add a 16-color palette under `config/themes/palettes/` (a new
 `palettes/mine.py` is discovered automatically), then re-run
 `cd config/themes && python3 _generate.py` to produce the matching profile JSON. With the
 paid pack present, the same run also emits the Warp YAML, the Ghostty theme and the whole
-`ecosystem/` set, and `./scripts/theme.sh <name>` switches all of them together.
+`ecosystem/` set, and `./bin/hkw theme apply <name>` switches all of them together.
 
 ⚠️ **Never hand-edit the generated JSON/YAML** — the next run overwrites it. Change the
 palette instead.

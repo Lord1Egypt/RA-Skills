@@ -3,6 +3,16 @@
 > **只想快速上手？** 回 `SKILL.md` § TL;DR（30 秒任务路由表）——本文件仅是完整版本历史，新用户无需阅读。
 > Historical release notes. Newest first. SKILL.md § Version history keeps only the last three releases; everything older lives here (single source, no duplication).
 
+## What's new in v8.0.0
+
+- **deai_gate verdict → exit code**: the 4-layer gate printed a flagged verdict (🟡 review / 🔴 ai_suspect) while always exiting 0 — the marathon P1-3 finding (F1 "false-reassurance" family): scripts reading only the rc treated flagged texts as success. Now `pass`→0, `review`/`ai_suspect`→1; `--json` consumers are unaffected.
+- **release_smoke `--fast` is real**: the flag existed in the header and the FAST variable was assigned — and then never used. `--fast` now runs the documentation/structure-consistency section and exits (<1 s), giving install copies and CI a fast self-check that includes the "version three-ways consistent" line; full runs (no flag) are unchanged and remain the release battery; `verify_forms` switched to full runs to keep dual-form strength.
+- **Library modules speak up**: `pp_split.py` / `layers_surface.py` are import-only library modules; invoking them as CLIs silently exited 0 with no output. They now print an explicit library-usage notice and exit 2.
+- **perplexity demo status explicit**: file arguments were silently ignored while a built-in bilingual sample table printed. `--help` documents the demo-only nature and passing a file now prints a notice; real-text perplexity-proxy lives in the ai_detector main chain.
+- **`--corpus` convention documented**: `build_spectrum.py` / `calibrate_v3.py` --help now state the JSONL-per-line format and that directory paths are not accepted (a directory used to surface a bare traceback).
+
+No engine scoring changes. 零新增依赖。
+
 ## What's new in v7.9.0
 
 - **Manifest single-sourcing**: the packager no longer overwrites `data/INTEGRITY_MANIFEST.json` — that file keeps its data-file semantics (every data/wordlist JSON, sha256+bytes, author-signed); packaging now writes `data/PACKAGE_MANIFEST.json` covering every shipped file outside `data/`. The 7.8.0 package evaluation caught the real drift this fixes: the shipped INTEGRITY manifest carried all-file scope and a `size` field while the generator and docs promised data-file scope and `bytes` — same filename, two semantics.
@@ -333,6 +343,16 @@ No engine scoring changes. 零新增依赖。
 # 更新日志（中文）
 
 > v4.6.0 起历史更新说明移出 SKILL_ZH.md（新用户更快触达工作流）。最新在前。各版本摘要亦见 SKILL_ZH.md § 版本历史。
+
+## v8.0.0 更新内容
+
+- **deai_gate 判定带 → 退出码**：四层门禁打印 🟡复核/🔴疑似 判定的同时恒以 0 退出——马拉松 P1-3（F1"假安心"家族）：只读 rc 的脚本会把疑似 AI 文本当成功。现 `pass`→0、`review`/`ai_suspect`→1；`--json` 消费方不受影响。
+- **release_smoke `--fast` 成为真功能**：旗标在文件头与 FAST 变量里存在——然后从未被使用。`--fast` 现跑文档/结构一致性段并退出（<1 秒），给安装副本与 CI 一个含"版本三处一致"行的快速自检；全量（不带旗标）不变、仍是发布电池；`verify_forms` 改跑全量保持双形态强度。
+- **库模块显式化**：`pp_split.py`/`layers_surface.py` 是仅供导入的库模块；被当 CLI 调用时静默 0 退出无输出。现打印明确的库用法提示并退出 2。
+- **perplexity 演示性质明示**：文件参数此前被静默忽略而打印内置双语样例表。`--help` 说明演示性质；传文件参数会先打印提示；真实文本的困惑度 proxy 在 ai_detector 主链。
+- **`--corpus` 语料约定入档**：`build_spectrum.py`/`calibrate_v3.py` 的 --help 现说明逐行 JSONL 格式与"不接受目录路径"（目录此前直接裸 traceback）。
+
+引擎打分零变更。零新增依赖。
 
 ## v7.9.0 更新内容
 

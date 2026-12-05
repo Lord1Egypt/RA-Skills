@@ -23,7 +23,7 @@ clawhub install short-form-market-research-brain
 ## Setup
 
 1. Get a Virlo API key at [dev.virlo.ai/dashboard](https://dev.virlo.ai/dashboard)
-2. Add funds to your prepaid balance at [dev.virlo.ai/dashboard/billing](https://dev.virlo.ai/dashboard/billing) (the page shows the minimum). No subscription needed. Credits last 3 months from the day you get them; credits you had before Nov 27, 2026 never expire
+2. Add funds to your prepaid balance at [dev.virlo.ai/dashboard/billing](https://dev.virlo.ai/dashboard/billing) (the page shows the minimum). No subscription needed, and the monthly credits of a paid Virlo plan work here too. Credits last 3 months from the day you get them; credits you had before Nov 27, 2026 never expire
 3. Provide the key as the `VIRLO_API_KEY` environment variable. In `~/.openclaw/openclaw.json`:
 
 ```json5
@@ -63,7 +63,7 @@ The skill declares `VIRLO_API_KEY` as a required env var, so OpenClaw keeps it h
 | Sound search / hook templates | $0.10 |
 | Video digest / Topic Trends (`/v1/topic-trends`, incl. emerging) / Trending sounds / Breakout sounds / Trending hooks / Hook search | $0.25 |
 | Content Trends list (`/v1/content-trends`, video formats creators are copying right now) | $0.25 |
-| Tracking a creator or video | $0.25 to start, then $0.25 per check |
+| Tracking a creator or video | creator $0.15 to start, then $0.15 per check; video $0.10 to start, then $0.10 per check |
 | Agent one-shot search (`is_recurring: false`, full niche analysis) | $0.50 |
 | Agent recurring monitor (`is_recurring: true`) | Free to create, $0.50 per run (the first run starts right away) |
 | Data Intelligence add-on (per search / run) | +$1.00 |

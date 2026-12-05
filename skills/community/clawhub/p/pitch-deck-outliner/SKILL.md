@@ -1,7 +1,7 @@
 ---
 name: pitch-deck-outliner
-version: 1.0.0
-description: Outline a pitch deck that tells one story: problem, insight, product, proof, ask. Use before building slides for investors, partners, or a demo day.
+version: 1.0.1
+description: "Outline a pitch deck that tells one story: problem, insight, product, proof, ask. Use before building slides for investors, partners, or a demo day."
 ---
 
 # Pitch Deck Outliner

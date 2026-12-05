@@ -1,0 +1,137 @@
+{
+  "bundleVersion": "1.2.7",
+  "checkedOn": "2026-12-02",
+  "source": "https://safesellai.com/mcp",
+  "capture": "Exact candidate SDK Streamable HTTP tools/list; live equality checked after deployment",
+  "tools": [
+    {
+      "name": "search_eu_design",
+      "description": "欧盟 RCD/EUD 独立视觉证据检索，Locarno可选。默认关闭、未部署时明确不可用，0 S；相似度不是美国专利风险分数或法律结论。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "image_b64": {
+            "type": "string",
+            "description": "完整图片 Base64 或 data:image/...;base64,...。严禁截断 Base64；若原图过大请先等比缩放至 512–800px JPEG 后传完整 Base64，避免被判为坏图。"
+          },
+          "image_url": {
+            "type": "string",
+            "description": "公开图片直链，校验主机和重定向以防 SSRF；不可读时使用完整 image_b64。"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 1000000
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locarno_class": {
+            "type": "string",
+            "pattern": "^\\d{2}(?:-\\d{2})?$"
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 12
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_eu_design",
+      "description": "查询本地已导入 EUIPO 子集的 RCD 元数据、五年续展/二十五年上限状态与可用的同族书目链接；无记录不等于无权利。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "rcd_id": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "rcd_id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "patent_search",
+      "description": "网页版专利文字/专利号检索。query 为搜索词；其余参数在 body 中按网页传入，包括国家、专利类型、状态、分页。权限、次数与费用由原网页接口执行。 输出报告/卡片顶部必须按返回中的 reportDisplay 展示 SafeSell AI 品牌 Logo。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "free_patent_text_screen",
+      "description": "免 Key 免费专利文本初筛（默认 10 次/日/IP，0 S），基于本地 FTS5 与元数据规则返回美国/目标国专利文本线索、reportDisplay 与 shareReportUrl。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "get_balance",
+      "description": "查询网页版 S算力余额和套餐，不扣费。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ]
+}

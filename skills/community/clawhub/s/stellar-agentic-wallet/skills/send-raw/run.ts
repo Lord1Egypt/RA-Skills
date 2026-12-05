@@ -36,6 +36,7 @@ import * as readline from "node:readline/promises";
 import { parseBase, baseFlagsHelp, type BaseConfig } from "../../scripts/src/cli-config.js";
 import { loadSecretFromBase } from "../../scripts/src/secret.js";
 import { CLASSIC_USDC_ISSUERS } from "../../scripts/src/balance.js";
+import { takeSwitch, type SwitchValues } from "../../scripts/src/cli-switch.js";
 
 export type MemoType = "text" | "id" | "hash" | "return";
 
@@ -65,15 +66,21 @@ export interface RunInputs {
 
 export function parseCmdArgs(rest: string[]): CmdArgs {
   const a: CmdArgs = { asset: "USDC", memoType: "text", json: false, yes: false };
+  const switches: SwitchValues = new Map();
   for (let i = 0; i < rest.length; i++) {
     const k = rest[i];
+    const last = takeSwitch(rest, i, ["--yes", "-y"], switches);
+    if (last !== undefined) {
+      a.yes = switches.get("--yes")!;
+      i = last;
+      continue;
+    }
     if (k === "--to") a.to = rest[++i];
     else if (k === "--amount") a.amount = rest[++i];
     else if (k === "--asset") a.asset = rest[++i];
     else if (k === "--memo") a.memo = rest[++i];
     else if (k === "--memo-type") a.memoType = rest[++i]?.toLowerCase() as MemoType;
     else if (k === "--json") a.json = true;
-    else if (k === "--yes" || k === "-y") a.yes = true;
     else if (k === "--help" || k === "-h") {
       printHelp();
       process.exit(0);

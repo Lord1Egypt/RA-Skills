@@ -1,1 +1,3 @@
-requests>=2.31.0
+# 锁定 2.34.2：已修复 CVE-2024-35195、CVE-2024-47081、CVE-2026-25645。
+# 客户端 Session 另设 trust_env=False，不读取 netrc。
+requests==2.34.2

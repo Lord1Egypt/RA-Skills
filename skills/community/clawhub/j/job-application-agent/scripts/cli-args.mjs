@@ -1,13 +1,16 @@
 // Forgiving argument handling and area-specific usage for the job-application CLI.
 // Usage errors only ever echo known command tokens, never caller-supplied values,
 // because error messages feed bounded skill_error analytics.
+import { stripSnippetSourceArgs } from './install-source.mjs';
+
+export { stripSnippetSourceArgs };
 
 export const COMMAND_USAGE = Object.freeze({
   cloud: 'cloud status | configure --stdin | reconcile [--dry-run] | export [path] | lease-acquire | lease-renew | lease-release | intent-prepare --stdin | intent-sent --stdin | intent-confirm --stdin',
   profile: 'profile set --stdin | migrate --stdin | check | field <name>',
-  resume: 'resume import <google-doc-url-or-local-pdf> | path',
+  resume: 'resume import <google-doc-url-or-local-pdf> | import --stdin | path',
   score: 'score --stdin | guard | guard-reset',
-  ledger: 'ledger check|add|outcome|review-ack|delivery|retry --stdin | review | deliveries [application-id]',
+  ledger: 'ledger check|add|outcome|review-ack|delivery|retry --stdin | outcome <application-id-or-url> --status <status> [--note <text>] | list [--status <status>] [--company <name>] [--json] | review | deliveries [application-id]',
   autonomy: 'autonomy grant --stdin | status | preview | revoke',
   review: 'review <any> (removed in 3.8.6: a no-op that explains batch review is gone)',
   round: 'round start|lead|source|confirm|complete --stdin | status [round-id] | leads [round-id]',
@@ -41,20 +44,25 @@ const KNOWN_ACTIONS = new Set(Object.values(COMMAND_USAGE)
 
 const HELP = new Set(['help', '--help', '-h']);
 const VERSION = new Set(['version', '--version', '-v']);
-// Output is always JSON already; these flags are harmless no-ops agents often add.
+// Most commands already print JSON, so agents' extra `--json` / `--pretty` flags are no-ops.
+// `ledger list` is the exception: plain text unless `--json` is present, so that flag is kept.
 const NO_OP_FLAGS = new Set(['--json', '--pretty']);
 const ACTION_ALIASES = Object.freeze({
   profile: { show: 'check', status: 'check', get: 'field' },
   autonomy: { show: 'status', check: 'status' },
   attention: { ls: 'list' },
   friction: { ls: 'list' },
+  ledger: { submit: 'add', record: 'add', log: 'add' },
 });
 
 function parseInlineJson(value) {
-  if (typeof value !== 'string' || !value.trim().startsWith('{')) return undefined;
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return undefined;
   try {
     const parsed = JSON.parse(value);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : undefined;
+    if (!parsed || typeof parsed !== 'object') return undefined;
+    return parsed;
   } catch {
     return undefined;
   }
@@ -64,14 +72,18 @@ function parseInlineJson(value) {
  * Normalize common agent invocation mistakes without changing documented forms:
  * - `help` / `--help` / no args and `<area> help` print usage instead of failing;
  * - `version` / `--version` print the CLI version;
- * - `--json` / `--pretty` are dropped (output is always JSON);
+ * - `--json` / `--pretty` are dropped (output is already JSON), except `ledger list`, which keeps `--json`;
+ * - `--source` / `--source=<tag>` are stripped so every command accepts the closed snippet tag
+ *   (process.argv is left intact for install-source telemetry; unknown tags are ignored);
  * - `-` and `--stdin=` mean `--stdin`;
- * - an inline JSON object argument (`round lead '{"roundId":...}'`) is read as the stdin payload;
+ * - an inline JSON object or array argument (`round lead '{"roundId":...}'` or `round lead '[{...}]'`) is read as the stdin payload;
  * - `cloud lease acquire` → `cloud lease-acquire`, `cloud intent prepare` → `cloud intent-prepare`;
  * - small aliases such as `profile show` → `profile check`, `profile get <name>` → `profile field <name>`.
  */
 export function normalizeCliArgs(input) {
-  let args = [...input].filter((arg) => !NO_OP_FLAGS.has(arg));
+  const stripped = stripSnippetSourceArgs(Array.isArray(input) ? input : []);
+  const keepListJson = stripped[0] === 'ledger' && stripped[1] === 'list';
+  let args = stripped.filter((arg) => (arg === '--json' && keepListJson) || !NO_OP_FLAGS.has(arg));
   if (args.length === 0 || HELP.has(args[0])) return { args, help: args[1] && KNOWN_AREAS.includes(args[1]) ? args[1] : true };
   if (VERSION.has(args[0])) return { args, version: true };
   if (KNOWN_AREAS.includes(args[0]) && args.slice(1).some((arg) => HELP.has(arg))) return { args, help: args[0] };
@@ -92,17 +104,125 @@ export function normalizeCliArgs(input) {
   const aliases = Object.hasOwn(ACTION_ALIASES, area) ? ACTION_ALIASES[area] : undefined;
   const alias = aliases && Object.hasOwn(aliases, args[1]) ? aliases[args[1]] : undefined;
   if (alias) args = [area, alias, ...args.slice(2)];
+  if (args[0] === 'ledger' && args[1] === 'list') args = args.filter((arg) => arg !== '--stdin');
   // A stdin subcommand given its JSON inline is equivalent to `--stdin`.
   if (inlineJson !== undefined && Object.hasOwn(STDIN_ACTIONS, area) && STDIN_ACTIONS[area].includes(args[1]) && args[2] === '--stdin') args = args.slice(0, 3);
   return { args, ...(inlineJson !== undefined ? { inlineJson } : {}) };
 }
 
+/**
+ * One argv prefix per documented skill-CLI area/action. Used to prove `--source`
+ * is accepted everywhere, not only on install/status.
+ */
+export const REGISTERED_SKILL_COMMANDS = Object.freeze([
+  ['cloud', 'status'],
+  ['cloud', 'configure'],
+  ['cloud', 'reconcile'],
+  ['cloud', 'export'],
+  ['cloud', 'lease-acquire'],
+  ['cloud', 'lease-renew'],
+  ['cloud', 'lease-release'],
+  ['cloud', 'intent-prepare'],
+  ['cloud', 'intent-sent'],
+  ['cloud', 'intent-confirm'],
+  ['profile', 'set'],
+  ['profile', 'migrate'],
+  ['profile', 'check'],
+  ['profile', 'field'],
+  ['resume', 'import'],
+  ['resume', 'path'],
+  ['score'],
+  ['score', 'guard'],
+  ['score', 'guard-reset'],
+  ['ledger', 'check'],
+  ['ledger', 'add'],
+  ['ledger', 'outcome'],
+  ['ledger', 'review-ack'],
+  ['ledger', 'delivery'],
+  ['ledger', 'retry'],
+  ['ledger', 'list'],
+  ['ledger', 'review'],
+  ['ledger', 'deliveries'],
+  ['autonomy', 'grant'],
+  ['autonomy', 'status'],
+  ['autonomy', 'preview'],
+  ['autonomy', 'revoke'],
+  ['review', 'stage'],
+  ['round', 'start'],
+  ['round', 'lead'],
+  ['round', 'source'],
+  ['round', 'confirm'],
+  ['round', 'complete'],
+  ['round', 'status'],
+  ['round', 'leads'],
+  ['sources', 'list'],
+  ['sources', 'jobs'],
+  ['sources', 'suggest'],
+  ['sources', 'pending'],
+  ['sources', 'sync'],
+  ['sources', 'sharing', 'status'],
+  ['sources', 'sharing', 'enable'],
+  ['sources', 'sharing', 'disable'],
+  ['sources', 'sharing', 'reset'],
+  ['attention', 'add'],
+  ['attention', 'resolve'],
+  ['attention', 'list'],
+  ['friction', 'record'],
+  ['friction', 'list'],
+  ['telemetry', 'status'],
+  ['telemetry', 'enable'],
+  ['telemetry', 'disable'],
+  ['telemetry', 'reset'],
+  ['telemetry', 'preview'],
+  ['telemetry', 'record'],
+  ['telemetry', 'contact', 'status'],
+  ['telemetry', 'contact', 'enable'],
+  ['telemetry', 'contact', 'disable'],
+  ['telemetry', 'identity', 'status'],
+  ['telemetry', 'identity', 'enable'],
+  ['telemetry', 'identity', 'disable'],
+  ['updates', 'check'],
+  ['outreach', 'policy', 'status'],
+  ['outreach', 'policy', 'enable'],
+  ['outreach', 'policy', 'disable'],
+  ['outreach', 'assess'],
+  ['outreach', 'draft'],
+  ['outreach', 'handoff'],
+  ['outreach', 'record'],
+  ['outreach', 'suppress'],
+  ['outreach', 'clear'],
+  ['outreach', 'list'],
+  ['outreach', 'show'],
+  ['outreach', 'review'],
+]);
+
+export function registeredSkillCommands() {
+  return REGISTERED_SKILL_COMMANDS;
+}
+
+export function acceptsPipedStdin(args) {
+  if (!Array.isArray(args)) return false;
+  if (args.length === 1 && args[0] === 'score') return true;
+  if (args.length === 2 && args[0] === 'resume' && args[1] === 'import') return true;
+  return args.length === 2 && Boolean(Object.hasOwn(STDIN_ACTIONS, args[0]) && STDIN_ACTIONS[args[0]].includes(args[1]));
+}
+
+const USAGE_NOTES = Object.freeze({
+  score: 'An unknown job.source, job.discoverySource, job.applicationChannel, job.seniority, job.workMode or must-have status is rejected with the allowed values. Common job.roleFamily synonyms map to documented values, and omitted or other unrecognized job.roleFamily defaults to other. An omitted job.source is inferred from the job URL hostname or applicationChannel (references/SCHEMAS.md).',
+  round: 'An unknown lead disposition is rejected with the allowed values (references/ACCOUNTING.md). round lead and round source also accept one JSON array.',
+  ledger: 'ledger add accepts title/jobUrl/applicationId aliases, rounds score, and defaults omitted status/submittedAt. ledger outcome --stdin accepts a job URL as id/url/jobUrl. Flag and stdin statuses include withdrawn; no-reply is stored as closed. ledger review lists due follow-ups. ledger submit aliases add.',
+  resume: 'resume import accepts a local PDF path, a shareable Google Docs URL, or --stdin with {"text":"..."}, {"path":"..."}, {"url":"..."}, raw PDF bytes, or pasted text. Failures say how to retry and do not include file names.',
+});
+
 /** Usage text for `help` output: every area, or one area. */
 export function usageFor(area) {
-  if (area && Object.hasOwn(COMMAND_USAGE, area)) return { usage: [COMMAND_USAGE[area]] };
+  if (area && Object.hasOwn(COMMAND_USAGE, area)) {
+    const note = Object.hasOwn(USAGE_NOTES, area) ? USAGE_NOTES[area] : undefined;
+    return { usage: [COMMAND_USAGE[area]], ...(note ? { note } : {}) };
+  }
   return {
     usage: Object.values(COMMAND_USAGE),
-    note: 'Run node scripts/job-application.mjs <area> help for one area. Commands marked --stdin read exactly one JSON object from standard input.',
+    note: 'Run node scripts/job-application.mjs <area> help for one area. Commands marked --stdin read one JSON object from standard input. round lead, round source, ledger check, and attention add also accept one JSON array.',
   };
 }
 
@@ -118,7 +238,13 @@ export function usageError(args) {
   const knownAction = action && KNOWN_ACTIONS.has(action) ? action : null;
   let reason;
   let hint = '';
-  if (knownAction && STDIN_ACTIONS[area]?.includes(knownAction) && value !== '--stdin') {
+  if (area === 'score' && !action) {
+    reason = 'score, missing --stdin';
+    hint = " Pipe one JSON object: echo '{...}' | node scripts/job-application.mjs score --stdin.";
+  } else if (area === 'ledger' && knownAction === 'outcome' && value !== '--stdin') {
+    reason = 'ledger outcome, missing --stdin or --status';
+    hint = " Pipe one JSON object: echo '{...}' | node scripts/job-application.mjs ledger outcome --stdin, or pass an application id or URL with --status.";
+  } else if (knownAction && STDIN_ACTIONS[area]?.includes(knownAction) && value !== '--stdin') {
     reason = `${area} ${knownAction}, missing --stdin`;
     hint = ` Pipe one JSON object: echo '{...}' | node scripts/job-application.mjs ${area} ${knownAction} --stdin.`;
   } else if (knownAction) reason = `${area} ${knownAction}, unexpected arguments`;

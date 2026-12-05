@@ -2,7 +2,7 @@
 
 # Linear API: roadmap-to-project
 
-## `linear api roadmap-to-project [options]`
+## `lnr api roadmap-to-project [options]`
 
 - What: No longer supported and returns an error. Use initiativeToProject.
 - Call: `query roadmapToProject`, effect: read, deprecated
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-to-project-create [options]`
+## `lnr api roadmap-to-project-create [options]`
 
 - What: No longer supported and returns an error. Use initiativeToProjectCreate.
 - Call: `mutation roadmapToProjectCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-to-project-delete [options]`
+## `lnr api roadmap-to-project-delete [options]`
 
 - What: No longer supported and returns an error. Use initiativeToProjectDelete.
 - Call: `mutation roadmapToProjectDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-to-project-update [options]`
+## `lnr api roadmap-to-project-update [options]`
 
 - What: No longer supported and returns an error. Use initiativeToProjectUpdate.
 - Call: `mutation roadmapToProjectUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-to-projects [options]`
+## `lnr api roadmap-to-projects [options]`
 
 - What: Deprecated. Always returns an empty connection. Use initiativeToProjects.
 - Call: `query roadmapToProjects`, effect: read, deprecated

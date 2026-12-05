@@ -1,0 +1,21 @@
+{
+  "code": 200,
+  "msg": "",
+  "data": {
+    "consumedPoints": 23,
+    "rowCount": 31,
+    "pageCount": 2,
+    "currentPage": 2,
+    "list": [
+      {
+        "callTime": "2026-11-27 10:32:01",
+        "capabilityName": "标讯正文",
+        "apiKey": "qlm_fixture_key_A0001",
+        "callStatus": "FAILED",
+        "changePoints": 0
+      }
+    ],
+    "nextToken": null
+  },
+  "success": true
+}

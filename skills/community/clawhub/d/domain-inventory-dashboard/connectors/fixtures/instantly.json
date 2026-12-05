@@ -1,0 +1,6 @@
+{"items": [
+ {"email": "alex@getbrandalpha.com", "status": 1, "stat_warmup_score": 98},
+ {"email": "sam@getbrandalpha.com", "status": 1, "stat_warmup_score": 96},
+ {"email": "jo@trybrandalpha.com", "status": 1, "stat_warmup_score": 90},
+ {"email": "kim@getbrandbeta.com", "status": 1, "stat_warmup_score": null}
+], "next_starting_after": null}

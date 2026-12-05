@@ -32,10 +32,20 @@ official LanceDB plugin before capturing list JSON for the
 
 ## How do I know an approximate duplicate audit is complete?
 
-Read `completeness.approximate_audit_complete` and
-`approximate_comparisons.coverage`. A truncated audit is only evidence about
-the compared candidate pairs. Increase `--max-comparisons`, or use
-`--require-complete-approximate` to make truncation exit with status 2.
+Read `completeness.approximate_audit_complete`,
+`approximate_comparisons.coverage`, and `coverage_statement`. The scan scores
+token-Jaccard candidates. It does not compute character-level edit distance for
+every pair. `coverage` is the fraction of those candidates that were scored.
+`approximate_audit_complete: true` means that candidate set was fully scored.
+A truncated audit is not evidence that unscored candidates are unique. Increase
+`--max-comparisons`, or use `--require-complete-approximate` to make truncation
+exit with status 2.
+
+## Does this CLI perform production cutover?
+
+No. Production cutover is a manual operator checklist in `SKILL.md` and
+`docs/recipes.md`. The CLI does not change `plugins.slots.memory`, enable or
+disable plugins, restart OpenClaw, or retire a backend.
 
 ## What do parsed, accepted, skipped, and rejected mean?
 

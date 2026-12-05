@@ -2,7 +2,7 @@
 
 # Linear API: customer-status
 
-## `linear api customer-status [options]`
+## `lnr api customer-status [options]`
 
 - What: One specific customer status.
 - Call: `query customerStatus`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-status-create [options]`
+## `lnr api customer-status-create [options]`
 
 - What: Creates a workspace customer status. Requires permission to manage customer settings and rejects a name or display name already used by another active status.
 - Call: `mutation customerStatusCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-status-delete [options]`
+## `lnr api customer-status-delete [options]`
 
 - What: Deletes a customer status. Cannot delete the last remaining status in a workspace, and the status must not be in use by any customers.
 - Call: `mutation customerStatusDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-status-update [options]`
+## `lnr api customer-status-update [options]`
 
 - What: Updates a workspace customer status. Requires permission to manage customer settings. Customers using the status retain their association with it.
 - Call: `mutation customerStatusUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-statuses [options]`
+## `lnr api customer-statuses [options]`
 
 - What: All customer statuses defined in the workspace.
 - Call: `query customerStatuses`, effect: read

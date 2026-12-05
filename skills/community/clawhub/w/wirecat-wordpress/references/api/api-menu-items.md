@@ -2,6 +2,17 @@
 
 # WordPress API: menu-items
 
+## Contents
+
+- `menu-items-autosaves-create`
+- `menu-items-autosaves-get`
+- `menu-items-autosaves-list`
+- `menu-items-create`
+- `menu-items-delete`
+- `menu-items-get`
+- `menu-items-list`
+- `menu-items-update`
+
 ## `wordpress api menu-items-autosaves-create [options]`
 
 - What: postWpV2MenuItemsByIdAutosaves — write (POST /wp/v2/menu-items/{id}/autosaves)

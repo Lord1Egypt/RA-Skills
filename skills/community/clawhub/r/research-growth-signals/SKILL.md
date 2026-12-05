@@ -1,14 +1,14 @@
 ---
 name: research-growth-signals
-description: Research traceable public social and SEO signals through SignalDig, including bounded Douyin and TikTok search and hot lists, Zhihu, Xiaohongshu, and Instagram resources plus Threads topic signals. Use when a user asks for social discussions, posts, profiles, Douyin or TikTok search and trends, Zhihu questions or trends, search suggestions, keyword demand, SERP, competitors, GEO, backlinks, rankings, or traffic evidence. Use the unified research tools and never expose providers, workflows, or bindings.
+description: Research traceable public social and SEO signals through SignalDig, including bounded Douyin and TikTok search and hot lists, Zhihu, Xiaohongshu, and Instagram resources plus Threads topic signals. Use when a user asks for social discussions, posts, profiles, Douyin or TikTok search and trends, Quora questions, answers or topics, Zhihu questions or trends, search suggestions, keyword demand, SERP, competitors, GEO, backlinks, rankings, or traffic evidence. Use the unified research tools and never expose providers, workflows, or bindings.
 slug: research-growth-signals
 displayName: SignalDig Growth Research
-version: 2.3.1
+version: 2.3.3
 summary: Retrieve traceable public social and SEO signals through SignalDig's unified research tools.
 tags: [seo, social, mcp, signaldig, research]
 license: MIT
 metadata:
-  version: "2.3.1"
+  version: "2.3.3"
   homepage: "https://signaldig.com/"
 ---
 
@@ -29,7 +29,7 @@ If the required tool is unavailable, the connection fails, or authentication is 
 
 - Use `research_social_signals` for public discussions, cross-platform topic search, and asynchronous evidence collection across its supported sources.
 - Use `research_seo_signals` for keyword demand, intent, related queries, SERP, trends, competitors, GEO visibility, backlinks, ranked keywords, or traffic evidence.
-- Use a named Social operation for bounded entity or feed retrieval. Threads topic search belongs to the unified Social Tool.
+- Use the four named Quora operations for public questions, answers, and topics. See [Quora resources](references/mcp-contract.md#quora-resources). Use topic search for Threads discussions.
 - When one question genuinely requires both directions, submit one bounded analysis to each tool and keep the two `analysis_id` values separate.
 - Ask one short clarification only when choosing Social versus SEO, the required platform set, or the SEO business scope would otherwise be unsafe. Do not ask the user about providers, workflows, bindings, page tokens, operation names, or storage.
 
@@ -40,7 +40,7 @@ For formal research, use the following sequence. For free keyword difficulty, us
 
 1. Preserve the user's requested topic, platforms, market, language, time intent, result count, and refresh intent. Do not add sources or broaden the topic.
 2. Select only one of the two business tools unless both evidence directions are necessary.
-3. Submit once with `action="submit"`, the natural-language `request`, and the smallest explicit business `scope` accepted by the live schema.
+3. Submit once with `action="submit"` and the natural-language `request`. Use the smallest supported `scope` for topic search or SEO, or send the named Social `operation` with its `target` fields for resource retrieval.
 4. Store the returned `analysis_id` in conversation state.
 5. While the status is `queued` or `running`, wait for `retry_after_seconds` and call the same tool with `action="get"`, `view="status"`, and that `analysis_id`. Never resubmit merely because work is slow.
    Treat the top-level task status as authoritative: coverage counts and stop reasons in a non-terminal
@@ -132,6 +132,14 @@ Submit these through `research_social_signals` with the named `operation`, the s
 
 Use only IDs or links supplied by the user or a trusted previous result. Do not add Douyin to topic-search `scope.platforms`. Results expose a bounded public projection of descriptions, profile fields, native metrics, and pagination; missing counts are unknown rather than zero.
 
+### Quora
+
+- For Quora, use `quora_question_search` with `target.quora_keyword`, then use
+  `quora_question_detail` to read the question, related questions, and visitor-visible answers.
+  Use `quora_question_answers` for paginated answers with a returned question URL in `target.quora_question_url`.
+  Use `quora_topic` with a topic URL or slug in `target.quora_topic`. Read `social_resources`
+  and continue with the pagination field documented in the contract.
+
 ### TikTok
 
 - `tiktok_post_detail`: set decimal `target.tiktok_item_id`. The App V3 request does not accept region.
@@ -213,8 +221,10 @@ For `operation="research"`, translate the user's request into the live
 - `request`: a required, non-empty natural-language research goal on every submit, including retries and single-scope requests.
 - `scope.market` and `scope.language`: normalized business inputs required by the live schema.
 - `scope.keyword`: required for every SEO scope except domain-only `geo_score`; omit it for `geo_score`.
-- Use `scope.domain` for traditional keyword/SERP/trend research, competitor analysis, GEO visibility,
-  and domain-level Geo Score evidence.
+- Require `scope.domain` for domain rank overview, competitor analysis, GEO visibility, and Geo Score.
+  For keyword overview, related keywords, SERP, trends, and X recent search, omit it unless the user
+  supplied a relevant site. In SERP, a supplied domain enables target-site match markers.
+- When the user asks only for SERP, submit `scope.data_scopes: ["serp"]` and read `serp_results`.
 - Use `scope.target` for backlink analysis, ranked-keyword inventory, or traffic estimation when the target is a domain, subdomain, or webpage URL. Do not send both `domain` and `target`.
 - `scope.data_scopes`: required, explicit, non-empty, unique, and limited to the smallest useful evidence set supported by the user's goal.
 - `scope.search_engine`: set only from the user's explicit engine choice; otherwise use the service default.

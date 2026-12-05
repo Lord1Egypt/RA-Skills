@@ -2,6 +2,12 @@
 
 Read before a send, edit, forward, reply, draft, scheduled message, attachment, forum topic or a change to the chat list.
 
+## Contents
+
+[Reading](#reading) · [Sending](#sending) · [Telegram drafts](#telegram-drafts) ·
+[Message permalinks](#message-permalinks) · [Your own chat list and folders](#your-own-chat-list-and-folders) ·
+[Forum topics](#forum-topics) · [Invite links](#invite-links)
+
 ## Reading
 
 The ids below are made up — use the real ones from the previous answer.
@@ -38,6 +44,10 @@ messenger connection, reserves no write and leaves targets unresolved.
   deduplication contract applies to the same chat, topic, content and `--operation-id`.
   Never automatically repeat an unknown write based only on its error code.
 
+- **A vote in a public poll shows the owner's name to everyone in the chat.** Vote only as the owner asked, by the
+  answer ids `tg personal polls show` prints, never by an answer's position.
+- **A bot sees a press and a start.** `messages press` takes the number `messages show` prints under a bot's message;
+  it presses only callback buttons and refuses one that asks for the 2FA password.
 - **Multi-line text goes through stdin only.** Leave out the last argument and the text is read
   from input: `printf 'first\n\nthird' | tg personal messages send me`.
 - **`--md` uses Telegram syntax:** `**bold**`/`*bold*`, `_italic_`, `__underline__`,

@@ -1,19 +1,19 @@
 # Troubleshooting: when a deployment or a command fails
 
-What `error.category` calls for, and the limits on automatic repair, are in SKILL.md (section 6). This file says where the evidence is and what the usual causes are. What each error code means is in section 7 of the [appcli reference](appcli-reference.md).
+What `error.category` calls for, and the limits on automatic repair, are in SKILL.md (section 6). This file says where the evidence is and what the usual causes are. What each error code means is in section 7 of the [lagecli reference](lagecli-reference.md).
 
 Contents: where the evidence is · the result is not known · the project is not there · errors about the plan · what is seen, and the usual cause
 
 ## Where the evidence is
 
-- A failed build (it runs on the platform's server): `error.details.buildLogTail` is the last 200 lines of the build log. `appcli deployment <id> --wait` prints all of the task's events, the whole build log among them, to standard error.
+- A failed build (it runs on the platform's server): `error.details.buildLogTail` is the last 200 lines of the build log. `lagecli deployment <id> --wait` prints all of the task's events, the whole build log among them, to standard error.
 - A failed run: `result.logTail`, `result.container` and `result.health`.
 - A failure before a task exists (the manifest, packing, parameters, uploading) has no `result`; the evidence is in `error.details`.
 
 ## The result is not known
 
-- `AGENT_LOST` (status `lost`): the result is not known for now. Tell the user, and ask again later with `appcli deployment <id>`; it may be corrected to the real result. Do not deploy the same thing again meanwhile.
-- `RESULT_UNKNOWN`: there was still no result after 24 hours. See with `appcli status` which version the project is really running.
+- `AGENT_LOST` (status `lost`): the result is not known for now. Tell the user, and ask again later with `lagecli deployment <id>`; it may be corrected to the real result. Do not deploy the same thing again meanwhile.
+- `RESULT_UNKNOWN`: there was still no result after 24 hours. See with `lagecli status` which version the project is really running.
 - `PREVIOUS_TASK_UNRESOLVED`: tell the user that a deployment's result is not known yet, and try again later.
 
 ## The project is not there
@@ -30,16 +30,17 @@ Contents: where the evidence is · the result is not known · the project is not
 None of them is a problem of the project: do not change the project to get around them and do not retry over and over.
 
 - `message` says which limit it is and what can be done. Pass it on in the user's language, with the address in `error.details.plansUrl` (the page where the plan is changed).
-- `error.details.reason` names the limit for a program: `project_quota`, `projects`, `database`, `database_dedicated`, `builds`, `versions_kept`, `data`.
+- `error.details.reason` names the limit for a program: `project_quota`, `projects`, `always_on`, `database`, `database_dedicated`, `builds`, `versions_kept`, `data`.
 
 | Error code | What to do |
 |---|---|
-| `PROJECT_QUOTA_EXCEEDED` | The plan's places are all taken, so no new project can be created. `details.projects` lists the projects that take them (ID, state, address): tell the user which they are, since the one in the way may be a project this directory knows nothing about. The user deactivates one they no longer need (on the console's projects page, or `appcli delete` run where a manifest names it) or upgrades on the Plans page (`/plans`). When one of them is in fact the project the user wants to update, put its ID into the manifest's applicationId instead of creating a new one |
-| `PLAN_LIMIT_EXCEEDED` | The plan has no room: too many projects, or a database service the plan does not include. The user upgrades, or deactivates projects they no longer need |
-| `APPLICATION_ASLEEP` | The project is asleep. Run `appcli wake --wait --json`, and when it succeeds retry the original command (`appcli deploy` wakes the project itself and does not meet this error) |
+| `PROJECT_QUOTA_EXCEEDED` | The plan's places are all taken, so no new project can be created. `details.projects` lists the projects that take them (ID, state, address): tell the user which they are, since the one in the way may be a project this directory knows nothing about. The user deactivates one they no longer need (on the console's projects page, or `lagecli delete` run where a manifest names it), buys more places or upgrades on the Plans page (`/plans`). When one of them is in fact the project the user wants to update, put its ID into the manifest's applicationId instead of creating a new one |
+| `PLAN_LIMIT_EXCEEDED` | The plan has no room: more projects of this kind (always-on or light) than places, or a database service the plan does not include. The user upgrades, buys places, or deactivates projects they no longer need. With `reason: "always_on"` (from `lagecli tier always-on`), the always-on places are held by the projects in `details.alwaysOn`: ask the user which one to swap with (`--swap`), see "Always-on and light projects" in [operations](operations.md) |
+| `CLIENT_OUTDATED` | This lagecli is older than the platform still serves. Run `error.details.command` (it updates lagecli), then `lagecli version --json`, then the failed command once more. When it fails again, report it |
+| `APPLICATION_ASLEEP` | The project is asleep. Run `lagecli wake --wait --json`, and when it succeeds retry the original command (`lagecli deploy` wakes the project itself and does not meet this error) |
 | `BUILD_QUOTA_EXCEEDED` | The builds of the last 24 hours are used up. Tell the user they can deploy again after `details.retryAt`, or upgrade the plan; do not retry before then |
 | `DATA_QUOTA_EXCEEDED` | The project stores more (files plus database, `details.usedMb`) than the plan gives one project (`details.limitMb`). Deploying again does not help: the user deletes data the application no longer needs, or upgrades |
-| `TERMS_NOT_ACCEPTED` | The platform's user agreement was updated. Run `appcli console`, ask the user to open the link and agree, and retry after they have |
+| `TERMS_NOT_ACCEPTED` | The platform's user agreement was updated. Run `lagecli console`, ask the user to open the link and agree, and retry after they have |
 
 **Running at the plan's ceiling.** `notices` in the output of a deployment (the same sentence is a `[plan]` line among its events) means the deployment runs at the plan's memory / CPU ceiling, below what the manifest asks for. It is there on a failed deployment as well as on a successful one. If the application then fails to start and it looks like too little memory (container exit code 137, OOM in the logs, `JavaScript heap out of memory`), raising memory in the manifest has no effect: tell the user the plan's memory ceiling per project and let them decide between upgrading the plan and making the application use less.
 

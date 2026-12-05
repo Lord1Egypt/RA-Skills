@@ -64,18 +64,18 @@ def main():
     try:
         parser = argparse.ArgumentParser(description='HaluCatch — AI Skill 执行可靠性审查')
         parser.add_argument('--skill-dir', required=True, help='目标 Skill 文件夹路径')
-        parser.add_argument('--output-dir', default=None, help='报告输出目录（缺省则输出到终端）')
+        parser.add_argument('--output-dir', default=None, help='报告输出目录（缺省: halucatch/reports/）')
         parser.add_argument('--lang', default='auto',
                             choices=['auto', 'zh-CN', 'en'],
                             help='输出语言 (默认: auto 自动检测)')
         parser.add_argument('--validate', action='store_true', help='仅扫描文件清单，不执行评估')
         args = parser.parse_args()
 
-        # 语言检测：CLI --lang > 系统 locale > config.yaml 默认
-        config_lang = _read_config_lang()
+        # 语言优先级：CLI --lang > 包内配置（仅 zh-CN/en 有效）> 系统 locale
         lang = args.lang
         if lang == 'auto':
-            lang = config_lang or detect_system_locale()
+            config_lang = _read_config_lang()
+            lang = config_lang if config_lang in MESSAGES else detect_system_locale()
         msg = MESSAGES[lang]
 
         print("=" * 60)

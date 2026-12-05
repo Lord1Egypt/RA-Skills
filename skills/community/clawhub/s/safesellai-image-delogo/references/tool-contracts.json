@@ -1,0 +1,163 @@
+{
+  "bundleVersion": "1.2.8",
+  "checkedOn": "2026-12-02",
+  "source": "https://safesellai.com/mcp",
+  "capture": "Exact candidate SDK Streamable HTTP tools/list; live equality checked after deployment",
+  "tools": [
+    {
+      "name": "website_tools",
+      "description": "列出当前版本可用的客户网页业务接口。MCP 继承网页计费、额度和账号隔离；目录不代表越权授权。可按 feature 搜索路径。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "website_request",
+      "description": "执行网页版业务接口，支持目录中的匹配库、店铺、绩效、专利、合规、上传与导出。使用原网页参数；query 为查询字段，body 为 JSON；上传用 files 数组（base64），不传鉴权头。写操作可能修改数据或扣费，规则和网页版相同；SSE 返回全部事件，文件返回内嵌资源。stream 可显式选择网页流式请求，默认按路由识别。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "body": {},
+          "stream": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "mimeType": {
+                  "type": "string"
+                },
+                "base64": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "name",
+                "mimeType",
+                "base64"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "method",
+          "path"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "check_image",
+      "description": "使用网页版单图检查（文字、图形商标、TRO）。版权请用 check_image_copyright_full，外观用 get_patent_categories 后调用 patent_image_search。没有识别出品牌不等于 TRO 安全。费用、图片格式及大小按网页版。自有品牌以网页账号词库为准。 输出报告/卡片顶部必须按返回中的 reportDisplay 展示 SafeSell AI 品牌 Logo。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "image_url": {
+            "type": "string"
+          },
+          "image_b64": {
+            "type": "string"
+          },
+          "own_brands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_balance",
+      "description": "查询网页版 S算力余额和套餐，不扣费。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_usage",
+      "description": "查询本账号近 N 天 API/MCP 调用统计与引导任务进度（quests），不扣费。网页版全部 S算力流水请用 website_request GET /api/scoin/transactions。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 30
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ],
+  "websiteRequestOperations": [
+    "POST /api/image-logo/batch-detect",
+    "POST /api/image-logo/batch-remove",
+    "POST /api/image-logo/excel-detect",
+    "POST /api/image-logo/excel-remove",
+    "GET /api/delogo/status",
+    "GET /api/delogo/file/:name",
+    "POST /api/brand-annotate"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "laravel-clean-pattern",
+  "version": "2.9.0",
+  "description": "Universal Laravel 12+ Clean Architecture master skill & rules for creating any new plug-and-play modular project (insertable/ejectable modules under app/Modules/* with clean Repository Pattern + app/Shared) or refactoring APIs. Grounded in SOLID principles and Design Patterns (Repository, Strategy, Decorator, Pipeline, Action, Null Object, DTO, Events), with Day-1 security bootstrap, centralized API responses, EN/AR i18n, Backed Enums, FormRequests, API Resources, N+1 prevention, security middleware, AES-256-GCM response encryption, and Postman collections.",
+  "author": {
+    "name": "coder79",
+    "url": "https://coder79.me"
+  },
+  "homepage": "https://clawhub.ai/yahongie2014/laravel-clean-pattern",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yahongie2014/Laravel-Clean-Pattern.git"
+  }
+}

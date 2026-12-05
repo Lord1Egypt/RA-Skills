@@ -78,6 +78,18 @@
       "type": "maintainer-observation",
       "date": "2026-11-17",
       "scope": "Generalized FastGPT/n8n expert packaging and iterative test lessons: hidden version metadata, installed-file verification, selected avatar identity, paired mutation evidence, final-artifact checks and distinct validation stages. No business endpoints or logs included."
+    },
+    {
+      "id": "workbuddy-dual-entry-review-20261130",
+      "type": "maintainer-observation",
+      "date": "2026-11-30",
+      "scope": "Project conversation and WorkBuddy 5.12.1 acceptance records. Expert sessions sometimes read a standalone skill. Correct amounts coexisted with omitted applicability, source attribution, or unsupported claims about current terms. A minimized window prevented a prompt from being sent. These observations inform conditional diagnostics."
+    },
+    {
+      "id": "paired-packages-and-recommendation-retests-20261130",
+      "type": "maintainer-observation",
+      "date": "2026-11-30",
+      "scope": "Project coverage snapshot v0.5.477, Q06/Q16/Q17 client records through v0.5.502, and release-package regression checks. Evidence for distinguishing scored from passed cases, testing intake separately from follow-ups, checking fee bounds, correcting stale expectations, and comparing shared skill payloads."
     }
   ],
   "content_policy": "Original concise summaries and independent tools; no copied platform manuals, business logs or third-party skill implementations.",

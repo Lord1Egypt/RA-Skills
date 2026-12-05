@@ -1,3 +1,14 @@
+---
+name: toutiao-ops
+description: "自动化管理今日头条账号，支持热点监控、AI内容生成、封面设计及自动发布，适合自媒体和营销团队。"
+source: ClawHub
+version: 1.0.0
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# 今日头条运营助手
+
 # 今日头条运营助手 (toutiao-ops)
 
 > 自动化运营今日头条，AI生成高质量内容，适合创业者、自媒体人、营销团队

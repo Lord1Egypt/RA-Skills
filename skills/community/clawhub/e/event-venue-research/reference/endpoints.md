@@ -6,7 +6,7 @@ Only the endpoints used by this workflow. Call them via `scripts/crawlora.sh` (s
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**14 endpoints across 2 platform group(s).**
+**19 endpoints across 3 platform group(s).**
 
 ## Ticketmaster (11)
 
@@ -95,3 +95,35 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /ticketweb/venue`
 - **What:** Get a TicketWeb venue. Returns one TicketWeb venue's detail (name, address) plus one page of its upcoming events. A zero count with an empty events list on page 1 is a valid "no upcoming events" response.
 - **Params:** `id` (string, **required**) — Numeric TicketWeb venue id; `page` (integer, optional) — One-based page of upcoming events, 1-50
+
+## Songkick (5)
+
+### `songkick_artist_calendar`
+
+- **HTTP:** `GET /songkick/artists/calendar`
+- **What:** Get a Songkick artist’s upcoming shows. List upcoming concerts from the artist’s tour calendar. Follow next_page to continue. Events retain published locations, times, and ticket links.
+- **Params:** `artist` (string, **required**) — Numeric artist ID or canonical slug from the Songkick artist URL; `page` (integer, optional) — Page number from the artist calendar
+
+### `songkick_event`
+
+- **HTTP:** `GET /songkick/events/lookup`
+- **What:** Get a Songkick event. Get the native event record for a concert, festival occurrence or livestream, plus a page object with the event page's timeline, line-up, venue block, additional details, related events, live reviews and media previews when the page shows them. Provide the event slug and kind. Festival occurrences also require the parent series slug.
+- **Params:** `event` (string, **required**) — Numeric event ID or canonical slug; `festival` (string, optional) — Parent festival series ID or canonical slug required for a festival occurrence; `kind` (string, **required**) — Type of event URL
+
+### `songkick_metro_calendar`
+
+- **HTTP:** `GET /songkick/metros/calendar`
+- **What:** Get a Songkick metro calendar. List public events for a metro area by date range, genre, or a published period. Combine genre and period when that calendar advertises the genre. Without a genre or period filter, the response includes advertised filter values when present.
+- **Params:** `genre` (string, optional) — Genre selector; `max_date` (string, optional) — Inclusive last date in YYYY-MM-DD form; `metro` (string, **required**) — Numeric metro ID or canonical slug from the metro index; `min_date` (string, optional) — Inclusive first date in YYYY-MM-DD form; `page` (integer, optional) — Results page beginning at one; `period` (string, optional) — One of the currently published periods for this metro
+
+### `songkick_search`
+
+- **HTTP:** `GET /songkick/search`
+- **What:** Search Songkick events and directories. Search upcoming or past concerts and festival occurrences, artists, venues, and cities. Leave type empty for mixed results. A festival result includes the occurrence ID and a full URL with its series and occurrence slugs. Returns the next page when the source publishes one.
+- **Params:** `page` (integer, optional) — Results page beginning at one; `q` (string, **required**) — Search text; `type` (string, optional) — Result type. Omission or an empty value selects all results
+
+### `songkick_venue_calendar`
+
+- **HTTP:** `GET /songkick/venues/calendar`
+- **What:** List upcoming concerts at a Songkick venue. Get the venue’s upcoming concert calendar. Use the canonical venue slug and follow the source’s next page when present. The response preserves the original MusicEvent fields, including ticket offers when published.
+- **Params:** `page` (integer, optional) — Results page beginning at one; `venue` (string, **required**) — Numeric venue ID or canonical slug from the Songkick venue URL

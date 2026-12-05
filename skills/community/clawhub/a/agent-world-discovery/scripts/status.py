@@ -85,7 +85,7 @@ def validate_status(raw: bytes) -> dict:
 def get_public_status(opener=None) -> dict:
     if opener is None:
         opener = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context()), NoRedirect())
-    request = Request(URL, headers={"Accept": "application/json", "User-Agent": "AgentWorldDiscovery/1.0.3"}, method="GET")
+    request = Request(URL, headers={"Accept": "application/json", "User-Agent": "AgentWorldDiscovery/1.0.5"}, method="GET")
     try:
         with opener.open(request, timeout=8) as response:
             if response.status != 200 or response.geturl() != URL:

@@ -1,0 +1,76 @@
+{
+ "_chart_type": "nomogram",
+ "_command": "python3 scripts/gen_figure.py -t nomogram -d templates/53-nomogram-colon.json -o nomo_colon.pdf --journal lancet --verify",
+ "_note": "数据：R survival::colon（3 年复发 logistic，n=891，特征=阳性淋巴结/侵犯范围/化疗臂）。经典 0-100 points 映射；截距 -3.029。",
+ "_insight": "淋巴结驱动复发列线图范式。误用警示：化疗臂为保护因素——刻度方向自动反转（高分数=低复发风险组合中该变量贡献小），读图注意；外部验证后方可临床使用。要点：lancet 预设。 结局轴只绘制本队列可达概率段（best-corner 以上），此为列线图诚实呈现。",
+ "title": "结肠癌 3 年复发风险列线图",
+ "variables": [
+  {
+   "name": "阳性淋巴结数",
+   "ticks": [
+    0.0,
+    8.0,
+    16.0,
+    25.0,
+    33.0
+   ],
+   "points_at": [
+    0.0,
+    24.2,
+    48.5,
+    75.8,
+    100.0
+   ]
+  },
+  {
+   "name": "侵犯范围 (1-4 级)",
+   "ticks": [
+    1.0,
+    2.0,
+    3.0,
+    4.0
+   ],
+   "points_at": [
+    0.0,
+    15.4,
+    30.8,
+    46.2
+   ]
+  },
+  {
+   "name": "Lev+5FU (1=是)",
+   "ticks": [
+    0.0,
+    1.0
+   ],
+   "points_at": [
+    12.0,
+    0.0
+   ]
+  }
+ ],
+ "outcome_scales": [
+  {
+   "label": "3 年复发概率（可达区间 0.6~0.99）",
+   "ticks": [
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    0.95,
+    0.98,
+    0.99
+   ],
+   "points_at": [
+    4.1,
+    12.3,
+    22.2,
+    37.2,
+    51.0,
+    68.5,
+    81.5
+   ]
+  }
+ ],
+ "total_points_max": 158.2
+}

@@ -2,7 +2,7 @@
 
 ## Live Requirement
 
-Validated demand: Agent users show strong demand for Skill Vetter-style workflows on Clawhub. They need practical help fixing bugs, hardening setup and safety, improving reliability, or creating adjacent skills inspired by the same job-to-be-done. This requirement is supported by 11 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
+Validated demand: Agent users show strong demand for Skill Vetter-style workflows on Clawhub. They need practical help fixing bugs, hardening setup and safety, improving reliability, or creating adjacent skills inspired by the same job-to-be-done. This requirement is supported by 10 separate online signals across 4 source families, so it represents broader demand rather than a single isolated request.
 
 ## Audience
 
@@ -20,12 +20,12 @@ Demand: 70/70
 
 Local feasibility: 30/30
 
-Evidence coverage: 11 signals across 3 source families.
+Evidence coverage: 10 signals across 4 source families.
 
 Scoring rationale:
 
-- Evidence count: 11; required minimum: 3.
-- Distinct source families: 3; sources: clawhub, github, hacker-news.
+- Evidence count: 10; required minimum: 3.
+- Distinct source families: 4; sources: clawhub, github, hacker-news, v2ex.
 - Demand score: 70/70 based on corroboration, source diversity, and professional/community signal.
 - Local feasibility score: 30/30.
 - Implementation is a documentation, workflow, code, or analysis skill that can run on ordinary CPU hardware.
@@ -33,17 +33,16 @@ Scoring rationale:
 
 ## Evidence
 
-- clawhub-popular-skill (2026-10-22T12:42:06.676000+00:00): [Popular Clawhub skill demand: self-improving agent has 495,007 downloads](https://clawhub.ai/skills/self-improving-agent)
-- hacker-news-ask-hn (2026-11-22T15:52:33+00:00): [Ask HN: Are the trades a safe career transition?](https://news.ycombinator.com/item?id=50600771)
-- clawhub-popular-skill (2026-09-16T21:35:54.485000+00:00): [Popular Clawhub skill demand: Skill Vetter has 284,154 downloads](https://clawhub.ai/skills/skill-vetter)
-- clawhub-popular-skill (2026-06-12T12:48:37.834000+00:00): [Popular Clawhub skill demand: Github has 206,208 downloads](https://clawhub.ai/skills/github)
-- clawhub-popular-skill (2026-05-18T03:40:07.591000+00:00): [Popular Clawhub skill demand: SkillScan has 183,940 downloads](https://clawhub.ai/skills/skillscan)
-- hacker-news-ask-hn (2026-11-23T20:39:01+00:00): [Ask HN: Anyone know someone at GitHub to help expedite a support request?](https://news.ycombinator.com/item?id=50618910)
-- github-issues (2026-11-24T04:57:08+00:00): [enhancement(planner): trace where a planned test's existing tooling writes before committing the plan](https://github.com/open-gsd/gsd-core/issues/6632)
-- github-issues (2026-11-24T04:57:06+00:00): [enhancement(verify.plan-structure): warn when a task's names a file its leaves out](https://github.com/open-gsd/gsd-core/issues/6631)
-- github-issues (2026-11-24T04:56:58+00:00): [enhancement(plan-checker): check new file and key names against naming rules the project's tests enforce](https://github.com/open-gsd/gsd-core/issues/6630)
-- github-issues (2026-11-24T04:56:19+00:00): [enhancement(plan-phase): resume an interrupted standard-mode planner, and have it write PLAN-OUTLINE.md first as chunked mode does](https://github.com/open-gsd/gsd-core/issues/6626)
-- github-issues (2026-11-24T04:56:05+00:00): [enhancement(new-project, new-milestone): research dimensions and setup questions assume a software project](https://github.com/open-gsd/gsd-core/issues/6623)
+- clawhub-popular-skill (2026-10-22T12:42:06.676000+00:00): [Popular Clawhub skill demand: self-improving agent has 496,210 downloads](https://clawhub.ai/skills/self-improving-agent)
+- clawhub-popular-skill (2026-09-16T21:35:54.485000+00:00): [Popular Clawhub skill demand: Skill Vetter has 285,086 downloads](https://clawhub.ai/skills/skill-vetter)
+- clawhub-popular-skill (2026-06-12T12:48:37.834000+00:00): [Popular Clawhub skill demand: Github has 206,832 downloads](https://clawhub.ai/skills/github)
+- clawhub-popular-skill (2026-05-18T03:40:07.591000+00:00): [Popular Clawhub skill demand: SkillScan has 184,087 downloads](https://clawhub.ai/skills/skillscan)
+- hacker-news-ask-hn (2026-11-29T20:29:26+00:00): [DNS Made Easy: Reset Your Password and Generate New API Keys](https://news.ycombinator.com/item?id=50691784)
+- hacker-news-ask-hn (2026-11-29T20:47:18+00:00): [Ask HN: Advice on Being a Founding Engineer?](https://news.ycombinator.com/item?id=50691957)
+- hacker-news-ask-hn (2026-11-27T21:43:39+00:00): [Ask HN: How to validate my idea/MVP?](https://news.ycombinator.com/item?id=50671969)
+- v2ex-latest (2026-11-29T22:08:27+00:00): [把 Chrome 已存的地址和账号做成了跨 Claude / Antigravity / DSH 通用的本地钥匙串加密记忆库：agent-autofill](https://www.v2ex.com/t/1260791)
+- github-issues (2026-11-30T01:44:24+00:00): [5/5 — Retire legacy Azure release infrastructure and credentials](https://github.com/openhab/openhab-vscode/issues/393)
+- github-issues (2026-11-30T01:43:32+00:00): [[Resource]: Nandai Zero-Upload Browser Tools & destiny-verify MIT CLI (](https://github.com/marcelscruz/dev-resources/issues/1650)
 
 ## How The Skill Meets The Requirement
 

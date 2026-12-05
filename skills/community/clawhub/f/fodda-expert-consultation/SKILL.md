@@ -4,7 +4,7 @@ description: "Discover and consult Fodda's 75+ living Human Agents, Classic Agen
 version: 1.0.0
 author: fodda-ai
 license: MIT
-tags: [expert-consultation, human-agents, market-intelligence, strategy, research]
+tags: [expert-intelligence, market-intelligence, brand-strategy, consumer-insights, market-research]
 metadata:
   author: Fodda
   category: expert-consultation

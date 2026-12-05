@@ -18,7 +18,7 @@
 
 - 已按 `references/aggregation-python-adapter.md` 安装并验证 `dg-sdk==2.0.28`
 - 已调用 `init_huifu_sdk()`
-- 每个 request 对象的 `huifu_id` 必须等于本次真实请求商户号，SDK 会据此生成 `jpt-x-skill-huifu_id`
+- 按当前接口的字段要求填写 `huifu_id`，SDK 会据此生成 `jpt-x-skill-huifu_id`
 - 原交易字段必须来自业务订单表或上游响应
 - 外部 DTO / Controller 已接收 `req_date`、`req_seq_id`、`huifu_id`、金额、通知地址等字段时，必须保留入参，缺失或非法时显式报错；不要用下面 demo 的 `datetime.now()` 或 `new_req_seq_id()` 覆盖上游值
 
@@ -245,7 +245,7 @@ def query_check_file(file_date: str) -> dict:
 ## 生产写法约束
 
 1. Python 示例必须体现官方 `dg-sdk` / `dg_sdk`。
-2. 每个 request 对象必须设置本次真实 `huifu_id`，不要按旧版写 `jpt_x_skill_huifu_id` 初始化参数。
+2. 按当前接口的字段要求填写 `huifu_id`，不要按旧版写 `jpt_x_skill_huifu_id` 初始化参数。
 3. JSON Object 字段统一在 SDK 边界使用 `json.dumps(..., ensure_ascii=False, separators=(",", ":"))` 转成字符串。
 4. 原交易定位键必须来自持久化数据，不要临时猜测。
 5. 不要把 `jpt-x-skill-source` 或 `jpt-x-skill-huifu_id` 放进业务 `data`。

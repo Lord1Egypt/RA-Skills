@@ -1,0 +1,37 @@
+{
+ "order": 48,
+ "name": "Arbitrum Movers Screen",
+ "category": "tokens",
+ "summary": "Today's biggest Arbitrum One movers, each with Chord's safety verdict: honeypot, tax, owner powers.",
+ "icon": "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z M14.8 14.8 20 20 M7.5 12.5l2-2 1.5 1.5 2.5-2.5",
+ "tile": "#836EF9",
+ "ink": "#FFFFFF",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/chains/arbitrum/tokens",
+  "GET /v1/security/token/42161/{address}"
+ ],
+ "also": [
+  "arbitrum-pulse",
+  "arbitrum-early-buyers",
+  "token-check"
+ ],
+ "keywords": [
+  "arbitrum",
+  "arb",
+  "arbitrum one",
+  "gainers",
+  "movers",
+  "pumps",
+  "honeypot",
+  "scam",
+  "rug",
+  "tax",
+  "safety",
+  "screen"
+ ],
+ "example": {
+  "ask": "Which of today's Arbitrum gainers are traps?",
+  "run": "python3 scripts/arbitrum_movers.py --limit 8"
+ }
+}

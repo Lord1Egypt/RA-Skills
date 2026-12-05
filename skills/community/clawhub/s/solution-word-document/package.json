@@ -1,0 +1,20 @@
+{
+  "name": "it-integration-solution",
+  "version": "1.1.1",
+  "main": "scripts/create_it_solution.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "docx",
+    "解决方案",
+    "IT集成",
+    "国央企规范"
+  ],
+  "author": "刘洪亮",
+  "license": "ISC",
+  "description": "生成符合国央企Word规范的企业IT集成解决方案文档（.docx）",
+  "dependencies": {
+    "docx": "^9.7.1"
+  }
+}

@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: FarmDash Signal Architect API
   version: 1.2.0
-  description: |
+  description: |-
     Customer-controlled intelligence and workflow API for DeFi agents and serious airdrop farmers:
     structured opportunity intelligence, quote generation, user-authorized transaction preparation,
     x402 flows, and fee history. Zero-custody architecture: transaction signing stays local to the
@@ -11,7 +11,7 @@ info:
     MPC delegations remain subject to their provider controls and explicit policy bounds.
 
     ## Authentication
-    - **Scout (Free)**: No auth. 30 requests/24h per IP.
+    - **Scout (Free)**: No auth. 100 discovery requests/24h per IP; supported EVM/Solana swaps and autonomy routes are commercially unrestricted on Scout (subject to technical anti-abuse burst limits and all cryptographic/readiness safeguards).
     - **Pioneer**: `Authorization: Bearer YOUR_PIONEER_KEY`. 1,500 requests/day.
     - **Syndicate**: `Authorization: Bearer YOUR_SYNDICATE_KEY`. $199/mo USDC, 50,000 requests/day, webhooks, unrestricted CORS, and advanced control/session tooling for teams and serious agents.
     - **Swap execution**: Requires fresh quote review plus EIP-191 agent wallet signature.
@@ -26,10 +26,11 @@ info:
 
     ## x402 Payment Wall
     When free-tier limits are exceeded, responses include `X-Payment-*` headers
-    describing a one-off USDC payment on Base that unlocks the current request.
+    describing a one-off USDC payment on Base that unlocks the current request. FarmDash never requests, receives, or stores private keys or seed phrases.
   contact:
     name: FarmDash Engineering
     url: https://www.farmdash.one/agents
+    email: michael@farmdash.one
   license:
     name: MIT
 servers:
@@ -127,7 +128,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -136,6 +137,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -215,7 +217,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -224,6 +226,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -491,7 +494,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -500,6 +503,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -835,7 +839,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -844,6 +848,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1106,7 +1111,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -1115,6 +1120,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1280,7 +1286,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -1289,6 +1295,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1395,7 +1402,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -1404,6 +1411,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1515,7 +1523,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -1524,6 +1532,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1820,7 +1829,6 @@ components:
           type: string
           enum:
             - lifi
-            - zerox
             - relay
         estimatedOutput:
           type: string
@@ -2009,7 +2017,6 @@ components:
           type: string
           enum:
             - lifi
-            - zerox
             - relay
         routeReason:
           type: string
@@ -2031,7 +2038,6 @@ components:
                 type: string
                 enum:
                   - lifi
-                  - zerox
                   - relay
               estimatedOutput:
                 type: string
@@ -2208,7 +2214,6 @@ components:
           type: string
           enum:
             - lifi
-            - zerox
             - relay
         executionAlpha:
           $ref: '#/components/schemas/ExecutionAlphaReport'
@@ -2276,7 +2281,6 @@ components:
           type: string
           enum:
             - lifi
-            - zerox
             - relay
           nullable: true
         executionAlpha:
@@ -2314,10 +2318,7 @@ components:
           format: date-time
         protocol:
           type: string
-          enum:
-            - lifi
-            - zerox
-            - relay
+          description: Raw fee-event protocol/source identifier. Current compatibility-swap rows use LI.FI or Relay; historical rows may include zerox and other legacy values.
         from_token:
           type: string
         to_token:
@@ -2371,6 +2372,78 @@ components:
         activeAgents:
           type: integer
           description: Unique agent addresses that have swapped
+  headers:
+    X-Request-ID:
+      description: Unique request trace ID for debugging and support
+      schema:
+        type: string
+        format: uuid
+  responses:
+    PaymentRequired:
+      description: Free-tier limit exceeded or paid route — x402 payment required
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        PAYMENT-REQUIRED:
+          description: Base64-encoded x402 v2 PaymentRequired. Illustrative only; parse the live header.
+          schema:
+            type: string
+          example: <base64-encoded-x402-v2-payment-required-header>
+        X-Payment-Required:
+          description: Compatibility signal for x402.
+          schema:
+            type: string
+            enum:
+              - 'true'
+          example: 'true'
+        X-Payment-Amount:
+          description: Illustrative Base USDC base units; live 402 is authoritative.
+          schema:
+            type: string
+          example: '10000'
+        X-Payment-Chain-Id:
+          description: Illustrative payment chain.
+          schema:
+            type: string
+          example: '8453'
+        X-Payment-Address:
+          description: Illustrative destination; verify live 402.
+          schema:
+            type: string
+          example: '0xb0Ed0d7bca24BBaD635B977C2efbE06742e33377'
+        X-Payment-Token:
+          description: Illustrative Base USDC address; verify live 402.
+          schema:
+            type: string
+          example: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PaymentRequiredError'
+          examples:
+            x402_payment_required:
+              summary: Illustrative x402 payment challenge
+              description: Live 402 and PAYMENT-REQUIRED are authoritative. Payment grants API capacity only, never execution authority.
+              value:
+                ok: false
+                error: payment_required
+                code: free_quota_exhausted
+                message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
+                instruction: STOP_RETRYING
+                retry_same_request: false
+                next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
+                quota:
+                  tier: scout
+                  remaining: 0
+                  reset_at: '2026-10-30T12:00:00Z'
+                retryable: false
+                request_id: 11111111-1111-4111-8111-111111111111
+                payment_required:
+                  amount: 0.01 USDC
+                  chain: Base
+                  destination: '0xb0Ed0d7bca24BBaD635B977C2efbE06742e33377'
+                  token: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+                  chainId: '8453'
 x-farmdash-capability-truth: {"spot.USER_SIGNED":{"status":"operational","prerequisite":"Healthy execution governor, quote provider, RPC and durable receipt store; customer signs and submits."},"spot.BOUNDED_AUTONOMOUS":{"status":"operational","prerequisite":"Owner-signed EVM grant, exact simulation/calldata binding, durable budget and customer-local signer authority."},"futures.USER_SIGNED":{"status":"operational","prerequisite":"Venue account ownership, local action signature, builder approval, risk/research gates and durable order control."},"futures.BOUNDED_AUTONOMOUS":{"status":"operational","prerequisite":"Authenticated owner-bound futures policy, authorized local API-wallet signature, durable nonce/budget/order controls."},"solana.USER_SIGNED":{"status":"operational","prerequisite":"Native Jupiter/RPC route, durable preparation and finality store; customer signs and broadcasts."},"solana.BOUNDED_AUTONOMOUS":{"status":"operational","prerequisite":"Native owner-signed Solana policy; local key must be an actual required transaction signer. Policy creates no on-chain authority."},"ERC4337_SERVER_SUBMISSION":{"status":"operational","prerequisite":"Authenticated session, tenant-bound active ERC-4337 session-key grant, ABI-verified execute/executeBatch calldata within allowedProtocols/budget/gas bounds, and configured bundler RPC (BUNDLER_RPC_URL/PIMLICO_API_KEY/ALCHEMY_4337_RPC_URL)."},"GENERIC_SERVER_INTENT_EXECUTION":{"status":"operational","prerequisite":"Curated executable adapter prepared_payload + payload_digest, policy/simulation/approval gates, exact cryptographic signed-transaction binding, and canonical on-chain receipt verification."},"MEE":{"status":"operational","prerequisite":"Owner EIP-712 MEE signature, configured HTTPS MEE_COORDINATOR_URL, and authoritative dual-chain on-chain receipt verification."},"ACP":{"status":"deployment_prerequisite","prerequisite":"AcpReadinessService paidWorkflowReady, evaluator/client identities, migrations, funding/finality workers and Base RPC."}}
 x-farmdash-example-contract:
   version: 1

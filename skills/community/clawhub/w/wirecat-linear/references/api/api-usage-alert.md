@@ -2,7 +2,7 @@
 
 # Linear API: usage-alert
 
-## `linear api usage-alert [options]`
+## `lnr api usage-alert [options]`
 
 - What: Retrieves a usage-based billing alert by UUID, including archived alerts. Requires workspace billing permission.
 - Call: `query usageAlert`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api usage-alerts [options]`
+## `lnr api usage-alerts [options]`
 
 - What: The workspace's usage-based billing alerts, such as a low or exhausted usage credit balance. Alerts for expired promotional credits are archived and excluded unless archived resources are requested. Use resolvedAt to tell an open alert from one whose condition has since cleared. Requires workspace billing permission.
 - Call: `query usageAlerts`, effect: read

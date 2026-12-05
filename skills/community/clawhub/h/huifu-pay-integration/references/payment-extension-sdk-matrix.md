@@ -8,25 +8,49 @@
 
 ## 精确入口
 
-2026-11-04核对当前锁定的通用Java3.0.41、PHP2.0.31和Python2.0.28源码；未声称升级或完成生产联调。类名和路由不能只按中文标题选择。
+2026-11-22 核对当前锁定的通用Java3.0.41、PHP2.0.31和Python2.0.28源码；未声称升级或完成生产联调。类名和路由不能只按中文标题选择。
 
 | 接口 | Java/PHP类 | Python模块 | 路由 | SDK声明字段 |
 | --- | --- | --- | --- | --- |
-| 交易确认 | `V2TradePaymentDelaytransConfirmRequest` | `v2_trade_payment_delaytrans_confirm` | `/v2/trade/payment/delaytrans/confirm` | `req_date`, `req_seq_id`, `huifu_id`, `pay_type` |
-| 交易确认查询 | `V3TradePaymentDelaytransConfirmqueryRequest` | `v3_trade_payment_delaytrans_confirmquery` | `/v3/trade/payment/delaytrans/confirmquery` | `org_req_date`, `org_req_seq_id`, `huifu_id` |
-| 交易确认退款 | `V2TradePaymentDelaytransConfirmrefundRequest` | `v2_trade_payment_delaytrans_confirmrefund` | `/v2/trade/payment/delaytrans/confirmrefund` | `req_date`, `req_seq_id`, `huifu_id`, `org_req_date`, `org_req_seq_id` |
-| 交易确认退款查询 | `V2TradePaymentDelaytransConfirmrefundqueryRequest` | `v2_trade_payment_delaytrans_confirmrefundquery` | `/v2/trade/payment/delaytrans/confirmrefundquery` | `huifu_id`, `org_req_date`, `org_req_seq_id`, `org_hf_seq_id` |
-| 账户余额信息查询 | `V2TradeAcctpaymentBalanceQueryRequest` | `v2_trade_acctpayment_balance_query` | `/v2/trade/acctpayment/balance/query` | `req_date`, `huifu_id` |
-| 账务流水查询 | `V2TradeAcctpaymentAcctlogQueryRequest` | `v2_trade_acctpayment_acctlog_query` | `/v2/trade/acctpayment/acctlog/query` | `req_seq_id`, `huifu_id`, `acct_date` |
+| 交易确认 | `V2TradePaymentDelaytransConfirmRequest` | `dg_sdk.request.v2_trade_payment_delaytrans_confirm_request` | `/v2/trade/payment/delaytrans/confirm` | `req_date`, `req_seq_id`, `huifu_id`, `pay_type` |
+| 交易确认查询 | `V3TradePaymentDelaytransConfirmqueryRequest` | `dg_sdk.request.v3_trade_payment_delaytrans_confirmquery_request` | `/v3/trade/payment/delaytrans/confirmquery` | `org_req_date`, `org_req_seq_id`, `huifu_id` |
+| 交易确认退款 | `V2TradePaymentDelaytransConfirmrefundRequest` | `dg_sdk.request.v2_trade_payment_delaytrans_confirmrefund_request` | `/v2/trade/payment/delaytrans/confirmrefund` | `req_date`, `req_seq_id`, `huifu_id`, `org_req_date`, `org_req_seq_id` |
+| 交易确认退款查询 | `V2TradePaymentDelaytransConfirmrefundqueryRequest` | `dg_sdk.request.v2_trade_payment_delaytrans_confirmrefundquery_request` | `/v2/trade/payment/delaytrans/confirmrefundquery` | `huifu_id`, `org_req_date`, `org_req_seq_id`, `org_hf_seq_id` |
+| 账户余额信息查询 | `V2TradeAcctpaymentBalanceQueryRequest` | `dg_sdk.request.v2_trade_acctpayment_balance_query_request` | `/v2/trade/acctpayment/balance/query` | `req_date`, `huifu_id` |
+| 账务流水查询 | `V2TradeAcctpaymentAcctlogQueryRequest` | `dg_sdk.request.v2_trade_acctpayment_acctlog_query_request` | `/v2/trade/acctpayment/acctlog/query` | `req_seq_id`, `huifu_id`, `acct_date` |
 | 账务流水汇总结果查询 | `无专属类，使用官方通用入口` | `官方通用入口` | `/v2/trade/acctpayment/acctlog/summary` |  |
-| 主动取现 | `V2TradeSettlementEncashmentRequest` | `v2_trade_settlement_encashment` | `/v2/trade/settlement/encashment` | `req_date`, `req_seq_id`, `cash_amt`, `huifu_id`, `into_acct_date_type`, `token_no` |
-| 资金代发 | `V2TradeSettlementSurrogateRequest` | `v2_trade_settlement_surrogate` | `/v2/trade/settlement/surrogate` | `req_seq_id`, `req_date`, `huifu_id`, `cash_amt`, `purpose_desc`, `province`, `area`, `bank_code`, `correspondent_code`, `bank_account_name`, `card_acct_type`, `bank_card_no_crypt`, `certificate_no_crypt`, `certificate_type`, `into_acct_date_type` |
-| 出金交易查询 | `V2TradeSettlementQueryRequest` | `v2_trade_settlement_query` | `/v2/trade/settlement/query` | `huifu_id`, `org_req_date`, `org_hf_seq_id`, `org_req_seq_id` |
-| 批量出金交易查询 | `V2TradeBatchtranslogQueryRequest` | `v2_trade_batchtranslog_query` | `/v2/trade/batchtranslog/query` | `huifu_id`, `begin_date`, `end_date` |
-| 结算记录查询 | `V2MerchantBasicdataSettlementQueryRequest` | `v2_merchant_basicdata_settlement_query` | `/v2/merchant/basicdata/settlement/query` | `req_seq_id`, `req_date`, `huifu_id`, `begin_date`, `end_date`, `page_size` |
-| DM取现额度查询 | `V2TradeSettlementEnchashmentDmamtQueryRequest` | `v2_trade_settlement_enchashment_dmamt_query` | `/v2/trade/settlement/enchashment/dmamt/query` | `huifu_id` |
+| 主动取现 | `V2TradeSettlementEncashmentRequest` | `dg_sdk.request.v2_trade_settlement_encashment_request` | `/v2/trade/settlement/encashment` | `req_date`, `req_seq_id`, `cash_amt`, `huifu_id`, `into_acct_date_type`, `token_no` |
+| 资金代发 | `V2TradeSettlementSurrogateRequest` | `dg_sdk.request.v2_trade_settlement_surrogate_request` | `/v2/trade/settlement/surrogate` | `req_seq_id`, `req_date`, `huifu_id`, `cash_amt`, `purpose_desc`, `province`, `area`, `bank_code`, `correspondent_code`, `bank_account_name`, `card_acct_type`, `bank_card_no_crypt`, `certificate_no_crypt`, `certificate_type`, `into_acct_date_type` |
+| 出金交易查询 | `V2TradeSettlementQueryRequest` | `dg_sdk.request.v2_trade_settlement_query_request` | `/v2/trade/settlement/query` | `huifu_id`, `org_req_date`, `org_hf_seq_id`, `org_req_seq_id` |
+| 批量出金交易查询 | `V2TradeBatchtranslogQueryRequest` | `dg_sdk.request.v2_trade_batchtranslog_query_request` | `/v2/trade/batchtranslog/query` | `huifu_id`, `begin_date`, `end_date` |
+| 结算记录查询 | `V2MerchantBasicdataSettlementQueryRequest` | `dg_sdk.request.v2_merchant_basicdata_settlement_query_request` | `/v2/merchant/basicdata/settlement/query` | `req_seq_id`, `req_date`, `huifu_id`, `begin_date`, `end_date`, `page_size` |
+| DM取现额度查询 | `V2TradeSettlementEnchashmentDmamtQueryRequest` | `dg_sdk.request.v2_trade_settlement_enchashment_dmamt_query_request` | `/v2/trade/settlement/enchashment/dmamt/query` | `huifu_id` |
+| 微信用户标识查询 | `V2TradeWxusermarkQueryRequest` | `dg_sdk.request.v2_trade_wxusermark_query_request` | `/v2/trade/wxusermark/query` | huifu_id, req_date, req_seq_id, auth_code |
+| 服务商分润月/日汇总数据查询 | 官方通用入口 | DGTools.request_post | `/v2/profit/channel/query` | 按正式请求字段传入参数映射 |
+| 商户分润月/日汇总数据查询 | 官方通用入口 | DGTools.request_post | `/v2/profit/mer/query` | 按正式请求字段传入参数映射 |
+| 分润明细查询/下载 | 官方通用入口 | DGTools.request_post | `/v2/profit/profitDetail/query` | 按正式请求字段传入参数映射 |
+| 电子回单查询 | `V2TradePaymentGetelectronicreceiptRequest` | `dg_sdk.request.v2_trade_payment_getelectronicreceipt_request` | `/v2/trade/payment/getelectronicreceipt` | huifu_id, show_feemat, org_hf_seq_id, org_req_date, org_req_seq_id, pay_type |
+
+三个分润接口使用官方通用入口。Java 传点分函数编号，例如 `v2.profit.profitDetail.query`。PHP 在 BsPayClient 实例的 postRequest 中传含 funcCode 和 params 的数组，funcCode 为无前导斜杠的路由。Python 使用 DGTools.request_post，路径带前导斜杠。三种语言均保留 profitDetail 大小写。
 
 ## 字段与传输
+
+三个分润接口的列表在字段表中为 Array，说明写为 JSON 数组字符串，示例则使用数组。以下 Python 示例接收已通过 SDK 验签的业务 data。缺少可选列表时返回 None，空列表仍返回空列表。遇到其他形态时保留错误供调用方处理。
+
+```python
+import json
+
+
+def profit_rows(data, field):
+    if field not in data:
+        return None
+    rows = data[field]
+    if isinstance(rows, str):
+        rows = json.loads(rows)
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise ValueError(f"Unexpected profit list format for {field}")
+    return rows
+```
 
 专属类的Java完整包为 `com.huifu.bspay.sdk.opps.core.request`，PHP命名空间为 `BsPaySdk\request`，Python公开模块为 `dg_sdk.request`。Java使用对应setter和setExtendInfo，PHP使用setter和setExtendInfo，Python向生成Request属性赋值后调用post(extend_infos)。SDK声明集合只是生成类结构，不决定官网Y/N/C；其余正式字段走exact-key扩展，先拒绝覆盖已声明字段。
 

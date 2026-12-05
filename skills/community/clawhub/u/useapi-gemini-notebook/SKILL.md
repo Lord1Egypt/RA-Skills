@@ -1,7 +1,9 @@
 ---
 name: useapi-gemini-notebook
-description: Turn web pages, YouTube videos, pasted text or local files (PDF, Word, PowerPoint, EPUB, audio) into a Gemini Notebook (NotebookLM) Audio Overview podcast (.m4a), Video Overview (.mp4) or slide deck (.pdf and .pptx) on your own Google account, through the useapi.net Gemini Notebook API (NotebookLM API), a third-party paid API not affiliated with Google. Google renamed NotebookLM to Gemini Notebook. Use when the user asks for a NotebookLM or Gemini Notebook podcast, Audio Overview, Video Overview, explainer video or slides, or to turn articles or documents into a podcast or deck. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.0
+description: Turn web pages, YouTube videos, pasted text or local files (PDF, Word, PowerPoint, EPUB, audio) into a Gemini Notebook (NotebookLM) Audio Overview podcast (.m4a), Video Overview (.mp4) or slide deck (.pdf and .pptx), plus reports, quizzes, flashcards, infographics and mind maps, on your own Google account, through the useapi.net Gemini Notebook API (NotebookLM API), a third-party paid API not affiliated with Google. Google renamed NotebookLM to Gemini Notebook. Use when the user asks for a NotebookLM or Gemini Notebook podcast, Audio Overview, Video Overview, explainer video or slides, or to turn articles or documents into a podcast or deck. Needs bash, curl, jq and USEAPI_TOKEN.
+version: 1.0.1
+permissions:
+  - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-gemini-notebook-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-gemini-notebook
 metadata:
   author: useapi.net

@@ -20,7 +20,7 @@
 - **Regex**: `^G[A-Z2-7]{55}$`
 - **Chain ID**: 1500
 - **Action**: Auto-detect as Stellar
-- **Trustline check**: Run `node scripts/dist/check-stellar-trustline.js --address <G_wallet>` (defaults to USDC, use `--asset EURC` for EURC). Block payment if trustline is missing.
+- **Trustline check**: Pass `["scripts/dist/check-stellar-trustline.js", "--address", "<G_wallet>"]` to Node as structured arguments (defaults to USDC, pass the matching EURC or USDT0 asset for those settlements). Block payment if trustline is missing.
 
 ### Stellar C-Wallet (Smart Contract Wallet)
 - **Pattern**: Starts with `C`, followed by 55 uppercase alphanumeric characters (Base32)

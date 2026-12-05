@@ -5,7 +5,7 @@ An [OpenClaw](https://openclaw.ai) skill for [Plutio](https://plutio.com/): list
 Published on ClawHub as [`@grewingm/plutio`](https://clawhub.ai/grewingm/skills/plutio):
 
 ```bash
-openclaw skills install @grewingm/plutio
+openclaw skills install @grewingm/plutio   # installs this skill from ClawHub
 ```
 
 ## What it does
@@ -14,11 +14,11 @@ openclaw skills install @grewingm/plutio
 |---|---|
 | `list-projects` | All projects in the workspace |
 | `list-tasks` | Tasks in the workspace or on a task board |
-| `create-task` | New task (needs `--board-id` and `--group-id` to show up in the Plutio UI) |
-| `update-task` | Change or close a task, within what the Plutio API allows |
-| `list-people` | Team members |
+| `create-task` | New task (needs `--board-id` and `--group-id` to show up in the Plutio UI); `--dry-run` first, then `--confirm CODE` |
+| `update-task` | Change or close a task, within what the Plutio API allows; `--dry-run` first, then `--confirm CODE` |
+| `list-people` | Workspace members (names, emails, IDs), to find who to assign a task to |
 
-The CLI is a single Python 3 script, `scripts/plutio-cli.py`, standard library only (HTTP through `urllib.request`; nothing to `pip install`). It exchanges the Plutio app key and secret for a short-lived access token and caches the token locally.
+The CLI is a single Python 3 script, `scripts/plutio-cli.py`, standard library only (HTTP through `urllib.request`; nothing to `pip install`). It exchanges the Plutio app key and secret for a short-lived OAuth token and caches the token locally.
 
 ## Setup
 

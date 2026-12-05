@@ -46,6 +46,7 @@ export interface RozoCreateResponse {
   destination: {
     chainId: number;
     receiverAddress: string;
+    receiverMemo?: string;
     tokenSymbol: string;
     amount: string;
   };
@@ -57,6 +58,7 @@ export async function createPayment(
 ): Promise<RozoCreateResponse> {
   const res = await fetch(`${API_BASE}/`, {
     method: "POST",
+    redirect: "error",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -69,7 +71,7 @@ export async function createPayment(
 
 /** Fetch the status of a payment intent. */
 export async function getPaymentStatus(id: string): Promise<any> {
-  const res = await fetch(`${API_BASE}/payments/${id}`);
+  const res = await fetch(`${API_BASE}/payments/${encodeURIComponent(id)}`, { redirect: "error" });
   if (!res.ok) {
     throw new Error(`Status fetch failed: ${res.status} ${res.statusText}`);
   }

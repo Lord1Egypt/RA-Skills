@@ -1,0 +1,4 @@
+[
+ {"userId": "usr_1", "mailboxes": [{"email": "max@getbranddelta.com", "status": "CONNECTED"}, {"email": "ivy@getbranddelta.com", "status": "ERROR"}]},
+ {"userId": "usr_2", "email": "noa@trybranddelta.com", "campaigns": []}
+]

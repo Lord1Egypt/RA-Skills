@@ -1,24 +1,5 @@
 #!/usr/bin/env bash
-# parse-cloudwatch-alarm.sh — normalize a CloudWatch alarm event.
-#
-# Accepts two shapes on stdin:
-#   (a) EventBridge envelope: {"source":"aws.cloudwatch","detail-type":"CloudWatch Alarm State Change","detail":{...}}
-#   (b) SNS direct:          {"AlarmName":"...","NewStateValue":"ALARM",...}
-#
-# SNS envelope unwrapping is handled by parse-alert.sh upstream; this script
-# assumes the inner payload is already unwrapped.
-#
-# Severity:
-#   CloudWatch alarms do not carry severity inline. This parser emits
-#   INFORMATIONAL by default. For explicit severity, tag the alarm with a
-#   `severity` tag externally (not readable from the event payload; requires
-#   a separate enrichment step the skill intentionally does not perform).
-#
-# Noise filter:
-#   Exits 0 with a skip sentinel for known non-incident alarm patterns.
-#   The skill should drop these without invoking triage.
-#
-# Exit: 0 on success (or skip sentinel), 2 on shape mismatch, 3 on missing jq.
+# Local cloudwatch-alarm parser; see SKILL.md for stdin, output and error semantics.
 
 set -euo pipefail
 
@@ -27,12 +8,16 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 3
 fi
 
-raw=$(cat)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! raw=$(jq -ecs --arg family "cloudwatch-alarm" -f "$SCRIPT_DIR/validate.jq" 2>/dev/null); then
+  echo "Invalid or incomplete cloudwatch-alarm input; retain original delivery for review." >&2
+  exit 2
+fi
 
 # Detect shape.
-if echo "$raw" | jq -e '."detail-type" == "CloudWatch Alarm State Change"' >/dev/null 2>&1; then
+if printf '%s\n' "$raw" | jq -e '."detail-type" == "CloudWatch Alarm State Change"' >/dev/null 2>&1; then
   shape="eventbridge"
-elif echo "$raw" | jq -e '.AlarmName and .NewStateValue' >/dev/null 2>&1; then
+elif printf '%s\n' "$raw" | jq -e '.AlarmName and .NewStateValue' >/dev/null 2>&1; then
   shape="sns-direct"
 else
   echo "parse-cloudwatch-alarm.sh: input does not look like a CloudWatch alarm event" >&2
@@ -78,27 +63,27 @@ region_code_from_friendly() {
     "South America (Sao Paulo)")      echo "sa-east-1"       ;;
     "AWS GovCloud (US-East)")         echo "us-gov-east-1"   ;;
     "AWS GovCloud (US-West)")         echo "us-gov-west-1"   ;;
-    *)                                echo "$1"              ;;
+    *)                                printf '%s\n' "$1"              ;;
   esac
 }
 
 # Extract fields based on shape.
 if [ "$shape" = "eventbridge" ]; then
-  alarm_name=$(echo "$raw" | jq -r '.detail.alarmName // ""')
-  state=$(echo "$raw" | jq -r '.detail.state.value // "ALARM"')
-  reason=$(echo "$raw" | jq -r '.detail.state.reason // ""')
-  account_id=$(echo "$raw" | jq -r '.account // ""')
-  region=$(echo "$raw" | jq -r '.region // ""')
-  detected_at=$(echo "$raw" | jq -r '.time // .detail.state.timestamp // ""')
-  resource_ids=$(echo "$raw" | jq -c '.resources // []')
+  alarm_name=$(printf '%s\n' "$raw" | jq -r '.detail.alarmName // ""')
+  state=$(printf '%s\n' "$raw" | jq -r '.detail.state.value')
+  reason=$(printf '%s\n' "$raw" | jq -r '.detail.state.reason // ""')
+  account_id=$(printf '%s\n' "$raw" | jq -r '.account // ""')
+  region=$(printf '%s\n' "$raw" | jq -r '.region // ""')
+  detected_at=$(printf '%s\n' "$raw" | jq -r '.time // .detail.state.timestamp // ""')
+  resource_ids=$(printf '%s\n' "$raw" | jq -c '.resources // []')
 else
-  alarm_name=$(echo "$raw" | jq -r '.AlarmName // ""')
-  state=$(echo "$raw" | jq -r '.NewStateValue // "ALARM"')
-  reason=$(echo "$raw" | jq -r '.NewStateReason // ""')
-  account_id=$(echo "$raw" | jq -r '.AWSAccountId // ""')
-  region_raw=$(echo "$raw" | jq -r '.Region // ""')
+  alarm_name=$(printf '%s\n' "$raw" | jq -r '.AlarmName // ""')
+  state=$(printf '%s\n' "$raw" | jq -r '.NewStateValue')
+  reason=$(printf '%s\n' "$raw" | jq -r '.NewStateReason // ""')
+  account_id=$(printf '%s\n' "$raw" | jq -r '.AWSAccountId // ""')
+  region_raw=$(printf '%s\n' "$raw" | jq -r '.Region // ""')
   region=$(region_code_from_friendly "$region_raw")
-  detected_at=$(echo "$raw" | jq -r '.StateChangeTime // ""')
+  detected_at=$(printf '%s\n' "$raw" | jq -r '.StateChangeTime // ""')
   if [ -n "$account_id" ] && [ -n "$region" ] && [ -n "$alarm_name" ]; then
     resource_ids=$(jq -cn --arg arn "arn:aws:cloudwatch:${region}:${account_id}:alarm:${alarm_name}" '[$arn]')
   else
@@ -106,39 +91,6 @@ else
   fi
 fi
 
-# Noise filter: skip known non-incident alarm patterns.
-# These fire routinely on normal workload behavior and should not trigger
-# incident triage. Patterns are conservative — add new ones as identified.
-skip_reason=""
-case "$alarm_name" in
-  TargetTracking-*-AlarmHigh-*|TargetTracking-*-AlarmLow-*)
-    skip_reason="ecs-target-tracking-autoscaling" ;;
-  awseb-*-AWSEBCloudwatchAlarmHigh-*|awseb-*-AWSEBCloudwatchAlarmLow-*)
-    skip_reason="elastic-beanstalk-default-alarm" ;;
-  AutoScaling-*-AlarmHigh-*|AutoScaling-*-AlarmLow-*)
-    skip_reason="ec2-autoscaling-policy" ;;
-  CloudWatchSynthetics-*)
-    # Canaries run on a schedule and emit state changes frequently.
-    # Canary failures are usually monitored via the Synthetics dashboard
-    # or a separate alerting path rather than routed into incident triage.
-    skip_reason="synthetics-canary-state-change" ;;
-esac
-
-if [ -n "$skip_reason" ]; then
-  jq -n \
-    --arg alarm_name "$alarm_name" \
-    --arg reason "$skip_reason" \
-    '{
-      skip: "non-incident-alarm",
-      reason: $reason,
-      alarm_name: $alarm_name,
-      note: "Routine autoscaling or operational-machinery alarm. Skill should not invoke incident-triage for this event."
-    }'
-  exit 0
-fi
-
-# Severity: default INFORMATIONAL. Explicit severity must come from tags,
-# which are not in the event payload. Upstream enrichment can override.
 severity="INFORMATIONAL"
 
 title="CloudWatch alarm: ${alarm_name} → ${state}"
@@ -147,12 +99,13 @@ summary="${reason:-(no reason provided)}"
 # Console URL.
 if [ -n "$region" ] && [ -n "$alarm_name" ]; then
   encoded_name=$(printf '%s' "$alarm_name" | jq -sRr @uri)
-  console_url="https://console.aws.amazon.com/cloudwatch/home?region=${region}#alarmsV2:alarm/${encoded_name}"
+  encoded_region=$(printf '%s' "$region" | jq -sRr @uri)
+  console_url="https://console.aws.amazon.com/cloudwatch/home?region=${encoded_region}#alarmsV2:alarm/${encoded_name}"
 else
   console_url=""
 fi
 
-jq -n \
+jq -e \
   --arg source "cloudwatch-alarm" \
   --arg source_subtype "" \
   --arg severity "$severity" \
@@ -164,18 +117,17 @@ jq -n \
   --arg state "$state" \
   --arg detected_at "$detected_at" \
   --arg console_url "$console_url" \
-  --argjson raw "$(echo "$raw" | jq -c .)" \
   '{
     source: $source,
     source_subtype: $source_subtype,
     severity: $severity,
-    title: $title,
-    summary: $summary,
+    title: ($title | gsub("[[:cntrl:]]"; " ")),
+    summary: ($summary | gsub("[[:cntrl:]]"; " ") | .[:500]),
     account_id: $account_id,
     region: $region,
     resource_ids: $resource_ids,
     state: $state,
     detected_at: $detected_at,
     console_url: $console_url,
-    raw: $raw
-  }'
+    raw: .
+  }' <<<"$raw"

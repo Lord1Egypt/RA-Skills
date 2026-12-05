@@ -36,6 +36,8 @@ reviewing or extending the code.
   with an empty address). A Stellar deposit is a shared hub address plus a
   per-order memo, so the memo is part of the destination: an order that
   arrives without one is a hard abort, never rendered as "no memo required".
+  The same rules apply to `x402 topup` deposits, which also always state the
+  Stellar memo type as `MEMO_TEXT`.
 - **Expiry margins.** Payment is refused unless the earlier of the order expiry
   and the Coinbase expiry is more than a per-chain margin away (10 min EVM and
   Stellar, 5 min Solana). Lightning additionally requires at least 10 minutes

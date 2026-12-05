@@ -1,6 +1,6 @@
 ---
 name: cite-holmes
-version: 6.9.0
+version: 6.9.1
 author: DoctorQ Lab
 license: MIT
 description: >-

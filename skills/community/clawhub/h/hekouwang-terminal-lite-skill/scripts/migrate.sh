@@ -90,6 +90,30 @@ def _r(en, zh):
     return zh if _ZH else en
 
 
+SELF_LOCAL = r'(?:\bsource\s+.*|^\s*\.\s+).*\.zshrc\.local'
+
+
+def is_self_local(line):
+    return re.search(SELF_LOCAL, line) is not None
+
+
+def is_compound(line):
+    return any(token in line for token in ('&&', '||', ';', '|'))
+
+
+def is_simple_self_local(line):
+    if not is_self_local(line):
+        return False
+    if '&&' not in line:
+        return not is_compound(line)
+    parts = line.split('&&')
+    if len(parts) != 2 or is_compound(parts[1]):
+        return False
+    guard = parts[0].strip()
+    return bool(re.match(r'^(?:\[\[[^\]]+\]\]|\[[^\]]+\]|test\s+[^&]+)$', guard)) \
+        and '.zshrc.local' in guard and is_self_local(parts[1])
+
+
 MANAGED = [
     (r'source\s+\$?\{?ZSH\}?/oh-my-zsh\.sh',      _r('the template re-initialises oh-my-zsh', '模板会重新初始化 oh-my-zsh')),
     (r'^\s*export\s+ZSH=',                        _r('the template sets $ZSH', '模板会设 $ZSH')),
@@ -117,10 +141,11 @@ MANAGED = [
     #    症状不是报错而是**终端起不来**：zsh 卡几十秒后吐
     #    `is-at-least: job table full or recursion limit exceeded`。
     #    2026-07-22 在作者自己机器上真踩了一次（启动 50s），必须永远拦在这。
-    (r'\.zshrc\.local',                           _r('the template loads .zshrc.local; moving this here makes it source itself', '模板负责加载 .zshrc.local，搬进来会自我递归')),
+    (SELF_LOCAL,                                  _r('the template loads .zshrc.local; moving this here makes it source itself', '模板负责加载 .zshrc.local，搬进来会自我递归')),
 ]
 # 明确「一定是你的」——即使长得像上面某条也优先留下
 YOURS_STRONG = [
+    (r'^\s*plugins=\(',          _r('plugin list', '插件列表')),
     (r'^\s*alias\s+',            'alias'),
     (r'^\s*(export\s+)?[A-Z_][A-Z0-9_]*=',  _r('env var', '环境变量')),
     (r'^\s*function\s+\w+|^\s*\w+\s*\(\)\s*\{', _r('function', '函数')),
@@ -172,8 +197,14 @@ for para in paras:
     reasons = []
     all_managed = True
     for line in code:
-        why = is_managed(line)
-        # MANAGED 命中即算「模板会给」；两边都命中时也算（例如 export BAT_THEME=）
+        if is_self_local(line):
+            why = is_managed(line)
+        elif is_compound(line):
+            why = None
+        elif is_yours(line):
+            why = None
+        else:
+            why = is_managed(line)
         if why:
             reasons.append((line, why))
         else:
@@ -182,6 +213,14 @@ for para in paras:
         dropped.extend(reasons)
     else:
         kept.extend(para)
+
+for line in kept:
+    if is_self_local(line):
+        dropped.append((line, is_managed(line)))
+kept = [line for line in kept if not is_self_local(line)]
+with open(os.path.join(outdir, 'unsafe.txt'), 'w', encoding='utf-8') as f:
+    f.write('\n'.join(line for line in lines
+                      if is_self_local(line) and not is_simple_self_local(line)))
 
 # 去掉首尾多余空行
 while kept and not kept[0].strip():
@@ -198,6 +237,12 @@ with open(os.path.join(outdir, 'report.txt'), 'w', encoding='utf-8') as f:
     for line, why in dropped:
         f.write(f'{why}\t{line.strip()[:100]}\n')
 PY
+
+if [ -s "$OUT/unsafe.txt" ]; then
+  printf "\n${r}%s${o}\n" "$(t M_MIG_COMPOUND_SELF)"
+  sed 's/^/  /' "$OUT/unsafe.txt" | head -5
+  exit 1
+fi
 
 # ⚠️ 最后一道闸：搬走的内容必须自己就是合法 zsh。
 # 上面已经按段落切了，但用户的 .zshrc 千奇百怪，宁可在这儿拦下也不能写出去。
@@ -258,11 +303,17 @@ if [ "$APPLY" = "0" ]; then
 fi
 
 # ---- 真正执行 ----------------------------------------------
+if [ -f "$LOCAL" ] && grep -Eq '(^|[[:space:];&])(source|\.)[[:space:]].*\.zshrc\.local' "$LOCAL"; then
+  printf "\n${r}%s${o}\n" "$(t M_MIG_LOCAL_RECURSION)"
+  exit 1
+fi
 printf "\n${b}%s${o}\n" "$(t M_MIG_RUNNING)"
 hkw_bak_sweep_legacy
 BAK="$(hkw_bak_copy "$ZRC" zshrc)"
 printf "  ${g}·${o} %s\n" "$(t M_MIG_BAK "$BAK")"
 
+LOCAL_EXISTED=0
+[ -f "$LOCAL" ] && LOCAL_EXISTED=1
 if [ -s "$OUT/kept.txt" ]; then
   # ⛔ 先备份 ~/.zshrc.local 再追加。原来这里直接 >> 上去，而下面回滚分支引用的
   #    $LOCAL_BAK 从来没人赋值 —— 于是「自动回滚」只还原得了 .zshrc，
@@ -286,22 +337,11 @@ fi
 cp "$SCRIPT_DIR/config/zshrc.template" "$ZRC"
 printf "  ${g}·${o} %s\n" "$(t M_MIG_TEMPLATE)"
 
-# ---- 最后一道闸：结果必须真的能起一个 shell ------------------
-# 前面的静态检查（按段落切、zsh -n 验语法）挡不住「语法对但跑起来是死循环」
-# 这类问题 —— 2026-07-22 实测过一次：模板末尾的 source ~/.zshrc.local 被搬进
-# .zshrc.local 自己，语法完全合法，但 shell 启动要 50 秒并报
-# `job table full or recursion limit exceeded`。所以必须真起一个 shell 验。
+# 只做语法检查；迁移验证不执行用户配置或插件。
 printf "\n${b}%s${o}\n" "$(t M_MIG_VERIFY)"
 if command -v zsh >/dev/null 2>&1; then
-  START=$(date +%s)
-  if perl -e 'alarm 25; exec @ARGV' zsh -i -c 'exit' >/dev/null 2>&1; then
-    COST=$(( $(date +%s) - START ))
-    if [ "$COST" -ge 5 ]; then
-      printf "  ${y}%s${o}\n" "$(t M_MIG_VERIFY_SLOW "$COST")"
-      printf "  ${d}%s${o}\n" "$(t M_MIG_VERIFY_SLOW_FIX)"
-    else
-      printf "  ${g}%s${o}\n" "$(t M_MIG_VERIFY_OK "$COST")"
-    fi
+  if zsh -n "$ZRC" >/dev/null 2>&1 && zsh -n "$LOCAL" >/dev/null 2>&1; then
+    printf "  ${g}%s${o}\n" "$(t M_MIG_VERIFY_OK)"
   else
     printf "  ${r}%s${o}\n" "$(t M_MIG_VERIFY_FAIL)"
     cp "$BAK" "$ZRC"
@@ -309,6 +349,7 @@ if command -v zsh >/dev/null 2>&1; then
       cp "$LOCAL_BAK" "$LOCAL"
       printf "  ${g}·${o} %s\n" "$(t M_MIG_ROLLED_BOTH)"
     else
+      [ "$LOCAL_EXISTED" = "0" ] && rm -f "$LOCAL"
       printf "  ${g}·${o} %s\n" "$(t M_MIG_ROLLED_ONE)"
     fi
     printf "\n  ${d}%s\n" "$(t M_MIG_ROLLED_NOTE)"

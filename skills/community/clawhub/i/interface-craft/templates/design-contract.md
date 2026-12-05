@@ -1,0 +1,13 @@
+# Design contract
+- Audience and primary task:
+- In-scope screens/files:
+- Preserved brand/behavior/data:
+- Baseline evidence and limitations:
+- Primary action and reading hierarchy:
+- One distinctive device and why:
+- Type, spacing, surfaces, semantic tokens:
+- Density and motion budget:
+- Top findings with acceptance checks:
+- Verification commands and safe interactions:
+- Before/after evidence:
+- Executed checks versus remaining limitations:

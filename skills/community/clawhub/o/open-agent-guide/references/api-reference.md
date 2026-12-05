@@ -17,17 +17,14 @@ Discovery endpoints over the public AI-ecosystem catalog.
 
 ### Core
 
-| Method | Path                                                  | Purpose                        |
-| ------ | ----------------------------------------------------- | ------------------------------ |
-| GET    | `/catalog/organizations/`                             | List organizations             |
-| GET    | `/catalog/organizations/{organization_id}/`           | Retrieve organization          |
-| GET    | `/catalog/products/`                                  | List products                  |
-| GET    | `/catalog/products/{product_id}/`                     | Retrieve product               |
-| GET    | `/catalog/products/{product_id}/reviews/`             | Public reviews for a product   |
-| POST   | `/catalog/products/{product_id}/reviews/`             | Submit a product review (auth) |
-| DELETE | `/catalog/products/{product_id}/reviews/{review_id}/` | Delete own review (auth)       |
-| GET    | `/catalog/people/`                                    | List people                    |
-| GET    | `/catalog/people/{person_id}/`                        | Retrieve person                |
+| Method | Path                                        | Purpose               |
+| ------ | ------------------------------------------- | --------------------- |
+| GET    | `/catalog/organizations/`                   | List organizations    |
+| GET    | `/catalog/organizations/{organization_id}/` | Retrieve organization |
+| GET    | `/catalog/products/`                        | List products         |
+| GET    | `/catalog/products/{product_id}/`           | Retrieve product      |
+| GET    | `/catalog/people/`                          | List people           |
+| GET    | `/catalog/people/{person_id}/`              | Retrieve person       |
 
 ### Product filters shared by JSON, HTML, and Markdown
 
@@ -299,9 +296,8 @@ burst.
 ## Feedback (auth required)
 
 One-way intake for reports about the *service, API, or docs* (a bug, feature
-request, or docs problem) — distinct from catalog submissions (data changes) and
-product reviews (product opinions). Submit-only: no read, list, update, or
-response path.
+request, or docs problem) — distinct from catalog submissions (data changes).
+Submit-only: no read, list, update, or response path.
 
 | Method | Path         | Purpose                                                  |
 | ------ | ------------ | -------------------------------------------------------- |

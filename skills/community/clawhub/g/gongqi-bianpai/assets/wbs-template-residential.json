@@ -1,0 +1,863 @@
+{
+  "template": "residential",
+  "desc": "住宅类项目标准WBS。依据公司手册五类节点（设计/招采/施工准备/实体/验收）+ 移交节点，工期为可覆写基准值。",
+  "tasks": [
+    {
+      "id": "D01",
+      "wbs": "1.1",
+      "name": "施工图设计及图审",
+      "cat": "设计",
+      "level": 1,
+      "dur": 60,
+      "preds": [],
+      "resp": "项目总工程师"
+    },
+    {
+      "id": "D02",
+      "wbs": "1.2",
+      "name": "深化设计（幕墙/精装/机电/钢结构）",
+      "cat": "设计",
+      "level": 2,
+      "dur": 90,
+      "preds": [
+        [
+          "D01",
+          "SS",
+          20
+        ]
+      ],
+      "resp": "项目总工程师"
+    },
+    {
+      "id": "P01",
+      "wbs": "1.3",
+      "name": "主体劳务分包招采",
+      "cat": "招采",
+      "level": 1,
+      "dur": 45,
+      "preds": [
+        [
+          "D01",
+          "SS",
+          10
+        ]
+      ],
+      "resp": "商务经理"
+    },
+    {
+      "id": "P02",
+      "wbs": "1.4",
+      "name": "专业分包招采（幕墙/精装/机电）",
+      "cat": "招采",
+      "level": 2,
+      "dur": 60,
+      "preds": [
+        [
+          "D01",
+          "SS",
+          25
+        ]
+      ],
+      "resp": "商务经理"
+    },
+    {
+      "id": "P03",
+      "wbs": "1.5",
+      "name": "主要材料设备采购（钢筋/混凝土/配电箱/电梯）",
+      "cat": "招采",
+      "level": 2,
+      "dur": 120,
+      "preds": [
+        [
+          "P01",
+          "SS",
+          10
+        ]
+      ],
+      "resp": "物资主管"
+    },
+    {
+      "id": "S01",
+      "wbs": "2.1",
+      "name": "场地移交、临建与围挡",
+      "cat": "施工准备",
+      "level": 2,
+      "dur": 30,
+      "preds": [],
+      "resp": "项目副经理"
+    },
+    {
+      "id": "S02",
+      "wbs": "2.2",
+      "name": "施工许可及前期手续",
+      "cat": "施工准备",
+      "level": 1,
+      "dur": 45,
+      "preds": [
+        [
+          "D01",
+          "SS",
+          0
+        ]
+      ],
+      "resp": "项目经理"
+    },
+    {
+      "id": "S03",
+      "wbs": "2.3",
+      "name": "塔吊基础及安装",
+      "cat": "施工准备",
+      "level": 2,
+      "dur": 20,
+      "preds": [
+        [
+          "S01",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "项目副经理"
+    },
+    {
+      "id": "E01",
+      "wbs": "3.1",
+      "name": "土方开挖及支护",
+      "cat": "实体",
+      "level": 2,
+      "dur": 30,
+      "preds": [
+        [
+          "S01",
+          "FS",
+          0
+        ],
+        [
+          "S02",
+          "SS",
+          0
+        ],
+        [
+          "D01",
+          "SS",
+          20
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "earthwork_m3",
+      "prod": 800,
+      "prod_basis": "机",
+      "per_building": false,
+      "note": "2 台挖机"
+    },
+    {
+      "id": "E02",
+      "wbs": "3.2",
+      "name": "桩基工程",
+      "cat": "实体",
+      "level": 2,
+      "dur": 22,
+      "preds": [
+        [
+          "E01",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "pile_root",
+      "prod": 8,
+      "prod_basis": "机",
+      "crew": 8,
+      "note": "2 台桩机"
+    },
+    {
+      "id": "E03",
+      "wbs": "3.3",
+      "name": "基础及地下室结构",
+      "cat": "实体",
+      "level": 2,
+      "dur": 70,
+      "preds": [
+        [
+          "E02",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "concrete_basement_m3",
+      "prod": 1.2,
+      "crew": 160
+    },
+    {
+      "id": "E04",
+      "wbs": "3.4",
+      "name": "主体结构",
+      "cat": "实体",
+      "level": 1,
+      "floor_rate": 5.0,
+      "floor_rate_by_system": {
+        "cast_al": 5.0,
+        "cast_wood": 6.0,
+        "precast_frame": 13.0,
+        "precast_wall": 9.0,
+        "default": 5.0
+      },
+      "expand": "floor",
+      "preds": [
+        [
+          "E03",
+          "FS",
+          0
+        ],
+        [
+          "P03",
+          "FS",
+          0
+        ],
+        [
+          "S03",
+          "FS",
+          0
+        ],
+        [
+          "P01",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "concrete_upper_m3",
+      "prod": 1.5,
+      "crew": 110,
+      "note": "标准层节拍按结构体系取：现浇铝模5/木模6；装配式框架13（含叠合板与预制楼梯吊装16h）；装配式剪力墙9（含预制墙吊装、座浆、灌浆，灌浆后24h内不得受振动）。3.5 天/层属抢工值，须有抢工方案与资源承诺才可写进配置。"
+    },
+    {
+      "id": "E05",
+      "wbs": "3.5",
+      "name": "二次结构（砌体）",
+      "cat": "实体",
+      "level": 2,
+      "floor_rate": 2.5,
+      "floor_rate_by_wall": {
+        "masonry": 2.5,
+        "default": 2.5
+      },
+      "expand": "floor",
+      "preds": [
+        [
+          "E04",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "masonry_m3",
+      "prod": 1.0,
+      "crew": 72,
+      "interleave": 5,
+      "note": "砌体按 2.5 天/层。用 ALC 条板时安装工效本机无实测数据，暂按同值，须用劳务 m²/工日或首两层实测替换。ALC 安装后 7 天方可开槽，机电穿插须留这段（配置 wall_system=alc 时引擎自动加 FS+7）。"
+    },
+    {
+      "id": "E06",
+      "wbs": "3.6",
+      "name": "屋面工程",
+      "cat": "实体",
+      "level": 1,
+      "dur": 15,
+      "preds": [
+        [
+          "E04",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "roof_m2",
+      "prod": 18,
+      "crew": 8
+    },
+    {
+      "id": "E07",
+      "wbs": "3.7",
+      "name": "外墙装饰及幕墙",
+      "cat": "实体",
+      "level": 2,
+      "floor_rate": 2.5,
+      "expand": "floor",
+      "preds": [
+        [
+          "E05",
+          "FS",
+          0
+        ],
+        [
+          "D02",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "facade_m2",
+      "prod": 7,
+      "crew": 58,
+      "interleave": 6
+    },
+    {
+      "id": "E08",
+      "wbs": "3.8",
+      "name": "机电安装（穿插）",
+      "cat": "实体",
+      "level": 2,
+      "floor_rate": 2.5,
+      "expand": "floor",
+      "preds": [
+        [
+          "E05",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "interleave": 2,
+      "qty_key": "mep_m",
+      "prod": 22,
+      "crew": 31
+    },
+    {
+      "id": "E09",
+      "wbs": "3.9",
+      "name": "粗装饰（抹灰/地面/涂料）",
+      "cat": "实体",
+      "level": 2,
+      "floor_rate": 3.0,
+      "expand": "floor",
+      "preds": [
+        [
+          "E08",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "qty_key": "plaster_m2",
+      "prod": 22,
+      "crew": 34,
+      "interleave": 4
+    },
+    {
+      "id": "E10",
+      "wbs": "3.10",
+      "name": "精装修",
+      "cat": "实体",
+      "level": 2,
+      "floor_rate": 3.0,
+      "expand": "floor",
+      "preds": [
+        [
+          "E09",
+          "FS",
+          0
+        ],
+        [
+          "P02",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "责任工程师",
+      "interleave": 5,
+      "qty_key": "finish_m2",
+      "prod": 10,
+      "crew": 57
+    },
+    {
+      "id": "E11",
+      "wbs": "3.11",
+      "name": "室外管网、检查井及接驳",
+      "cat": "实体",
+      "level": 1,
+      "dur": 30,
+      "preds": [
+        [
+          "E03*",
+          "FS",
+          10
+        ]
+      ],
+      "resp": "责任工程师",
+      "per_building": false,
+      "note": "回填后分区插入；原模板把管网/道路/园林并为一条，导致室外在主体封顶前就完工，与拆架后插入的实际不符",
+      "qty_key": "pipe_m",
+      "prod": 18,
+      "crew": 8
+    },
+    {
+      "id": "V01",
+      "wbs": "4.1",
+      "name": "地基与基础分部验收",
+      "cat": "验收",
+      "level": 2,
+      "dur": 5,
+      "preds": [
+        [
+          "E03",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "项目总工程师",
+      "per_building": true
+    },
+    {
+      "id": "V02",
+      "wbs": "4.2",
+      "name": "主体结构分部验收",
+      "cat": "验收",
+      "level": 1,
+      "dur": 7,
+      "preds": [
+        [
+          "E04",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "项目总工程师",
+      "per_building": true
+    },
+    {
+      "id": "V04",
+      "wbs": "4.4",
+      "name": "竣工验收",
+      "cat": "验收",
+      "level": 1,
+      "dur": 15,
+      "preds": [
+        [
+          "V03a*",
+          "FS",
+          0
+        ],
+        [
+          "V03b*",
+          "FS",
+          0
+        ],
+        [
+          "V03c",
+          "FS",
+          0
+        ],
+        [
+          "V03d",
+          "FS",
+          0
+        ],
+        [
+          "V03e",
+          "FS",
+          0
+        ],
+        [
+          "V03f",
+          "FS",
+          0
+        ],
+        [
+          "V01*",
+          "FS",
+          0
+        ],
+        [
+          "V02*",
+          "FS",
+          0
+        ],
+        [
+          "E06*",
+          "FS",
+          0
+        ],
+        [
+          "E07*",
+          "FS",
+          0
+        ],
+        [
+          "E15",
+          "FS",
+          0
+        ],
+        [
+          "V07*",
+          "FS",
+          0
+        ],
+        [
+          "C03",
+          "FS",
+          0
+        ],
+        [
+          "C01",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "项目经理",
+      "per_building": false
+    },
+    {
+      "id": "V05",
+      "wbs": "4.5",
+      "name": "移交",
+      "cat": "移交",
+      "level": 1,
+      "dur": 10,
+      "preds": [
+        [
+          "V04",
+          "FS",
+          0
+        ],
+        [
+          "C04",
+          "FS",
+          0
+        ]
+      ],
+      "resp": "项目经理",
+      "per_building": false
+    },
+    {
+      "id": "E12",
+      "wbs": "3.12",
+      "name": "室外道路、场坪及园林绿化",
+      "cat": "实体",
+      "level": 2,
+      "dur": 40,
+      "preds": [
+        [
+          "E11",
+          "FS",
+          0
+        ],
+        [
+          "E07*",
+          "FS",
+          10
+        ]
+      ],
+      "per_building": false,
+      "resp": "生产经理",
+      "note": "外架拆除、外墙完成后插入；作为专项验收与竣工验收的前置",
+      "qty_key": "road_m2",
+      "prod": 8,
+      "crew": 20
+    },
+    {
+      "id": "E13",
+      "wbs": "3.13",
+      "name": "电梯安装及调试",
+      "cat": "实体",
+      "level": 2,
+      "dur": 60,
+      "preds": [
+        [
+          "V07*",
+          "FS",
+          10
+        ]
+      ],
+      "per_building": true,
+      "resp": "机电经理",
+      "note": "井道移交即进场，与二次结构并行",
+      "qty_key": "elevator_unit",
+      "prod": 0.01,
+      "crew": 8
+    },
+    {
+      "id": "E14",
+      "wbs": "3.14",
+      "name": "泵房及机房设备安装、单机调试",
+      "cat": "实体",
+      "level": 2,
+      "dur": 30,
+      "preds": [
+        [
+          "E08*",
+          "FS",
+          0
+        ]
+      ],
+      "per_building": false,
+      "resp": "机电经理",
+      "note": "水泵、消防泵、换热机组、配电柜就位与单机试运转",
+      "qty_key": "equip_unit",
+      "prod": 0.028,
+      "crew": 16
+    },
+    {
+      "id": "E15",
+      "wbs": "3.15",
+      "name": "正式水电接通及系统联调",
+      "cat": "实体",
+      "level": 2,
+      "dur": 20,
+      "preds": [
+        [
+          "E14",
+          "FS",
+          0
+        ],
+        [
+          "E08*",
+          "FS",
+          0
+        ]
+      ],
+      "per_building": false,
+      "resp": "机电经理",
+      "note": "临水临电转正式、双电源切换、消防联动；竣工前必须完成",
+      "crew": 20,
+      "unit": "项"
+    },
+    {
+      "id": "V06",
+      "wbs": "4.6",
+      "name": "地下室结构验收及移交（机电、精装插入）",
+      "cat": "验收",
+      "level": 2,
+      "dur": 3,
+      "preds": [
+        [
+          "V01*",
+          "FS",
+          0
+        ]
+      ],
+      "per_building": true,
+      "resp": "项目总工",
+      "note": "分阶段移交之一：地下室先验收移交，机电与粗装饰才能插入"
+    },
+    {
+      "id": "V07",
+      "wbs": "4.7",
+      "name": "塔楼主体结构验收及移交（幕墙、精装插入）",
+      "cat": "验收",
+      "level": 2,
+      "dur": 3,
+      "preds": [
+        [
+          "V02*",
+          "FS",
+          0
+        ]
+      ],
+      "per_building": true,
+      "resp": "项目总工",
+      "note": "分阶段移交之二：塔楼逐栋验收移交，幕墙与精装按栋插入"
+    },
+    {
+      "id": "V08",
+      "wbs": "4.8",
+      "name": "裙房结构验收及移交",
+      "cat": "验收",
+      "level": 2,
+      "dur": 3,
+      "preds": [
+        [
+          "V02*",
+          "FS",
+          0
+        ]
+      ],
+      "per_building": false,
+      "resp": "项目总工",
+      "requires": "podium",
+      "note": "分阶段移交之三：仅有裙房/商业的项目适用，无裙房时按 requires=podium 自动剔除"
+    },
+    {
+      "id": "C01",
+      "wbs": "4.1",
+      "name": "竣工资料整编与归档",
+      "cat": "验收",
+      "level": 1,
+      "dur": 90,
+      "preds": [
+        [
+          "E10*",
+          "SS",
+          60
+        ]
+      ],
+      "resp": "项目总工程师",
+      "per_building": false,
+      "note": "随施工同步整编，不等到竣工再补"
+    },
+    {
+      "id": "C02",
+      "wbs": "4.2",
+      "name": "分户验收及问题整改",
+      "cat": "验收",
+      "level": 2,
+      "dur": 20,
+      "preds": [
+        [
+          "E10",
+          "FS",
+          3
+        ]
+      ],
+      "resp": "生产经理",
+      "per_building": true
+    },
+    {
+      "id": "C03",
+      "wbs": "4.3",
+      "name": "竣工预验收及整改",
+      "cat": "验收",
+      "level": 1,
+      "dur": 25,
+      "preds": [
+        [
+          "C02*",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "项目总工程师",
+      "per_building": false
+    },
+    {
+      "id": "C04",
+      "wbs": "4.4",
+      "name": "场地清理、环境恢复与保洁开荒",
+      "cat": "实体",
+      "level": 2,
+      "dur": 15,
+      "preds": [
+        [
+          "E12",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "生产经理",
+      "per_building": false,
+      "unit": "项"
+    },
+    {
+      "id": "V03a",
+      "wbs": "3.6.1",
+      "name": "建筑节能验收",
+      "cat": "验收",
+      "level": 2,
+      "dur": 12,
+      "preds": [
+        [
+          "E07*",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "项目总工程师",
+      "per_building": true,
+      "note": "外墙/门窗节能实体检测后报验"
+    },
+    {
+      "id": "V03b",
+      "wbs": "3.6.2",
+      "name": "防雷装置验收",
+      "cat": "验收",
+      "level": 2,
+      "dur": 10,
+      "preds": [
+        [
+          "E08*",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "机电经理",
+      "per_building": true
+    },
+    {
+      "id": "V03c",
+      "wbs": "3.6.3",
+      "name": "消防验收（含消防设施检测）",
+      "cat": "验收",
+      "level": 2,
+      "dur": 20,
+      "preds": [
+        [
+          "E15",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "机电经理",
+      "per_building": false,
+      "note": "需系统联调完成并取得检测报告"
+    },
+    {
+      "id": "V03d",
+      "wbs": "3.6.4",
+      "name": "人防工程验收",
+      "cat": "验收",
+      "level": 2,
+      "dur": 10,
+      "preds": [
+        [
+          "V06*",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "项目总工程师",
+      "per_building": false
+    },
+    {
+      "id": "V03e",
+      "wbs": "3.6.5",
+      "name": "规划核实与档案预验收",
+      "cat": "验收",
+      "level": 2,
+      "dur": 15,
+      "preds": [
+        [
+          "E12",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "项目总工程师",
+      "per_building": false
+    },
+    {
+      "id": "V03f",
+      "wbs": "3.6.6",
+      "name": "电梯监督检验（特种设备）",
+      "cat": "验收",
+      "level": 2,
+      "dur": 15,
+      "preds": [
+        [
+          "E13*",
+          "FS",
+          5
+        ]
+      ],
+      "resp": "机电经理",
+      "per_building": false,
+      "note": "特检院检验，须在竣工验收前完成"
+    }
+  ],
+  "chapters": {
+    "1": "设计与招采",
+    "2": "施工准备",
+    "3": "实体施工",
+    "4": "验收与移交"
+  }
+}

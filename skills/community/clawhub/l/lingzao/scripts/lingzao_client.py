@@ -1674,6 +1674,8 @@ def to_markdown(command: str, payload: dict) -> str:
     else:
         return "```json\n" + json.dumps(payload, ensure_ascii=False, indent=2) + "\n```"
 
+    if as_dict(payload.get("data")).get("platform") == "xhs":
+        rendered = "null 表示未知，不能当作 0 或推断互动数据。\n\n" + rendered
     footer = render_time_saved_footer(command, payload)
     if footer:
         return f"{rendered}\n\n{footer}"
@@ -2433,7 +2435,7 @@ def render_note_item(
         lines.append(f"- 详情参数: xhs_note_type={note.get('xhs_note_type')}")
     lines.extend(
         [
-            f"- 指标: 点赞 {metrics.get('liked', 0)} / 收藏 {metrics.get('collected', 0)} / 评论 {metrics.get('commented', 0)} / 分享 {metrics.get('shared', 0)}",
+            f"- 指标: 点赞 {metrics.get('liked', 0)} / 收藏 {metrics.get('collected', 0)} / 评论 {metrics.get('commented', 0)}" + (f" / 分享 {metrics['shared']}" if metrics.get("shared") is not None else ""),
             f"- 标签: {', '.join(str(tag) for tag in tags) if tags else '-'}",
             f"- 摘要: {note.get('summary') or '-'}",
         ]

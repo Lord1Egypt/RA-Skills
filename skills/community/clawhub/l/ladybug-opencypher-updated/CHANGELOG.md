@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.9 (2026-12-01)
+
+- Documentation only: Clarify that reading the guides does not require a database installation and link the runtime requirements. Agent instructions, code, operational references, tests, templates, dependencies and configuration are unchanged.
+
 ## 1.1.7 (2026-11-16)
 
 - Documentation only: Add a concise package overview and a direct link to the retained upstream licensing and attribution details. Agent instructions, code, operational references, examples, templates, dependencies and configuration are unchanged.

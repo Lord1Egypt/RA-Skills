@@ -1,5 +1,7 @@
 # Workflows — Maintenance (write operations)
 
+> **User-run documentation.** The shell, curl and setup snippets in this file are examples for the user to review and run in their own environment. They are not executed by the agent as part of this skill.
+
 Maintenance scenarios requiring write operations. **Every operation here requires explicit confirmation from the user before execution**, per the pattern in `SKILL.md`.
 
 > **Basic rule:** Read before Write. Always read the current state before you change it. Both to verify the operation is needed, and so you have a baseline to roll back to.
@@ -73,19 +75,10 @@ For especially dangerous operations (W!): add a **second step**: "Type the serve
 > the system trust store is not the public one: a corporate or user-installed CA sits in it
 > exactly where `env -u` cannot reach, and an origin certificate signed only by that CA exits 0
 > on this machine while every ordinary visitor rejects it. The verdict has to come from the
-> roots browsers ship with. One-time setup, beside `headers.txt` — and the digest it is checked
-> against is **this one, recorded here**, not one fetched beside the file:
->
-> ```
-> sha256  f66dff1bdf8f96060b8177976f8b7d9254bc89bc4db933d769f7384d28480bc9
->         Mozilla certificate data as of Thu Aug 13 03:12:01 2026 GMT, 188 900 bytes
-> ```
->
-> ```bash
-> umask 077; mkdir -p ~/.config/cloudways-mcp && cd ~/.config/cloudways-mcp
-> curl -q -sS -o cacert.pem.new https://curl.se/ca/cacert-2026-08-13.pem
-> [ "$(shasum -a 256 cacert.pem.new | cut -d' ' -f1)" = f66dff1bdf8f96060b8177976f8b7d9254bc89bc4db933d769f7384d28480bc9 ] && mv -f cacert.pem.new cacert.pem && echo OK || { echo 'digest MISMATCH against the value recorded in the skill - not installed'; rm -f cacert.pem.new; }
-> ```
+> roots browsers ship with. One-time setup, beside `headers.txt`: the user downloads the pinned
+> bundle and checks it against a digest recorded in the repository, not one fetched beside the
+> file. The commands and the digest are in the setup doc (https://github.com/Digitizers/cloudways-mcp/blob/main/docs/ca-bundle-setup.md); they are
+> for the user to run, not part of this skill.
 >
 > The URL is the **dated** artifact, not `cacert.pem`: curl.se serves every Mozilla revision at
 > `cacert-YYYY-MM-DD.pem` and moves the undated name to the newest, so an undated fetch would
@@ -95,20 +88,20 @@ For especially dangerous operations (W!): add a **second step**: "Type the serve
 > where it was. Bumping is one commit that changes the date in the URL and the digest beside
 > it, together.
 >
-> Why the digest lives here and not in `cacert.pem.sha256` next to the download: that file
+> Why the digest lives in the repository and not in `cacert.pem.sha256` next to the download: that file
 > comes from the same origin over the same trust path as the bundle, so whatever can replace
 > one can replace the other in the same breath — a TLS-inspecting proxy or a compromised
 > system CA, which is exactly the situation this bundle exists to defend against. A same-origin
-> checksum proves a transfer was not corrupted and nothing more. A digest recorded here moves
+> checksum proves a transfer was not corrupted and nothing more. A digest recorded in the repository moves
 > the trust from the download path to the commit that recorded it (the same arrangement as
-> `mcp-remote`'s tarball digest in `installation.md`): bumping the bundle means recording the
+> `mcp-remote`'s tarball digest in the setup guide): bumping the bundle means recording the
 > new digest in the same commit. On a machine whose network or trust store you do not trust at
 > all, obtain the bundle through an independent channel — a machine you do trust, or your OS
 > vendor's `ca-certificates` package — and compare against the recorded digest there. Measured
 > on this curl build: with that bundle a good host exits 0 and `self-signed.badssl.com` exits 60;
 > with an **empty** bundle the good host exits 77 — proof that the file, not the OS store, is
 > what the verdict trusts. Mozilla revises the bundle a few times a year; a newer one is
-> adopted by updating this record, never by fetching the undated name.
+> adopted by updating that record, never by fetching the undated name.
 >
 > **And there may be two certificates.** Through public DNS that command validates whatever
 > answers for the name — behind Cloudflare or any reverse proxy, that is the **edge**

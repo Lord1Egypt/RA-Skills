@@ -1,7 +1,7 @@
 ---
 name: satgate
 description: Budgets and signed receipts for your agents' MCP tool calls. Use when connecting OpenClaw to SatGate Cloud.
-version: 1.0.0
+version: 1.0.1
 metadata:
   openclaw:
     homepage: https://satgate.io
@@ -22,15 +22,13 @@ Use this when someone wants SatGate on an OpenClaw agent, a budget on tool calls
 Use Streamable HTTP.
 
 ```bash
-openclaw mcp set satgate '{"url":"https://satgate-mcp-saas.fly.dev/mcp","transport":"streamable-http","headers":{"Authorization":"Bearer <your agent token>"}}'
+openclaw mcp set satgate '{"url":"https://mcp.satgate.io/mcp","transport":"streamable-http","headers":{"Authorization":"Bearer <your agent token>"}}'
 openclaw mcp probe satgate
 ```
 
 Pass that JSON object alone. Do not wrap it in `mcp.servers` or `mcpServers`. A wrapped object can save and still leave the agent with no SatGate tools.
 
 `<your agent token>` is a placeholder. Replace it with a token from cloud.satgate.io. Keep the JSON in single quotes so the shell does not expand it. Do not print the token, and do not commit the OpenClaw config that holds it.
-
-SSE is the other transport, at `https://satgate-mcp-saas.fly.dev/sse`. New configs should use `/mcp`.
 
 If you edit `~/.openclaw/openclaw.json` by hand, that file does use a wrapper. Put the same `url`, `transport`, and `headers` under `mcp.servers.satgate`. Do not paste that wrapper into `openclaw mcp set`.
 
@@ -46,7 +44,7 @@ One saved server named `satgate` is one token, and one budget. Mint a separate t
 
 Allowed calls and calls refused for budget get a signed receipt. Anyone can check it against SatGate's published keys. The check does not need a SatGate login.
 
-MCP public keys: `https://satgate-mcp-saas.fly.dev/.well-known/jwks.json`
+MCP public keys: `https://mcp.satgate.io/.well-known/jwks.json`
 
 The browser check is [satgate.io/verify-evidence-pack](https://satgate.io/verify-evidence-pack).
 
@@ -68,7 +66,7 @@ Some clients cannot take a URL and a header. They run a local command. Pin the b
   "command": "npx",
   "args": ["-y", "satgate-mcp-bridge@1.0.5"],
   "env": {
-    "SATGATE_URL": "https://satgate-mcp-saas.fly.dev",
+    "SATGATE_URL": "https://mcp.satgate.io",
     "SATGATE_TOKEN": "<your agent token>"
   }
 }
@@ -79,5 +77,5 @@ Some clients cannot take a URL and a header. They run a local command. Pin the b
 ## Safety
 
 - Do not invent a token, and do not reuse one found in a workspace file.
-- Do not send the token to any host other than `satgate-mcp-saas.fly.dev`.
+- Do not send the token to any host other than `mcp.satgate.io`.
 - Do not say the budget is unlimited, or that a receipt proves what the upstream tool did.

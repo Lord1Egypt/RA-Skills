@@ -10,11 +10,11 @@ Usage:
   ./scripts/doctor.sh --fix    check, then ask fixes by group (Node / auto / optical / scene / reload / GUI / theme …)
   ./scripts/doctor.sh --status print the state dashboard only (theme / auto / node / optical / scene / semantic / reload)
   ./scripts/doctor.sh --quiet  print the verdict line only (for use inside scripts)
-  ./scripts/doctor.sh --profile  also rank the slowest zsh startup entries (zprof)
+  ./scripts/doctor.sh --profile  validate ~/.zshrc syntax without executing configuration
   ./scripts/doctor.sh --lang zh  run in Chinese
 
 Exit code: 0 when everything passes, 1 when there is any ✗.
-Without --fix it writes nothing at all, so it is always safe to run.
+Without --fix, checks write nothing. --profile only runs zsh -n and never executes configuration.
 EOF
 }
 M_DOC_PARITY_HEAD="Hekouwang Terminal parity report"
@@ -32,8 +32,7 @@ M_DOC_S3="3. iTerm2 Dynamic Profile"
 M_DOC_S4="4. iTerm2 GUI settings"
 M_DOC_S5="5. Ecosystem color consistency (bat / fzf / eza / git diff / tmux)"
 M_DOC_S6="6. ~/.zshrc load order"
-M_DOC_S7="7. shell startup time"
-M_DOC_S7B="7b. zprof time ranking (top 8)"
+M_DOC_S7="7. shell startup syntax (no execution)"
 M_DOC_S8="8. Shell integration"
 
 M_DOC_ST_THEME="theme"
@@ -168,14 +167,9 @@ M_DOC_NODE_MISSING="Chosen Node manager '%s' is not on PATH"
 M_DOC_ZSHRC_MISSING="~/.zshrc does not exist"
 M_DOC_ZSHRC_MISSING_FIX="run ./scripts/install.sh to deploy it"
 
-M_DOC_START_FAIL="Could not measure startup time"
-M_DOC_START_FAIL_FIX="try it by hand: time zsh -i -c exit"
-M_DOC_START_FAST="startup %sms (fast)"
-M_DOC_START_SLOW="startup %sms (slow enough to feel)"
-M_DOC_START_SLOW_FIX="run ./scripts/doctor.sh --profile to see what is eating it"
-M_DOC_START_BAD="startup %sms (clearly laggy)"
-M_DOC_START_BAD_FIX="run ./scripts/doctor.sh --profile to find the slow plugin"
-M_DOC_PROF_LEGEND="Columns: rank / calls / total ms / share. The row with the big number is your culprit."
+M_DOC_PROFILE_NO_ZSH="zsh is unavailable; syntax check skipped"
+M_DOC_PROFILE_OK="~/.zshrc syntax is valid; no configuration was executed"
+M_DOC_PROFILE_FAIL="~/.zshrc has a syntax error; no configuration was executed"
 M_DOC_SI_OK="iTerm2 Shell Integration is installed"
 M_DOC_SI_WARN="Shell Integration is missing (no imgcat, no command success markers)"
 

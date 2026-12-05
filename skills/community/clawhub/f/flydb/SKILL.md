@@ -1,7 +1,7 @@
 ---
 name: flydb
 description: >-
-  Flydb 技能族入口。用户需要 Flydb CLI 安装与迁移、Web 工作台、JSON/Plan 或 MCP 调用、迁移脚本管理、多环境 CI，或排查 FLYDB 错误时，按任务路由到 flydb-cli-release、flydb-migration-scripts、flydb-multi-environment；跨场景按顺序组合。
+  Flydb 技能族入口。用户需要 Flydb CLI 安装与迁移、本机 Web 工作台、团队服务 flydb serve/remote、JSON/Plan 或 MCP 调用、迁移脚本管理、多环境 CI，或排查 FLYDB 错误时，按任务路由到 flydb-cli-release、flydb-migration-scripts、flydb-multi-environment；跨场景按顺序组合。
 metadata:
   compatibility: 子技能与本技能同目录安装时可直接互达；各子技能也可独立使用（自带参考文档）。
 ---
@@ -18,7 +18,7 @@ metadata:
 
 | 技能 | 职责 | 典型触发 |
 |---|---|---|
-| `flydb-cli-release` | 发行包与 CLI、Web 工作台、JSON/Plan、MCP、长迁移与 JDBC 接入 | 安装、预演/执行迁移、GUI、机器输出、执行失败 |
+| `flydb-cli-release` | 发行包与 CLI、Web 工作台、JSON/Plan、MCP、长迁移与 JDBC 接入 | 安装、预演/执行迁移、本机 GUI、在线服务版 Web 与远程 MCP、机器输出、执行失败 |
 | `flydb-migration-scripts` | 迁移脚本目录（db/migration）的新增/修改/组织：V/R/U 命名、版本策略、checksum 纪律 | 写迁移脚本、命名/版本问题、FLYDB-2001/2002/2003/2005/2008 |
 | `flydb-multi-environment` | 多数据库×多环境自动化：deploy/ 配置矩阵、密码分层、CI 流水线、baseline 存量库、离线执行机 | 多环境、CI/流水线、环境晋升、存量库接入 |
 
@@ -26,7 +26,7 @@ metadata:
 
 ## 获取技能族
 
-子技能各自自包含、可独立安装；组合使用效果最好。来源：GitHub 仓库 [zzxCoding/skills](https://github.com/zzxCoding/skills) 的 `skills/` 目录。默认走 npx（GitHub），访问 GitHub 不可达时才改用 SkillHub：
+子技能各自自包含、可独立安装；组合使用效果最好。来源：GitHub 仓库 [zzxCoding/skills](https://github.com/zzxCoding/skills) 的 `skills/` 目录。可使用 GitHub（npx）或 OpenClaw 的 ClawHub。腾讯 SkillHub 是不同的分发渠道，版本须另查：
 
 ### 默认渠道：GitHub（npx）
 
@@ -38,6 +38,10 @@ npx skills add https://github.com/zzxCoding/skills --skill flydb-multi-environme
 ```
 
 安装提示（实测）：`npx skills add` 默认交互式选择目标 agent，非交互环境加 `--agent <name> -y`；`--skill` 一次只接受一个技能名（不支持逗号分隔多值），安装全族就逐条执行。
+
+### OpenClaw：ClawHub
+
+从 [zzxcoding 的 Flydb 技能](https://clawhub.ai/zzxcoding/skills/flydb) 安装总入口，并按需分别安装 `flydb-cli-release`、`flydb-migration-scripts` 和 `flydb-multi-environment`。安装总入口不会自动安装子技能；核对每个技能的实际版本。
 
 ### 备选渠道：腾讯 SkillHub（GitHub 不可达时）
 
@@ -57,7 +61,8 @@ npx skills add https://github.com/zzxCoding/skills --skill flydb-multi-environme
 | 用户诉求 | 去处 |
 |---|---|
 | 安装/验证 CLI、执行或预演迁移、baseline/repair/undo/clean、连接与驱动问题、FLYDB-1xxx/3xxx/4xxx | `flydb-cli-release` |
-| flydb web、配置值怎么填、查看生效来源、GUI 进度 | `flydb-cli-release` 的 Web 分支 |
+| flydb web、配置值怎么填、查看生效来源、GUI 进度 | `flydb-cli-release` 的本机 Web 分支 |
+| flydb serve / flydb remote、服务器版本库、团队环境权限、远程 MCP | `flydb-cli-release` 的在线服务版分支；组织 CI/审批再组合 `flydb-multi-environment` |
 | 发布前检查（preflight / flydb_preflight）、JSON 信封、Plan 摘要、MCP 工具缺失或 Adapter 错误 | `flydb-cli-release` 的机器输出/MCP 分支；CI 接入再组合 `flydb-multi-environment` |
 | 长时间 migrate、工具超时、失败快照、FLYDB-2010/2011、结果未知 | `flydb-cli-release` 的长迁移/失败处置或 Web 确认分支 |
 | flydb new、新增/修改/命名/重组迁移脚本、目录版本、占位符、FLYDB-2001/2002/2005/2008 | `flydb-migration-scripts` |

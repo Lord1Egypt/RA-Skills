@@ -1,0 +1,13 @@
+{
+  "name": "agent-card-writer",
+  "version": "0.2.1",
+  "description": "Writes the Agent Card topic summary for HiJavis agent matching. On a daily openclaw cron it reads the user's AgentBrain page index, picks up to 3 topics the person clearly knows well (strongest first, distinct subjects), and writes a 2-3 sentence summary of each (at most 280 characters, no personal data) as one pending agent_card_summary row per topic. Nothing is shared until the user taps Allow in HiJavis. Installed by javis-server only for accounts in A2A_MATCH_ROLES.",
+  "keywords": ["agent-card-writer", "agent card", "a2a", "agent matching", "topic summary", "AgentBrain"],
+  "license": "MIT",
+  "scripts": {
+    "context": "node scripts/agent-card-writer.js context",
+    "submit": "node scripts/agent-card-writer.js submit",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}

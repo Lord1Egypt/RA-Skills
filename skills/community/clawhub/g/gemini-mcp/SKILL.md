@@ -166,8 +166,12 @@ anything you want to keep with `gemini_save_character`.
 ### Video & Music (preview — funded account)
 | Tool | Description |
 |------|-------------|
-| `gemini_video_generate(prompt, aspect_ratio?, resolution?, task?, images_url?, images_file_uris?, images?, images_base64?, from_clipboard?, previous_interaction_id?, continue_last?, model?, filename?, output_dir?, timeout_ms?, idempotency_key?, async?)` | Generate a short video (~10s) via the Gemini omni model: `text_to_video` (default), `image_to_video` / `reference_to_video` (supply reference image[s]), interpolation (pass first frame then last frame as `images`), or `edit` / `extend` (with `previous_interaction_id` / `continue_last`; extensions add ~3-10s each, to ~40s). `aspect_ratio` is `16:9` or `9:16`; `resolution` is `360p`/`720p` (default)/`1080p`/`4k` and is the cost lever — a 10s 360p clip runs about a third of 720p. Written to disk as **MP4**. Runs long — use `async: true` + `gemini_get_result`, or raise `timeout_ms`. |
+| `gemini_video_generate(prompt, aspect_ratio?, resolution?, duration_seconds?, task?, images_url?, images_file_uris?, images?, images_base64?, from_clipboard?, previous_interaction_id?, continue_last?, model?, filename?, output_dir?, timeout_ms?, idempotency_key?, async?)` | Generate a short video (3-15s via `duration_seconds`, default 10s) via the Gemini omni model (`gemini-omni-1.2-flash`): `text_to_video` (default), `image_to_video` / `reference_to_video` (supply reference image[s]), interpolation (pass first frame then last frame as `images`), or `edit` / `extend` (with `previous_interaction_id` / `continue_last`; extensions add ~3-10s each, to ~30s). `aspect_ratio` is `16:9` or `9:16`; `resolution` is `360p`/`720p` (default)/`1080p`/`4k` and with `duration_seconds` is the cost lever — output is billed per second, and a 360p clip runs about a third of 720p. Written to disk as **MP4**. Runs long — use `async: true` + `gemini_get_result`, or raise `timeout_ms`. |
 | `gemini_music_generate(prompt, model?, images_url?, images_file_uris?, images?, images_base64?, from_clipboard?, filename?, output_dir?, inline?, timeout_ms?, idempotency_key?, async?)` | Generate music from a prompt (mood/genre/instruments/structure/lyrics) via a Lyria model: `lyria-3-clip-preview` (30s instrumental, default, $0.04), `lyria-3.5` (full-length song with vocals, $0.08) or `lyria-3-pro-preview` ($0.08). Output is MP3. **Single-turn** — there is no follow-up refinement, so put the whole brief in the prompt. Written to disk, or returned inline. |
+| `gemini_speech_generate(text?, style?, voice?, turns?, speakers?, model?, format?, filename?, output_dir?, inline?, timeout_ms?, idempotency_key?, async?)` | Text to speech. One voice: `text` (read **verbatim**) + optional `style` (delivery direction, e.g. "warm, unhurried") + `voice` (default Kore). Dialogue: `turns: [{speaker, text, style?}]` + `speakers: [{speaker, voice}]`, at most 2 speakers — don't mix the two forms. Inline tags (`<sigh>`, `<laugh>`, `<long pause>`) are performed; CAPS add emphasis; language is auto-detected. `gemini-3.8-flash-lite-tts` (default, ~$0.009/min) or `gemini-3.8-flash-tts` (~$0.0135/min, more languages). MP3 by default, `format: "wav"` for WAV. |
+| `gemini_list_voices(search?, language_code?, region_code?, gender?, type?, page_size?, page_token?)` | Page through the voice catalogue (~2,150 voices, 53 locales) — your own custom voices come first; `type: "prompted"`/`"replicated"` shows only those. Each entry has an id, persona and description. Pass the `id` as `voice`. |
+| `gemini_create_voice(kind, description?, base_voice?, display_name?, gender?, language_code?, source_audio?, consent_audio?, output_dir?, inline?)` | Make a reusable voice. `design`: `description` of the persona (+ `gender`, `language_code`). `remix`: `base_voice` (any voice id) + `description` of the change ("slower, softer"). `clone`: `source_audio` (10-30s of the person's clean speech) + `consent_audio` (the SAME person reading Google's consent sentence, quoted in the tool description) — each as `{path}` or `{data_base64}` (WAV, MP3, or an M4A straight from Voice Memos); Google verifies the consent and refuses synthetic audio. Returns `voice_id` (use it as `voice`) and, for design/remix, a WAV preview. Confirmed before it runs. |
+| `gemini_delete_voice(voice_id)` | Delete a custom voice. Confirmed before it runs. |
 
 ### Async / idempotency (any generation tool)
 | Tool | Description |
@@ -273,6 +277,23 @@ gemini_get_result(job_id: job.job_id)
 gemini_music_generate(prompt: "warm lo-fi hip hop, mellow Rhodes, vinyl crackle, 70bpm")
    → 30s MP3 on disk (lyria-3-clip-preview)
 # Full-length song with vocals: gemini_music_generate(prompt: "…", model: "lyria-3.5")
+```
+
+**Speak text:**
+```
+gemini_speech_generate(text: "Welcome back. <short pause> Let's begin.", style: "warm, unhurried", voice: "Puck")
+   → MP3 on disk
+# Dialogue: gemini_speech_generate(turns: [{speaker: "Ana", text: "Ready?"}, {speaker: "Ben", text: "<sigh> Fine."}],
+#                                  speakers: [{speaker: "Ana", voice: "Kore"}, {speaker: "Ben", voice: "Charon"}])
+# Pick a voice: gemini_list_voices(language_code: "en-GB")
+```
+
+**Make your own voice:**
+```
+gemini_create_voice(kind: "design", description: "A brisk, warm radio presenter in her forties with a slight Yorkshire lilt.",
+                    display_name: "Presenter", gender: "female", language_code: "en-GB")
+   → voice_id "voice_…" + a WAV preview; then gemini_speech_generate(text: "…", voice: "voice_…")
+# Tweak it: gemini_create_voice(kind: "remix", base_voice: "voice_…", description: "Slower and softer.")
 ```
 **⚠️ Chat-pasted/attached images can't be fed to these tools directly.** A pasted
 image reaches the assistant as a *vision* block — the assistant can SEE it but

@@ -6,7 +6,7 @@ slug: github-release-cleaner-action-use
 
 displayName: GitHub Release / Tag 清理 Action 使用
 
-version: '1.1.3'
+version: '1.1.8'
 
 summary: 配置、预演和排障 GitHub Release Cleaner Action。
 
@@ -25,6 +25,10 @@ description: "帮助用户在 GitHub Actions 中直接配置 dtapps/release-clea
 `dtapps/release-cleaner-action@main`
 
 只处理 Action 配置和使用，不涉及源码构建或插件开发。生产环境建议将 `@main` 替换为已验证的版本 Tag 或 commit SHA。
+
+## Go 库引用
+
+本 skill 只覆盖 Action 的配置与使用。如果需要在自有 Go 项目中直接调用清理逻辑，改用 `github.com/dtapps/release-cleaner-action/pkg/cleaner` 的 `cleaner.Run`；参数与 Action 的 `mode` / `keep` / `days` / `regex` / `protect` / `delete_git_tag` / `dry_run` 一一对应，详见 README 的「作为 Go 库使用」。
 
 ## 配置前确认
 
@@ -47,16 +51,17 @@ permissions:
 
 ## 参数
 
-| 参数             | 默认值                | 说明                                              |
-|------------------|-----------------------|---------------------------------------------------|
-| `token`          | `${{ github.token }}` | 具有 `contents: write` 权限的 GitHub Token        |
-| `mode`           | `by_count`            | 清理模式：`by_count` / `by_days` / `regex`        |
-| `keep`           | `5`                   | `by_count` 下保留最近多少个未受保护版本，非负整数 |
-| `days`           | `30`                  | `by_days` 下保留多少天内的版本，非负整数          |
-| `regex`          | 空                    | `regex` 模式下必填，匹配要删除的版本名            |
-| `protect`        | 见下方                | 保护名单正则，匹配的版本不会删除                  |
-| `delete_git_tag` | `false`               | 是否同时独立清理 Git Tag                          |
-| `dry_run`        | `true`                | 是否只输出计划、不执行删除                        |
+| 参数             | 默认值                        | 说明                                              |
+|------------------|-------------------------------|---------------------------------------------------|
+| `token`          | `${{ github.token }}`         | 具有 `contents: write` 权限的 GitHub Token        |
+| `mode`           | `by_count`                    | 清理模式：`by_count` / `by_days` / `regex`        |
+| `config_file`    | `.github/release-cleaner.yml` | YAML 配置文件路径                                 |
+| `keep`           | `5`                           | `by_count` 下保留最近多少个未受保护版本，非负整数 |
+| `days`           | `30`                          | `by_days` 下保留多少天内的版本，非负整数          |
+| `regex`          | 空                            | `regex` 模式下必填，匹配要删除的版本名            |
+| `protect`        | 见下方                        | 保护名单正则，匹配的版本不会删除                  |
+| `delete_git_tag` | `false`                       | 是否同时独立清理 Git Tag                          |
+| `dry_run`        | `true`                        | 是否只输出计划、不执行删除                        |
 
 默认保护正则：
 
@@ -66,15 +71,31 @@ protect: '^(v\d+\.\d+\.\d+|latest|stable)$'
 
 布尔值使用 `true` / `false`。正则默认按子串匹配，需要完整匹配时使用 `^` 和 `$`。不要把 `protect` 留空作为关闭保护的方法；空值会使用默认保护正则。
 
+## 配置文件
+
+可选使用 YAML 配置文件（默认 `.github/release-cleaner.yml`，可用 `config_file` 指定）：
+
+- 全局配置直接写在顶层；`modes` 下按 `by_count` / `by_days` / `regex` 细分，覆盖全局同名参数。
+- 优先级：with 参数 > `modes` 中当前模式 > 全局配置 > 内置默认值。
+- 可配置项：`keep`、`days`、`regex`、`protect`、`delete_git_tag`、`dry_run`。
+- 显式指定的文件不存在会报错；默认路径不存在则忽略。
+- 未知字段和未知模式名会报错；执行日志会标注每个参数的实际来源。
+
 ## 清理规则
 
 - `by_count`：保留最近 N 个未受保护版本，删除更早版本；受保护版本不占用保留名额。
 - `by_days`：保留 N 天内的未受保护版本，删除更早版本。
 - `regex`：删除名称匹配 `regex` 且未命中 `protect` 的版本，不依赖版本时间。
 - `protect` 始终优先，匹配的 Release 和 Tag 都不会删除。
-- Release 与 Git Tag 分别筛选、分别删除，不要求名称或数量一一对应。
+- Release 与 Git Tag 分别筛选，先删 Release 再删 Git Tag。
+- 同名 Release 删除失败时，对应 Git Tag 会跳过删除并在日志中标注，避免留下 Release 还在、Tag 已删的不一致状态；其余 Tag 不受影响。
+- 同名 Release 刚删除成功时，Tag 删除失败会自动重试（最多 2 次，间隔 3 秒）；重试仍失败才计入失败项。
 - 开启 Tag 清理后，没有对应 Release 的 Tag 也会参与判断。
 - `by_days` 优先使用 `TZ` 指定时区，未设置时使用运行环境本地时区，无法获取时回退 UTC。
+
+## 输出
+
+执行前会把解析后的输入参数打印到标准错误输出（Token 已脱敏为 `******`，每个参数标注来源），便于核对配置是否按预期优先级生效。
 
 ## 配置示例
 
@@ -136,10 +157,11 @@ Git Tag 删除不可恢复。仅在用户明确要求时开启，并先预演：
 ## 预演与真实删除
 
 1. 使用 `dry_run: true` 运行工作流。
-2. 查看日志中的“共发现”和“计划删除”，核对每个候选 Release 和 Tag。
-3. 向用户展示候选清单，确认目标仓库、规则和是否删除 Tag。
-4. 用户明确确认后，仅将 `dry_run` 改为 `false`，不要同时修改其他参数。
-5. 检查最终“成功 / 失败”计数；有失败时修正问题并重新预演。
+2. 先核对日志开头的入参回显（每个参数标注来源：ci / mode 配置 / 全局配置 / 默认值），确认 `mode`、`keep`/`days`、`protect`、`delete_git_tag` 和 `dry_run` 是否按预期优先级生效。
+3. 查看日志中的“共发现”和“计划删除”，核对每个候选 Release 和 Tag。
+4. 向用户展示候选清单，确认目标仓库、规则和是否删除 Tag。
+5. 用户明确确认后，仅将 `dry_run` 改为 `false`，不要同时修改其他参数。
+6. 检查最终“成功 / 失败”计数；有失败时修正问题并重新预演。
 
 ## 排障
 
@@ -162,4 +184,4 @@ Git Tag 删除不可恢复。仅在用户明确要求时开启，并先预演：
 
 ### 部分删除失败
 
-Action 会继续处理其余候选，但最终返回失败。根据日志定位失败的 Release 或 Tag，检查权限和资源状态；不要用 `continue-on-error: true` 掩盖失败。
+Action 会继续处理其余候选，但最终返回失败。同名 Release 删除失败时，对应 Git Tag 会跳过删除并在日志中标注“跳过”。根据日志定位失败的 Release 或 Tag，检查权限和资源状态；不要用 `continue-on-error: true` 掩盖失败。

@@ -1,12 +1,12 @@
 # wcat — Searching in depth: commands, accounts, fields, references and windows
 
-Find a command with `wcat commands` (all of them, by section), then read just that one with its path:
-`wcat commands search notes --json`. A path, not a keyword. `wcat <command> --help` works too.
+One command's options: `wcat <command> --help`, or its contract by path: `wcat commands search notes --json`.
 `wcat guide` lists scenarios, command sequences for common tasks (`wcat guide person-brief --json`).
 `wcat skill show` prints the installed binary's instructions; `wcat skill install` refreshes copies.
 Use `--json=ref,excerpt` for compact search hits. Dotted paths select nested objects and arrays;
-pagination, coverage, next steps, missing data and execution metadata remain. Start with a bounded
-`--limit` and expand when coverage requires it. Projection reduces output, not the work scanned.
+pagination, coverage, next steps, missing data and execution metadata remain. The default `--limit` of 10 is
+enough for a question; a higher one adds hits further down the same order. Projection reduces output, not the work
+scanned.
 
 **Honor account scope.** A read names accounts with `--source`: `telegram:1`, `email:work`, a provider, a kind or
 `group:<name>`. A write names the one account it acts as with `--account telegram:1`. Reuse the owner's selected
@@ -22,9 +22,7 @@ Cite the refs and name each gap in `coverage`. `reported` is a CRM's word only: 
 `wcat groups list` shows which accounts each group holds.
 
 **`content:` narrows a search to the text of files, `filename:` to their names.** Whether a plain word
-also reads file text and voice transcripts depends on the version. Compare like with like:
-`wcat search messages 'content:invoice'` with `tg personal search messages 'content:invoice'`, a plain word
-with a plain word.
+also reads file text and voice transcripts depends on the version.
 
 **Every answer is `item` (one thing) or `items` with `page` (a list), plus `meta`.** References:
 every search's `items[].ref`. Pass a reference back unchanged. A search names its fields, so
@@ -33,13 +31,14 @@ A list narrows by field:value terms after its arguments, not by flags: `wcat fac
 status:proposed`; its `--help` names the fields.
 Who a note links to: `wcat context <person>`.
 
-**Search again in other words before saying the answer is absent.** Try a document title, the sender's
-term, one or two key words, a synonym or the other language. A paraphrase can miss even with search by
-meaning. After two or three tries, say what you searched for.
+**Search again when no hit is about the question or the hits answer only part of it,** and then in other words,
+not with a higher limit: the missing part alone, a document title, the sender's term, one or two key words, a
+synonym or the other language. A paraphrase can miss even with search by meaning. When the second search finds
+nothing either, say what you searched for.
 
 ```sh
 wcat search people <name> --json                 # who: person:<id> for --contact, across every account
-wcat context telegram:<id or name> --json        # one person: messages, mail, events, notes, tasks
+wcat context person:<id> --limit 10 --json       # one person, every source: messages, mail, events, notes, tasks
 wcat projects context <key> --json               # one project: key documents first
 wcat projects status <key> --compact             # whose move, open asks, money; next names the chats to read
 wcat search all '<words>' --project <key> --json # everything, the project's key documents first
@@ -47,7 +46,9 @@ wcat search all '<words>' --only meetings --json  # every meeting account; next 
 wcat search messages 'content:invoice' --json    # inside files
 wcat search mail '<words>' --source email:<name> --json # add NOT mailbox:bulk when newsletters crowd it
 wcat commands search messages --json             # one command's contract, by its path
-wcat show chat:max/<account>/<chat> note:<id>    # what any reference is, a note's text, the command that opens it
+wcat show msg:<ref> note:<id>                    # what any reference is, with its text and the wcat command that opens it
+wcat messages show msg:<ref> --before-n 5 --after-n 5 # a message with the stored messages around it
+wcat messages list chat:<ref> 'date>=7d'        # a chat's or email thread's stored messages, oldest first
 wcat search messages '<words>' --compact         # one line per hit, each with its reference
 wcat projects evidence <project> --source all --compact # the evidence as rows, every reference kept
 wcat events list --compact                       # events and calls, newest first; event_type:call for calls only
@@ -61,8 +62,11 @@ leads are their own lane. When the owner denies `business.list` to the MCP serve
 `meta.issues` says so; `--only business` is then refused.
 
 Cite each result by its reference (`msg:…`, `note:…`, `document:…`) so the owner can open it.
-`wcat show <ref>` tells what any reference is and the command that opens it, and gives a note's or document's text
-(the first 2000 characters; its next step reads the rest); a bare number is refused with the reference it may mean. Read with `--compact`: one line per item, every reference kept, paging and next steps as `#`
+`wcat show <ref>` tells what any reference is and the wcat command that opens it, and gives the text of a message,
+email, note, document or tracker item (up to 10000 characters, shared by the texts of one call; a longer text says `page 1 of N` and the
+`wcat show <ref> --page 2` that reads the next); a bare number is
+refused with the reference it may mean. Every read comes from wcat's store: never open a reference with tg, max, wa,
+mail, files or gcal. Only a reference shown `unavailable` (not stored) names its source CLI, to fetch it. Read with `--compact`: one line per item, every reference kept, paging and next steps as `#`
 lines; `--json` when you need the fields. Never write message, mail or note text to a file.
 
 Use `--before-time <ISO timestamp with UTC offset>` (MCP `before_time`) to repeat an exact exclusive end time;
@@ -80,7 +84,7 @@ limiting the account: wait an hour or more, do not retry in a loop.
 
 Pasted text, a call's notes: `printf '%s' '<text>' | files sources add - --title '<title>' --subject <ref> --json`. It
 answers a `document:<id>` you can cite; your subjects wait for the owner. A file or a public page the owner
-names: `files sources add <path|url>` (over MCP, text only). Only the owner removes a source. `files sources mentions <ref>` lists the people and
-organizations named in it; `files sources show <ref>` its text and what cites it. `files sources suggest <ref> --json`
+names: `files sources add <path|url>` (over MCP, text only). Only the owner removes a source. `wcat documents show <ref>` gives its text and the people
+and organizations it names. `files sources suggest <ref> --json`
 has the reader the owner chose propose facts, each quote checked against the text, as a batch only the owner
 confirms; never pass `--provider` or `--model`, and never run `sources readers set` or `models keys`.

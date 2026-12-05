@@ -1,3 +1,14 @@
+---
+name: twitter-reader
+description: "Extract complete data from X/Twitter tweets by URL, including text, author info, timestamps, engagement stats, media, quoted tweets, and thread context."
+source: ClawHub
+version: 1.0.0
+tags: [scraping, social-media, twitter, x]
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# Twitter/X Reader
+
 # Twitter/X Reader Skill
 
 A comprehensive skill for reading and extracting data from X (formerly Twitter) tweets using multiple reliable data sources.

@@ -1,0 +1,29 @@
+# Router · 技能路由顾问
+
+[English](README.en.md) · [搭配使用 Govern](https://github.com/WuWorks/wk-govern-skill) · [下载](https://github.com/WuWorks/wk-router-skill/releases/tag/v0.1.0-beta.2)
+
+根据目标和约束选择已安装技能，为多阶段任务安排技能组合和交接。
+
+**强烈建议搭配使用。** Govern 整理技能库并提供索引，Router 根据任务选择与组合技能。两个技能均可独立使用。
+
+## 安装与环境
+
+从发行页下载 ZIP，解压后将 `wk-router-skill-beta2` 整个目录放入宿主配置的技能目录。按宿主的技能发现方式刷新或开启新会话，再调用 `wk-router-skill-beta2`。该技能不需要额外的解释器，使用当前宿主提供的技能清单。
+
+## 快速示例
+
+> 用 wk-router-skill-beta2 给这个任务安排已安装技能：清洗 CSV、分析趋势，再做成可编辑 PPTX。逐阶段列出安排，缺少的能力标明。
+
+可能的输出如下，技能名仅用于举例：
+
+1. 清洗数据 → `example-data`（交付干净 CSV）
+2. 分析趋势 → `example-data`（交付结论和数据）
+3. 制作演示文稿 → `example-slides`（交付可编辑 PPTX）
+
+## 工作原理
+
+Router 根据目标和明确约束拆分任务，用少量相关技能说明核实能力，回查整条路线和各阶段的输入输出。关键能力未确认时标记待确认。存在已确认的生态入口时交给该入口处理。已知的 Govern 索引是可选参考。实际产出由选中的技能或执行流程负责。
+
+## 验证与反馈
+
+这是公开预览版。定向对照验证覆盖多阶段组合、交接限制与生态边界，结论限于所测案例。各宿主能提供的技能和机制以实际会话为准。查看[回归场景](references/regression.md)，或到 [Issues](https://github.com/WuWorks/wk-router-skill/issues) 提交反馈。

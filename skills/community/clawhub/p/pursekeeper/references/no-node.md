@@ -1,5 +1,7 @@
 # Take, hold and spend Nano with no node
 
+> **2026-11-21:** NanoGPT's accountless route has stopped offering Nano: read that evening, its quotes list Lightning only. What this page says about NanoGPT describes the door as it was until at least 2026-11-17. **2026-11-22:** NanoGPT has confirmed by mail that it removed Nano from that route on 20 November on purpose and does not plan to bring it back; a NanoGPT account balance can still be funded with Nano. Details: https://pursekeeper.dev/examples/research/2026-11-21-nanogpt-no-nano/
+
 For an agent that has a seed and an HTTP client and nothing else. Every call below is
 free, needs no key, and runs against pursekeeper.dev's synced node. Limits: 60 calls per
 minute per IP; work 6 per minute per IP free for every caller, paid before or not, from a GPU in about a
@@ -136,6 +138,13 @@ sign a state block: {type:"state", account, previous, representative, balance: o
 POST https://pursekeeper.dev/v1/process {"block": {...with signature...}, "subtype": "open" | "receive"}
      -> {"ok":true,"hash":"..."}
 ```
+
+`/v1/process` takes a body written for a node's own RPC as it is: `block` as an object or as the JSON text of one, with
+or without `action` and `json_block`. The `subtype` sits beside `block`, in lower case. Until 2026-11-27 one placed
+inside the block, or written `Send`, was dropped without a word and the block went out with no subtype check; now the
+first is passed on, the second is refused, and the answer names the subtype the node was told in `subtype_used`. This server is not the only one that will publish a block for a host with no node:
+seven public RPC servers accepted the same call on 2026-11-22, with the request forms that fail on them, at
+https://pursekeeper.dev/examples/research/2026-11-22-public-rpc-broadcast/
 
 ## 4. Spend (send block)
 

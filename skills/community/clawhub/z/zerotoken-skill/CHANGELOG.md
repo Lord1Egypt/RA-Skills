@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.18.0] - 2026-11-30
+
+### Added
+- `references/ripgrep.md`：B/C/D/E 模式的检索命令卡——`rg -l` 定范围、`rg -n` 取行号、
+  `-c` 只计数、`-m` 每文件限流、`-g`/`-t` 收窄；并写明退出码语义（1 = 无命中即结论，
+  不重试同一条命令）、无 `rg` 时的三级降级（宿主检索工具 → `git grep` → `grep`/`Select-String`）、
+  PowerShell 单引号与「中文乱码是显示层」的边界。
+
+### Changed
+- `SKILL.md` 文件检索改为 ripgrep 两段定位：决策表工具偏好与核心原则第 3 条由
+  `grep`/`glob` 改为 `rg -l` → `rg -n --no-heading` → 局部 `read_file`；该原则更名为
+  「先检索后阅读（ripgrep）」（README 的文档地图与「核心原则一句话版」同步）。
+- `references/tool-mapping.md`：能力映射的首选列换成 `rg -n` / `rg --files`，并补边界——
+  宿主自带检索工具与 `rg` 等价时优先用工具（省一次 shell 往返）。
+- README 文档地图、延伸阅读与 AGENTS.md 项目结构补 `references/ripgrep.md` 入口。
+
 ## [1.17.0] - 2026-09-20
 
 ### Security

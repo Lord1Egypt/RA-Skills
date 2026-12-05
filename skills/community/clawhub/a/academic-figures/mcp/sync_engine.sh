@@ -15,6 +15,9 @@ for f in $FILES; do
 done
 cp "$SRC"/journal/*.json "$DST/journal/"
 cp "$ROOT/references/changelog.md" "$DST/changelog.md"
+# v8.2.2：案例库随 MCP 分发（query_case 数据源）——templates 与 trunk 逐字节一致才许发
+mkdir -p "$DST/templates"
+cp "$ROOT"/templates/*.json "$DST/templates/"
 touch "$DST/__init__.py"
 
 FAIL=0
@@ -31,9 +34,12 @@ for j in "$DST"/journal/*.json; do
   check "$SRC/journal/$b" "$DST/journal/$b" "journal/$b"
 done
 check "$ROOT/references/changelog.md" "$DST/changelog.md" "changelog.md"
+NT_SRC=$(ls "$ROOT"/templates/*.json | wc -l)
+NT_DST=$(ls "$DST"/templates/*.json 2>/dev/null | wc -l)
+if [ "$NT_SRC" != "$NT_DST" ] || [ "$NT_DST" -lt 1 ]; then echo "[sync_engine] FAIL: templates 同步不一致（src=$NT_SRC dst=$NT_DST）"; FAIL=1; fi
 for f in "$DST"/*.py; do
   b=$(basename "$f")
   [ "$b" = "__init__.py" ] && continue
   case " $FILES " in *" $b "*) ;; *) echo "[sync_engine] FAIL: 清单外文件 $b"; FAIL=1;; esac
 done
-[ "$FAIL" = 0 ] && echo "[sync_engine] PASS: 引擎镜像一致（$FILES + journal/*.json + changelog.md）" || exit 1
+[ "$FAIL" = 0 ] && echo "[sync_engine] PASS: 引擎镜像一致（$FILES + journal/*.json + changelog.md + templates×$NT_DST）" || exit 1

@@ -13,7 +13,7 @@ for capability checks, channel/account selection, and acceptance boundaries.
 Install from npm:
 
 ```bash
-npm install -g taskforce-loop-engineering@0.16.8
+npm install -g taskforce-loop-engineering@0.16.10
 ```
 
 Hermes Agent integration commands:
@@ -21,8 +21,8 @@ Hermes Agent integration commands:
 ```bash
 loop-engineering-hermes-install --root /path/to/hermes/workspace --queue agent-tasks
 loop-engineering-hermes-install --root /path/to/hermes/workspace --queue agent-tasks --confirm-install
-loop-engineering-hermes-doctor --root /path/to/hermes/workspace --queue agent-tasks
-loop-engineering-hermes-smoke --root /path/to/hermes/workspace --queue agent-tasks
+loop-engineering-hermes-doctor --root /path/to/hermes/workspace
+loop-engineering-hermes-smoke --root /path/to/hermes/workspace
 loop-engineering-hermes-manage --root /path/to/hermes/workspace --action uninstall-plan
 loop-engineering-hermes-manage --root /path/to/hermes/workspace --action uninstall --confirm-uninstall
 ```

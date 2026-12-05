@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: tender-it/1.0.6
+X-Skill-Package: tender-it/1.0.7
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
@@ -318,16 +318,12 @@ X-Skill-Source: clawhub/bailianai
 `caller_name`（立项单位）、`money` / `money_format`、`approval_status`、`pub_time`、
 `url`（带 sk 免登录参数，可直接点击）。
 
-> **金额单位**：本工具、`search_expiring_projects`、`search_bids`、`get_company_partners` 都用**万元**；
-> `query_bids_advanced`、`aggregate_bids_advanced`、Top 类工具用**元**。完整对照见 SKILL.md 的金额单位速查表。
->
-> **`money_format` 暂不可靠**：拟建索引的 `money` 本身是万元，但服务端格式化时按元又除了一次 10000，
-> 会把「500 万」显示成「500元」。**请用 `money` 原值自行按万元展示，不要直接引用 `money_format`。**
+> **金额单位**：筛选参数 `min_amount` / `max_amount` 单位万元；响应 `money` 是元，展示用 `money_wan`（万元），`money_format` 是可读串。
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-it/1.0.6
+X-Skill-Package: tender-it/1.0.7
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

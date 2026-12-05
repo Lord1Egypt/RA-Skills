@@ -2,7 +2,7 @@
 
 # Linear API: initiative-to-project
 
-## `linear api initiative-to-project [options]`
+## `lnr api initiative-to-project [options]`
 
 - What: Returns a single initiative-to-project association by its identifier.
 - Call: `query initiativeToProject`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-to-project-create [options]`
+## `lnr api initiative-to-project-create [options]`
 
 - What: Links an accessible, active project to an accessible, active initiative. Neither may be read-only. The link is rejected if the project is already in that initiative or one of its ancestors or descendants. App users need initiative:write scope.
 - Call: `mutation initiativeToProjectCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-to-project-delete [options]`
+## `lnr api initiative-to-project-delete [options]`
 
 - What: Removes an active project-to-initiative link without deleting either entity. Requires access to the association; app users need initiative:write scope.
 - Call: `mutation initiativeToProjectDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-to-project-update [options]`
+## `lnr api initiative-to-project-update [options]`
 
 - What: Changes the project’s sort order within the initiative. The initiative and project endpoints cannot be changed through this mutation.
 - Call: `mutation initiativeToProjectUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-to-projects [options]`
+## `lnr api initiative-to-projects [options]`
 
 - What: Returns all initiative-to-project associations in the workspace.
 - Call: `query initiativeToProjects`, effect: read

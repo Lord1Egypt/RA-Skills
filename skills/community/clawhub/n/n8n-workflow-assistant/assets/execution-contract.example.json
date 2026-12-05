@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "bindings": [
+    {
+      "node": "HTTP",
+      "path": "parameters.url",
+      "equals": "={{ $('Config').first().json.apiUrl }}"
+    }
+  ],
+  "http": [
+    {
+      "node": "HTTP",
+      "error_target": "Error",
+      "response_node": "Reply",
+      "url_binding": "={{ $('Config').first().json.apiUrl }}"
+    }
+  ],
+  "baseline_nodes": [
+    {
+      "node": "HTTP",
+      "exemplar": "HTTP",
+      "paths": [
+        "parameters.options.response"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "Gate",
+      "port": 1,
+      "required": [
+        "Not Ready"
+      ],
+      "forbidden": [
+        "HTTP"
+      ]
+    }
+  ]
+}

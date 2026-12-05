@@ -7,7 +7,7 @@ Create Obsidian book notes from photos, barcodes, ISBNs, titles or Goodreads exp
 - [Overview, installation and usage](https://github.com/Ricardodpalmeida/book-capture-obsidian-skill/blob/main/README.md)
 - [Configuration and metadata providers](references/configuration.md)
 - [Book fields, shelves and data contracts](references/data-contracts.md)
-- [Goodreads migration guide](references/migration-runbook.md)
+- [Goodreads import: dry run and migration](references/migration-runbook.md)
 - [Troubleshooting](references/troubleshooting.md)
 
 ## Package information

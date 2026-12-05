@@ -88,12 +88,89 @@ def _verify(ctx: Context, obj: Any) -> None:
     ctx.verify_solid(obj, "Text")
 
 
-def text(ctx: Context, p: Dict[str, Any]) -> Any:
-    from draftobjects.shapestring import ShapeString  # needs FreeCAD 1.1 headless (see compat.py)
+# Cap-height fractions of 'size' where each align point sits, from the baseline.
+_ALIGN_Y = {"bottom": 0.0, "middle": 0.5, "top": 1.0}
 
+
+def _body_text(ctx: Context, p: Dict[str, Any], content: str, font: str) -> Any:
+    """Text inside a PartDesign body: a Sketcher text (FreeCAD 26.3+) padded or pocketed like any profile.
+
+    Probed on 26.3: a Text constraint on a vertical construction line makes the letters as sketch geometry; the
+    line's length is the cap height, the text reads along local +X from the line, and the baseline starts at the
+    line's lower end. The ink box is measured once to place the requested align point on 'position'.
+    """
+    import math
+
+    import Part
+    import Sketcher
+
+    from .partdesign import FLIP, _require_material, finish, get_body, make_sketch, needs_26_3
+
+    bd = get_body(ctx, p["body"])
+    remove = p.get("mode", "add") == "remove"
+    if remove:
+        _require_material(bd, "engrave")
+    before = bd.Shape.Volume if not bd.Shape.isNull() else 0.0
+    plane = p.get("plane", "XY")
+    # In-plane coordinates and distance along the skill's normal (XZ's is +Y, not the sketch's -Y).
+    a, b, n = (sum(c * u for c, u in zip(p.get("position", [0, 0, 0]), axis)) for axis in PLANES[plane])
+    size = float(p["size"])
+    obj = ctx.add("PartDesign::Pocket" if remove else "PartDesign::Pad", p.get("name"), "Pocket" if remove else "Pad")
+    sk = make_sketch(ctx, bd, obj.Name, {"plane": plane, "offset": n}, None, suffix="Text")
+    if not hasattr(sk, "setTextAndFont"):
+        ctx.doc.removeObject(sk.Name)
+        ctx.doc.removeObject(obj.Name)
+        raise needs_26_3("'body' text", "Sketcher text")
+    bd.addObject(obj)
+    ctx.own_helper(obj, sk)
+
+    def build(x: float, y: float, angle: float) -> None:
+        """Handle line from (x, y) along the rotated vertical; the Text constraint draws the letters."""
+        r = math.radians(angle)
+        tip = (x - size * math.sin(r), y + size * math.cos(r))
+        sk.deleteAllGeometry()
+        g = sk.addGeometry(Part.LineSegment(App.Vector(x, y, 0), App.Vector(*tip, 0)), True)
+        i = sk.addConstraint(Sketcher.Constraint("Text", [g, 0], content, font, True))
+        sk.setTextAndFont(i, content, font, True, False)
+        sk.recompute()  # only the sketch: the feature has no profile yet
+
+    build(0.0, 0.0, 0.0)  # measure the ink box at the origin
+    if sk.Shape.isNull() or not sk.Shape.Edges:
+        raise SkillError(
+            errors.EMPTY_RESULT,
+            f"Text '{content}' produced no letters",
+            hint="The font may lack these characters; try another 'font'.",
+        )
+    local = sk.Shape.copy()
+    local.transformShape(sk.getGlobalPlacement().inverse().toMatrix())
+    bb = local.BoundBox
+    align = p.get("align", "bottom_left")
+    vert, horiz = ("middle", "center") if align == "center" else align.split("_")
+    rx = {"left": bb.XMin, "center": (bb.XMin + bb.XMax) / 2, "right": bb.XMax}[horiz]
+    ry = _ALIGN_Y[vert] * size
+    angle = float(p.get("angle", 0))
+    c, s_ = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    build(a - (rx * c - ry * s_), b - (rx * s_ + ry * c), angle)
+
+    obj.Profile = sk
+    ctx.assign(obj, "Length", p["height"])
+    obj.Reversed = FLIP[plane] != bool(p.get("reversed", False))
+    finish(ctx, bd, obj, before, remove)
+    font_name = DEFAULT_FONT if (p.get("font") or "default") == "default" else p["font"]
+    return {
+        "object": obj,
+        "data": {"text": content, "font": font_name, "body": bd.Name, "solids": len(bd.Shape.Solids)},
+    }
+
+
+def text(ctx: Context, p: Dict[str, Any]) -> Any:
     content = _check_text(p["text"])
     font_ref = p.get("font") or "default"
     font = _font(ctx, font_ref)
+    if "body" in p:
+        return _body_text(ctx, p, content, font)
+    from draftobjects.shapestring import ShapeString  # needs FreeCAD 1.1 headless (see compat.py)
+
     plane = p.get("plane", "XY")
     obj = ctx.add("Part::Extrusion", p.get("name"), "Text")
     ss = ctx.doc.addObject("Part::Part2DObjectPython", f"{obj.Name}_String")

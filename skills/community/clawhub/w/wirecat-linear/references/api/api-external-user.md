@@ -2,7 +2,7 @@
 
 # Linear API: external-user
 
-## `linear api external-user [options]`
+## `lnr api external-user [options]`
 
 - What: Retrieves an external user by its Linear UUID, including archived records. Use the ExternalUser ID recorded on Linear content, not the person's ID in Slack, GitHub, or another external service.
 - Call: `query externalUser`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api external-users [options]`
+## `lnr api external-users [options]`
 
 - What: External users and bots recorded by integrations in the workspace, with cursor-based pagination.
 - Call: `query externalUsers`, effect: read

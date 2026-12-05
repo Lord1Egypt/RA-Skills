@@ -1,0 +1,857 @@
+{
+  "bundleVersion": "1.0.0",
+  "checkedOn": "2026-12-04",
+  "source": "https://portal.safesellai.com/mcp",
+  "toolCount": 25,
+  "tools": [
+    {
+      "name": "sellerstar_get_skill_guide",
+      "description": "免费（0 积分）读取塞星 SellerStar 智能体配套 Skill 操作规范。专为豆包、托管 WorkBuddy 等未安装本地 Skill 文件的客户端设计，一键载入最新自定义选项向导、双模板流程、9 大异常自救指南与全站接口规范。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "sop",
+              "listing-wizard",
+              "templates",
+              "exceptions",
+              "operations",
+              "connect",
+              "all"
+            ],
+            "default": "sop",
+            "description": "默认 sop 全流程精简版，也可指定专项主题或 all"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_whoami",
+      "description": "查询当前登录身份、租户角色（owner/admin/operations/procurement/viewer）、鉴权方式（Portal API Key / JWT 及是否只读）、可见店铺列表及授权状态、积分与品牌扫描余额。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_get_listing_options",
+      "description": "一次性发现塞星 AI 铺货全部可自定义选项：当前可见店铺（含站点与授权状态）、已有模板列表（含默认模板）、可用 AI 文本模型、AI 生图档位与积分单价、默认品牌预设、余额以及完整字段选项 Schema。建任务或改计划前优先调用。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_stores",
+      "description": "列出当前成员权限范围内可见的店铺（严格遵循 store-scope 隔离），返回平台类型（Walmart/Ozon/AliExpress/eBay）、授权状态、连接与 auth_pause 状态。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_store_health",
+      "description": "管理员工具：测试指定店铺连接（action='test'）或发起 AliExpress US / eBay US 店铺 OAuth 重新授权链接（action='aliexpress_authorize' | 'ebay_authorize'）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "storeId",
+          "action"
+        ],
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "description": "目标店铺 ID"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "test",
+              "aliexpress_authorize",
+              "ebay_authorize"
+            ],
+            "description": "操作类型：test 测试连通；aliexpress_authorize / ebay_authorize 获取 OAuth 授权链接"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_templates",
+      "description": "查看塞星双模板体系：plan（AI 铺货规则模板 /api/ai/plan-templates，含默认标记与人类可读摘要）与 sop（SOP 店铺档案模板 /api/templates）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "all",
+              "plan",
+              "sop"
+            ],
+            "default": "all",
+            "description": "模板类别：all（默认返回两套）、plan（AI 铺货规则）、sop（SOP 档案）"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_manage_template",
+      "description": "管理铺货规则模板（plan）或 SOP 模板（sop）：创建、更新、设为默认、清除默认、从已有任务保存为新模板（save_from_job）或删除（删除需 confirm:true，删除 SOP 模板需 admin）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "sop"
+            ],
+            "default": "plan"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "delete",
+              "set_default",
+              "clear_default",
+              "save_from_job"
+            ]
+          },
+          "templateId": {
+            "type": "string",
+            "description": "update / delete / set_default 时必填"
+          },
+          "name": {
+            "type": "string",
+            "description": "模板名称（1–40 字符）"
+          },
+          "plan": {
+            "type": "object",
+            "description": "plan 模板的规则对象（支持 markupPercent）"
+          },
+          "profileData": {
+            "type": "object",
+            "description": "sop 模板的 profile_data 对象"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "save_from_job 时的来源任务 ID"
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "是否设为默认模板（仅 plan）"
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "update plan 模板时是否整包替换而非合并"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "delete / clear_default 时必须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_collection",
+      "description": "分页查询租户采集箱商品，支持生命周期 tab、关键词 q、卖家国家 seller_cc、物流方式 fulfill 筛选。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100,
+            "default": 20
+          },
+          "tab": {
+            "type": "string",
+            "description": "生命周期标签（如 all / new / in_job / staged / published / archived）"
+          },
+          "q": {
+            "type": "string",
+            "description": "标题/链接/ASIN 关键词"
+          },
+          "sellerCc": {
+            "type": "string",
+            "description": "卖家国别筛选"
+          },
+          "fulfill": {
+            "type": "string",
+            "description": "物流方式筛选"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_add_collection",
+      "description": "将商品链接或结构化商品记录加入租户采集箱（需要 operations 及以上角色）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "公开 HTTPS 商品链接"
+          },
+          "product": {
+            "type": "object",
+            "description": "直接入库的商品结构（含 title/price/images 等）"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_create_job",
+      "description": "创建 AI 铺货任务（1–100 件商品，来源支持 collectionIds / urls / products）。支持按 templateId 或 templateName 套用模板并用 planOverrides 局部覆盖；支持 dryRun:true 预演规则与费用。若规则缺项将自动返回 NEEDS_USER_CHOICE 选项卡片，绝不静默扣费。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "任务标题（可选）"
+          },
+          "collectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "采集箱商品 ID 列表"
+          },
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "商品 HTTPS 链接列表"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "直接传入的商品对象数组（每项需含 title）"
+          },
+          "templateId": {
+            "type": "string",
+            "description": "套用的铺货规则模板 ID"
+          },
+          "templateName": {
+            "type": "string",
+            "description": "套用的铺货规则模板名称（支持精确/唯一模糊匹配）"
+          },
+          "useDefaultTemplate": {
+            "type": "boolean",
+            "default": true,
+            "description": "未显式指定模板时，是否自动继承租户默认模板"
+          },
+          "planOverrides": {
+            "type": "object",
+            "description": "本次临时覆盖的计划字段（不修改原模板；支持 markupPercent 与 confirmImageCredits）"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅预演合并后的规则、缺失项与预估费用，不实际建任务"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_get_job",
+      "description": "查看 AI 铺货任务详情、当前规则与 planVersion、分页商品状态，并自动输出结构化未决选项（NEEDS_USER_CHOICE）及逐件异常阻断与安全修复建议。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "description": "铺货任务 ID"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_update_plan",
+      "description": "更新任务执行计划：可套用模板（templateId/templateName）和/或局部修改选项（plan），支持 expectedPlanVersion 乐观锁防并发覆盖与 dryRun:true 差异+费用预演。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "description": "任务 ID"
+          },
+          "templateId": {
+            "type": "string",
+            "description": "可选：先套用指定模板 ID"
+          },
+          "templateName": {
+            "type": "string",
+            "description": "可选：先套用指定模板名称"
+          },
+          "plan": {
+            "type": "object",
+            "description": "要合并修改的计划选项（支持 markupPercent、confirmImageCredits 等）"
+          },
+          "expectedPlanVersion": {
+            "type": "integer",
+            "description": "可选乐观锁版本号，防与网页端并发覆盖"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅返回变更 diff、费用预估和剩余缺项，不落库"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_start_or_pause_job",
+      "description": "启动（action='start'）或暂停（action='pause'）AI 铺货任务。启动前自动检查计划完整性与费用；若计划缺项返回 NEEDS_USER_CHOICE；若 destination='publish' 必须显式传 confirmPublish:true。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId",
+          "action"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "pause"
+            ]
+          },
+          "confirmPublish": {
+            "type": "boolean",
+            "default": false,
+            "description": "仅当 destination='publish' 且用户明确确认自动发布时传 true"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅做启动前预检与费用估算，不实际启动"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_resolve_job_item",
+      "description": "处理任务中的单品/批级异常：设置类目（set_category）、智能解析类目（resolve_category）、修改售价/库存/SKU/换图（edit_item）、刷新货源库存（refresh_inventory）、移除缺货商品（remove_out_of_stock）、展开变体（expand_variants）、忽略图文冲突（vision_dismiss）、核对平台 Feed（reconcile / platform_check）、继续（continue）或重试（retry，pending_step='publish' 时自动禁止）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId",
+          "action"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string",
+            "description": "单品操作时必填（remove_out_of_stock / batch refresh_inventory 可省略）"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "set_category",
+              "resolve_category",
+              "edit_item",
+              "refresh_inventory",
+              "remove_out_of_stock",
+              "expand_variants",
+              "vision_dismiss",
+              "platform_check",
+              "reconcile",
+              "continue",
+              "retry",
+              "delete_item"
+            ]
+          },
+          "productType": {
+            "type": "string",
+            "description": "set_category 时的 Walmart 类目名"
+          },
+          "confirmManual": {
+            "type": "boolean",
+            "default": false
+          },
+          "expectedPlanVersion": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string",
+            "description": "resolve_category 时的补充说明"
+          },
+          "product": {
+            "type": "object",
+            "description": "edit_item 时更新的商品字段（price / stock / sku / title / replacement_images 等）"
+          },
+          "confirmNoSubmission": {
+            "type": "boolean",
+            "default": false,
+            "description": "reconcile 未查到回执且人工已在沃尔玛后台确认未提交时才传 true"
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "remove_out_of_stock / delete_item 时须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_staging",
+      "description": "分页列出上架暂存区商品，可按 storeId 或关键词 q 过滤，展示审核状态、品牌检测状态与待修复提示。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_inspect_staging",
+      "description": "深度检查单件暂存区商品详情，包含属性完整度、PR #119 Label Image 与内容闸口检查、品牌扫描状态与审核版本（version）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "stagingId"
+        ],
+        "properties": {
+          "stagingId": {
+            "type": "string",
+            "description": "暂存商品 ID"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_fix_staging",
+      "description": "修复或审核暂存区商品：ai_fix（AI 自动修补失败/缺项属性）、edit（修改商品字段或替换合规 Label Image）、trademark_scan（执行品牌侵权扫描）、review（人工核对后提交审核决定，须显式传 confirmManualReview:true 与 version）、recover_from_upload（从失败上传快照恢复到暂存区）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ai_fix",
+              "edit",
+              "trademark_scan",
+              "review",
+              "recover_from_upload"
+            ]
+          },
+          "stagingId": {
+            "type": "string",
+            "description": "除 recover_from_upload 外必填"
+          },
+          "product": {
+            "type": "object",
+            "description": "edit 时要更新的商品字段"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "default": "approved"
+          },
+          "version": {
+            "type": "string",
+            "description": "review 时对应的资料版本 hash（来自 sellerstar_inspect_staging）"
+          },
+          "checks": {
+            "type": "object",
+            "description": "review 核对项"
+          },
+          "note": {
+            "type": "string"
+          },
+          "confirmManualReview": {
+            "type": "boolean",
+            "default": false,
+            "description": "review 时须用户人工核对后显式传 true"
+          },
+          "sku": {
+            "type": "string",
+            "description": "recover_from_upload 时必填"
+          },
+          "storeId": {
+            "type": "string",
+            "description": "recover_from_upload 时必填"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_submit_staging",
+      "description": "将 1–50 件同店铺暂存商品提交上架至平台。强制经过店铺授权闸门、Listing Gate、PR #119 Label Image 闸口与 Submission Guard；支持 dryRun:true 预检，正式提交必须显式传 confirm:true（加拿大风险确认禁止 MCP 代签）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "itemIds"
+        ],
+        "properties": {
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "正式提交必须为 true"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅检查所选商品状态与店铺授权，不实际提交"
+          },
+          "reviewConfirmation": {
+            "type": "object",
+            "description": "人工核对确认载荷（如需要）"
+          },
+          "riskConfirm": {
+            "type": "object",
+            "description": "品牌风险人工确认载荷（仅当用户本人确认后传入）"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_feeds",
+      "description": "查询平台 Feed 提交记录列表，或传入 feedId 查看逐 SKU 成功/失败回执明细并按错误原因归类。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "feedId": {
+            "type": "string",
+            "description": "可选：查询单个 Feed 的逐 SKU 明细"
+          },
+          "storeId": {
+            "type": "string",
+            "description": "可选：按店铺 ID 筛选"
+          },
+          "status": {
+            "type": "string",
+            "description": "可选：按 Feed 状态筛选"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_handle_feed",
+      "description": "刷新平台 Feed 最新状态（action='refresh'），或将失败 SKU 一键退回暂存区等待修复重提（action='return_failed'，须 confirm:true）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "feedId",
+          "action"
+        ],
+        "properties": {
+          "feedId": {
+            "type": "string",
+            "description": "Feed 记录 ID"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "refresh",
+              "return_failed"
+            ]
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "return_failed 时须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_query_operations",
+      "description": "只读运营数据查询：覆盖 dashboard（经营概览与健康度）、sales（销售大屏）、products（在线商品缓存/统计）、orders（订单缓存/统计，买家 PII 自动脱敏）、inventory（本地仓库存）、finance（成本与利润估算）、stock_monitor（货源缺货监控）、billing（积分与扫描包余额）。严格遵循 store-scope 与店铺授权。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "enum": [
+              "dashboard",
+              "sales",
+              "products",
+              "orders",
+              "inventory",
+              "finance",
+              "stock_monitor",
+              "billing"
+            ]
+          },
+          "storeId": {
+            "type": "string",
+            "description": "可选店铺 ID（须在当前用户可见范围内）"
+          },
+          "q": {
+            "type": "string",
+            "description": "关键词或 SKU"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "default": 30
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 20
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_manage_api_keys",
+      "description": "管理用于 MCP 与 CLI 的 Portal API Key（sxk_live_...）：list 查看、create 创建（可选 scopeMode='full'|'read_only' 与过期天数）、revoke 吊销。注意：只读 API Key 不能创建或吊销密钥。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "create",
+              "revoke"
+            ]
+          },
+          "allTenant": {
+            "type": "boolean",
+            "default": false,
+            "description": "list 时 admin/owner 可传 true 查看全租户密钥"
+          },
+          "name": {
+            "type": "string",
+            "description": "create 时必填的密钥名称"
+          },
+          "scopeMode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read_only"
+            ],
+            "default": "full"
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "keyId": {
+            "type": "string",
+            "description": "revoke 时必填的密钥 ID"
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "revoke 时须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_diagnose_issue",
+      "description": "一站式只读异常诊断工具：传入 jobId、stagingId、feedId 或 storeId 中的任意一项，自动识别塞星 9 大异常场景（缺项/类目/缺货/品牌/Label Image/图文冲突/待核对回执/Feed 失败/授权或余额问题）并输出排序后的安全修复指令（MCP 工具 + CLI 命令）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "stagingId": {
+            "type": "string"
+          },
+          "feedId": {
+            "type": "string"
+          },
+          "storeId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_portal_routes",
+      "description": "全站对齐路由发现：列出当前塞星门户全部已挂载的租户 API 路由（覆盖 Ozon listing、suppliers、WFS、选品中心、AI 图片、UPC 池、打卡/任务/邀请等全站接口，不含超管路由），并标注当前角色与 API Key 权限是否可调用。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "按模块名过滤（如 stores / listing / wfs / selection / suppliers / upc-pool / ai）"
+          },
+          "query": {
+            "type": "string",
+            "description": "按路径关键词过滤"
+          },
+          "includeWrites": {
+            "type": "boolean",
+            "default": true
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 250,
+            "default": 80
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_portal_request",
+      "description": "全站对齐通用请求工具：直接调用任意已发现的租户门户 API（严格经过真实 RBAC、store-scope、店铺授权、审计与 PII 脱敏，禁止超管与密码类字段）。高危写接口必须传 confirm:true；任意写接口支持 dryRun:true 预检。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "method",
+          "path"
+        ],
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "必须以 /api/ 开头的门户路径（不可含 /api/admin-*）"
+          },
+          "query": {
+            "type": "object",
+            "description": "URL 查询参数键值对"
+          },
+          "body": {
+            "type": "object",
+            "description": "JSON 请求体"
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "高危写操作（提交/发布/发货/取消/删除/退回等）须传 true"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅校验权限与路由安全等级，不发出实际写请求"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}

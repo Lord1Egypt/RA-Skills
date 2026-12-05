@@ -6,7 +6,7 @@
   - 句长：单句 ≥45 字告警，≥60 字必拆
   - 分句堆叠：句内逗号/分号 ≥5 → 考虑列表化
   - 修饰嵌套：句内「的」≥3 → 拆句
-  - 模态保留：本脚本永不把「可能/约」当错误——那是内容不是噪音
+  - 保留不确定性措辞：本脚本永不把「可能/约」当错误——那是内容不是噪音
 
 放行项（命中时标注，由人工决定拆不拆）：公式行（含 = ÷）、等式链、
 UI 操作路径（含 →）、联系人/电话行、政策条款引用行。
@@ -47,31 +47,52 @@ def cjk_len(s):
 
 
 def sentences(text):
-    """按中文句末标点+分号切句，返回 [(句子, 所在行号)]。
-
-    跳过非行文行：Markdown 表格行（|）、标题行（#）、分隔线（---）、代码围栏（```）。
-    表格单元格不是句子；标题是标签不是论证。
-    """
+    """合并段落软换行后按句末标点切句，返回 [(句子, 起始行号)]。"""
     out = []
-    in_fence = False
-    for ln, line in enumerate(text.splitlines(), 1):
-        s = line.strip()
-        if s.startswith("```"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        if s.startswith(("|", "#", "---", "***")):
-            continue
+    fence_char, fence_len = None, 0
+    paragraph = ""
+    start_ln = None
+
+    def flush():
+        nonlocal paragraph, start_ln
+        if start_ln is None:
+            return
         buf = ""
-        for ch in line:
+        for ch in paragraph:
             buf += ch
             if ch in SENT_END:
                 if buf.strip():
-                    out.append((buf, ln))
+                    out.append((buf, start_ln))
                 buf = ""
         if buf.strip():
-            out.append((buf, ln))
+            out.append((buf, start_ln))
+        paragraph = ""
+        start_ln = None
+
+    for ln, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        marker = re.match(r"^(`{3,}|~{3,})", s)
+        if marker:
+            flush()
+            token = marker.group(1)
+            if fence_char is None:
+                fence_char, fence_len = token[0], len(token)
+            elif token[0] == fence_char and len(token) >= fence_len:
+                fence_char, fence_len = None, 0
+            continue
+        if fence_char:
+            continue
+        if not s or s.startswith(("|", "#", "---", "***")):
+            flush()
+            continue
+        if start_ln is not None and re.match(r"(?:[-*+]\s+|\d+[.)]\s+|>)", s):
+            flush()
+        if start_ln is None:
+            start_ln = ln
+        elif paragraph and paragraph[-1].isascii() and paragraph[-1].isalnum() and s[0].isascii() and s[0].isalnum():
+            paragraph += " "
+        paragraph += s
+    flush()
     return out
 
 
@@ -113,6 +134,8 @@ def selftest():
         ("公式放行", formula_sent, lambda r: r[1] and r[1][0][3] == "公式"),
         ("短句不误报", "这句话很短。", lambda r: not r[1] and not r[2]),
         ("分号断句", "第一句话；第二句话。", lambda r: len(r[0]) == 2),
+        ("软换行仍算同一句", long_sent[:35] + "\n" + long_sent[35:], lambda r: len(r[1]) == 1 and r[1][0][0] == 1),
+        ("波浪围栏不查", "~~~\n" + long_sent + "\n~~~", lambda r: len(r[0]) == 0),
         ("堆叠检出", "甲，乙，丙，丁，戊，己，庚，这么多分句堆在一句里", lambda r: len(r[3]) == 1),
     ]
     rep = report("<stdin>", long_sent, DEFAULT_WARN, DEFAULT_SPLIT)
@@ -151,6 +174,13 @@ def report(path, text, warn, split):
     }
 
 
+def print_read_error(path, error, json_output):
+    if json_output:
+        print(json.dumps({"path": path, "error": "read_failed", "message": str(error)}, ensure_ascii=False))
+    else:
+        print(f"读取失败：{path}（{error}）", file=sys.stderr)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="中文句子负荷扫描（只报告，不修改）")
     ap.add_argument("files", nargs="*", help="待扫描文件；省略时读 stdin")
@@ -169,11 +199,15 @@ def main(argv=None):
             try:
                 with open(f, encoding="utf-8") as fh:
                     texts.append((f, fh.read()))
-            except OSError as e:
-                print(f"读取失败：{f}（{e}）", file=sys.stderr)
+            except (OSError, UnicodeError) as e:
+                print_read_error(f, e, args.json)
                 return 2
     else:
-        texts.append(("<stdin>", sys.stdin.read()))
+        try:
+            texts.append(("<stdin>", sys.stdin.read()))
+        except UnicodeError as e:
+            print_read_error("<stdin>", e, args.json)
+            return 2
 
     if args.json:
         out = [report(path, text, args.warn, args.split) for path, text in texts]

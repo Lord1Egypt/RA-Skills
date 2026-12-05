@@ -5,6 +5,7 @@
 # -- Constants ----------------------------------------------------------------
 
 AD_BASE_URL="https://mainnet.auto-drive.autonomys.xyz/api"
+# shellcheck disable=SC2034 # used by sourcing scripts
 AD_DOWNLOAD_URL="https://public.auto-drive.autonomys.xyz/api"
 AM_OPENCLAW_DIR="${OPENCLAW_DIR:-$HOME/.openclaw}"
 AM_ENV_FILE="$AM_OPENCLAW_DIR/.env"
@@ -12,6 +13,7 @@ AM_CONFIG_FILE="$AM_OPENCLAW_DIR/openclaw.json"
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
+# shellcheck disable=SC2034 # used by sourcing scripts
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
@@ -83,6 +85,7 @@ automemory_verify_key() {
     echo "$body" >&2
     return 1
   fi
+  # shellcheck disable=SC2034 # used by sourcing scripts
   AM_VERIFY_BODY="$body"
   echo -e "${GREEN}✓ API key verified${NC}"
 }

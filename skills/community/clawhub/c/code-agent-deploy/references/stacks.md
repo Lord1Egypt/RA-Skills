@@ -15,7 +15,7 @@ When a project uses MySQL or PostgreSQL, do not put the database into the applic
   - `shared` (the default; nothing needs to be written): the platform creates a database and an account for the project inside a shared database instance. The account can reach only its own database, which keeps it logically apart from other projects. Right for most projects, and economical.
   - `dedicated`: the project has a database container of its own, and `memory` can set its memory (default 512m, at least 256m). For projects with much data, heavy load or strict isolation needs. memory cannot be written with shared mode.
   - Use shared unless the user asks otherwise. When dedicated is needed, give the user the reason and get their confirmation.
-  - Whether it can be used at all is decided by the user's plan (`limits.database` in `appcli plan --json`): with `none` there is no database service, with `shared` dedicated cannot be used. Beyond the plan, the deployment returns `PLAN_LIMIT_EXCEEDED`.
+  - Whether it can be used at all is decided by the user's plan (`limits.database` in `lagecli plan --json`): with `none` there is no database service, with `shared` dedicated cannot be used. Beyond the plan, the deployment returns `PLAN_LIMIT_EXCEEDED`.
 - The database can be reached only on the project's internal network (host name `db`); no port is open to the outside. Its data is kept for good: deployments, rollbacks and restarts do not lose it.
 - The connection details are injected into the application by the platform. Do not declare these names in env, and do not write the database name, user name or password into code or configuration files:
 
@@ -31,7 +31,7 @@ When a project uses MySQL or PostgreSQL, do not put the database into the applic
 - The character set is utf8mb4 by default (for MySQL the server, the database and the application's connection are all utf8mb4, with collation utf8mb4_0900_ai_ci; PostgreSQL is UTF8). Chinese and emoji need no further configuration; table definitions should not name another character set such as latin1 or utf8mb3.
 - The schema is created by the application's migration tool at start (Flyway, Liquibase, Prisma migrate, Alembic, Django migrate and so on). The application is started only once the database is ready.
 - After the project's first successful deployment the database's type, version or mode can no longer be changed, and the database cannot be removed (`DATABASE_CHANGE_NOT_ALLOWED`); when that is needed the administrator handles it. A rollback to an older version with different database settings is not possible.
-- The pre-deployment backup (backupBeforeDeploy) is a SQL dump of the database. `appcli restore` replaces the whole content of the database with it; the data from before the replacement is saved automatically as a "pre-restore" backup.
+- The pre-deployment backup (backupBeforeDeploy) is a SQL dump of the database. `lagecli restore` replaces the whole content of the database with it; the data from before the replacement is saved automatically as a "pre-restore" backup.
 - Migrating local data (first deployment, with the user's agreement): ask the user to export a SQL file on their own computer and put it into the project, write `"localPath": "db-dump.sql"` in the manifest, and deploy with `--import-data`. Add the dump file to .gitignore and .dockerignore.
   - MySQL: `mysqldump --single-transaction --no-tablespaces --set-gtid-purged=OFF <database> > db-dump.sql`
   - PostgreSQL: `pg_dump --no-owner --no-privileges <database> > db-dump.sql`

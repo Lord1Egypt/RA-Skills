@@ -117,8 +117,8 @@ Choose one of the methods below. Skill files are distributed through **npm**; Gi
 ### Method 1: npm one-liner (recommended)
 
 ```text
-npx -y @yottameta/yotta-resume@0.2.7 --agent <agent-name>
-npx -y @yottameta/yotta-resume@0.2.7 --dir <agent-skills-dir>
+npx -y @yottameta/yotta-resume@0.2.8 --agent <agent-name>
+npx -y @yottameta/yotta-resume@0.2.8 --dir <agent-skills-dir>
 ```
 
 - `--agent <name>` installs to that agent's default user-level skills directory.
@@ -127,6 +127,8 @@ npx -y @yottameta/yotta-resume@0.2.7 --dir <agent-skills-dir>
 - The installer writes only `<target>/yotta-resume`, removes known development residue and caches inside that target, and rejects any symlink or junction in the install root, target, or nested target entries.
 - `--dry-run` prints destinations without writing files. The core resume workflow is local; package download and registry access occur only when you explicitly run the pinned install command.
 - If a China mirror has not synced the package, append `--registry=https://registry.npmjs.org/`.
+- Version pinning: the commands above pin an exact version; avoid `@latest` so an install cannot drift to a newer release. After installing, read `version:` in `<target>/yotta-resume/SKILL.md` to confirm the copy.
+- Package contents differ by channel: the npm package ships the monolithic `data/question-bank.json` plus the banner asset; the marketplace distribution ships a 1,497-byte index plus `data/question-bank.d/` shards that merge into the same 270 questions, without the banner or the test suite. Tests (`scripts/test_*.py`) are excluded from the npm package and live in the source repository.
 
 ### Method 2: git clone
 

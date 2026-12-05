@@ -114,8 +114,11 @@ class SearchTimeLimitTests(unittest.TestCase):
         self.assertEqual(query['endTime'], '2024-02-29 23:59:59')
         query = self.normalize(case, self.query(case, end='2024-03-31'))
         self.assertEqual(query['beginTime'], '2024-02-29 00:00:00')
-        self.rejected(lambda: self.normalize(self.cases[1], self.query(self.cases[1], '2026-01-01')),
-                      'AGENT_QUERY_CORRECTION_REQUIRED')
+        case = self.cases[1]
+        for start, end in [('2026-01-01', None), (None, '2026-02-01')]:
+            query = self.query(case, start, end)
+            self.assertEqual(self.normalize(case, query), query)
+            r.validate_endpoint_request('POST', case[2], query)
 
     def test_over_limit_search_never_builds_client_or_mutates_scope(self):
         for case in self.cases:

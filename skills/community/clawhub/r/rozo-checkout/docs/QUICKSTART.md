@@ -10,7 +10,7 @@ For how it works and why, see [README.md](../README.md).
 ## The one-liner
 
 ```bash
-npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID
+node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID
 ```
 
 That runs every step below for you: pick a coin, quote, create, review,
@@ -22,7 +22,7 @@ what gets signed.
 If you already know your coin, name it and skip the question:
 
 ```bash
-npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID --with usdt-solana
+node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID --with usdt-solana
 ```
 
 Coins for `--with`: `usdt-solana`, `usdc-solana`, `usdt-bnb`, `usdc-bnb`,
@@ -33,11 +33,12 @@ and the native coins `eth-ethereum`, `eth-base`, `eth-arbitrum`, `bnb-bnb`,
 only appears on a terminal, and there is no default coin.
 
 A native coin is offered only when the invoice's quote lists it, for invoices up
-to $3,500 (native ETH on Ethereum: $1 minimum). It is exact-out: send exactly
+to 10,000 OpenRouter credits (about $10,500; POL: up to $3,500; native ETH on
+Ethereum: $1 minimum). It is exact-out: send exactly
 the coin amount shown, before its price lock ends (about an hour; the OpenRouter
 link itself stays payable about 24 hours), and keep a
-little of the same coin for gas. On-chain BTC and Tron are not supported.
-ZEC on Zcash (Beta): use https://checkout.rozo.ai/zec, this CLI does not create ZEC orders.
+little of the same coin for gas. For on-chain BTC, TRON USDT/TRX, TON USDT/Gram, Arc USDC and Celo USDC/USDT, use the dedicated web routes listed at https://docs.rozo.ai/start/accepted-currencies.
+ZEC on Zcash (Beta): use https://checkout.rozo.ai/zec, for transparent deposits. For eligible shielded deposits, use `--with zec --shielded` and fund the order from your Zcash wallet.
 
 By default it just prints an address for you to pay from any wallet — no key
 and no configuration needed. Add `--send` only if you want the CLI to sign
@@ -48,8 +49,7 @@ you want if something goes wrong or you are scripting it yourself.
 
 ## Before you start
 
-- **Node 18 or newer** (`node -v`). Nothing else to install — `npx` fetches the
-  CLI, and the cloned `scripts/dist/*.js` are self-contained bundles.
+- Node.js 20.18 or newer. From the verified skill directory, run the bundled CLI with Node.
 - **A wallet** holding the coin you want to pay with, on the chain you pick.
 - **The Coinbase link**, e.g.
   `https://payments.coinbase.com/payment-links/pl_01YOURLINKID`.

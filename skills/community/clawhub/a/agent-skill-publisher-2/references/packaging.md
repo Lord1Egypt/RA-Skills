@@ -13,9 +13,12 @@ python scripts/publish.py package /path/to/skill /path/to/workbuddy.zip --profil
 python scripts/publish.py check /path/to/workbuddy.zip --profile workbuddy
 python scripts/publish.py expert /path/to/config.json /path/to/agent-body.md /path/to/avatar.png /path/to/expert.zip --skill /path/to/skill
 python scripts/publish.py check /path/to/expert.zip --profile expert
+python scripts/publish.py check-pair /path/to/workbuddy-skill.zip /path/to/expert.zip
 ```
 
 先复制 assets/expert-config.example.json 与 assets/expert-body.example.md 到项目工作目录，再替换作者、角色和技能入口。`--skill` 可重复提供多个目录；每个目录必须自包含。正文入口随实际内置技能修改，示例路径只适用于本技能。专家命令在输出内生成配置与 frontmatter，不要求先安装技能。
+
+同一技能要同时交付独立包与专家内嵌包时，用 `check-pair` 核对两份实际 ZIP。工具按独立技能的机器名在专家清单中选中对应成员，核对技能版本、入口正文、共用元数据和资源文件。独立包可增加市场展示字段，专家外壳有自己的版本号。差异按文件定位；若两个入口本来就设计了不同内容，可据此复核预期差异。客户端的加载路径和实答另按 [客户端更新与复验](workbuddy-client.md) 检查。
 
 ## 工具做什么
 

@@ -2,6 +2,27 @@
 
 # Slack API: conversations
 
+## Contents
+
+- `archive`
+- `close`
+- `create`
+- `history`
+- `info`
+- `invite`
+- `join`
+- `kick`
+- `leave`
+- `list`
+- `mark`
+- `members`
+- `open`
+- `rename`
+- `replies`
+- `set-purpose`
+- `set-topic`
+- `unarchive`
+
 ## `slk api conversations archive [options]`
 
 - What: conversations\_archive — destructive (POST /conversations.archive)

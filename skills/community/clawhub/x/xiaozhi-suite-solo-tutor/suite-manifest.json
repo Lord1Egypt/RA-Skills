@@ -1,0 +1,16 @@
+{
+  "suiteId": "xiaozhi-suite-solo-tutor",
+  "version": "3.0.0",
+  "side": "teacher",
+  "entrypoint": "xiaozhi-teach-solo-dashboard",
+  "subskills": [
+    "subskills/xiaozhi-teach-student-intake/SKILL.md",
+    "subskills/xiaozhi-teach-lesson-log/SKILL.md",
+    "subskills/xiaozhi-teach-parent-communication/SKILL.md",
+    "subskills/xiaozhi-teach-homework-tracker/SKILL.md",
+    "subskills/xiaozhi-teach-schedule-manager/SKILL.md",
+    "subskills/xiaozhi-teach-renewal-report/SKILL.md",
+    "subskills/xiaozhi-teach-resource-library/SKILL.md",
+    "subskills/xiaozhi-teach-solo-dashboard/SKILL.md"
+  ]
+}

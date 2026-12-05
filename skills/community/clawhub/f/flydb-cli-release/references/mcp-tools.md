@@ -1,8 +1,10 @@
 # MCP 工具参考
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/mcp-tools.md`；源码版本 0.3.9，提交 `c8cc5ff89a1f`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/mcp-tools.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 Flydb MCP Adapter（`flydb-skills/mcp/`，npm 包 `flydb-mcp`）把 Flydb CLI 暴露为 [MCP](https://modelcontextprotocol.io/) tools。本文是工具清单、输入输出约定与安全模型的事实来源；CLI 信封 schema 以[JSON 输出参考](json-output.md)为准，命令语义以[命令参考](commands.md)为准，错误码以[错误码参考](errors.md)为准，计划摘要以[Plan Artifact 设计](plan-artifact.md)为准。
+
+0.3.10 的远程 MCP 使用独立的 Streamable HTTP 入口，接收项目、环境和发布版本标识。在在线服务版的「Agent / MCP / CLI 接入」可以复制客户端配置并以当前身份测试工具发现。服务端网页发布的新版本可直接用于 `flydb_preview`。其工具与权限见[在线服务版](team-service.md#远程-mcp)。以下清单适用于本机 stdio Adapter。
 
 ## 定位
 
@@ -82,7 +84,7 @@ Adapter 诊断码（`adapterError.code`，`FLYDB_MCP-xxxx` 命名空间）：
 
 - **server 结构性强制**：永不注册 `clean`；`init` 不进 MCP；无 `execute_sql`/任意命令名/`rawArgs`；参数白名单；固定 `--driver-download never`；写入工具未开启时不存在。
 - **server 不承诺的部分**：写入工具的逐次授权。开启 `FLYDB_MCP_ENABLE_WRITES=true` 后，调用方可以直接执行写工具；server 不强制“先 plan 后写”，也不实现审批流。
-- **纵深防护（非协议保证）**：宿主对写入工具逐次确认、不建议 allowlist；Skill 执行规范约束“先 `flydb_plan_migrate` 核对计划（记录 `plan.id`）并获得用户明确授权，再调用 `flydb_migrate`”。阶段五的 Plan → Validate → Risk → Approval → Apply 协议是对写入路径的升级，不是前提。
+- 本机 stdio 宿主应逐次确认写入。Skill 要求先用 `flydb_plan_migrate` 核对计划、记录 `plan.id`，获得授权后再调用 `flydb_migrate`。在线服务版 HTTP 入口提供服务端计划复核。组织审批由外部平台负责。
 
 ## 开发与验证
 
@@ -94,4 +96,4 @@ FLYDB_E2E_CLI=<bin/flydb> npm run test:e2e   # 真实 CLI + 官方 MCP client �
 FLYDB_E2E_WRITE=1 FLYDB_E2E_CLI=<bin/flydb> npm run test:e2e  # 追加写入闭环（Docker 测试库）
 ```
 
-接入配置与宿主样例见[MCP 接入指南](https://github.com/zzxCoding/Flydb/blob/c8cc5ff89a1fcbb31effbabce7da6a81e2d39f17/docs/getting-started/mcp-adapter.md)。
+接入配置与宿主样例见[MCP 接入指南](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/getting-started/mcp-adapter.md)。

@@ -218,9 +218,8 @@ async function main() {
 
   const allowlist = checkRecipientAllowlist(payload);
   const bodyBytes = Buffer.byteLength(args.body || "", "utf8");
-  const bodyHash = createHash("sha256").update(args.body || "", "utf8").digest("hex").slice(0, 12);
-
   const bodySha256 = createHash("sha256").update(args.body || "", "utf8").digest("hex");
+  const bodyHash = bodySha256.slice(0, 12);
 
   if (args.dryRun || !args.send) {
     if (args.json) {
@@ -280,16 +279,18 @@ async function main() {
   } catch (e) {
     if (e?.name === "AbortError") die("network timeout after 30s; verify in the Resend dashboard before re-sending to avoid duplicates.");
     die(`network error: ${e.message || e}. If the request may have reached Resend, verify in the dashboard before retrying to avoid duplicates.`);
-  } finally {
-    clearTimeout(timeout);
   }
 
   let text;
+  let responseReadError;
   try {
     text = await resp.text();
   } catch (e) {
-    die(`response read error: ${e.message || e}. Verify in the Resend dashboard before retrying to avoid duplicates.`);
+    responseReadError = e;
+  } finally {
+    clearTimeout(timeout);
   }
+  if (responseReadError) die(`response read error: ${responseReadError.message || responseReadError}. Verify in the Resend dashboard before retrying to avoid duplicates.`);
   if (!resp.ok) {
     let detail = text;
     try { const j = JSON.parse(text); detail = j.message || j.error || text; } catch {}
@@ -298,8 +299,13 @@ async function main() {
   }
 
   let data;
-  try { data = JSON.parse(text); } catch { data = { raw: text }; }
-  const id = data.id || "(no id)";
+  try { data = JSON.parse(text); } catch {
+    die("send confirmation is not valid JSON; verify in the Resend dashboard before retrying to avoid duplicates.");
+  }
+  if (!data || typeof data.id !== "string" || !data.id.trim()) {
+    die("send confirmation has no valid message id; verify in the Resend dashboard before retrying to avoid duplicates.");
+  }
+  const id = data.id;
   if (args.json) {
     process.stdout.write(JSON.stringify({
       mode: "send",

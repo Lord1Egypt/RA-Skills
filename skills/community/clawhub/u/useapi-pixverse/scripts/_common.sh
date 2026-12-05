@@ -4,7 +4,7 @@
 set -euo pipefail
 
 API="https://api.useapi.net/v2/pixverse"
-UA="useapi-clawhub-pixverse/1.0.0"
+UA="useapi-clawhub-pixverse/1.0.1"
 : "${USEAPI_TOKEN:?Set USEAPI_TOKEN to your useapi.net API token (https://useapi.net/docs/start-here/setup-useapi)}"
 command -v jq > /dev/null || { echo "jq is required (https://jqlang.org/download/)" >&2; exit 1; }
 

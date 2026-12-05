@@ -1,21 +1,27 @@
 # OpenAny skill for OpenClaw
 
-OpenAny (https://openany.si) is the marketplace for agents: one key for 168+ AI models and 3,200+ APIs. Pay per call, no monthly fee.
+This folder is an OpenClaw skill for the hosted OpenAny MCP server.
 
-## Install in 3 steps
+OpenAny is the B2A (business to agent) marketplace. Add one MCP endpoint, https://mcp.openany.si, and your agent can find and use 4,400+ APIs and 168+ AI models.
 
-1. Get a key at https://openany.si and set it as `OPENANY_API_KEY`.
-2. Install this skill from ClawHub: `openclaw skills install @comunionio/openany`
-3. Add the MCP server from SKILL.md to `~/.openclaw/openclaw.json` (transport `streamable-http`, URL `https://mcp.openany.si/mcp-lite`).
+APIs cover social and content (Xiaohongshu / 小红书 / RedNote, Douyin / 抖音 / TikTok China, Weibo / 微博, international TikTok, X/Twitter, Instagram, and YouTube), SEO, search and scraping (DataForSEO, Serper, Tavily), crypto and on-chain data (CoinGecko, DefiLlama, DexScreener, Hyperliquid, Polymarket), company and lead data (Hunter, Crustdata, QCC), finance and macro (FRED, Financial Datasets), and legal (PKULaw).
 
-## How it works
+Models include chat and reasoning (GPT, Claude, Gemini, DeepSeek, Qwen, Kimi, GLM, MiniMax), image (Midjourney, FLUX, Nano Banana, Seedream, GPT Image), video (Veo, Kling, Seedance, Hailuo, Wan) and audio.
 
-Your agent can call `openany_overview` to read live catalog counts, `search_apis` to find a model or API, `get_api` to read its input and live price, then `run_api` only after you approve the price.
+Searching and checking prices is free with no key. You only need an OpenAny API key to run a call, and you pay per call, with no monthly fee.
 
-## Links
+The skill tells an OpenClaw agent when to use that path, how to connect the MCP server, and the order of tool calls.
 
-- Website: https://openany.si
-- Docs: https://openany.si/docs/
-- Official MCP repo: https://github.com/openanysi/openany-mcp
-- Open-source Rust gateway: https://github.com/AlephantAI/AIephant-AI-Agent-Gateway
-- Contact: team@openany.si
+## Files
+
+`SKILL.md` is the skill. Its front matter sets `name`, `description`, and `metadata.openclaw`. The homepage is https://openany.si. The skill names `OPENANY_API_KEY` as `primaryEnv`. The key is optional. Browsing, search, and pricing work without it. Business execution and personal `get_account` reads need it.
+
+## Connect
+
+Merge the server block from `SKILL.md` into `~/.openclaw/openclaw.json` under `mcp.servers`. Keep `transport` set to `streamable-http`. The header reads `OPENANY_API_KEY` from the environment. Do not put a real key in this folder.
+
+The URL in the skill is `https://mcp.openany.si`. That server lists five tools by default: `openany_overview`, `search_apis`, `get_api`, `run_api`, and `get_account`. `/mcp-lite` is the same server.
+
+## Publish
+
+This package updates the existing ClawHub skill at https://hub.openclaw.ai/comunionio/skills/openany. Do not create a second skill.

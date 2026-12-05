@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-domain_router.py — Infoseek 领域 Profile 路由器（mod-v1.8.1）
+domain_router.py — Infoseek 领域 Profile 路由器（mod-v1.8.2 load_profile 缓存）
 
 版本维度声明（v1.8.1 治理）：本文件内所有 v1.8.x 标记均为「模块内部版本 mod-v」，仅描述
 本模块自身演进，与 skill 对外版本（scripts/mcp_tools_common.py:SKILL_VERSION）不同维度，
@@ -25,6 +25,7 @@ import yaml
 
 WORKSPACE = Path(os.environ.get('OPENCLAW_WORKSPACE', str(Path.home() / 'infoseek')))
 DOMAINS_DIR = Path(__file__).parent.parent / 'domains'
+_PROFILE_CACHE: dict = {}  # mod-v1.8.2: domain_name -> (mtime, profile)
 
 
 # 各领域关键词触发词（内置兜底；唯一真源见 references/keyword.yaml，v1.7.5 外置）
@@ -284,20 +285,25 @@ def load_profile(domain_name: str) -> dict:
         FileNotFoundError: profile 文件不存在
     """
     profile_path = DOMAINS_DIR / f"{domain_name}.yaml"
-    if not profile_path.exists():
+    try:
+        _m = profile_path.stat().st_mtime
+    except FileNotFoundError:
         raise FileNotFoundError(f"Profile not found: {profile_path}")
+
+    # mod-v1.8.2 openfix 2026-12-01: mtime 感知缓存——profile 为静态 YAML，
+    # 原实现每次评分都读盘（1000 源=1000 次 open，~21ms/次占评分链 86%）。
+    _cached = _PROFILE_CACHE.get(domain_name)
+    if _cached and _cached[0] == _m:
+        return _cached[1]
 
     with open(profile_path, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    # 简单 YAML 解析（支持注释 + 嵌套）
     profile = {
         'name': domain_name,
         'raw': content,
     }
-
-    # 提取信任源白名单（v1.8.0 简化版，只读 raw 文本）
-    # 实际应用时建议用 PyYAML 或 ruamel.yaml 严格解析
+    _PROFILE_CACHE[domain_name] = (_m, profile)
     return profile
 
 

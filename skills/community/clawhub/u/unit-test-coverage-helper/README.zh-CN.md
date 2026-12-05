@@ -2,30 +2,30 @@
 
 ## 需求
 
-Validated demand: Teams need repeatable help adding useful unit tests and raising test coverage for existing codebases. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
+Validated demand: Teams need repeatable help adding useful unit tests and raising test coverage for existing codebases. This requirement is supported by 12 separate online signals across 2 source families, so it represents broader demand rather than a single isolated request.
 
 目标用户：software maintainers, QA engineers, open-source contributors, and product teams who need confidence that changes do not break existing behavior
 
 分类：`软件与数据`
 
-需求评分：100/100
+需求评分：90/100
 
-证据覆盖：12 条信号，覆盖 3 个来源类型。
+证据覆盖：12 条信号，覆盖 2 个来源类型。
 
 ## 来源证据
 
-- github-issues：[lampOS: the Queue (continued from #6811)](https://github.com/autonomous-ai/lampOS/issues/7814)
-- github-issues：[feat(targeting): systematic ICP target-list builder — Phases 2-5 (follow-up of #2630)](https://github.com/christopherqueenconsulting/linkedin_engagement_manager/issues/2655)
-- github-issues：[feat(engagement): reach up to 100 reviewed comments a day — Phases 2-6 (follow-up of #2635)](https://github.com/christopherqueenconsulting/linkedin_engagement_manager/issues/2647)
-- hacker-news-search：[Ask HN: Who's really winning with AI-Coding?](https://news.ycombinator.com/item?id=50525329)
-- hacker-news-search：[Question: How to control unit tests in Agentic Pipelines](https://news.ycombinator.com/item?id=50437119)
-- github-issues：[Redraw the Heart icon to be symmetric and proportional](https://github.com/BibleGarden/Lampada-Mobile/issues/96)
+- github-issues：[Flaky tests](https://github.com/cyfrworks/cyfr/issues/405)
+- github-issues：[[P1][TiG][ART] DeX Shot V7 — Rig-ready TiG & Transition Art](https://github.com/newsdayads/tigeriq-ai-lab/issues/5805)
+- github-issues：[main-broken: developing-today/code id e2e nightly — layered breaks (bevy pin split, fmt drift, harness E0277/E0308; cache-throttle cause disproven)](https://github.com/developing-today/code/issues/13843)
+- github-issues：[[$175] [Sentry: APP-PPW] TrackExpense submits empty draft expense and returns 666 (Missing currency)](https://github.com/Expensify/App/issues/108281)
+- github-issues：[GAP-018: NoisemakerValidator rejects inline chain expressions passed as surface arguments](https://github.com/noisefactorllc/noisemaker-for-swift/issues/40)
 - segmentfault-search：[HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
 - segmentfault-search：[javascript](https://segmentfault.com/t/javascript)
 - segmentfault-search：[typescript](https://segmentfault.com/t/typescript)
 - segmentfault-search：[ONES 研发管理](https://ones.cn/?utm_term=ONES%C2%A0%E7%A0%94%E5%8F%91%E7%AE%A1%E7%90%86&utm_campaign=%E9%A6%96%E9%A1%B5%E6%A0%87%E7%AD%BE&_channel_track_key=myqX1C0f&utm_source=%E6%80%9D%E5%90%A6%E8%BD%AC%20ONES)
 - segmentfault-search：[Writing Great Unit Tests: Best and Worst Practices](https://segmentfault.com/a/1190000009709754)
 - segmentfault-search：[Android自动化测试一 UiAutomator官方介绍](https://segmentfault.com/a/1190000045114982)
+- segmentfault-search：[CSCI 2134](https://segmentfault.com/a/1190000041402955)
 
 ## 这个技能如何满足需求
 

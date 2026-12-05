@@ -2,6 +2,18 @@
 
 # Attio API: Entries
 
+## Contents
+
+- `lists-entries-attributes-values-list`
+- `lists-entries-attributes-values-replace`
+- `lists-entries-create`
+- `lists-entries-delete`
+- `lists-entries-get`
+- `lists-entries-query`
+- `lists-entries-replace`
+- `lists-entries-update`
+- `lists-entries-upsert`
+
 ## `attio api lists-entries-attributes-values-list [options]`
 
 - What: List attribute values for a list entry

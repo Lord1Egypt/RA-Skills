@@ -1,0 +1,1122 @@
+{
+ "meta": {
+  "engine": "A股涨停板龙虎榜全市场重估选股引擎 v7.1-market",
+  "date": "2026-12-04",
+  "snapshot": "17:35 数据快照(收盘后)",
+  "weights": {
+   "A": 0.27,
+   "B": 0.22,
+   "C": 0.18,
+   "D": 0.21,
+   "E": 0.12
+  },
+  "v71Changes": "F20双轨制+F19四项加权修正(一字板折价/炸板惩罚/迁移系数)+三灯批量(灯3退化)+切换日C1-C3判定; 单股深诊引擎零改动",
+  "dataQuality": {
+   "breadth": "updown宽度为12-03收盘口径(T-1)",
+   "seatDetail": "席位明细18:30定时任务回填",
+   "fallback": "连板数/封单比/avgTurn20缺失,按narrative_v71§5降级处理"
+  }
+ },
+ "market": {
+  "industryTop": [
+   [
+    "黑色家电",
+    11.17,
+    "四川长虹"
+   ],
+   [
+    "白酒Ⅱ",
+    9.06,
+    "金徽酒"
+   ],
+   [
+    "农产品加工",
+    7.45,
+    "东方海洋"
+   ],
+   [
+    "国有大型银行Ⅱ",
+    6.95,
+    "建设银行"
+   ],
+   [
+    "计算机设备",
+    5.84,
+    "三未信安"
+   ],
+   [
+    "种植业",
+    3.76,
+    "万向德农"
+   ],
+   [
+    "个护用品",
+    3.15,
+    "登康口腔"
+   ],
+   [
+    "房屋建设Ⅱ",
+    3.1,
+    "高新发展"
+   ],
+   [
+    "白色家电",
+    2.86,
+    "长虹美菱"
+   ],
+   [
+    "纺织制造",
+    1.97,
+    "华升股份"
+   ]
+  ],
+  "industryBottom": [
+   [
+    "通信设备",
+    -107.57
+   ],
+   [
+    "元件",
+    -90.99
+   ],
+   [
+    "半导体",
+    -42.54
+   ],
+   [
+    "电池",
+    -37.99
+   ],
+   [
+    "消费电子",
+    -33.81
+   ],
+   [
+    "通用设备",
+    -33.02
+   ]
+  ],
+  "conceptTop": [
+   [
+    "透明工厂",
+    27.9,
+    "华胜天成"
+   ],
+   [
+    "时空大数据",
+    27.69,
+    "兴图新科"
+   ],
+   [
+    "IPV6",
+    23.18,
+    "大唐电信"
+   ],
+   [
+    "应急产业",
+    20.58,
+    "大唐电信"
+   ],
+   [
+    "华为算力",
+    18.5,
+    "创意信息"
+   ],
+   [
+    "CIPS概念",
+    13.2,
+    "信雅达"
+   ],
+   [
+    "军工信息化",
+    13.05,
+    "创意信息"
+   ],
+   [
+    "血氧仪",
+    11.52,
+    "长虹美菱"
+   ]
+  ],
+  "topConceptByChg": [
+   "中国特化集团概念",
+   4.71,
+   "江南化工"
+  ],
+  "sectorChgNote": "C3背离判据据12-04概念/行业榜存档复算: 行业流入TOP5背离2/5(农产品加工-0.53%、计算机设备), 概念流入TOP8背离8/8(透明工厂-4.19%等)"
+ },
+ "switchDay": {
+  "isMigrationDay": true,
+  "c1": true,
+  "c2": true,
+  "c3": true,
+  "oldTop3Yi": 241.1,
+  "newTop5Yi": 40.47,
+  "ratio": 5.96,
+  "maturity": "L1萌芽(首判日,C2连续性待次日验证)",
+  "maturityNote": "L2确认级需C3连续2日+leader二连板; 高新/东海均为首板"
+ },
+ "regime": {
+  "vetoRate": 70,
+  "tier": "系统性超买-强",
+  "wSwitch": "W1",
+  "vetoPolicy": "维持禁入+新开仓冻结",
+  "hysteresisNote": "升档需≥70%、降档需<60%(60-70%缓冲带); W开启后3日内行业涨面回升>40%且vetoRate<50%才降回W0",
+  "bayesNote": "S1∧S2∧S3三元组合6/10完全共现→独立性假设失效, 3项齐发证据力降级为市场环境回声(narrative_v71 §0/§1.3)"
+ },
+ "results": [
+  {
+   "code": "sz000628",
+   "name": "高新发展",
+   "tags": [
+    "双确认",
+    "房屋建设主线leader",
+    "F20零触发唯一"
+   ],
+   "mig": "new",
+   "total": 74.24,
+   "fullHits": 0,
+   "triggers": [],
+   "lights": [],
+   "lightCount": 0,
+   "lhb": {
+    "rank": 9,
+    "netBuyYi": 2.09,
+    "netRatio": 14.3
+   },
+   "fund": {
+    "mainYi": 2.52,
+    "mainRank": 19,
+    "m5dYi": -2.05
+   },
+   "quote": {
+    "chg": 9.99,
+    "turnover": 14.25,
+    "volRatio": 1.02,
+    "peFwd": 107.75,
+    "pb": 8.49,
+    "mktcap": 195.4,
+    "wb": 100,
+    "chg5d": 12.9,
+    "chg20d": 37.34,
+    "oneWord": false,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 68.679,
+    "rsi6": 65.114,
+    "kdjJ": 94.952,
+    "bollBias": -0.88,
+    "bollMid": 46.749
+   },
+   "groups": {
+    "A": 80,
+    "B": 81.25,
+    "C": 67,
+    "D": 69,
+    "E": 68.5
+   },
+   "factors": {
+    "F1": 85,
+    "F2": 100,
+    "F4": 85,
+    "F5": 100,
+    "F6": 85,
+    "F7": 50,
+    "F8": 90,
+    "F10": 85,
+    "F11": 85,
+    "F12": 31,
+    "F15": 45,
+    "F16": 78,
+    "F17": 55,
+    "F18": 98,
+    "F19": 47,
+    "F20": 90,
+    "heatV71": 0.72,
+    "heatCoef": 1.2,
+    "migNote": "新方向爬坡×1.2(cap1)",
+    "comp": 0.29
+   },
+   "veto": false,
+   "verdict": "进入(观察榜靠前)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sz002086",
+   "name": "东方海洋",
+   "tags": [
+    "双确认",
+    "农产品加工主线leader",
+    "亏损股"
+   ],
+   "mig": "new",
+   "total": 73.55,
+   "fullHits": 1,
+   "triggers": [
+    "S6_亏损市盈率"
+   ],
+   "lights": [],
+   "lightCount": 0,
+   "lhb": {
+    "rank": 3,
+    "netBuyYi": 2.75,
+    "netRatio": 11
+   },
+   "fund": {
+    "mainYi": 7.17,
+    "mainRank": 4,
+    "m5dYi": -1.11
+   },
+   "quote": {
+    "chg": 10.09,
+    "turnover": 32.71,
+    "volRatio": 0.74,
+    "peFwd": -106.19,
+    "pb": 7.87,
+    "mktcap": 96.2,
+    "wb": 100,
+    "chg5d": 13.13,
+    "chg20d": 23.68,
+    "oneWord": false,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 78.195,
+    "rsi6": 63.298,
+    "kdjJ": 70.633,
+    "bollBias": -6.08,
+    "bollMid": 4.399
+   },
+   "groups": {
+    "A": 83.75,
+    "B": 86.25,
+    "C": 65,
+    "D": 56.5,
+    "E": 70
+   },
+   "factors": {
+    "F1": 85,
+    "F2": 100,
+    "F4": 100,
+    "F5": 100,
+    "F6": 85,
+    "F7": 70,
+    "F8": 90,
+    "F10": 85,
+    "F11": 90,
+    "F12": 20,
+    "F15": 20,
+    "F16": 86,
+    "F17": 20,
+    "F18": 100,
+    "F19": 70,
+    "F20": 70,
+    "heatV71": 0.89,
+    "heatCoef": 1.2,
+    "migNote": "新方向爬坡×1.2(cap1)",
+    "comp": 0
+   },
+   "veto": false,
+   "verdict": "进入(观察榜靠前)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sh600410",
+   "name": "华胜天成",
+   "tags": [
+    "双确认(最强)",
+    "主力全市场Rank1",
+    "透明工厂概念leader"
+   ],
+   "mig": "new",
+   "total": 65.36,
+   "fullHits": 2,
+   "triggers": [
+    "S4_5日涨幅超30pct",
+    "S6_亏损市盈率"
+   ],
+   "lights": [
+    "L1_RSI6超85"
+   ],
+   "lightCount": 1,
+   "lhb": {
+    "rank": 5,
+    "netBuyYi": 2.59,
+    "netRatio": 2.26
+   },
+   "fund": {
+    "mainYi": 31.11,
+    "mainRank": 1,
+    "m5dYi": -7.85
+   },
+   "quote": {
+    "chg": 10,
+    "turnover": 38.61,
+    "volRatio": 1.34,
+    "peFwd": -87.26,
+    "pb": 7.46,
+    "mktcap": 301.5,
+    "wb": 100,
+    "chg5d": 31.58,
+    "chg20d": 116.88,
+    "oneWord": false,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 85.228,
+    "rsi6": 86.467,
+    "kdjJ": 98.046,
+    "bollBias": 0.33,
+    "bollMid": 18.097
+   },
+   "groups": {
+    "A": 72.5,
+    "B": 77,
+    "C": 94,
+    "D": 42.5,
+    "E": 25
+   },
+   "factors": {
+    "F1": 55,
+    "F2": 100,
+    "F4": 85,
+    "F5": 100,
+    "F6": 85,
+    "F7": 33,
+    "F8": 90,
+    "F10": 85,
+    "F11": 100,
+    "F12": 97,
+    "F15": 20,
+    "F16": 30,
+    "F17": 20,
+    "F18": 100,
+    "F19": 0,
+    "F20": 50,
+    "heatV71": 0.95,
+    "heatCoef": 1.2,
+    "migNote": "新方向爬坡×1.2(cap1)",
+    "comp": 0.53
+   },
+   "veto": false,
+   "verdict": "观察",
+   "action": "WATCH"
+  },
+  {
+   "code": "sz002026",
+   "name": "山东威达",
+   "tags": [
+    "唯一低估值 PE-FWD 16.74",
+    "通用设备流出行业",
+    "换手温和17.5%"
+   ],
+   "mig": "old",
+   "total": 67.49,
+   "fullHits": 4,
+   "triggers": [
+    "S1_RSI2超95",
+    "S2_BOLL乖离超5pct",
+    "S3_J超100",
+    "S4_5日涨幅超30pct"
+   ],
+   "lights": [
+    "L1_RSI6超85",
+    "L2_J超100"
+   ],
+   "lightCount": 2,
+   "lhb": {
+    "rank": 8,
+    "netBuyYi": 2.1,
+    "netRatio": 17.29
+   },
+   "fund": {
+    "mainYi": 2.05,
+    "mainRank": 24,
+    "m5dYi": 2.34
+   },
+   "quote": {
+    "chg": 9.99,
+    "turnover": 17.48,
+    "volRatio": 1.59,
+    "peFwd": 16.74,
+    "pb": 1.77,
+    "mktcap": 70.8,
+    "wb": 100,
+    "chg5d": 34.67,
+    "chg20d": 54.47,
+    "oneWord": false,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 98.655,
+    "rsi6": 92.282,
+    "kdjJ": 107.016,
+    "bollBias": 8.06,
+    "bollMid": 11.697
+   },
+   "groups": {
+    "A": 80,
+    "B": 71.25,
+    "C": 56.67,
+    "D": 86.75,
+    "E": 15
+   },
+   "factors": {
+    "F1": 85,
+    "F2": 100,
+    "F4": 85,
+    "F5": 100,
+    "F6": 85,
+    "F7": 10,
+    "F8": 90,
+    "F10": 85,
+    "F11": 40,
+    "F12": 45,
+    "F15": 100,
+    "F16": 67,
+    "F17": 80,
+    "F18": 100,
+    "F19": 20,
+    "F20": 10,
+    "heatV71": 0.5,
+    "heatCoef": 0.8,
+    "migNote": "旧主线衰减×0.8",
+    "comp": 1
+   },
+   "veto": true,
+   "verdict": "禁入(维持,环境回声)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sz002268",
+   "name": "电科网安",
+   "tags": [
+    "一字板(买不进)",
+    "网安央企",
+    "F20四项触发"
+   ],
+   "mig": "neutral",
+   "total": 65.85,
+   "fullHits": 4,
+   "triggers": [
+    "S1_RSI2超95",
+    "S2_BOLL乖离超5pct",
+    "S3_J超100",
+    "S4_5日涨幅超30pct"
+   ],
+   "lights": [
+    "L1_RSI6超85",
+    "L2_J超100"
+   ],
+   "lightCount": 2,
+   "lhb": {
+    "rank": 10,
+    "netBuyYi": 1.94,
+    "netRatio": 71.7
+   },
+   "fund": {
+    "mainYi": 1.63,
+    "mainRank": 31,
+    "m5dYi": 1.51
+   },
+   "quote": {
+    "chg": 10.02,
+    "turnover": 1.89,
+    "volRatio": 0.56,
+    "peFwd": -50.43,
+    "pb": 2.64,
+    "mktcap": 143,
+    "wb": 100,
+    "chg5d": 37.82,
+    "chg20d": 21.31,
+    "oneWord": true,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 98.888,
+    "rsi6": 88.495,
+    "kdjJ": 123.67,
+    "bollBias": 7.32,
+    "bollMid": 13.125
+   },
+   "groups": {
+    "A": 83.75,
+    "B": 75,
+    "C": 55,
+    "D": 66.75,
+    "E": 23.5
+   },
+   "factors": {
+    "F1": 100,
+    "F2": 100,
+    "F4": 85,
+    "F5": 100,
+    "F6": 100,
+    "F7": 10,
+    "F8": 90,
+    "F10": 100,
+    "F11": 45,
+    "F12": 20,
+    "F15": 25,
+    "F16": 87,
+    "F17": 55,
+    "F18": 100,
+    "F19": 37,
+    "F20": 10,
+    "heatV71": 0.46,
+    "heatCoef": 1,
+    "migNote": "",
+    "comp": 1
+   },
+   "veto": true,
+   "verdict": "禁入(维持,环境回声)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sz002226",
+   "name": "江南化工",
+   "tags": [
+    "一字板(买不进)",
+    "最强概念旗手+4.71%",
+    "民爆"
+   ],
+   "mig": "neutral",
+   "total": 64.64,
+   "fullHits": 3,
+   "triggers": [
+    "S1_RSI2超95",
+    "S2_BOLL乖离超5pct",
+    "S3_J超100"
+   ],
+   "lights": [
+    "L1_RSI6超85",
+    "L2_J超100"
+   ],
+   "lightCount": 2,
+   "lhb": {
+    "rank": 6,
+    "netBuyYi": 2.57,
+    "netRatio": 18.03
+   },
+   "fund": {
+    "mainYi": -0.29,
+    "mainRank": 4850,
+    "m5dYi": 2.48
+   },
+   "quote": {
+    "chg": 10.03,
+    "turnover": 7.2,
+    "volRatio": 1.69,
+    "peFwd": 40.15,
+    "pb": 2.04,
+    "mktcap": 197.6,
+    "wb": 100,
+    "chg5d": 26.66,
+    "chg20d": 42.91,
+    "oneWord": true,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 98.767,
+    "rsi6": 93.67,
+    "kdjJ": 106.711,
+    "bollBias": 8.27,
+    "bollMid": 5.592
+   },
+   "groups": {
+    "A": 67.5,
+    "B": 63.75,
+    "C": 73.67,
+    "D": 74.25,
+    "E": 29.5
+   },
+   "factors": {
+    "F1": 85,
+    "F2": 50,
+    "F4": 85,
+    "F5": 100,
+    "F6": 100,
+    "F7": 10,
+    "F8": 45,
+    "F10": 100,
+    "F11": 85,
+    "F12": 36,
+    "F15": 75,
+    "F16": 74,
+    "F17": 80,
+    "F18": 68,
+    "F19": 29,
+    "F20": 30,
+    "heatV71": 0.5,
+    "heatCoef": 1,
+    "migNote": "",
+    "comp": 1
+   },
+   "veto": true,
+   "verdict": "禁入(维持,环境回声)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sz300366",
+   "name": "创意信息",
+   "tags": [
+    "20cm涨停",
+    "华为算力+军工信息化双概念leader",
+    "亏损股"
+   ],
+   "mig": "new",
+   "total": 63.35,
+   "fullHits": 3,
+   "triggers": [
+    "S2_BOLL乖离超5pct",
+    "S4_5日涨幅超30pct",
+    "S6_亏损市盈率"
+   ],
+   "lights": [
+    "L1_RSI6超85",
+    "L3_换手放量"
+   ],
+   "lightCount": 2,
+   "lhb": {
+    "rank": 14,
+    "netBuyYi": 1.64,
+    "netRatio": 11.53
+   },
+   "fund": {
+    "mainYi": 2.79,
+    "mainRank": 16,
+    "m5dYi": -4.55
+   },
+   "quote": {
+    "chg": 20,
+    "turnover": 37.34,
+    "volRatio": 2.5,
+    "peFwd": -21.24,
+    "pb": 4.89,
+    "mktcap": 50.3,
+    "wb": 100,
+    "chg5d": 43.01,
+    "chg20d": 83.19,
+    "oneWord": false,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 92.242,
+    "rsi6": 89.915,
+    "kdjJ": 94.063,
+    "bollBias": 12.5,
+    "bollMid": 5.386
+   },
+   "groups": {
+    "A": 76.25,
+    "B": 71.25,
+    "C": 85.33,
+    "D": 47.25,
+    "E": 15
+   },
+   "factors": {
+    "F1": 85,
+    "F2": 100,
+    "F4": 70,
+    "F5": 100,
+    "F6": 85,
+    "F7": 10,
+    "F8": 90,
+    "F10": 92,
+    "F11": 95,
+    "F12": 69,
+    "F15": 20,
+    "F16": 50,
+    "F17": 20,
+    "F18": 99,
+    "F19": 0,
+    "F20": 30,
+    "heatV71": 0.94,
+    "heatCoef": 1.2,
+    "migNote": "新方向爬坡×1.2(cap1)",
+    "comp": 1
+   },
+   "veto": true,
+   "verdict": "禁入(维持,环境回声)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sh600839",
+   "name": "四川长虹",
+   "tags": [
+    "双确认",
+    "黑色家电主线leader(行业流入第1)",
+    "LHB净买弱+0.44亿"
+   ],
+   "mig": "new",
+   "total": 60.79,
+   "fullHits": 3,
+   "triggers": [
+    "S1_RSI2超95",
+    "S2_BOLL乖离超5pct",
+    "S3_J超100"
+   ],
+   "lights": [
+    "L1_RSI6超85",
+    "L2_J超100"
+   ],
+   "lightCount": 2,
+   "lhb": {
+    "rank": 22,
+    "netBuyYi": 0.44,
+    "netRatio": 0.71
+   },
+   "fund": {
+    "mainYi": 12.02,
+    "mainRank": 2,
+    "m5dYi": -1.38
+   },
+   "quote": {
+    "chg": 9.97,
+    "turnover": 16.38,
+    "volRatio": 1.43,
+    "peFwd": 504.76,
+    "pb": 2.64,
+    "mktcap": 397,
+    "wb": 100,
+    "chg5d": 29.71,
+    "chg20d": 67.64,
+    "oneWord": false,
+    "broken": false,
+    "limitUp": true
+   },
+   "tech": {
+    "rsi2": 96.011,
+    "rsi6": 87.99,
+    "kdjJ": 103.36,
+    "bollBias": 5.76,
+    "bollMid": 5.996
+   },
+   "groups": {
+    "A": 65,
+    "B": 71.25,
+    "C": 80.33,
+    "D": 51.25,
+    "E": 19.5
+   },
+   "factors": {
+    "F1": 55,
+    "F2": 100,
+    "F4": 55,
+    "F5": 100,
+    "F6": 85,
+    "F7": 10,
+    "F8": 90,
+    "F10": 85,
+    "F11": 100,
+    "F12": 56,
+    "F15": 25,
+    "F16": 59,
+    "F17": 35,
+    "F18": 86,
+    "F19": 9,
+    "F20": 30,
+    "heatV71": 0.74,
+    "heatCoef": 1.2,
+    "migNote": "新方向爬坡×1.2(cap1)",
+    "comp": 0.93
+   },
+   "veto": true,
+   "verdict": "禁入(维持,环境回声)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sz000158",
+   "name": "常山北明",
+   "tags": [
+    "LHB榜1",
+    "游资买主力卖",
+    "信创/华为链"
+   ],
+   "mig": "old",
+   "total": 48.11,
+   "fullHits": 5,
+   "triggers": [
+    "S1_RSI2超95",
+    "S2_BOLL乖离超5pct",
+    "S3_J超100",
+    "S4_5日涨幅超30pct",
+    "S5_高换手未封死"
+   ],
+   "lights": [
+    "L1_RSI6超85",
+    "L2_J超100",
+    "L3_换手放量"
+   ],
+   "lightCount": 3,
+   "lhb": {
+    "rank": 1,
+    "netBuyYi": 5.33,
+    "netRatio": 4.41
+   },
+   "fund": {
+    "mainYi": -6.01,
+    "mainRank": 5563,
+    "m5dYi": 16.23
+   },
+   "quote": {
+    "chg": 8.18,
+    "turnover": 32.39,
+    "volRatio": 7.05,
+    "peFwd": -187.43,
+    "pb": 7.43,
+    "mktcap": 386.7,
+    "wb": -80.59,
+    "chg5d": 58.42,
+    "chg20d": 117.73,
+    "oneWord": false,
+    "broken": false,
+    "limitUp": false
+   },
+   "tech": {
+    "rsi2": 99.728,
+    "rsi6": 94.898,
+    "kdjJ": 105.192,
+    "bollBias": 9.02,
+    "bollMid": 14.413
+   },
+   "groups": {
+    "A": 63.75,
+    "B": 48.75,
+    "C": 72.67,
+    "D": 33.75,
+    "E": 0
+   },
+   "factors": {
+    "F1": 55,
+    "F2": 50,
+    "F4": 100,
+    "F5": 100,
+    "F6": 55,
+    "F7": 10,
+    "F8": 30,
+    "F10": 50,
+    "F11": 70,
+    "F12": 98,
+    "F15": 25,
+    "F16": 29,
+    "F17": 35,
+    "F18": 46,
+    "F19": 0,
+    "F20": 0,
+    "heatV71": 0.51,
+    "heatCoef": 0.8,
+    "migNote": "旧主线衰减×0.8",
+    "comp": 1
+   },
+   "veto": true,
+   "verdict": "禁入(维持,环境回声)",
+   "action": "WATCH"
+  },
+  {
+   "code": "sz002642",
+   "name": "荣联科技",
+   "tags": [
+    "炸板(触13.86未封)",
+    "游资买主力卖",
+    "换手王45.7%"
+   ],
+   "mig": "neutral",
+   "total": 47.02,
+   "fullHits": 5,
+   "triggers": [
+    "S1_RSI2超95",
+    "S2_BOLL乖离超5pct",
+    "S3_J超100",
+    "S4_5日涨幅超30pct",
+    "S5_高换手未封死"
+   ],
+   "lights": [
+    "L1_RSI6超85",
+    "L2_J超100",
+    "L3_换手放量"
+   ],
+   "lightCount": 3,
+   "lhb": {
+    "rank": 2,
+    "netBuyYi": 3.25,
+    "netRatio": 8.02
+   },
+   "fund": {
+    "mainYi": -1,
+    "mainRank": 5378,
+    "m5dYi": 3.66
+   },
+   "quote": {
+    "chg": 9.29,
+    "turnover": 45.73,
+    "volRatio": 2.94,
+    "peFwd": 1505.8,
+    "pb": 7.65,
+    "mktcap": 91.1,
+    "wb": -66.2,
+    "chg5d": 50.33,
+    "chg20d": 103.1,
+    "oneWord": false,
+    "broken": true,
+    "limitUp": false
+   },
+   "tech": {
+    "rsi2": 99.798,
+    "rsi6": 95.607,
+    "kdjJ": 106.132,
+    "bollBias": 8.95,
+    "bollMid": 8.408
+   },
+   "groups": {
+    "A": 67.5,
+    "B": 45,
+    "C": 60.33,
+    "D": 38.25,
+    "E": 0
+   },
+   "factors": {
+    "F1": 70,
+    "F2": 50,
+    "F4": 100,
+    "F5": 100,
+    "F6": 40,
+    "F7": 10,
+    "F8": 30,
+    "F10": 40,
+    "F11": 55,
+    "F12": 86,
+    "F15": 25,
+    "F16": 38,
+    "F17": 35,
+    "F18": 55,
+    "F19": 0,
+    "F20": 0,
+    "heatV71": 0.49,
+    "heatCoef": 1,
+    "migNote": "",
+    "comp": 1
+   },
+   "veto": true,
+   "verdict": "禁入(维持,环境回声)",
+   "action": "WATCH"
+  }
+ ],
+ "summary": {
+  "vetoCount": 7,
+  "vetoRate": "70%",
+  "regime": "系统性超买-强 / W1",
+  "migrationDay": true,
+  "noVeto": [
+   "高新发展",
+   "东方海洋",
+   "华胜天成"
+  ],
+  "top3": [
+   "高新发展 74.24分",
+   "东方海洋 73.55分",
+   "华胜天成 65.36分"
+  ],
+  "avgTotal": 63.04,
+  "preTriggerWatchlist": [
+   {
+    "name": "荣联科技",
+    "lightCount": 3,
+    "missing": [],
+    "rsi6": 95.607,
+    "J": 106.132,
+    "turnover": 45.73,
+    "volRatio": 2.94,
+    "F19": 0
+   },
+   {
+    "name": "常山北明",
+    "lightCount": 3,
+    "missing": [],
+    "rsi6": 94.898,
+    "J": 105.192,
+    "turnover": 32.39,
+    "volRatio": 7.05,
+    "F19": 0
+   },
+   {
+    "name": "电科网安",
+    "lightCount": 2,
+    "missing": [
+     "L3退化口径"
+    ],
+    "rsi6": 88.495,
+    "J": 123.67,
+    "turnover": 1.89,
+    "volRatio": 0.56,
+    "F19": 37
+   },
+   {
+    "name": "江南化工",
+    "lightCount": 2,
+    "missing": [
+     "L3退化口径"
+    ],
+    "rsi6": 93.67,
+    "J": 106.711,
+    "turnover": 7.2,
+    "volRatio": 1.69,
+    "F19": 29
+   },
+   {
+    "name": "山东威达",
+    "lightCount": 2,
+    "missing": [
+     "L3退化口径"
+    ],
+    "rsi6": 92.282,
+    "J": 107.016,
+    "turnover": 17.48,
+    "volRatio": 1.59,
+    "F19": 20
+   },
+   {
+    "name": "四川长虹",
+    "lightCount": 2,
+    "missing": [
+     "L3退化口径"
+    ],
+    "rsi6": 87.99,
+    "J": 103.36,
+    "turnover": 16.38,
+    "volRatio": 1.43,
+    "F19": 9
+   },
+   {
+    "name": "创意信息",
+    "lightCount": 2,
+    "missing": [
+     "L3退化口径",
+     "L2_J超100"
+    ],
+    "rsi6": 89.915,
+    "J": 94.063,
+    "turnover": 37.34,
+    "volRatio": 2.5,
+    "F19": 0
+   }
+  ],
+  "lightsStats": {
+   "L1": 8,
+   "L2": 6,
+   "L3退化": 3,
+   "zeroLight": [
+    "高新发展",
+    "东方海洋"
+   ]
+  }
+ }
+}

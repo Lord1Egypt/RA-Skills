@@ -6,16 +6,15 @@
 /**
  * Email Manager test suite
  *
- * SECURITY: Uses execSync only to invoke email-manager.js (the skill under test).
  * All arguments are hardcoded strings — no user input enters the shell.
  * This is test infrastructure, not production agent code.
  */
-const { execSync } = require('child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('fs');
 const path = require('path');
 
 const SKILL = path.resolve(__dirname, '..', 'email-manager.js');
-const TDIR = path.resolve(__dirname, 'tmp-test-data');
+const TDIR = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'mail-test-'));
 
 function seed(data) {
   const dd = path.join(TDIR, 'memory', 'email');
@@ -25,7 +24,7 @@ function seed(data) {
 }
 
 function run(args) {
-  return execSync(`node "${SKILL}" ${args.join(' ')}`, {
+  return execFileSync(process.execPath, [SKILL, ...args], {
     encoding: 'utf8',
     env: { ...process.env, EMAIL_DIR: TDIR },
   });
@@ -99,9 +98,17 @@ function testDrafts() {
   seed([{ id:'d1', from:'test@skill.test', to:'x@y.com', subject:'x', body:'x', date:'2026-07-01T10:00:00Z', read:true, folder:'drafts' }]);
   const draft = run(['--status']);
   n++; p += pass('drafts: draft counted', draft.includes('Drafts: 1'));
-  seed([{ id:'d2', from:'test@skill.test', to:'recipient@test.com', subject:'Template Test', body:'Hello {{name}},\n\n{{message}}', date:'2026-07-01T10:00:00Z', read:true, folder:'drafts' }]);
-  const sent = run(['--inbox', '5']);
-  n++; p += pass('drafts: compose output visible', sent.includes('Template Test'));
+  const file = path.join(TDIR, 'memory', 'email', 'emails.json');
+  const before = fs.readFileSync(file, 'utf8');
+  const preview = run(['--compose', '--dry-run', 'recipient@test.com', 'Draft subject', 'Body']);
+  n++; p += pass('drafts: dry run leaves local state unchanged', preview.includes('Preview only') && fs.readFileSync(file, 'utf8') === before);
+  run(['--compose', 'recipient@test.com', 'Draft subject', 'Body']);
+  n++; p += pass('drafts: compose saves an unsent draft', JSON.parse(fs.readFileSync(file, 'utf8')).some(e => e.subject === 'Draft subject' && !e.sent));
+  const blocked = spawnSync(process.execPath, [SKILL, '--inbox', '--delete', 'd1'],
+    { env: { ...process.env, EMAIL_DIR: TDIR } });
+  n++; p += pass('delete: confirmation is required', blocked.status === 1 && JSON.parse(fs.readFileSync(file, 'utf8')).some(e => e.id === 'd1'));
+  run(['--inbox', '--delete', 'd1', '--confirm-delete']);
+  n++; p += pass('delete: explicit confirmation removes only the selected record', !JSON.parse(fs.readFileSync(file, 'utf8')).some(e => e.id === 'd1'));
   console.log(`✅ drafts: ${p}/${n} passed\n`);
   return p;
 }
@@ -121,7 +128,7 @@ function testErrors() {
 
 // ── run ────────────────────────────────────────────────────────────────────
 const total = testParse() + testFolders() + testSearch() + testDrafts() + testErrors();
-const max = 4 + 3 + 3 + 2 + 2;
+const max = 4 + 3 + 3 + 5 + 2;
 console.log(`Total: ${total}/${max} tests passing`);
 fs.rmSync(TDIR, { recursive: true, force: true });
 process.exit(total === max ? 0 : 1);

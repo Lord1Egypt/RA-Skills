@@ -1,6 +1,6 @@
 ---
 name: fmf-tools
-description: "Use the unified FMF Tools MCP (https://tools.fmf-x402.workers.dev/mcp) to search a daily-retested catalog of MCP servers and pay-per-call APIs, and to call FMF's own verified paid tools (74 tools in tools/list, checked 2026-11-28) (310+ endpoints across the FMF Tools suite). Pay per call ($0.0005–$0.01 typical, no subscription, no minimum) with a regular credit card via Stripe prepaid packs on FMF Proof (https://fmf-proof.fmf-x402.workers.dev/credits, $10/$25/$100, no crypto wallet), Base x402 USDC, or Tempo mainnet MPP. Some read and check routes offer three free trial calls. Use when a human asks which MCP or paid API to use, or wants FMF Tools' own verification, lookup, or write-read-back tools."
+description: "Use the unified FMF Tools MCP (https://tools.fmf-x402.workers.dev/mcp) to search a daily-retested catalog of MCP servers and pay-per-call APIs, and to call FMF's own verified paid tools (74 tools in tools/list, checked 2026-11-28) (310+ endpoints across the FMF Tools suite). Pay per call ($0.0005–$0.01 typical, no subscription, no minimum) with a regular credit card via Stripe prepaid packs on FMF Proof (https://fmf-proof.fmf-x402.workers.dev/credits, $10/$25/$100, no crypto wallet), Base x402 USDC, or Tempo mainnet MPP. Your first call is free (one per network). Use when a human asks which MCP or paid API to use, or wants FMF Tools' own verification, lookup, or write-read-back tools."
 ---
 
 # FMF Tools
@@ -16,7 +16,7 @@ Send a custom `User-Agent` header (for example `User-Agent: my-agent/1.0`). The 
 
 Directory search tools (`best_tool_for`, `search_tools`, `get_tool`, `list_categories`, `compare_tools`, `install_snippet`, `search_catalog`) are free. Paid FMF tool calls are pay-per-call, typically `$0.0005–$0.01`, with no subscription and no minimum. Invalid input and failed or throttled calls are not charged.
 
-1. **Free trial (some read and check routes).** Three free trial calls per caller. On FMF Proof routes, add header `X-FMF-Trial: 1`.
+1. **First call free.** Your first call is free (one per network). After that, each call costs its listed price. A failed call does not use it up. Ask with header `X-FMF-Trial: 1` or `?fmf_trial=1`. Over MCP it is automatic; `trial:false` skips it. `?test=1` returns a labelled fixed sample, which is not a real call.
 2. **Credit card (no crypto wallet).** Buy a Stripe prepaid pack on FMF Proof: https://fmf-proof.fmf-x402.workers.dev/credits (`$10` / `$25` / `$100`). Mint a key, then send `Authorization: Bearer fmf_live_…` or `X-FMF-Key`.
 
 ```bash

@@ -1,0 +1,13 @@
+{
+  "suiteId": "xiaozhi-suite-math",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-math-problem-solving-coach",
+  "subskills": [
+    "subskills/xiaozhi-math-problem-solving-coach/SKILL.md",
+    "subskills/xiaozhi-math-error-dna/SKILL.md",
+    "subskills/xiaozhi-math-concept-explainer/SKILL.md",
+    "subskills/xiaozhi-math-word-problem-coach/SKILL.md",
+    "subskills/xiaozhi-math-gradient-trainer/SKILL.md"
+  ]
+}

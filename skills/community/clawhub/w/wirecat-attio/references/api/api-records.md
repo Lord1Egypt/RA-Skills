@@ -2,6 +2,21 @@
 
 # Attio API: Records
 
+## Contents
+
+- `objects-records-attributes-values-list`
+- `objects-records-attributes-values-replace`
+- `objects-records-create`
+- `objects-records-delete`
+- `objects-records-entries-list`
+- `objects-records-get`
+- `objects-records-merge`
+- `objects-records-query`
+- `objects-records-replace`
+- `objects-records-search`
+- `objects-records-update`
+- `objects-records-upsert`
+
 ## `attio api objects-records-attributes-values-list [options]`
 
 - What: List record attribute values

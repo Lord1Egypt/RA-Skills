@@ -2,7 +2,7 @@
 
 # Linear API: document-content-history
 
-## `linear api document-content-history [options]`
+## `lnr api document-content-history [options]`
 
 - What: Lists saved-version metadata for a DocumentContent UUID, newest first. Use the content record’s ID, such as Document.documentContentId, rather than the enclosing document’s UUID. The public result includes capture times and contributors, not historical body content.
 - Call: `query documentContentHistory`, effect: read

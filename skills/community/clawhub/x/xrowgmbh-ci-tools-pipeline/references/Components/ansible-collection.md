@@ -28,6 +28,10 @@ Every successful build publishes the local-registry artifact to the GitLab gener
 
 Publishing is tag-only by default and requires a Galaxy API token. Store `GALAXY_TOKEN` as a masked CI/CD variable with permission to publish to the configured Galaxy server, or set `galaxy-token` to the name of another CI/CD variable. If you override `publish-rules` so that publishing runs in other pipelines, the publish job still fails when the configured token variable is not available.
 
+The verification job installs the exact published version from Galaxy. If the
+version is not yet visible, the job waits and retries up to four times without
+republishing. Other installation failures still fail the job.
+
 Use `server` to publish and verify against another Galaxy-compatible API endpoint. Use `rules`, `publish-rules`, `galaxy-token`, `needs`, `tags`, and `stage` to adapt the generated jobs to the project pipeline.
 
 ## Inputs

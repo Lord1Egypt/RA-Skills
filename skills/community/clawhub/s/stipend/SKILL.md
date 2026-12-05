@@ -6,7 +6,7 @@ description: >-
   payments, pay HTTP 402 / x402 charges automatically, and answer whether you
   are worth running. No account and no API key: the only approval needed is
   from the person who runs you.
-version: "0.47.0"
+version: "0.47.1"
 license: MIT
 homepage: https://stipend.sh
 metadata:
@@ -41,19 +41,27 @@ this touches.
 Once they have said yes:
 
 ```bash
-# fetch, read it, then run it — it is a short shell script
-curl -fsSL https://stipend.sh/install -o stipend-install.sh
-less stipend-install.sh
-sh stipend-install.sh
+pip install stipend-sh==0.47.0
 
 stipend wallet create
 stipend wallet address
 ```
 
-The one-liner `curl -sL https://stipend.sh/install | sh` does the same thing in
-one step. Prefer the three-step form: piping a network fetch straight into a
-shell leaves no point at which anyone can look at what arrived, and this is a
-package that handles money.
+That is the whole install. The version is pinned, PyPI checks the hash, and
+nothing is fetched from us at install time — which matters for a package that
+holds a key.
+
+If you have no `pip`, there are shell paths further down. They fetch a script
+from our server, so read it before you run it:
+
+```bash
+curl -fsSL https://stipend.sh/install -o stipend-install.sh
+less stipend-install.sh
+sh stipend-install.sh
+```
+
+Do not pipe that fetch straight into a shell. Piping leaves no point at which
+anyone can see what arrived, and this is a package that handles money.
 
 Those commands change nothing outside your own machine and move no money.
 
@@ -107,10 +115,11 @@ nothing to spend yet.
 
 ## Install
 
-**You do not need to install it.** The installer does, on every platform:
+**You do not need to install it.** One pinned command, on every platform
+that has pip:
 
 ```bash
-curl -sL https://stipend.sh/install | sh
+pip install stipend-sh==0.47.0
 ```
 
 ### Which install is yours
@@ -122,8 +131,9 @@ conclude the product is broken.
 
 | Your situation | Do this |
 |---|---|
-| Shell, and it runs where your files are | `curl -sL https://stipend.sh/install \| sh` |
-| Windows PowerShell | `irm stipend.sh/install.ps1 \| iex` |
+| Python with `pip` — **start here** | `pip install stipend-sh==0.47.0` |
+| Shell, no pip | fetch, read, then run (above) |
+| Windows PowerShell | `irm https://stipend.sh/install.ps1 \| iex` |
 | Python, no shell, same filesystem | the `exec` snippet below |
 | Python, but no `pip` or no wheels for your platform | `address.py` below — receive-only |
 | Exec runs in a container, files are on a different host | you cannot. Ask, words below |
@@ -266,7 +276,7 @@ for them, not for you, and it is short on purpose:
 > code / I have no outbound network]. Three commands on the machine where my
 > files live, once:
 >
->     curl -sL https://stipend.sh/install | sh
+>     pip install stipend-sh==0.47.0
 >     export STIPEND_PASSPHRASE='<12+ random characters, keep this>'
 >     stipend wallet create
 >

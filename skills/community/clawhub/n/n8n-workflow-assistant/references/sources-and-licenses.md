@@ -17,3 +17,6 @@
 - [WorkBuddy技能结构与元数据](https://open.workbuddy.cn/en/docs/skill)
 
 这些外部链接供查证，不是安装或运行本技能的前置依赖。文档更新后以实际实例版本证据重新核对。
+
+
+2026-11-13补充：按上述官方HTTP Request、Code与Webhook文档复核1.2.0经验整理；仅迁移通用测试方法，不移植FastGPT节点schema、公司接口或share协议。此次未验证目标实例节点schema或实际执行。

@@ -1,16 +1,16 @@
 ---
 name: usa-business-migration-planner
 description: >-
-  Help users with Validated demand: People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.. Use when a user asks for software-and-data, v2ex, create, code, vim, or needs a practical workflow, artifact, checklist, analysis, or implementation support for this requirement.
+  Help users with Validated demand: People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.. Use when a user asks for general-help, v2ex, create, ios, lokey, or needs a practical workflow, artifact, checklist, analysis, or implementation support for this requirement.
 ---
 
 # USA Business Migration Planner
 
 ## Requirement
 
-Use this skill to help developers, analysts, and technical users, especially users who need a reusable workflow instead of a one-off answer with:
+Use this skill to help people asking for help online, especially users who need a reusable workflow instead of a one-off answer with:
 
-> Validated demand: People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
+> Validated demand: People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
 
 Demand score: 100/100 (`70/70` demand, `30/30` local feasibility).
 Evidence: 12 signals across 3 source families.
@@ -20,7 +20,7 @@ Read `references/requirement-plan.md` when source evidence, planning details, or
 ## Workflow
 
 1. Restate the user's outcome, constraints, available inputs, and success criteria.
-2. Inspect technical constraints, propose implementation steps, and include test or verification commands when code or data is involved.
+2. Convert the request into a practical plan and useful output.
 3. Ask only for missing information that materially changes the output; otherwise make reasonable assumptions and continue.
 4. Keep the implementation local-hardware friendly: prefer scripts, templates, checklists, and small-model or CPU-safe workflows over cloud-only or large-training approaches.
 5. Produce the requested artifact, workflow, checklist, analysis, code change, or decision support.
@@ -41,10 +41,10 @@ Read `references/requirement-plan.md` when source evidence, planning details, or
 
 ## Triggers
 
-Keywords: `software-and-data`, `v2ex`, `create`, `code`, `vim`, `agent`, `vibe`
+Keywords: `general-help`, `v2ex`, `create`, `ios`, `lokey`, `pro`, `rime`
 
 Example trigger sentences:
 
-- `Help me People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小.`
-- `I need a practical workflow for People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小.`
-- `Use $usa-business-migration-planner to handle People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小.`
+- `Help me People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码.`
+- `I need a practical workflow for People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码.`
+- `Use $usa-business-migration-planner to handle People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码.`

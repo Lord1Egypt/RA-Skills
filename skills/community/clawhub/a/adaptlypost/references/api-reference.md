@@ -21,7 +21,7 @@ Which permission each endpoint needs:
 | Endpoint | Permission | Roles |
 | --- | --- | --- |
 | `GET /social-posts`, `GET /social-posts/:id`, `GET /social-posts/:id/results`, `GET /labels`, `GET /recurring-posts`, `GET /recurring-posts/:id` | `posts.read` | all |
-| `POST /social-posts` with `saveAsDraft: true`; `PUT /social-posts/:id/labels` on a post in any status; `PATCH /social-posts/:id` and `DELETE /social-posts/:id` on a `DRAFT`; `POST /social-posts/:id/unschedule` on a dated `DRAFT` | `posts.draft` | admin, editor, contributor |
+| `POST /social-posts` with `saveAsDraft: true`; `POST /labels`; `PUT /social-posts/:id/labels` on a post in any status; `PATCH /social-posts/:id` and `DELETE /social-posts/:id` on a `DRAFT`; `POST /social-posts/:id/unschedule` on a dated `DRAFT` | `posts.draft` | admin, editor, contributor |
 | `POST /social-posts` and `POST /social-posts/:id/publish` with a future `scheduledAt` (so every `POST /social-posts` with `recurrence`); `POST /social-posts/:id/publish` without `scheduledAt` or `publishNow` on a draft whose planned date is in the future; `PATCH /social-posts/:id` and `POST /social-posts/:id/unschedule` on a post that is not a `DRAFT`; `POST /social-posts/bulk`; `POST /recurring-posts/:id/pause`, `POST /recurring-posts/:id/resume` | `posts.schedule` | admin, editor |
 | `POST /social-posts` without `scheduledAt` or with a past one; `POST /social-posts/:id/publish` with a past `scheduledAt`, with `publishNow: true`, or without either on a post that has no future planned date; `POST /social-posts/:id/retry`; `POST /social-posts/bulk` with any item due now or earlier | `posts.publish` | admin, editor |
 | `DELETE /social-posts/:id` on a post that is not a `DRAFT`; `DELETE /recurring-posts/:id` | `posts.delete` | admin, editor |
@@ -262,7 +262,7 @@ Returns `404` when the account is not found or is not a WordPress account in thi
 
 ### GET /labels
 
-List the labels of the workspace, sorted by name. The API cannot create labels; the user makes them in the AdaptlyPost app. Needs `posts.read`.
+List the labels of the workspace, sorted by name. Create one with [POST /labels](#post-labels). Needs `posts.read`.
 
 **Response:**
 
@@ -276,6 +276,27 @@ List the labels of the workspace, sorted by name. The API cannot create labels; 
 ```
 
 `color` is a hex color. Pass the chosen ids as `labelIds` on [POST /social-posts](#post-social-posts) or [PATCH /social-posts/:id](#patch-social-postsid) to put those labels on a post, [PUT /social-posts/:id/labels](#put-social-postsidlabels) to replace the labels of a post in any status, and as the `labelIds` filter of [GET /social-posts](#get-social-posts) to list the posts carrying them. Labels stay inside AdaptlyPost and are never sent to a platform.
+
+### POST /labels
+
+Create a label in the workspace. Pass its id in `labelIds` when you create or update a post. Needs `posts.draft`, so Contributor keys can create labels. Names are unique per workspace (`409` if taken); up to 100 labels.
+
+**Request:**
+
+```json
+{ "name": "Acme", "color": "#3B82F6" }
+```
+
+- `name` (string, required): 1-40 characters, trimmed before it is saved. Unique within the workspace (exact match).
+- `color` (string, required): hex color `#RRGGBB`, any case; stored upper-case.
+
+**Response (201):** the label, in the shape of [GET /labels](#get-labels) entries.
+
+```json
+{ "id": "cmlab1a2b0000i0r5lbl0abcd", "name": "Acme", "color": "#3B82F6" }
+```
+
+Errors: `400` for an invalid name or color, or when the workspace already has 100 labels; `409` when a label with that name already exists (reuse it from [GET /labels](#get-labels)); `403` `permission_denied` when the key lacks `posts.draft`. Renaming and deleting labels stay in the AdaptlyPost app.
 
 ### POST /social-posts
 
@@ -354,7 +375,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `youtubeConfigs` (array): YouTube-specific settings per connection. `scheduleOnYouTube: true` uploads the video 48 hours before `scheduledAt` (at once when `scheduledAt` is closer), as a private video that YouTube publishes itself at `scheduledAt`, so the user can set up Test & Compare in YouTube Studio first. It needs `privacyStatus` `public` or unset (`400` `YOUTUBE_SCHEDULE_REQUIRES_PUBLIC`) and no `recurrence` (`400` `YOUTUBE_SCHEDULE_NOT_RECURRING`). With `scheduledAt` less than 15 minutes ahead the video uploads at `scheduledAt` as usual
 - `linkedinConfigs` (array): LinkedIn-specific settings per connection (`documentTitle` for `DOCUMENT` posts, `reshareOf` to reshare a LinkedIn post)
 - `twitterConfigs` (array): X settings per account, items `{ connectionId, quoteOf?, aiGenerated? }`: `quoteOf` quotes one of the account's own X posts; `aiGenerated: true` discloses that the post contains AI-generated media, which sets `made_with_ai` on the X post, and X labels it
-- `threadsConfigs` (array): Threads settings per account, items `{ connectionId, aiGenerated? }`. `connectionId` must match an entry in `threadsConnectionIds`. `aiGenerated: true` discloses AI-generated content: Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it
+- `threadsConfigs` (array): Threads settings per account, items `{ connectionId, aiGenerated?, topicTag? }`. `connectionId` must match an entry in `threadsConnectionIds`. `aiGenerated: true` discloses AI-generated content: Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. `topicTag` (string): Topic of the Threads post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (`.`) or ampersands (`&`); anything else returns `400`. One topic per post; thread replies don't carry it
 - `googleBusinessConfigs` (array): Google Business Profile settings per location: topic (update, event or offer), button, event and offer details
 - `tumblrConfigs` (array): Tumblr settings per blog: tags, a title and a source link
 - `wordpressConfigs` (array): WordPress settings per site: title, excerpt, category ids, tags and `status` (`PUBLISH`, the default, publishes the post live; `DRAFT` leaves a WordPress draft; `PENDING` submits it for review). See [platform-configs.md](platform-configs.md#wordpress--wordpressconfigs)
@@ -579,7 +600,7 @@ Platform entry fields set by the newer request fields (absent when not used):
 - Facebook: `facebookTextFormatPresetId`, `facebookImageLayout` (`GRID` or `CAROUSEL`), `facebookCarouselCards` (each with `link`, `title`, `description`), `facebookAiGenerated` (the post carries the AI info label; see `facebookConfigs[].aiGenerated`)
 - YouTube: `youtubeAiGenerated` (the video carries the altered or synthetic content label; see `youtubeConfigs[].aiGenerated`), `youtubeDefaultAudioLanguage`, `youtubeScheduleOnYouTube`, `youtubeScheduledVideoId` (the YouTube video uploaded ahead of `scheduledAt`; while it is set and the entry is not published, the post cannot be updated, unscheduled or published early)
 - X: `twitterKeepLinks`, `twitterQuoteOf` (the id of the X post this account quotes), `twitterAiGenerated` (the post carries the made-with-AI label; see `twitterConfigs[].aiGenerated`)
-- Threads: `threadsAiGenerated` (the post carries the AI info label; see `threadsConfigs[].aiGenerated`)
+- Threads: `threadsAiGenerated` (the post carries the AI info label; see `threadsConfigs[].aiGenerated`), `threadsTopicTag` (the post's topic, absent when it has none; see `threadsConfigs[].topicTag`)
 - Pinterest: `pinterestAiGenerated` (the Pin carries the AI modified label; see `pinterestConfigs[].aiGenerated`), `pinterestAiGeneratedPerson` (the Pin discloses an AI-generated person; see `pinterestConfigs[].aiGeneratedPerson`), `pinterestBoardSectionId` (the board section the Pin goes to)
 - LinkedIn: `linkedinDocumentTitle`, `linkedinReshareOf` (the LinkedIn post URN this account reshares)
 - TikTok: `tiktokDraftFallback` (TikTok's daily cap was hit, so the content went to the creator's TikTok inbox as a draft instead of being published)
@@ -1404,6 +1425,7 @@ Rather than polling `GET /social-posts` to find out whether something published,
 | `post.published` | Every targeted platform published |
 | `post.partially_failed` | Some platforms published and some failed |
 | `post.failed` | Every platform failed |
+| `post.manual_due` | A post's channels published by hand are due; `data.post` carries the post with its text and media URLs. It fires when the post's reminder goes out at its scheduled time, and the channels to publish by hand move to `status: "AWAITING_MANUAL"` with their own `mediaUrls` and `accountName`. Opt-in: list it in `events`. Use it to forward the post to a channel AdaptlyPost can't publish to (WhatsApp, Telegram groups, Slack, email) through n8n, Zapier or Make |
 | `account.unauthorized` | A platform rejected a connected account's token; `data.account` carries the account `id`, `platform`, `displayName`, `pageId` (Facebook), `status: "unauthorized"` and the platform's `reason`. The account stays on `/social-accounts` with `status: "unauthorized"` until reconnected |
 | `image.completed` | An AI image job finished; `data.image` carries `jobId`, `sessionId`, `prompt`, `imageUrl` and `imageId` |
 | `image.failed` | An AI image job failed; `data.image` carries `jobId`, `sessionId`, `prompt` and `error` |
@@ -1413,13 +1435,13 @@ Rather than polling `GET /social-posts` to find out whether something published,
 | `message.received` | A new inbound direct message; `data.conversation` and `data.message` |
 | `review.created` | A new Google review; `data.review` is an `InboxReview` |
 
-A webhook's `events` decides what it receives. Omitted or empty, it gets the seven post, account and image events above, for every post and account of the workspace, until it is deleted; webhooks created before `events` existed keep exactly that. Inbox events reach only a webhook whose `events` names them, and a non-empty `events` means only the listed events. Inbox events fire for items the sync finds after the first sync of a connection and channel, which imports history without firing anything, and arrive within about 10 minutes, not in real time. Register a webhook only for a URL the user gave and after they agree to what it will receive; to follow one post, poll `GET /social-posts/:id`. Post events carry `data.post`, account events `data.account`, image events `data.image`. `data.post` has the same shape as `GET /social-posts/:id`, so it carries every platform entry field, first comments and Google Business Profile settings included.
+A webhook's `events` decides what it receives. Omitted or empty, it gets the seven default events (`post.scheduled`, `post.published`, `post.partially_failed`, `post.failed`, `account.unauthorized`, `image.completed` and `image.failed`), for every post and account of the workspace, until it is deleted; webhooks created before `events` existed keep exactly that. `post.manual_due` and the inbox events reach only a webhook whose `events` names them, and a non-empty `events` means only the listed events. Inbox events fire for items the sync finds after the first sync of a connection and channel, which imports history without firing anything, and arrive within about 10 minutes, not in real time. Register a webhook only for a URL the user gave and after they agree to what it will receive; to follow one post, poll `GET /social-posts/:id`. Post events carry `data.post`, account events `data.account`, image events `data.image`. `data.post` has the same shape as `GET /social-posts/:id`, so it carries every platform entry field, first comments and Google Business Profile settings included.
 
 ### POST /api/v1/webhooks
 
 **Request:** `{ "url": "https://example.com/hooks/adaptlypost", "events": ["post.published", "post.failed"] }`
 
-`events` (string[], optional): the event names this webhook receives, from the table above. Omit it or send `[]` for the seven post, account and image events.
+`events` (string[], optional): the event names this webhook receives, from the table above. Omit it or send `[]` for the seven default post, account and image events.
 
 **Response:**
 
@@ -1446,7 +1468,7 @@ One webhook, without its secret.
 
 ### PATCH /api/v1/webhooks/:id
 
-Body accepts `url`, `active` and `events`. Set `active: false` to pause deliveries without losing the registration and its secret. `events` replaces the list; `[]` goes back to the seven post, account and image events.
+Body accepts `url`, `active` and `events`. Set `active: false` to pause deliveries without losing the registration and its secret. `events` replaces the list; `[]` goes back to the seven default post, account and image events.
 
 ### DELETE /api/v1/webhooks/:id
 
@@ -1481,6 +1503,8 @@ Compare with a timing-safe function, and reject timestamps that are far from now
 ### Delivery behaviour
 
 AdaptlyPost retries a failing endpoint 5 times with a 10 second timeout per attempt. When every delivery to a webhook has failed for 3 hours, its creator gets an email warning. When every delivery has failed for 3 days with no successful one in that time, the webhook is disabled and its creator gets a second email. An endpoint that answers `410 Gone` disables it at once. A disabled webhook gets nothing more until you reactivate it with `PATCH /webhooks/:id` and `{ "active": true }`. A successful delivery or re-enabling the webhook starts the count again.
+
+Delivery is at least once. A retried delivery carries the same `id`, so dedupe on it.
 
 ## Analytics
 
@@ -1729,7 +1753,7 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 `AVAILABLE`, `RECONNECT_REQUIRED`, `UNSUPPORTED`
 
 **WebhookEventName:**
-`post.scheduled`, `post.published`, `post.partially_failed`, `post.failed`, `account.unauthorized`, `image.completed`, `image.failed`, `comment.created`, `comment.replied`, `mention.created`, `message.received`, `review.created`
+`post.scheduled`, `post.published`, `post.partially_failed`, `post.failed`, `post.manual_due`, `account.unauthorized`, `image.completed`, `image.failed`, `comment.created`, `comment.replied`, `mention.created`, `message.received`, `review.created`
 
 ## Error Responses
 

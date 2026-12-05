@@ -1,5 +1,5 @@
 -- Policies that run a function or an auth lookup once per row (slow on big tables).
--- Run in the Supabase SQL editor, or: node skills/review/references/rls-speed.mjs <project-ref> [schema]
+-- Run in the Supabase SQL editor, or: node scripts/rls-speed.mjs <app folder>
 -- Every row returned is a finding. Fix: (select auth.uid()) instead of auth.uid(), and
 --   col in (select <schema>.allowed_ids())  instead of  has_access(col).
 select schemaname, tablename, policyname, cmd,

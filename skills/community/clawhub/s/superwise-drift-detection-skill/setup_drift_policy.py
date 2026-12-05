@@ -8,7 +8,9 @@ Run this after setup_dataset.py (training and inference dataset IDs must
 already be in your .env).
 
 Column type mapping:
-  - string / boolean → Jensen-Shannon divergence (count + dimension query)
+  - string           → Jensen-Shannon divergence (count + dimension query)
+  - boolean          → not monitored; convert to strings ("true"/"false") in
+                       your training CSV and inference records to include them
   - numeric          → not supported by Superwise distribution_compare API;
                        these columns are skipped with a warning.
 
@@ -148,7 +150,7 @@ def main():
         "--columns",
         nargs="+",
         default=None,
-        help="Specific columns to monitor (default: all string/boolean columns except row_id)",
+        help="Specific columns to monitor (default: all string columns except row_id)",
     )
     parser.add_argument(
         "--cron",
@@ -175,7 +177,14 @@ def main():
         candidate_cols = [c for c in df.columns if c not in skip_cols]
 
     string_cols = [c for c in candidate_cols if c in df.columns and _is_string_column(df[c].dtype)]
-    numeric_cols = [c for c in candidate_cols if c in df.columns and not _is_string_column(df[c].dtype)]
+    bool_cols = [c for c in candidate_cols if c in df.columns and df[c].dtype == "bool"]
+    numeric_cols = [c for c in candidate_cols if c in df.columns
+                    and not _is_string_column(df[c].dtype) and c not in bool_cols]
+
+    if bool_cols:
+        print(f"[setup_policy] WARNING: Boolean columns are not monitored and will be skipped: {bool_cols}")
+        print('[setup_policy]   To monitor them, store them as strings ("true"/"false") in both the '
+              "training CSV and the inference records, then re-run this script.")
 
     if numeric_cols:
         print(f"[setup_policy] WARNING: Numeric columns are not supported by Superwise's distribution_compare API "
@@ -183,7 +192,7 @@ def main():
         print("[setup_policy]   Use a statistics-type policy or compute drift locally for numeric features.")
 
     if not string_cols:
-        print("[setup_policy] ERROR: No string/boolean columns found to monitor. "
+        print("[setup_policy] ERROR: No string columns found to monitor. "
               "Specify --columns with categorical columns.")
         sys.exit(1)
 

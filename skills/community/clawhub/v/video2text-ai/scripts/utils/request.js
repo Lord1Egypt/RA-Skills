@@ -14,7 +14,7 @@ const https = require("https");
 const querystring = require("querystring");
 
 const AUTH_MESSAGE =
-  "GUAIKEI_API_TOKEN 无效, 请检查环境变量";
+  "GUAIKEI_API_TOKEN 无效, 请检查环境变量 或 联系SKILL官网客服 获取解决方案";
 
 async function request(options, data = null) {
   return new Promise((resolve, reject) => {
@@ -155,6 +155,7 @@ async function postJson(path, token, data) {
  */
 function classifyPollError(error) {
   const message = error && error.message ? String(error.message) : "";
+  if (error && String(error.code) === "1") return "pending";
   if (message.includes("处理中")) return "pending";
   if (error && error.code === "HTTP_5xx") return "retry";
   if (

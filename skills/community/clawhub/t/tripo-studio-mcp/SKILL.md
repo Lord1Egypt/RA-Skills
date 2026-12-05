@@ -71,7 +71,7 @@ Choose the last step for each branch before calling:
 | Submission only | Accepted task ID |
 | Lookup only | Lookup status, including pending |
 | Check original if submission is blocked | Original lookup response, including pending; no completion polling |
-| Retarget clip delivery | Successful `task.retarget_result` (`download_url`, `animation_clip`, `expires_at`) or `tripo_get_model_asset.animations` |
+| Retarget clip delivery | Successful `task.retarget_result` (`download_url`, `animation_clip`, `expires_at`), `tripo_get_model_asset.animations`, or baked `glb`/`fbx`/`usdz` via `tripo_export_model.animations` |
 | Requested blocker / `wait_for_service` | Current verified blocker, then end; no future retry offers or questions |
 
 For authorized completion, poll `tripo_get_model_task` or
@@ -83,7 +83,7 @@ for dependent work and stop dependent writes after failed or unresolved steps.
 Deliver only the requested subset, even when results contain additional views
 or assets. For model downloads, inspect the result asset before any format write.
 Provide its `model_url` when suitable; a same-format link request is not export
-authorization. Report verified facts in the user's language.
+authorization unless baked animations (`animations`) or explicit export options are requested. Report verified facts in the user's language.
 
 ## Cost and trust
 

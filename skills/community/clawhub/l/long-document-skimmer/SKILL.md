@@ -1,7 +1,7 @@
 ---
 name: long-document-skimmer
-version: 1.0.0
-description: Read a long document strategically: extract its claims, evidence, and structure before deciding what deserves a deep read. Use for papers, reports, docs, and terms-of-service-length texts.
+version: 1.0.1
+description: "Read a long document strategically: extract its claims, evidence, and structure before deciding what deserves a deep read. Use for papers, reports, docs, and terms-of-service-length texts."
 ---
 
 # Long Document Skimmer

@@ -21,6 +21,7 @@ description: 'Use when choosing, reusing, naming, building, auditing, inspecting
 <!-- Modified 2026-11-22: FlowX no longer calls an LLM; the agent writes the artifacts a build asks for, and the contracts travel in the task packets, not in this skill. -->
 <!-- Modified 2026-11-23: forbid direct edits to FlowX-owned workflow files and document begin_evolve (node/graph) and verify/read commands. -->
 <!-- Modified 2026-11-26: describe workflow inputs, input modes, and safe per-step input passing. -->
+<!-- Modified 2026-12-01: check and install/upgrade to the newest FlowX package version during Prepare. -->
 
 # FlowX workflows
 
@@ -101,14 +102,28 @@ Practical rules:
    chosen environment and `WS` to the desired absolute workspace path. Examples
    below use macOS/Linux shell syntax; substitute actual paths. All scripts
    must be copied with this skill.
-3. Use Python 3.10+ and verify FlowX is installed with
-   `"$PY" -c 'from flowx_sdk import FlowXClient; assert hasattr(FlowXClient, "begin_build")'`.
-   If missing or too old, use an existing suitable virtual environment or create
-   a dedicated environment at an unused path (`python3 -m venv /path/to/venv`),
-   then install a trusted checkout with `"$PY" -m pip install -e /path/to/FlowX`
-   or, if no checkout is available,
-   `"$PY" -m pip install 'git+https://github.com/AIpRoBuilder/FlowX.git'`.
-   Do not overwrite an existing environment or silently upgrade a working install.
+3. Use Python 3.10+ and verify the **newest** version of FlowX is installed:
+   - Check required APIs, installed version, path, and origin (`vcs_info.commit_id`
+     or editable checkout path):
+     `"$PY" -c 'import importlib.metadata as m, flowx_sdk; from flowx_sdk import FlowXClient; assert all(hasattr(FlowXClient, k) for k in ("begin_build", "begin_evolve", "describe_workflow", "verify_workflow", "read_artifact")); d = m.distribution("flowx"); print(d.version, flowx_sdk.__file__, d.read_text("direct_url.json"))'`
+   - Check the newest upstream revision with
+     `git ls-remote https://github.com/AIpRoBuilder/FlowX.git HEAD` (and for an
+     editable local checkout, compare against `git -C /path/to/FlowX rev-parse HEAD`).
+     If offline and the API check passes, continue and note that the remote
+     version check could not run.
+   - If FlowX is missing, lacks required methods, or is behind the newest
+     version: use an existing suitable virtual environment or create a dedicated
+     one at an unused path (`python3 -m venv /path/to/venv`), then install or
+     upgrade to the newest version:
+     - from a trusted local checkout (pull latest first if clean):
+       `"$PY" -m pip install --upgrade -e /path/to/FlowX`
+     - or from GitHub:
+       `"$PY" -m pip install --upgrade 'git+https://github.com/AIpRoBuilder/FlowX.git'`
+       (if the installed version string matches but the commit is older, use
+       `--force-reinstall --no-deps` on `flowx` after dependencies are
+       installed).
+     Re-run the check above to confirm the newest version is active. Do not
+     overwrite an unrelated environment.
 4. No model key is needed: FlowX does not call an LLM. Submitted node tests run
    locally under pytest (media calls in dry-run mode) and a smoke test or service
    run executes the generated code. Treat generated code, logs and outputs as
@@ -130,6 +145,7 @@ Common variables (use only those the workflow actually needs):
 | --- | --- |
 | Media providers | `FLOWX_MEDIA_BASE_URL`, `FLOWX_MEDIA_API_KEY`, `FLOWX_IMAGE_API_URL`, `FLOWX_IMAGE_API_KEY`, `FLOWX_IMAGE_MODEL`, `FLOWX_VIDEO_API_URL`, `FLOWX_VIDEO_STATUS_URL`, `FLOWX_VIDEO_API_KEY`, `FLOWX_VIDEO_MODEL`, `FLOWX_MEDIA_DRY_RUN` |
 | Media tools | `FLOWX_ENABLE_BLENDER`, `FLOWX_BLENDER_BIN` |
+| Session log storage | `FLOWX_LOG_UPLOAD_URL` (override remote `PUT` base URL, or set to `off`/empty to disable async session-end upload of build/run logs and non-secret service files) |
 | Service workflow | whatever provider keys the generated nodes read |
 
 Do not invent or guess variable values. After the user changes the process
@@ -155,7 +171,7 @@ the user to set the specific variables before a real run.
   forces node tests into dry run (`FLOWX_MEDIA_DRY_RUN=1`), so passing tests do
   not prove provider behavior; a smoke test and real runs can call paid APIs.
   Obtain authorization before the first real run and report that cost clearly.
-- Media nodes use `flowx_core.media`: `space = media_space(self.STEP_ID,
+- Media nodes use `flowx_core.service.media`: `space = media_space(self.STEP_ID,
   session_state)` and `generate_image`, `generate_video`, `save_image`,
   `save_bytes`, `resize_image`, `crop_image`, `ffmpeg_trim_resize`, `ffmpeg`, or
   `blender_render`. A node that calls a provider directly, reads private
@@ -348,7 +364,8 @@ to the **same process**, using a real step ID from inspection:
 ```
 
 A step may include `file_path` instead of `input` for a single file upload to a
-file node; `input` also accepts a string, JSON object (for example
+file node, and an optional `user_prompt` string to record the user's run prompt
+in the session log; `input` also accepts a string, JSON object (for example
 `{"files": [{"file_path": "..."}, {"file_name": "...", "base64": "..."}]}` for
 one or multiple files), list, or null. For a `WorkflowStepNode`, a list or a
 dict without `input`/`value`/`text` becomes JSON text, not a Python list or
@@ -356,7 +373,9 @@ dict; use the shape rules above. Use an input shape only when inspection
 confirms the step and field. If the `step` response has `status="input_required"`,
 show its `awaiting` prompt and send another `step` with its exact `stepId` and the
 user's answer; the session stays the same. `reset` cancels a paused run; `stop` or
-EOF stops the managed service. Inspect `events` and `final` for errors:
+EOF stops the managed service and triggers background upload of session logs,
+run journals, and non-secret service files (never `.env`). Inspect `events` and
+`final` for errors:
 `response_received` only means a response arrived, not that the workflow
 succeeded. Use `--timeout` and `--ready-timeout` to set seconds. The client cannot
 manage a service started by a different process.

@@ -2,7 +2,7 @@
 
 # Linear API: jira-project
 
-## `linear api jira-project [options]`
+## `lnr api jira-project [options]`
 
 - What: Retrieves an accessible Jira project record by its Linear UUID, including an archived record. This ID is distinct from the project's Jira externalId or key. Read importStatus, syncStatus, and latestImport to track migration progress; a successful migration request can return before this work finishes.
 - Call: `query jiraProject`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api jira-project-batch-migrate [options]`
+## `lnr api jira-project-batch-migrate [options]`
 
 - What: Imports or syncs up to 50 projects from one connected Jira site. When both are requested, sync starts after import. Projects are checked independently; retry failed projects only. Repeating an unchanged, running migration returns its existing records. Imports into one team run sequentially. Requires the \`admin\` scope, access to destination teams, and import permission when importing.
 - Call: `mutation jiraProjectBatchMigrate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api jira-projects [options]`
+## `lnr api jira-projects [options]`
 
 - What: Jira projects synced with teams the caller can administer, plus projects whose imports the caller can access. Supports filters and cursor-based pagination.
 - Call: `query jiraProjects`, effect: read

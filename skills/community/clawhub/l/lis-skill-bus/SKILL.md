@@ -2,8 +2,9 @@
 name: lis-skill-bus
 slug: lis-skill-bus
 displayName: 本地 Skill 联动总线
-description: "Skill 总线复用 cad-contract/v1；不重复解图。触发词：技能总线、联动。"
-version: 0.1.12
+summary: 本地契约总线：项目/楼栋/楼层溯源、同图只解析一次、契约推送与状态复用。
+description: "Skill 总线复用 cad-contract/v1，不重复解图。触发词：技能总线、联动。"
+version: 0.1.14
 license: MIT
 ---
 
@@ -20,13 +21,13 @@ license: MIT
 `lis-skill-bus` 不是业务技能，不解析图纸、不算量。它是一个本地安装壳/总线：
 
 - 安装到 `$HOME/.codex/mcp_servers/lis-skill-bus` 并注册 MCP（`mcp__lis_skill_bus__*`）；
-- 供 cad-file-reader 与 5 个算量技能共享项目状态与识图契约（状态默认存 `$HOME/.codex/skills/.skillbus/state.json`）；
+- 供 cad-file-reader、5 个算量技能与 industrial-drawing-reader 共享项目状态与识图契约（状态默认存 `$HOME/.codex/skills/.skillbus/state.json`）；
 - 纯 Python stdlib、不联网、跨平台（macOS / Linux / Windows）。
 
 ## 前置依赖
 
 - **为什么强依赖**：正式识图链路固定为 `cad-file-reader -> cad-contract/v1 -> lis-skill-bus -> 算量技能`。`cad-file-reader` 负责唯一一次解图与证据契约，bus 只连接和复用契约，本身不解析图纸。缺 bus 时算量技能不得自行解图，只能消费已经由正式链路生成并留存的契约，或先安装 bus 后重跑正式链路。
-- 至少一个 CAD 识图/算量技能：**cad-file-reader + 至少一个**（土建 `tujian-suanliang`、安装 `anzhuang-suanliang`、装饰 `zhuangshi-suanliang`、园林 `yuanlin-suanliang`、钢结构 `gangjiegou-suanliang`）；
+- 至少一个 CAD 消费技能：**cad-file-reader + 至少一个**（土建 `tujian-suanliang`、安装 `anzhuang-suanliang`、装饰 `zhuangshi-suanliang`、园林 `yuanlin-suanliang`、钢结构 `gangjiegou-suanliang`，或工业 P&ID `industrial-drawing-reader`）；
 - Python 3（本机已有 Codex 运行环境即足够）。
 
 ## 安装（一行命令）
@@ -42,11 +43,11 @@ bash install_skillbus.sh --uninstall
 ```
 
 ## 装上的好处
-- **同一张图只解析一次**：cad-file-reader 解析完写契约，土建/安装/装饰/园林/钢结构开工时直接复用，不重复读图；
-- **6 技能共享**：共享项目 key / 楼层 / 契约，断点接续；
+- **同一张图只解析一次**：cad-file-reader 解析完写契约，土建/安装/装饰/园林/钢结构/工业 P&ID 开工时直接复用，不重复读图；
+- **7 技能共享**：共享项目 key / 楼层 / 契约，断点接续；
 - **完全本地**：不联网、不上云，公司数据只落本机；
 - **一行安装**：`bash install_skillbus.sh --apply`；
-- **正式识图必须安装**：bus 是 `cad-file-reader` 与算量技能之间的唯一契约桥；缺 bus 时停止正式识图链路并提示安装，不提供第二套识图路径。
+- **正式识图必须安装**：bus 是 `cad-file-reader` 与消费技能之间的唯一契约桥；缺 bus 时停止正式识图链路并提示安装，不提供第二套识图路径。
 
 ## 用法
 - MCP 客户端注册样例见 `mcp-config.example.json`（Claude Desktop / Cursor / 其他 stdio 客户端）；
@@ -55,5 +56,17 @@ bash install_skillbus.sh --uninstall
 
 ## 红线
 - 状态与契约仅本机；不透传公司数据、不上云、不进 Git 远端；
-- 本技能只做安装引导，不改动 cad-file-reader 与 5 个算量技能的算法与 canonical；
+- 本技能只做安装引导，不改动 cad-file-reader、5 个算量技能和 industrial-drawing-reader 的算法与 canonical；
 - 升级/删除前先备份。
+
+## 工业图纸路由（v0.1.14）
+
+正式链路固定为：
+
+```bash
+cad-file-reader/scripts/cad_scan.sh 图纸 --detail-json detail.json
+cad-file-reader/scripts/cad_statesync.py push --detail-json detail.json --project 项目 ...
+lis-skill-bus/integration/industrial_bus_run.sh --project 项目 --drawing 图纸
+```
+
+`industrial-drawing-reader` 只消费 bus 中的 `cad-contract/v1` 详情；未命中时 `industrial_bus_run.sh` 退出码 3，不降级自行解图。

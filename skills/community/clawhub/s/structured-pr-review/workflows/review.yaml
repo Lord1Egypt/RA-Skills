@@ -1,0 +1,13 @@
+name: read-only-pr-context
+steps:
+  - id: metadata
+    run: '"$SPR_PYTHON" -IB scripts/collect.py --stage metadata'
+  - id: patch
+    run: '"$SPR_PYTHON" -IB scripts/collect.py --stage patch'
+    stdin: $metadata.stdout
+  - id: summaries
+    run: '"$SPR_PYTHON" -IB scripts/collect.py --stage summaries'
+    stdin: $patch.stdout
+  - id: verified
+    run: '"$SPR_PYTHON" -IB scripts/collect.py --stage verified'
+    stdin: $summaries.stdout

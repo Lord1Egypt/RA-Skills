@@ -13,7 +13,7 @@
 
 ```sh
 curl -sS -X POST "$BASE/business-documents/document.read" \
-  -H "Authorization: Bearer ${BUSINESS_DOCUMENTS_API_KEY:-$AI_SKILLS_API_KEY}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$BUSINESS_DOCUMENTS_API_KEY}" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: $REQUEST_UUID" \
   --data '{"document_id":"实际 UUID"}'

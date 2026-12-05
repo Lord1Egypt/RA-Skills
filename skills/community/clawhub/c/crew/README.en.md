@@ -14,7 +14,7 @@ A skill for Claude Code, Codex and Antigravity (`agy`): split the current iTerm2
 
 **Cross-vendor teams.** Put models from different vendors in one group. Main hands out tasks and reads progress; members can also talk to each other directly (one writes, one reviews).
 
-**Anonymous panel.** For an important decision, several models each write a position, review each other anonymously and then revise. The result is a map of the disagreement: what everyone agrees on, where and why they differ, and minority positions kept intact. No voting, no forced consensus.
+**Cross-review.** When you suspect the current conversation is hallucinating, `/crew review astra 6.2` opens a read-only reviewer in a split pane. It reads the original conversation (Claude Code, Codex and agy transcripts all work), checks files and command output in the original folder, and writes its assessment in its own pane without touching the original conversation.
 
 **Pick models by task and quota.** `/crew open one for frontend work` first reads every CLI's remaining quota, then combines it with a leaderboard snapshot and your own preferences to recommend a model, with reasons, so the most expensive model is not started everywhere and quota does not run out early.
 
@@ -76,8 +76,8 @@ In a Claude Code, Codex or agy session in your project folder (the first session
 /crew                          # menu: first 2 models of each installed CLI, with remaining quota; reply e.g. "2 design high"
 /crew astra high               # start model astra with effort high directly
 /crew save the group           # save members, models, effort, session ids, pane layout
-/crew panel should we do X?    # three-round anonymous panel; main writes the disagreement map
 /crew open one for frontend    # recommend a model from quota, rankings and your preferences, then start it once you confirm
+/crew review astra 6.2         # read-only reviewer that checks this conversation for hallucinations
 /crew show quota               # remaining quota of each CLI
 ```
 
@@ -119,7 +119,7 @@ A 50-point Elo gap is roughly a 57% win rate, which is why options inside that m
 | Action | Result |
 |---|---|
 | Start an agent | Splits a pane next to main, enters the same folder, creates tmux session `<folder>-<name>`, starts the CLI with the model and effort, and tells it who is in the group and how to send messages |
-| Send a message | Prefixed with `[from <sender>]`. Codex gets it through `codex queue` and agy through `agentapi`, neither of which touches the input box. For Claude the text is typed, and crew waits until the box is empty and nobody is typing, so it never lands in the middle of what you are typing |
+| Send a message | Prefixed with `[from <sender> <HH:MM>]`, so a message that waited in a queue is recognisable as older. Members hand work to each other directly; `--cc main` gives main a one-line copy instead of the full text, and `log` and `board` show who told whom what. Codex gets it through `codex queue` and agy through `agentapi`, neither of which touches the input box. For Claude the text is typed, and crew waits until the box is empty and nobody is typing, so it never lands in the middle of what you are typing |
 | Read progress | Captures the other pane's current screen |
 | Save | Re-reads every pane's current session id, writes `.crew.json` and `<folder>-crew.command` |
 | Restore | Opens a new iTerm2 window and resumes every agent's conversation in the original layout; live tmux sessions are re-attached, not restarted |
@@ -137,36 +137,32 @@ python3 $CREW rankings show
 python3 $CREW doctor
 python3 $CREW spawn --name design --agent codex --model gpt-6.2-astra --effort high
 python3 $CREW send --to design "Please review section 3 of SPEC.md"
+python3 $CREW send --to review --cc main --summary "v3 ready for review" "…"   # hand over directly, one line to main
+python3 $CREW log --text        # recent messages between members: who, to whom, first line
 python3 $CREW read --name design --lines 80
 python3 $CREW status
 python3 $CREW board --text      # whole group: busy/idle/offline, current and scheduled tasks, workflow chain, remaining quota; flags a swapped Codex model
 python3 $CREW flow --add "build@coder" --status 1 doing  # main keeps the workflow chain shown on board
 python3 $CREW task --now "…" --next "…"   # record your own tasks
 python3 $CREW watch --nudge     # find members stopped after a connection error and wake them
+python3 $CREW review --model gpt-6.2-astra --focus "…"   # read-only reviewer; reviews the caller's own conversation by default
+python3 $CREW transcript --of design   # a member's conversation as Markdown (read-only)
 python3 $CREW save
 python3 $CREW restore --dir <project folder>
 ```
 
 Output is JSON; messages inside it are in Chinese and the calling agent relays them in your language.
 
-### Anonymous panel
+### Cross-review
 
-With three or more members (ideally from different vendors):
-
-```
-/crew panel should the pattern database move from DXF to a custom JSON format? Background in SPEC.md
-```
-
-| Round | Each member |
+| Step | What happens |
 |---|---|
-| 1 Positions | Writes a position without seeing anyone else's |
-| 2 Reviews | Positions are published as A, B, C…; writes the strongest objection and the best idea for each |
-| 3 Revision | Reviews are published; writes a final position starting with what changed because of which argument, and what it still holds despite objections |
-| Summary | Main reads only the anonymous files and writes `map.md`: agreement, disagreements and their cruxes, minority positions, changes of mind, key questions; then reveals who was who |
+| Export | The conversation under review (by default the caller's own) becomes one Markdown file, `.crew/review/<reviewer>/transcript.md`; long tool output keeps its head and tail |
+| Split | A new tmux session opens beside the reviewed agent's pane, in that agent's working folder |
+| Start | The chosen model starts with effort high or above, read-only: Codex in its read-only sandbox, Claude and agy in plan mode |
+| Review | The reviewer checks factual claims, fabrications, evidence and dropped requirements, and writes only in its own pane; it cannot message any agent |
 
-Files live in `<project>/.crew/panel/<panel id>/`. There is no vote; each member decides for itself whether to change its mind. Blind writing and anonymity are enforced by instructions, not isolation.
-
-Commands: `panel start --topic "..."`, `panel wait`, `panel next`, `panel status`, `panel reveal`.
+To have it look at later progress, ask it in its pane.
 
 ## Good to know
 
@@ -179,7 +175,6 @@ Commands: `panel start --topic "..."`, `panel wait`, `panel next`, `panel status
 - tmux session names are prefixed with the folder name, so same-named agents in different projects never collide.
 - Only the split structure is restored, not exact pane sizes.
 - **When main is Codex, run it with full access and inside tmux**: the sandbox blocks tmux and splitting, and Codex's background process cannot drive iTerm2 directly, so split requests go through tmux.
-- Only main can start and advance a panel.
 - There is no "remove member" command: `tmux kill-session -t <folder>-<name>`, then delete the member from `.crew.json`.
 - License: MIT-0.
 

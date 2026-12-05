@@ -32,9 +32,9 @@ PRIORITY_ORDER = {
 PROBLEMS = []
 PROBLEM_DETAILS = {
     "read-retried": ("warning", "A GitLab read timed out and was retried.", "Refresh to check whether the timeout persists."),
+    "project-not-found": ("warning", "GitLab did not expose metadata for a listed project; no work from it was admitted.", "Check project visibility if it should be in the queue."),
     "membership-unverified": ("warning", "Project membership could not be verified; work and labels were left unchanged.", "Refresh the assigned-work queue after GitLab membership reads recover."),
     "author-lookup-failed": ("error", "A collaborator author profile could not be read.", "Check GitLab access to the indicated user."),
-    "author-email-unavailable": ("warning", "A collaborator has no accessible usable email/public_email.", "Use a public verified address or an explicit username/group selector."),
     "assignment-ambiguous": ("error", "A collaborator assignment write was ambiguous.", "Check the issue's assignees before retrying."),
     "assignment-unconfirmed": ("error", "A collaborator assignment could not be confirmed.", "Check the issue's current state and assignees."),
     "assignment-skipped": ("error", "A collaborator candidate could not be processed.", "Check GitLab access and the candidate's current state."),
@@ -490,7 +490,6 @@ def assign_unassigned_items(
         raise ValueError("invalid collaborator email domain selector")
     explicit_usernames = accepted_usernames(selectors)
     authors: dict[int, dict[str, object] | None] = {}
-    diagnosed_missing_email: set[int] = set()
     assigned: list[dict[str, object]] = []
     lock_path = Path(tempfile.gettempdir()) / f"gitlab-agent-assign-{os.getuid()}.lock"
     lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
@@ -517,13 +516,6 @@ def assign_unassigned_items(
                             authors[author_id] = None
                             record_author_problem("author-lookup-failed", item)
                     profile = authors[author_id]
-                    if (
-                        profile is not None
-                        and author_id not in diagnosed_missing_email
-                        and not any(email_domain(profile.get(field)) for field in ("email", "public_email"))
-                    ):
-                        diagnosed_missing_email.add(author_id)
-                        record_author_problem("author-email-unavailable", item)
                     accepted = profile is not None and any(
                         user_matches_domain(profile, domain) for domain in domains
                     )
@@ -586,7 +578,16 @@ def project_is_active(project_id: object, cache: dict[int, bool]) -> bool:
     if type(project_id) is not int or project_id <= 0:
         raise ValueError("GitLab project identity is incomplete")
     if project_id not in cache:
-        project = api_json(f"projects/{project_id}")
+        try:
+            project = api_json(f"projects/{project_id}")
+        except subprocess.CalledProcessError as error:
+            # Only the project endpoint's definite 404 is an exclusion, not a
+            # generic proxy 404, an authentication error, or a broken read.
+            if (error.stderr or "").strip() != "glab: 404 Project Not Found (HTTP 404)":
+                raise
+            record_problem("project-not-found", project_id=project_id)
+            cache[project_id] = False
+            return False
         if (
             not isinstance(project, dict)
             or project.get("id") != project_id

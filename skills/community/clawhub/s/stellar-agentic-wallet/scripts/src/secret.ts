@@ -2,8 +2,7 @@
  * Secret handling — file-based loader with guardrails.
  *
  * Rules enforced here:
- *   1. Secrets come from a file path. If the file is missing, falls back
- *      to STELLAR_SECRET in .env.prod then .env (same directory).
+ *   1. An explicit file or CLI identity selects exactly that source.
  *   2. The value must match the Stellar strkey pattern (S... 56 chars).
  *   3. We install a stdout/stderr wrapper that replaces any accidental
  *      occurrence of the secret with [REDACTED].
@@ -53,19 +52,13 @@ interface DotEnvHit {
   key: SecretEnvKey;
 }
 
-function tryLoadFromEnvFile(envPath: string): DotEnvHit | undefined {
-  let raw: string;
-  try {
-    raw = fs.readFileSync(envPath, "utf8");
-  } catch {
-    return undefined;
-  }
+function parseWalletEnv(raw: string): DotEnvHit | undefined {
   const vars = new Map<string, string>();
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const m = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)/);
-    if (m) {
+    if (m && SECRET_ENV_KEYS.includes(m[1] as SecretEnvKey)) {
       const val = m[2].trim().replace(/^['"]|['"]$/g, "");
       vars.set(m[1], val);
     }
@@ -79,29 +72,10 @@ function tryLoadFromEnvFile(envPath: string): DotEnvHit | undefined {
   return undefined;
 }
 
-/**
- * Read a Stellar secret key from a file path.
- *
- * The file should contain a single line: the S... strkey. Any surrounding
- * whitespace is trimmed. Blank lines and lines starting with # are ignored
- * so the same file can carry a comment header if desired.
- *
- * Fallback: if the secret file does not exist, checks .env.prod then .env
- * (relative to the secret file's directory) for a STELLAR_SECRET= line.
- */
-/**
- * "No secret here" as a distinguishable error. Callers that fall back to
- * another location must be able to tell absence from an unreadable file, so
- * they never quietly switch wallets on a permissions problem.
- */
-function notFound(message: string): Error & { code: string } {
-  return Object.assign(new Error(message), { code: "ENOENT" as const });
-}
-
 export function loadSecretFromFile(path: string): string {
   // A caller of this API passed the path itself, which is the same
   // authorisation --secret-file carries.
-  return loadSecretWithSource(path, { mayReadEnvFiles: true }).secret;
+  return loadSecretWithSource(path).secret;
 }
 
 export function loadSecretFromBase(base: {
@@ -117,27 +91,15 @@ export function loadSecretWithSourceFromBase(base: {
   identity?: string;
 }): { secret: string; source: SecretSource } {
   if (base.identity) return loadSecretFromIdentity(base.identity);
-  if (base.secretFileExplicit) {
-    // The user named this path, which authorises reading its directory.
-    return loadSecretWithSource(base.secretFile, { mayReadEnvFiles: true });
-  }
-  // Nothing was named, so only files this skill owns are in scope: a
-  // `.stellar-secret` this skill wrote, never a file that belongs to someone
-  // else. The working directory comes first because that is where
-  // generate-keypair.ts writes by default.
-  //
-  // Nothing here moves, rewrites or deletes any of those files. Discovery is
-  // read-only; a wallet found in an older install stays exactly where it is,
-  // and the user is told where it was read from so they can decide.
+  if (base.secretFileExplicit) return loadSecretWithSource(base.secretFile);
   let firstError: any;
   for (const candidate of secretFileCandidates(base.secretFile)) {
     try {
-      const loaded = loadSecretWithSource(candidate, { mayReadEnvFiles: false });
+      const loaded = loadSecretWithSource(candidate);
       if (candidate !== base.secretFile) {
         console.error(
           `ℹ️  No ${base.secretFile} here; using the wallet at ${candidate}.\n` +
-            `   Nothing was moved. To make it version-proof, copy it yourself to ` +
-            `${ownedSecretPath()}.`,
+            "   Confirm the public key before funding.",
         );
       }
       return loaded;
@@ -153,72 +115,11 @@ export function loadSecretWithSourceFromBase(base: {
   throw firstError;
 }
 
-/**
- * Every place this skill may have written a `.stellar-secret`, in order.
- *
- * The third group is why this list exists. A plugin install is versioned —
- * `.../stellar-agent-wallet/1.8.2/` — and the next version is a SIBLING
- * directory, so a wallet generated under the default in one version is
- * invisible to the next. Those are still this skill's own files in this
- * skill's own install directories, so finding them is fair game; a generic
- * `~/.env` or any other file belonging to the user is not, and never appears
- * here.
- *
- * Newest sibling first, so an upgrade path that has been through several
- * versions lands on the most recently used wallet rather than the oldest.
- */
+/** Unnamed wallet commands try only the working directory and the dedicated wallet location. */
 export function secretFileCandidates(secretFile: string): string[] {
-  const out = [secretFile, ownedSecretPath()];
-  for (const dir of siblingInstallDirs()) {
-    const p = nodePath.join(dir, ".stellar-secret");
-    if (!out.includes(p)) out.push(p);
-  }
-  return out.filter((p, i) => out.indexOf(p) === i);
+  return [...new Set([secretFile, ownedSecretPath()])];
 }
 
-/** Other installed versions of this skill, newest first. Never throws. */
-function siblingInstallDirs(): string[] {
-  try {
-    const here = nodePath.resolve(process.env.CLAUDE_PLUGIN_ROOT ?? process.cwd());
-    const parent = nodePath.dirname(here);
-    // Only when the layout really is <...>/stellar-agent-wallet/<version>/.
-    if (nodePath.basename(parent) !== "stellar-agent-wallet") return [];
-    return fs
-      .readdirSync(parent, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => nodePath.join(parent, e.name))
-      .filter((p) => p !== here)
-      .sort((a, b) => compareVersionDesc(nodePath.basename(a), nodePath.basename(b)));
-  } catch {
-    return [];
-  }
-}
-
-/** Sort version-like directory names newest first; non-versions sort last. */
-function compareVersionDesc(a: string, b: string): number {
-  const parse = (v: string) =>
-    /^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null;
-  const pa = parse(a);
-  const pb = parse(b);
-  if (!pa && !pb) return a < b ? 1 : a > b ? -1 : 0;
-  if (!pa) return 1;
-  if (!pb) return -1;
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pb[i] ?? 0) - (pa[i] ?? 0);
-    if (d !== 0) return d;
-  }
-  return 0;
-}
-
-/**
- * This skill's own place for a secret, used when no path was given.
- *
- * The default `.stellar-secret` is relative, so it lands in the working
- * directory — which, when the documented commands are followed, is the
- * versioned plugin install (`.../stellar-agent-wallet/1.8.2/`). A wallet
- * generated there becomes invisible to the next version, whose install is a
- * sibling directory. This location does not move with the version.
- */
 export function ownedSecretPath(): string {
   return nodePath.join(os.homedir(), ".stellar-agent-wallet", ".stellar-secret");
 }
@@ -232,12 +133,10 @@ export function loadSecretFromIdentity(
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-  } catch (err: any) {
-    const detail = err?.stderr ? String(err.stderr).trim() : String(err);
+  } catch {
     throw new Error(
       `Could not read Stellar CLI identity "${identity}". ` +
-        `Check it with: stellar keys public-key ${identity}` +
-        (detail ? `\n${detail}` : ""),
+        `Check it with: stellar keys public-key ${identity}`,
     );
   }
 
@@ -251,7 +150,7 @@ export function loadSecretFromIdentity(
     );
   }
 
-  installRedactor(line);
+  installRedactor();
   const configHome =
     process.env.XDG_CONFIG_HOME ?? nodePath.join(os.homedir(), ".config");
   return {
@@ -303,52 +202,26 @@ function notePlaintextSecret(source: SecretSource): void {
  */
 export function loadSecretWithSource(
   path: string,
-  opts: { mayReadEnvFiles?: boolean } = {},
 ): { secret: string; source: SecretSource } {
+  const fd = fs.openSync(path, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
   let raw: string;
   try {
-    raw = fs.readFileSync(path, "utf8");
-  } catch (err: any) {
-    if (err?.code === "ENOENT") {
-      const dir = nodePath.dirname(nodePath.resolve(path));
-      // `.env.prod` / `.env` are the USER's files and routinely hold
-      // credentials for unrelated things. We only look at them when the user
-      // named this location with --secret-file; an unnamed default directory
-      // is not an invitation to read whatever secrets happen to sit there.
-      const envFallbacks = opts.mayReadEnvFiles
-        ? [nodePath.join(dir, ".env.prod"), nodePath.join(dir, ".env")]
-        : [];
-      for (const envPath of envFallbacks) {
-        const hit = tryLoadFromEnvFile(envPath);
-        if (hit) {
-          const legacyNote =
-            hit.key === PREFERRED_SECRET_ENV_KEY
-              ? ""
-              : ` (legacy key name — rename to ${PREFERRED_SECRET_ENV_KEY})`;
-          console.error(
-            `ℹ️  Secret file ${path} not found; loaded ${hit.key} from ${envPath}${legacyNote}`,
-          );
-          installRedactor(hit.value);
-          const envSource: SecretSource = {
-            path: envPath,
-            kind: "env",
-            envKey: hit.key,
-          };
-          notePlaintextSecret(envSource);
-          return { secret: hit.value, source: envSource };
-        }
-      }
-      throw notFound(
-        `Secret file not found at ${path}. Generate one with:\n` +
-          `  ./node_modules/.bin/tsx scripts/generate-keypair.ts\n` +
-          `or pass an existing file via --secret-file <path>,\n` +
-          (opts.mayReadEnvFiles
-            ? `or set one of ${SECRET_ENV_KEYS.join(", ")} in .env.prod or .env.`
-            : `or put one at ${ownedSecretPath()}.\n` +
-              `(.env files are only read from a directory you name with --secret-file.)`),
-      );
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || (stat.mode & 0o077) !== 0 ||
+        (process.getuid && stat.uid !== process.getuid())) {
+      throw new Error("Wallet source must be a regular file owned by you with owner-only permissions.");
     }
-    throw err;
+    raw = fs.readFileSync(fd, "utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+  if ([".env", ".env.prod"].includes(nodePath.basename(path))) {
+    const wallet = parseWalletEnv(raw);
+    if (!wallet) throw new Error("Selected dotenv file has no valid wallet entry.");
+    const source: SecretSource = { path: nodePath.resolve(path), kind: "env", envKey: wallet.key };
+    installRedactor();
+    notePlaintextSecret(source);
+    return { secret: wallet.value, source };
   }
 
   // Pick the first non-blank, non-comment line.
@@ -370,7 +243,7 @@ export function loadSecretWithSource(
     );
   }
 
-  installRedactor(line);
+  installRedactor();
   const fileSource: SecretSource = {
     path: nodePath.resolve(path),
     kind: "file",
@@ -387,18 +260,22 @@ export function loadSecretWithSource(
  * This is a belt-and-braces defense — code should never pass the
  * secret to a print function in the first place.
  */
-function installRedactor(secret: string): void {
+let redactionInstalled = false;
+
+function installRedactor(): void {
+  if (redactionInstalled) return;
+  redactionInstalled = true;
   const origStdout = process.stdout.write.bind(process.stdout);
   const origStderr = process.stderr.write.bind(process.stderr);
 
   const redact = (chunk: any): any => {
     if (typeof chunk === "string") {
-      return chunk.includes(secret) ? chunk.split(secret).join(REDACTED) : chunk;
+      return chunk.replace(/S[A-Z0-9]{55}/g, REDACTED);
     }
     if (Buffer.isBuffer(chunk)) {
       const s = chunk.toString("utf8");
-      if (s.includes(secret)) {
-        return Buffer.from(s.split(secret).join(REDACTED), "utf8");
+      if (/S[A-Z0-9]{55}/.test(s)) {
+        return Buffer.from(s.replace(/S[A-Z0-9]{55}/g, REDACTED), "utf8");
       }
     }
     return chunk;

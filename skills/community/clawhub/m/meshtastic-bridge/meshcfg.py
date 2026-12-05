@@ -14,6 +14,7 @@ import json
 import os
 import pathlib
 import re
+import secrets
 import time
 import uuid
 
@@ -86,6 +87,11 @@ def normalise(raw):
                 "send": True, "notify": "family" in kinds, "members_only": bool(only_allowlisted)}
         if raw.get("rooftop_node"):
             cfg["watch_nodes"].setdefault("rooftop", raw["rooftop_node"])
+        # Top-level options that mean the same in v1 and v2: keep what the user set.
+        for key in ("log_ignored", "ignored_max_bytes", "dm_open_fallback", "accept_unverified_dm",
+                    "notify_open_channels"):
+            if key in raw:
+                cfg[key] = raw[key]
     cfg.setdefault("connection", {"type": "serial", "device": "/dev/meshtastic"})
     for key in ("contacts", "groups", "watch_nodes", "notify"):
         cfg[key] = dict(cfg.get(key) or {})
@@ -96,6 +102,12 @@ def normalise(raw):
     cfg.setdefault("log_ignored", False)
     cfg.setdefault("ignored_max_bytes", 1_000_000)
     cfg.setdefault("dm_open_fallback", False)
+    # Private messages are accepted only when PKI proves the sender; true also accepts legacy DMs
+    # (no PKI), whose sender id anyone with a channel key could fake.
+    cfg.setdefault("accept_unverified_dm", False)
+    # Group messages on an open channel (no key or the public default key) can come from anyone in
+    # range under any name: they start agent turns only when this is true.
+    cfg.setdefault("notify_open_channels", False)
     for c in cfg["contacts"].values():
         c["node"] = node_id(c["node"])
         c.setdefault("send", True)
@@ -147,6 +159,18 @@ def describe(cfg):
     return "\n".join(lines)
 
 
+def sender_label(rec):
+    """How an inbox record's sender is shown. Only a record marked verified (a PKI-proven private
+    message) shows the contact alias as the sender; any other name, including records written
+    before 3.0.0 (no "verified" field), is shown as a claim."""
+    name = rec.get("from_name") or rec.get("from") or "?"
+    if rec.get("alias") and rec.get("verified") is True:
+        return rec["alias"]
+    if rec.get("alias"):
+        return f"{name} (claims to be {rec['alias']}; NOT verified)"
+    return f"{name} ({rec.get('from')}; NOT verified)"
+
+
 def queue_message(to, text):
     """Queue an outgoing message for the bridge; returns the request file name."""
     now = dt.datetime.now(dt.timezone.utc)
@@ -169,3 +193,86 @@ def wait_result(name, timeout=30):
                 return json.loads(p.read_text(encoding="utf-8"))
         time.sleep(1)
     return None
+
+
+# --- used by setup-notify.sh (python3 meshcfg.py <command> ...) ---
+
+def new_token(path):
+    """Create the hook token file (64 hex characters, mode 0600) unless it already holds a token."""
+    path = pathlib.Path(path)
+    if path.exists() and path.stat().st_size > 0:
+        path.chmod(0o600)
+        return False
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(secrets.token_hex(32) + "\n")
+    path.chmod(0o600)
+    return True
+
+
+def notify_settings(path):
+    """The agent id and summary delivery saved by the setup wizard: (agent, channel, to).
+    A missing agent id means "mesh_reader" and missing delivery fields mean no delivery. Any value that is
+    present but not valid is returned as INVALID, which setup-notify.sh's checks reject, so a bad
+    saved value stops the script instead of being replaced by a default."""
+    n = json.loads(pathlib.Path(path).read_text(encoding="utf-8")).get("notify") or {}
+
+    def field(key, pattern, default):
+        if key not in n or (default == "" and n[key] in (None, "")):
+            return default
+        value = n[key]
+        return value if isinstance(value, str) and pattern.fullmatch(value) else INVALID
+
+    return (field("agent_id", AGENT_RE, "mesh_reader"),
+            field("deliver_channel", CHANNEL_RE, ""),
+            field("deliver_to", TARGET_RE, ""),
+            "1" if n.get("allow_exec_agent") is True else "0")
+
+
+# Matches none of AGENT_RE, CHANNEL_RE, TARGET_RE (or the same checks in setup-notify.sh).
+INVALID = "!invalid"
+
+
+def enable_notify(path, agent, port, channel="", to=""):
+    """Turn notifications on in config.json: the hook URL on 127.0.0.1, the token file and the agent."""
+    if not (AGENT_RE.match(agent) and str(port).isdigit() and 0 < int(port) < 65536):
+        raise ValueError("invalid agent id or port")
+    if (channel or to) and not (CHANNEL_RE.match(channel) and TARGET_RE.match(to)):
+        raise ValueError("invalid delivery channel or target")
+    path = pathlib.Path(path)
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    n = cfg.setdefault("notify", {})
+    n.update({"enabled": True, "url": f"http://127.0.0.1:{int(port)}/hooks/agent",
+              "token_file": "hook.token", "agent_id": agent})
+    n.setdefault("max_per_hour", 10)
+    if channel and to:
+        n.update({"deliver_channel": channel, "deliver_to": to})
+    path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    return n
+
+
+def _main(argv):
+    """Command line for setup-notify.sh, so the shell script contains no embedded Python."""
+    usage = ("usage: meshcfg.py new-token FILE | notify-settings CONFIG | "
+             "enable-notify CONFIG AGENT PORT [CHANNEL TO]")
+    if len(argv) == 2 and argv[0] == "new-token":
+        new_token(argv[1])
+    elif len(argv) == 2 and argv[0] == "notify-settings":
+        print("\n".join(notify_settings(argv[1])))
+    elif argv[:1] == ["enable-notify"] and len(argv) in (4, 6):
+        try:
+            n = enable_notify(*argv[1:])
+        except ValueError as e:
+            print(e)
+            return 2
+        print(f"notify on -> {n['url']} (agent {n['agent_id']}, summary to "
+              f"{n.get('deliver_channel') or 'nowhere'} {n.get('deliver_to') or ''})")
+    else:
+        print(usage)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(_main(sys.argv[1:]))

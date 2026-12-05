@@ -1,6 +1,8 @@
 {
-  "ownerId": "kn7161c1ta3qh1fq8vxry4f3tn84m13s",
   "slug": "dfp-skill",
-  "version": "6.0.0",
-  "publishedAt": 1781711889866
+  "version": "7.0.0",
+  "name": "DFP-Skill (Digital Finance Presentation Skill)",
+  "description": "SAP Enterprise Ultra-Wide Presentation Generator with AI-Empowered methodology; 4:1 stage deck (Liu Run 2026 reverse-engineered), faithful pixel render and transparent editable overlay.",
+  "owner": "Wang Dongjie, CGMA/AICPA&CIMA",
+  "license": "MIT"
 }

@@ -344,8 +344,37 @@ def read_dxf(path: Path, max_text: int) -> dict[str, Any]:
     result.update(_file_meta(path))
     return result
 
-def _find_oda_converter() -> Optional[str]:
-    return find_tool("ODAFileConverter")
+_ODA_INSTALL_TRIED = False
+
+
+def _find_oda_converter(auto_install: bool = True) -> Optional[str]:
+    """定位 ODA File Converter；找不到时按设置**自动下载安装一次**。
+
+    为什么默认自动装：DWG→DXF 只有 ODA 转得干净（LibreWPG 丢代理对象，天正图转到手
+    是空的）。而 ODA 官网要填表才给下载链接，普通用户基本卡在这一步——所以没装就替
+    用户装，而不是丢一句「请自行安装」。
+
+    只尝试一次：失败后同进程内不再重试，避免每个文件都去拉 80MB。
+    关闭：环境变量 ``CAD_ODA_AUTO_INSTALL=0``。
+    """
+    global _ODA_INSTALL_TRIED
+    hit = find_tool("ODAFileConverter")
+    if hit or not auto_install or _ODA_INSTALL_TRIED:
+        return hit
+    _ODA_INSTALL_TRIED = True
+    try:
+        import cad_oda_install
+    except Exception as exc:                     # 老版本目录里可能没这个模块
+        print(f"[cad-reader] 未找到 ODA，且自动安装模块不可用：{exc}", file=sys.stderr)
+        return None
+    if not cad_oda_install.auto_install_enabled():
+        return None
+    print("[cad-reader] 未找到 ODA File Converter，开始自动下载安装"
+          "（约 80 MB，仅首次；CAD_ODA_AUTO_INSTALL=0 可关闭）…", file=sys.stderr)
+    exe, note = cad_oda_install.ensure_oda(
+        allow_install=True, log=lambda s: print(f"[cad-reader] {s}", file=sys.stderr))
+    print(f"[cad-reader] {note}", file=sys.stderr)
+    return exe or find_tool("ODAFileConverter")
 
 def _find_dwg2dxf() -> Optional[str]:
     return find_tool("dwg2dxf")
@@ -430,7 +459,8 @@ def _oda_version(v: str) -> str:
 
 
 def _convert_with_oda(exe: str, src: Path, outdir: Path,
-                      out_version: str = "ACAD2018") -> tuple[Optional[Path], str]:
+                      out_version: str = "ACAD2018",
+                      audit: int = 0) -> tuple[Optional[Path], str]:
     """用 ODA File Converter 转 DXF（命令行批处理模式，不需要开 GUI）。
 
     ODA 只吃目录、不吃单文件，而且输出文件名跟着输入走。因此先把源文件复制成
@@ -452,7 +482,8 @@ def _convert_with_oda(exe: str, src: Path, outdir: Path,
         # 最后一个 "0" 是 audit 开关。开审计会让 ODA 往图层表里塞一批
         # $TD_AUDIT_GENERATED_(xxxx) 假图层（实测 152 层里 6 成是这种），
         # 反而把真图层挤掉，所以必须关掉。
-        command = [exe, str(in_dir), str(dxf_dir), _oda_version(out_version), "DXF", "0", "0", "*.dwg"]
+        command = [exe, str(in_dir), str(dxf_dir), _oda_version(out_version), "DXF", "0",
+                   "1" if audit else "0", "*.dwg"]
         # 绝不能 capture_output：ODA 会把逐实体的错误刷到 stdout/stderr，
         # 遇到几十万实体的图，缓冲能吃掉 10 GB 内存（实测 10.3 GB 后被系统杀掉）。
         # 我们要的只是「转出来了没有」，日志一律丢弃。
@@ -502,6 +533,37 @@ def _convert_with_oda(exe: str, src: Path, outdir: Path,
         return dxf_files[0], ""
     return target, ""
 
+def _oda_convert(src: Path, out_version: str = "ACAD2018") -> tuple[Optional[Path], str]:
+    """ODA 转换 + 审计兜底，返回 (临时目录里的 dxf / None, 说明)。
+
+    为什么要两轮：关审计时 ODA 遇到「块记录名为空」这类脏数据会**在写文件阶段
+    中止**，留下一个几十 MB 却没有 EOF 的 DXF（实测天正图报
+    ``Empty Record name: <AcDbBlockReference> (295)``）。而开审计后同一份文件能
+    完整转出——代价是图层表里可能多出 ``$TD_AUDIT_GENERATED_*`` 假图层。
+    所以顺序是：先按常规关审计快跑一遍，写不完再开审计重来。
+    """
+    oda = _find_oda_converter()
+    if not oda:
+        return None, "未找到 ODAFileConverter（本机未安装）"
+    first_err = ""
+    for audit in (0, 1):
+        with tempfile.TemporaryDirectory(prefix="cad-reader-") as tmp:
+            dxf, err = _convert_with_oda(oda, src, Path(tmp), out_version, audit=audit)
+            if dxf:
+                # 临时目录一退出就删，必须先复制到独立目录再返回
+                stable = Path(tempfile.mkdtemp(prefix="cad-dwg-dxf-"))
+                target = stable / dxf.name
+                shutil.copyfile(dxf, target)
+                note = f"Converted with ODAFileConverter ({oda})"
+                if audit:
+                    note += "；已开 ODA 审计（源图块记录有空名，不开审计写不完 DXF），" \
+                            "图层表可能含 $TD_AUDIT_GENERATED_* 假图层"
+                return target, note
+            if audit == 0:
+                first_err = err
+    return None, f"ODA 转换失败：{first_err}" if first_err else "ODA 转换失败"
+
+
 def convert_dwg_to_dxf(src: Path, prefer_libredwg: bool = False,
                        prefer_oda: bool = False,
                        out_version: str = "ACAD2018") -> tuple[Optional[Path], str]:
@@ -532,11 +594,7 @@ def convert_dwg_to_dxf(src: Path, prefer_libredwg: bool = False,
     if prefer_oda:
         if not oda:
             return None, "未找到 ODAFileConverter（本机未安装）"
-        with tempfile.TemporaryDirectory(prefix="cad-reader-") as tmp:
-            dxf, err = _convert_with_oda(oda, src, Path(tmp), out_version)
-            if dxf:
-                return persist(dxf), f"Converted with ODAFileConverter ({oda})"
-            return None, f"ODA 转换失败：{err}" if err else "ODA 转换失败"
+        return _oda_convert(src, out_version)
 
     if prefer_libredwg:
         if not dwg2dxf:
@@ -558,11 +616,10 @@ def convert_dwg_to_dxf(src: Path, prefer_libredwg: bool = False,
 
     if _ver_new:
         if oda:
-            with tempfile.TemporaryDirectory(prefix="cad-reader-") as tmp:
-                dxf, err = _convert_with_oda(oda, src, Path(tmp), out_version)
-                if dxf:
-                    return persist(dxf), f"Converted with ODAFileConverter ({oda})"
-                oda_err = err
+            dxf, err = _oda_convert(src, out_version)
+            if dxf:
+                return dxf, err
+            oda_err = err
         return None, (f"ODA 转换失败：{oda_err}" if oda_err
                       else f"AC{_ver} 需要 ODA File Converter，本机未安装")
 
@@ -578,10 +635,9 @@ def convert_dwg_to_dxf(src: Path, prefer_libredwg: bool = False,
                 return persist(dxf), f"Converted with dwg2dxf ({dwg2dxf})"
 
     if oda:
-        with tempfile.TemporaryDirectory(prefix="cad-reader-") as tmp:
-            dxf, oda_err = _convert_with_oda(oda, src, Path(tmp), out_version)
-            if dxf:
-                return persist(dxf), f"Converted with ODAFileConverter ({oda})"
+        dxf, oda_err = _oda_convert(src, out_version)
+        if dxf:
+            return dxf, oda_err
 
     if oda_err:
         return None, f"ODA 转换失败：{oda_err}"

@@ -54,10 +54,15 @@ def _safe_gmsh_class() -> Any:
     from femmesh.gmshtools import GmshTools
 
     class SafeGmsh(GmshTools):  # type: ignore[misc]
+        @property
+        def _geo_file(self) -> str:
+            # 'temp_file_geo' in FreeCAD 1.1, 'model_file' in 26.3
+            return getattr(self, "model_file", None) or self.temp_file_geo
+
         def run_gmsh_with_geo(self) -> str:
-            with open(self.temp_file_geo, encoding="utf-8") as fh:
+            with open(self._geo_file, encoding="utf-8") as fh:
                 geo = fh.read()
-            with open(self.temp_file_geo, "w", encoding="utf-8") as fh:
+            with open(self._geo_file, "w", encoding="utf-8") as fh:
                 fh.write(re.sub(r"General\.NumThreads\s*=\s*\d+;", "General.NumThreads = 1;", geo))
             kwargs: Dict[str, Any] = {}
             try:
@@ -67,7 +72,7 @@ def _safe_gmsh_class() -> Any:
             except Exception:
                 pass
             p = subprocess.Popen(
-                [self.gmsh_bin, "-", self.temp_file_geo], stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs
+                [self.gmsh_bin, "-", self._geo_file], stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs
             )
             try:
                 _out, err = p.communicate(timeout=MESH_TIMEOUT)

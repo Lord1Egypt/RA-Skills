@@ -8,6 +8,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="TaskScheduler" Version="2.12.2" />
     <Compile Include="../ElevatedStartup.cs" Link="ElevatedStartup.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>

@@ -8,6 +8,8 @@
 
 查询 API 通用外层是 `code/msg/data/success`，以 code 200 判断业务成功，其他业务码按 API 返回处理。Skill 不按 data 的字段、类型、空值或对象编号再次判断成败。字段为空或 null 表示信息未公示，0 和 false 保留原意。
 
+积分查询的机器请求/响应可含完整 Key；用户展示、文件及日志脱敏。积分金额、分页缺失和历史 Key 空值遵守[积分接口](api-points.md)，不套用公告空值“未公示”的解释。
+
 ## 免费接口
 
 免费普通标讯的请求、响应和错误处理见[免费搜索接口](api-free-search.md)，身份选路、费用意愿及任务衔接见[游客规则](guest-access.md)。匿名免费查询不以账号校验为前置；有 Key 免费查询不因携带 Key 自动变成积分查询。免费接口错误不能直接套用正式接口的全部错误码，不因错误自动改用收费接口。
@@ -22,6 +24,7 @@
 | 采购意向搜索、详情 | [采购意向](api-purchase-intentions.md) |
 | 临期项目搜索、详情 | [临期项目](api-expiring-projects.md) |
 | 公司搜索、8 类企业分析/电话 | [企业情报](api-enterprise-intel.md) |
+| 积分消费统计、逐次明细 | [积分查询接口](api-points.md) |
 | 当前积分、原文月度用量 | [积分权益](api-entitlement.md) |
 | 搜索 ID 与枚举 | [枚举](enums.md) |
 

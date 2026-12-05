@@ -2,7 +2,7 @@
 
 # Linear API: time-schedule
 
-## `linear api time-schedule [options]`
+## `lnr api time-schedule [options]`
 
 - What: Retrieves an accessible time schedule by UUID, including archived schedules.
 - Call: `query timeSchedule`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api time-schedule-create [options]`
+## `lnr api time-schedule-create [options]`
 
 - What: Creates an API-managed on-call schedule in the workspace. Provide a name and the complete list of shifts, then reference the returned schedule ID from a triage responsibility to use it for a team. An OAuth-created schedule is owned by that application for later updates and deletion. Duplicate IDs or external IDs are rejected.
 - Call: `mutation timeScheduleCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api time-schedule-delete [options]`
+## `lnr api time-schedule-delete [options]`
 
 - What: Deletes an API-managed schedule and replaces linked triage responsibilities with available fallback users. The same ownership and team-management requirements as timeScheduleUpdate apply. Integration-synced schedules cannot be deleted here.
 - Call: `mutation timeScheduleDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api time-schedule-refresh-integration-schedule [options]`
+## `lnr api time-schedule-refresh-integration-schedule [options]`
 
 - What: Requests a refresh of a schedule managed by an integration. The schedule must have an associated integration. Success means the refresh was queued; the returned timeSchedule may still contain its previous shifts. Query the schedule again to read the refreshed entries.
 - Call: `mutation timeScheduleRefreshIntegrationSchedule`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api time-schedule-update [options]`
+## `lnr api time-schedule-update [options]`
 
 - What: Updates an unarchived, API-managed schedule. Omitted fields remain unchanged; entries replaces every existing shift. OAuth callers can update only schedules created by the same application. Other callers need management permission for every team using the schedule, or workspace team management permission if no team uses it. Integration-synced schedules cannot be edited here.
 - Call: `mutation timeScheduleUpdate`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api time-schedule-upsert-external [options]`
+## `lnr api time-schedule-upsert-external [options]`
 
 - What: Finds an unarchived schedule by its workspace-unique externalId and updates it, or creates one if none exists. For a new schedule, include name and the same externalId inside input; the lookup argument is not copied into input automatically. A supplied entries list replaces the old shifts. Email references without userId are matched to workspace users when possible; unmatched references remain external. The same ownership rules as timeScheduleUpdate apply to an existing schedule.
 - Call: `mutation timeScheduleUpsertExternal`, effect: write
@@ -77,7 +77,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api time-schedules [options]`
+## `lnr api time-schedules [options]`
 
 - What: Returns the on-call schedules the caller can access, including API-managed and integration-managed schedules. Use the connection arguments to paginate. The integration and externalId fields identify where a schedule comes from.
 - Call: `query timeSchedules`, effect: read

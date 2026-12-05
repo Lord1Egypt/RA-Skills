@@ -1,7 +1,7 @@
 ---
 name: agent-memory-hygiene
-version: 1.0.0
-description: Maintain an agent's long-term memory files: deduplicate, expire stale facts, and keep a clean index. Use on a schedule or whenever memory starts contradicting itself.
+version: 1.0.1
+description: "Maintain an agent's long-term memory files: deduplicate, expire stale facts, and keep a clean index. Use on a schedule or whenever memory starts contradicting itself."
 ---
 
 # Agent Memory Hygiene

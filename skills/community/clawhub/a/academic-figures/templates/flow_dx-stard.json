@@ -5,6 +5,7 @@
  "_description": "",
  "_caption_template": "",
  "_note": "诊断准确性研究流程（STARD 范式）：连续入组→排除→指标试验与参考标准（双盲）→2×2 交叉表→灵敏度/特异度估计。排除框（document 形）虚线挂出。n=… 为占位符，非数据。",
+ "_insight": "STARD 诊断准确性流程：连续入组→指标试验/参考标准双盲→2×2。误用警示：双盲标注是 STARD 规范要求不可省；2×2 四格数字与灵敏度/特异度自洽。要点：blinding 节点用 predefined 形状区分流程层。",
  "layout": "layered",
  "title": "STARD diagnostic accuracy study flow",
  "nodes": [

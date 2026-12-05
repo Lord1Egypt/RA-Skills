@@ -2,6 +2,7 @@
  "_chart_type": "rob",
  "_command": "python3 scripts/gen_figure.py -t rob -d templates/rob.json -o rob.png --cjk",
  "_note": "场景：系统综述/Meta 分析的纳入研究偏倚风险可视化（模拟 ROB2 评估，5 研究×5 域）。交通灯网格+加权摘要条；判定 Low/Some concerns/High/No information（中英均可）；weights 可选各域权重。真实示例 examples/realworld/evidence_rob2_metformin.json。",
+ "_insight": "偏倚风险交通灯图（robvis 同款）。误用警示：判定档位来自你的评估工具（ROB2/ROBINS-I），引擎不代判；Overall 列不进摘要条（robvis 惯例）。要点：中英双语判定；三官方工具真实示例随包可跑。",
  "title": "偏倚风险图（ROB2）",
  "domains": [
   {

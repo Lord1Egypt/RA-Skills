@@ -1,0 +1,21 @@
+# 施工工期编排 skill 依赖
+# 安装：python3 -m pip install -r requirements.txt
+# 版本要求：Python >= 3.9（用到了 dict 有序、pathlib、f-string 的 = 语法）
+# 实测口径（2026-11-30）：3.9.6 / 3.12.13 / 3.13.12 三个解释器下全仓脚本均可编译；
+# 3.9.6 + openpyxl 3.1.5 下回归 50/51，唯一未过项是 ocr_gantt.py 缺 Pillow/numpy（可选依赖，非缺陷）。
+
+# ---- 必需：Excel 读写（横道图、柱状图、台账、四级计划都靠它）----
+openpyxl>=3.0.10
+
+# ---- 可选 1：图片横道图 OCR（scripts/ocr_gantt.py）----
+# 不装则 ocr_gantt.py 不可用，其它功能不受影响。
+# macOS 走系统 Vision 框架，需以下三个：
+# Pillow>=10.0
+# numpy>=1.24
+# pyobjc-framework-Cocoa>=10.0
+# pyobjc-framework-Vision>=10.0
+
+# ---- 可选 2：老版 .xls（BIFF8）直读 ----
+# 本 skill 默认不支持 .xls，要求另存为 .xlsx。
+# 若确需直读，装 xlrd 后需改 import_plan.py 的读取分支（当前未实现自动切换）：
+# xlrd>=2.0

@@ -98,6 +98,13 @@ not_in_source / contradicted / unclear）。`not_in_source` 与 `contradicted`
 会被机械验证器封顶为 `partial` 并转入人工复核区——来源存在不等于来源认同。
 旧的字符串写法仍接受（仅注记）。
 
+## Q: 退出码契约是什么？（v6.9.1 澄清——评测 F1 观察）
+`--refs` 常规跑批**默认宽松**：出现 invalid/unreachable 也 rc=0（判定看报告
+五态列，rc 只反映运行是否完成）；`--strict` 才把 invalid/unreachable 映射为
+rc=1（CI 拦截形态）。`--check-document` / `--check-paper` 走审计通路，P0/P1
+阻断项存在时 rc=1（NOT READY）。子命令契约不同是有意设计：跑批工具与审计
+工具的失败语义不同——CI 场景请对跑批显式加 `--strict`。
+
 ## Q: fast-judge 预筛会改我的判定吗？（v3.5.0）
 不会。`--fast-judge-url` 外挂的小型分类器（任何 OpenAI 兼容 /v1 端点均可）只对"语义待定且无官方文本可升级"
 的引用追加「倾向支持（供人工参考）」注记——永不产生/修改五态判定，永不标记人工

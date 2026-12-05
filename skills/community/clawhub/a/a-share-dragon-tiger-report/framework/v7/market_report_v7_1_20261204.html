@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A股涨停板龙虎榜全市场重估观察榜 · 2026-12-04 · V7.1</title>
+<style>
+:root{--ink:#1B2A45;--paper:#FFFEFA;--brown:#A8723D;--red:#8A1E1E;--green:#1E6B4F;--ink06:rgba(27,42,69,.06);--ink12:rgba(27,42,69,.12)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);line-height:1.65;font-size:14.5px;padding:28px 18px}
+.wrap{max-width:1020px;margin:0 auto}
+h1{font-size:23px;letter-spacing:.5px}
+h2{font-size:18px;margin:34px 0 12px;padding-left:10px;border-left:4px solid var(--brown)}
+h3{font-size:15px;margin:18px 0 8px}
+.meta{color:rgba(27,42,69,.62);font-size:12.5px;margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kpi{border:1px solid var(--ink12);border-radius:10px;padding:12px 14px;background:#fff}
+.kpi .l{font-size:11.5px;color:rgba(27,42,69,.6)}
+.kpi .v{font-size:21px;font-weight:700;margin:2px 0}
+.kpi .s{font-size:11px;color:rgba(27,42,69,.65)}
+.kpi.bad .v{color:var(--red)}.kpi.warn .v{color:var(--brown)}.kpi.ok .v{color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.8px;background:#fff}
+th{background:var(--ink);color:#fff;padding:6px 8px;text-align:left;font-weight:600;font-size:12px}
+td{padding:6px 8px;border-bottom:1px solid var(--ink06);vertical-align:top}
+tr:nth-child(even) td{background:rgba(27,42,69,.02)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.veto{border:2px solid var(--red);background:rgba(138,30,30,.05);border-radius:10px;padding:14px 16px;margin:14px 0}
+.veto b{color:var(--red)}
+.okbox{border:2px solid var(--green);background:rgba(30,107,79,.05);border-radius:10px;padding:14px 16px;margin:14px 0}
+.okbox .sig{font-size:12px;color:rgba(27,42,69,.72);display:block;margin-top:6px}
+.note{background:var(--ink06);border-left:3px solid var(--brown);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;font-size:13px}
+.note.red{border-left-color:var(--red);background:rgba(138,30,30,.05)}
+.banner{border:2px solid var(--red);background:rgba(138,30,30,.07);border-radius:12px;padding:16px 18px;margin:16px 0}
+.banner h3{color:var(--red);margin:0 0 6px;font-size:16px}
+.fx{font-family:Menlo,Consolas,monospace;font-size:12px;background:var(--ink06);padding:8px 12px;border-radius:6px;margin:8px 0;display:block}
+.up{color:var(--red);font-weight:600}.dn{color:var(--green);font-weight:600}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;margin-right:4px}
+.tag.hit{background:rgba(138,30,30,.12);color:var(--red);font-weight:600}
+.tag.miss{background:rgba(30,107,79,.1);color:var(--green)}
+.tag.amb{background:rgba(168,114,61,.14);color:var(--brown)}
+.tag.light{background:rgba(138,30,30,.16);color:var(--red);font-weight:600}
+.tag.light0{background:rgba(30,107,79,.1);color:var(--green)}
+.tag.new{background:rgba(30,107,79,.14);color:var(--green)}
+.tag.old{background:rgba(168,114,61,.18);color:var(--brown)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.matrix td{text-align:center;font-size:12px}
+.matrix .good{background:rgba(30,107,79,.08)}
+.matrix .bad{background:rgba(138,30,30,.08)}
+footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--ink12);font-size:12px;color:rgba(27,42,69,.55)}
+@media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<h1>A股涨停板龙虎榜全市场重估观察榜 · 2026-12-04</h1>
+<div class="meta">引擎 <b>v7.1</b>（F20 双轨制 + F19 修正 + 三灯批量 + 切换日模型链 + F21/F22 第六维诊断通道）｜规格：V7_ENGINE_SPEC §8–§11｜运行方式：<b>17:35 收盘后数据快照</b>（正式调度交易日 18:30，席位明细披露后自动校正）｜数据源：腾讯自选股连接器（data_quote / data_fund_flow / data_technical / data_lhb / data_sector 全量实取）｜五组权重 27/22/18/21/12 <b>冻结不变</b>，单股深诊引擎零改动</div>
+</header>
+
+<div class="banner">
+<h3>⚠ W1 系统性超买日（v7.1 F20 双轨制首判）</h3>
+<p>候选池 vetoRate = <b>7/10 = 70%</b>，达强档阈值 → <b>维持禁入 + 新开仓冻结</b>。措辞升级：<b>今日的 7 只禁入是「市场级超买日的环境回声」，而非 7 只个股各自的特异性风险</b>——S1∧S2∧S3 三元组合在 10 只中 6 只完全共现，独立性假设失效（贝叶斯依据：spec §9.1）。涨停潮当日即群体性超买（RSI2 超标 6 只、BOLL 乖离&gt;5% 7 只、5 日涨幅&gt;30% 6 只），<b>今日不是追涨停的日子，是记录「谁在切换中拿到钱」的日子</b>。W 档退出条件：3 日内行业涨面回升&gt;40% 且 vetoRate&lt;50%。</p>
+</div>
+
+<div class="note red"><b>结论先行</b>：12-04 为典型「高低切换日」，且 v7.1 判定链三条件全真——C1 宽度坍缩（行业 13/124、概念 5/810）∧ C2 主线断裂（旧主线 TOP3 净流出 <b class="dn">241.10 亿</b> = 新方向 TOP5 的 6.0×）∧ C3 背离抄底（行业 TOP5 背离 2 支 + 概念 TOP8 背离 8/8）→ <b>切换日成立（成熟度 L1 萌芽，C2 连续性待次日验证）</b>。候选池 10 只经 v7.1 引擎重估，仅 3 只存活：<b>高新发展 74.24 分（唯一 F20 零触发）</b>、东方海洋 73.55 分、华胜天成 65.36 分（主力全市场 Rank 1）。三强排序与 v7.0 保持一致；F19 修正后预估零偏差（高新 47 / 东海 70 / 华胜 0）。全部动作恒 <b>WATCH</b>，非投顾建议。</div>
+
+<h2>§0 市场仪表盘（v7.1 regime 扩展）</h2>
+<div class="kpis">
+<div class="kpi bad"><div class="l">vetoRate（F20 双轨制输入）</div><div class="v">70%</div><div class="s">触发≥3 项占比 7/10 → 强档 ≥70%</div></div>
+<div class="kpi bad"><div class="l">regime / W 开关</div><div class="v">强 / W1</div><div class="s">维持禁入+新开仓冻结；迟滞带 60–70%</div></div>
+<div class="kpi bad"><div class="l">切换日判定</div><div class="v">C∧C∧C ✓</div><div class="s">L1 萌芽（首判日，C2 连续性待次日）</div></div>
+<div class="kpi warn"><div class="l">涨停 / 跌停</div><div class="v">79 / 1</div><div class="s">宽度为 12-03 收盘口径（T-1，当日接口未更新）</div></div>
+<div class="kpi bad"><div class="l">行业 / 概念涨面</div><div class="v">10.5% / 0.6%</div><div class="s">13/124 与 5/810——C1 宽度坍缩实据</div></div>
+<div class="kpi warn"><div class="l">预触发监控名单</div><div class="v">7 只</div><div class="s">荣联 3 灯 / 常山 3 灯 / 其余 5 只 2 灯</div></div>
+</div>
+
+<h2>§1 主线资金大切换：钱从哪来、到哪去</h2>
+<h3>1.1 行业主力净流入 TOP10（切换去向）</h3>
+<table>
+<tr><th>行业</th><th class="num">主力净流入</th><th class="num">涨跌幅</th><th>上涨/总数</th><th>领涨股</th><th>候选池关联</th></tr>
+<tr><td><b>黑色家电</b></td><td class="num up">+11.17 亿</td><td class="num up">+2.71%</td><td class="num">2/9</td><td>四川长虹 +9.97%</td><td><b>长虹=leader</b></td></tr>
+<tr><td><b>白酒Ⅱ</b></td><td class="num up">+9.06 亿</td><td class="num up">+1.97%</td><td class="num">15/19</td><td>金徽酒 +9.97%</td><td>唯一已跨鸿沟 L3（§1.5b）</td></tr>
+<tr><td><b>农产品加工</b></td><td class="num up">+7.45 亿</td><td class="num dn">−0.53%</td><td class="num">4/23</td><td>东方海洋 +10.09%</td><td><b>东海=leader</b>（背离流入）</td></tr>
+<tr><td>国有大型银行Ⅱ</td><td class="num up">+6.95 亿</td><td class="num up">+1.52%</td><td class="num">6/6</td><td>建设银行 +3.14%</td><td>—</td></tr>
+<tr><td>计算机设备</td><td class="num up">+5.84 亿</td><td class="num dn">−1.13%</td><td class="num">15/82</td><td>三未信安 +20%</td><td>常山（成员，旧主线残余）</td></tr>
+<tr><td>种植业</td><td class="num up">+3.76 亿</td><td class="num dn">−1.18%</td><td class="num">3/19</td><td>万向德农 +10%</td><td>—</td></tr>
+<tr><td>个护用品</td><td class="num up">+3.15 亿</td><td class="num dn">−1.41%</td><td class="num">2/12</td><td>登康口腔 +7.52%</td><td>—</td></tr>
+<tr><td><b>房屋建设Ⅱ</b></td><td class="num up">+3.10 亿</td><td class="num up">+0.90%</td><td class="num">3/8</td><td>高新发展 +9.99%</td><td><b>高新=leader</b>（同向流入）</td></tr>
+<tr><td>白色家电</td><td class="num up">+2.86 亿</td><td class="num up">+2.92%</td><td class="num">7/10</td><td>长虹美菱 +10.09%</td><td>—</td></tr>
+<tr><td>纺织制造</td><td class="num up">+1.97 亿</td><td class="num dn">−2.50%</td><td class="num">4/32</td><td>华升股份 +10%</td><td>—</td></tr>
+</table>
+<p class="meta">来源：data_sector 行业榜（124 行业主力资金全表，2026-12-04 17:30 快照）[事实]</p>
+
+<h3>1.2 行业主力净流出 BOTTOM6（旧主线撤退规模，C2 断裂实据）</h3>
+<table>
+<tr><th>行业</th><th class="num">主力净流出</th><th class="num">涨跌幅</th><th>解读</th></tr>
+<tr><td><b>通信设备</b></td><td class="num dn">−107.57 亿</td><td class="num dn">−7.07%</td><td>全场最大失血口；板块内分化——大唐电信仍 +10.03% 涨停（资金从光模块/海外算力链撤向 IPV6/应急产业等国产信创方向 [推断]）；M4 定位：高位势能已释放完毕的「流出口」</td></tr>
+<tr><td><b>元件</b></td><td class="num dn">−90.99 亿</td><td class="num dn">−6.80%</td><td>0/61 上涨——M4 衰退期判据全中（涨面归零+巨额流出+高位派发）→ 当断则断</td></tr>
+<tr><td>半导体</td><td class="num dn">−42.54 亿</td><td class="num dn">−2.57%</td><td>概念端「电子特气 −8.4%/氦气 −7.94%」领跌；成都华微逆势 +20.02%</td></tr>
+<tr><td>电池</td><td class="num dn">−37.99 亿</td><td class="num dn">−4.66%</td><td>0/97 上涨</td></tr>
+<tr><td>消费电子</td><td class="num dn">−33.81 亿</td><td class="num dn">−4.86%</td><td>捷荣技术 +9.96% 独木</td></tr>
+<tr><td>通用设备</td><td class="num dn">−33.02 亿</td><td class="num dn">−4.68%</td><td>山东威达 +9.99% 为板块 leader 但行业整体流出——「孤板红星」注意回落风险 [推断]</td></tr>
+</table>
+<span class="fx">C2 主线断裂实测：旧主线 TOP3（通信设备 107.57 + 元件 90.99 + 半导体 42.54）合计净流出 241.10 亿 ≥ 150 亿阈值，且 = 新方向 TOP5（40.47 亿）的 6.0×（阈值 3×）[事实@引擎 switchDay]</span>
+
+<h3>1.3 概念端：资金实际聚集地（主力净流入 TOP8，修正万元口径后）</h3>
+<table>
+<tr><th>概念</th><th class="num">主力净流入</th><th class="num">概念涨幅</th><th>领涨股</th><th>候选池关联</th></tr>
+<tr><td><b>透明工厂</b></td><td class="num up">+27.90 亿</td><td class="num dn">−4.19%</td><td><b>华胜天成 +10%</b></td><td><b>华胜=leader</b>（M1 剪刀差 S 极大）</td></tr>
+<tr><td>时空大数据</td><td class="num up">+27.69 亿</td><td class="num dn">−3.71%</td><td>兴图新科</td><td>—</td></tr>
+<tr><td>IPV6</td><td class="num up">+23.18 亿</td><td class="num dn">−1.60%</td><td>大唐电信 +10.03%</td><td>—</td></tr>
+<tr><td>应急产业</td><td class="num up">+20.58 亿</td><td class="num dn">−3.34%</td><td>大唐电信</td><td>—</td></tr>
+<tr><td><b>华为算力</b></td><td class="num up">+18.50 亿</td><td class="num dn">−2.37%</td><td><b>创意信息 +20%</b></td><td><b>创意=leader</b></td></tr>
+<tr><td>CIPS概念</td><td class="num up">+13.20 亿</td><td class="num dn">−0.63%</td><td>信雅达 +9.98%</td><td>—</td></tr>
+<tr><td><b>军工信息化</b></td><td class="num up">+13.05 亿</td><td class="num dn">−3.24%</td><td><b>创意信息</b></td><td><b>创意=leader</b></td></tr>
+<tr><td>血氧仪</td><td class="num up">+11.52 亿</td><td class="num dn">−2.31%</td><td>长虹美菱 +10.09%</td><td>—</td></tr>
+</table>
+<div class="note"><b>概念榜关键结构性事实（C3 背离抄底实据）</b>：全场最强概念为<b>中国特化集团概念 +4.71%</b>（leader 江南化工 +10.03%），是 810 个概念中唯一涨幅&gt;1% 者；涨幅榜第 2-5 名仅 +0.55%~+0.2%（防御属性）。<b>概念资金流入榜与涨幅榜背离</b>：透明工厂/华为算力/军工信息化虽获主力大额净流入但概念整体收跌——资金是「抄底进场」而非「追涨」，这类概念次日惯有惯性冲高（概念流入 TOP8 中 8 支背离 ≥5 阈值 → C3 概念侧 8/8 满足 [事实@引擎]；次有效性待 12-05 验证 [推断]）。</div>
+
+<h2>§1.5 切换日策略作战图（v7.1 新增 · 缪定远模型链 M1–M4）</h2>
+<div class="kpis">
+<div class="kpi bad"><div class="l">C1 宽度坍缩</div><div class="v">✓</div><div class="s">行业 10.5%&lt;15% ∧ 概念 0.6%&lt;10%</div></div>
+<div class="kpi bad"><div class="l">C2 主线断裂</div><div class="v">✓ 6.0×</div><div class="s">旧 TOP3 流出 241.10 亿 ≥ 新 TOP5×3</div></div>
+<div class="kpi bad"><div class="l">C3 背离抄底</div><div class="v">✓ 2/5+8/8</div><div class="s">行业背离 2 支≥2 ∧ 概念背离 8 支≥5</div></div>
+<div class="kpi warn"><div class="l">成熟度</div><div class="v">L1 萌芽</div><div class="s">首判日；C2 连续性待次日验证（L2 需连续 2 日+leader 二连板）</div></div>
+</div>
+
+<h3>1.5a 势能差沙盘（M1：剪刀差 S = 流入分位 − 涨幅分位）</h3>
+<table>
+<tr><th>板块</th><th class="num">主力净流入</th><th class="num">涨跌幅</th><th>S 值</th><th>类型</th><th>leader</th></tr>
+<tr><td><b>透明工厂（概念）</b></td><td class="num up">+27.90 亿</td><td class="num dn">−4.19%</td><td><b>S 极大（≈99.9 − 垫底段）</b></td><td><b>抄底型</b>（等回踩）</td><td>华胜天成</td></tr>
+<tr><td><b>农产品加工（行业）</b></td><td class="num up">+7.45 亿</td><td class="num dn">−0.53%</td><td>大</td><td><b>抄底型</b>（L1→L2）</td><td>东方海洋</td></tr>
+<tr><td><b>黑色家电（行业）</b></td><td class="num up">+11.17 亿</td><td class="num up">+2.71%</td><td>中</td><td><b>启动型</b>（势能已部分转动能）</td><td>四川长虹</td></tr>
+<tr><td><b>房屋建设Ⅱ（行业）</b></td><td class="num up">+3.10 亿</td><td class="num up">+0.90%</td><td>中</td><td><b>启动型</b>（同向流入）</td><td>高新发展</td></tr>
+<tr><td>通信设备（行业）</td><td class="num dn">−107.57 亿</td><td class="num dn">−7.07%</td><td>负</td><td>流出口（势能释放完毕）</td><td>—</td></tr>
+</table>
+<p class="meta">M1 判据：S≥60 抄底型 / 30–60 启动型 / &lt;30 追涨型（警惕 L4）。来源：mck_models.md「势能差」[事实+推断]</p>
+
+<h3>1.5b 断层-扩散沙盘（M2：摩尔鸿沟四阶段定位）</h3>
+<table>
+<tr><th>新方向</th><th>阶段</th><th>创新者（先手主力）</th><th>跨鸿沟确认条件</th><th>仓位档</th></tr>
+<tr><td><b>透明工厂</b></td><td><b>L1→L2 之间</b></td><td>华胜天成 +31.11 亿（全市场 Rank1）</td><td>概念整体 −4.19% 未跨鸿沟 → 次日板块翻红</td><td>鸿沟前只做 leader</td></tr>
+<tr><td><b>农产品加工</b></td><td><b>L1→L2</b></td><td>东方海洋缩量涨停（量比 0.74 筹码锁定型）</td><td>行业 −0.53% 鸿沟前 → 板块翻红+量比回升≥1</td><td>只做 leader</td></tr>
+<tr><td><b>房屋建设Ⅱ</b></td><td><b>L2 确认候选</b></td><td>高新发展（行业 +0.90% 已同向）</td><td>涨面&gt;40% 补至 L3</td><td>≤1/2 标准仓</td></tr>
+<tr><td><b>白酒Ⅱ</b></td><td><b>L3 确立</b></td><td>防御型资金（非先手游资）</td><td>15/19 上涨、涨面 79% + 流入 +9.06 亿同向——<b>唯一已跨鸿沟</b></td><td>可扩散</td></tr>
+</table>
+
+<h3>1.5c 席位支付矩阵（M3：LHB 净买 × 主力净流入 2×2）</h3>
+<table class="matrix">
+<tr><th style="width:22%">行=游资接力 \ 列=主力配置</th><th>主力净流入 +</th><th>主力净流入 −</th></tr>
+<tr><td><b>LHB 净买 +</b></td><td class="good"><b>双买格（正和·白名单）</b><br><b>华胜 / 东海 / 高新</b>（长虹、创意亦落此格但被 F20 veto）</td><td class="bad"><b>囚徒困境格（纳什均衡=先跑者赢·禁入）</b><br>常山（+5.33 亿 vs −6.01 亿）/ 荣联（炸板+换手王）</td></tr>
+<tr><td><b>一字板（外盘 0 手）</b></td><td colspan="2" class="bad"><b>矩阵退化单列</b>：江南 / 电科——「追」策略期望为负，等开板日再评估 [事实+推断]</td></tr>
+</table>
+<div class="note red"><b>生命周期定位（M4）</b>：旧 AI 算力链（通信设备/元件/半导体）= <b>衰退期当断则断</b>；透明工厂/农产品加工/房屋建设 = 引入期（MVP 小仓试错、不猛砸补贴=不追高）；白酒Ⅱ = 成长期明星（防御型资金偏好）。引擎 F20 veto 与 M3 博弈结论<b>交叉验证一致</b>（常山/荣联同时落囚徒困境格与 veto 名单）[事实+推断]。</div>
+
+<h2>§2 LHB 全景（12-04，去重后 70 只）</h2>
+<h3>2.1 龙虎榜净买 TOP15（去重）</h3>
+<table>
+<tr><th class="num">#</th><th>代码</th><th>名称</th><th class="num">涨跌幅</th><th class="num">净买额</th><th class="num">买入</th><th class="num">卖出</th><th>候选池</th></tr>
+<tr><td class="num">1</td><td>sz000158</td><td><b>常山北明</b></td><td class="num up">+8.18%</td><td class="num">+5.33 亿</td><td class="num">16.25</td><td class="num">10.92</td><td>✓（未涨停上榜·囚徒格）</td></tr>
+<tr><td class="num">2</td><td>sz002642</td><td><b>荣联科技</b></td><td class="num up">+9.29%</td><td class="num">+3.25 亿</td><td class="num">6.11</td><td class="num">2.86</td><td>✓（炸板·囚徒格）</td></tr>
+<tr><td class="num">3</td><td>sz002086</td><td><b>东方海洋</b></td><td class="num up">+10.09%</td><td class="num">+2.75 亿</td><td class="num">4.49</td><td class="num">1.74</td><td>✓ 双买格</td></tr>
+<tr><td class="num">5</td><td>sh600410</td><td><b>华胜天成</b></td><td class="num up">+10.00%</td><td class="num">+2.59 亿</td><td class="num">11.57</td><td class="num">8.98</td><td>✓ 双买格</td></tr>
+<tr><td class="num">6</td><td>sz002226</td><td><b>江南化工</b></td><td class="num up">+10.03%</td><td class="num">+2.57 亿</td><td class="num">4.80</td><td class="num">2.23</td><td>✓（一字板退化格）</td></tr>
+<tr><td class="num">8</td><td>sz002026</td><td><b>山东威达</b></td><td class="num up">+9.99%</td><td class="num">+2.10 亿</td><td class="num">7.71</td><td class="num">5.61</td><td>✓</td></tr>
+<tr><td class="num">9</td><td>sz000628</td><td><b>高新发展</b></td><td class="num up">+9.99%</td><td class="num">+2.09 亿</td><td class="num">4.37</td><td class="num">2.27</td><td>✓ 双买格</td></tr>
+<tr><td class="num">10</td><td>sz002268</td><td><b>电科网安</b></td><td class="num up">+10.02%</td><td class="num">+1.94 亿</td><td class="num">2.70</td><td class="num">0.76</td><td>✓（一字板退化格）</td></tr>
+<tr><td class="num">11</td><td>sz300324</td><td>旋极信息</td><td class="num up">+4.26%</td><td class="num">+1.69 亿</td><td class="num">3.86</td><td class="num">2.17</td><td>—</td></tr>
+<tr><td class="num">12</td><td>sh600371</td><td>万向德农</td><td class="num up">+10.00%</td><td class="num">+1.68 亿</td><td class="num">2.34</td><td class="num">0.66</td><td>—（种植业 leader）</td></tr>
+<tr><td class="num">13</td><td>sz000066</td><td>中国长城</td><td class="num up">+10.02%</td><td class="num">+1.66 亿</td><td class="num">4.72</td><td class="num">3.06</td><td>—</td></tr>
+<tr><td class="num">14</td><td>sz300366</td><td><b>创意信息</b></td><td class="num up">+20.00%</td><td class="num">+1.64 亿</td><td class="num">2.46</td><td class="num">0.82</td><td>✓（20cm）</td></tr>
+<tr><td class="num">15</td><td>sh600895</td><td>张江高科</td><td class="num up">+10.01%</td><td class="num">+1.62 亿</td><td class="num">9.52</td><td class="num">7.89</td><td>—</td></tr>
+<tr><td class="num">16</td><td>sh688146</td><td>中船特气</td><td class="num dn">−15.59%</td><td class="num">+1.58 亿</td><td class="num">5.60</td><td class="num">4.02</td><td>—（跌 15% 仍获净买，抄底盘）</td></tr>
+<tr><td class="num">17</td><td>sz000555</td><td>神州信息</td><td class="num up">+9.97%</td><td class="num">+1.07 亿</td><td class="num">1.61</td><td class="num">0.53</td><td>—</td></tr>
+</table>
+<p class="meta">来源：data_lhb 2026-12-04 全榜 76 行（同一股票多榜型条目已去重取主榜）。候选 10 只全部上榜 [事实]。</p>
+
+<h3>2.2 龙虎榜净卖 BOTTOM5（去重）</h3>
+<table>
+<tr><th class="num">#</th><th>名称</th><th class="num">涨跌幅</th><th class="num">净卖额</th></tr>
+<tr><td class="num">76</td><td>先导基电</td><td class="num dn">−3.18%</td><td class="num dn">−3.33 亿</td></tr>
+<tr><td class="num">75</td><td>金牛化工</td><td class="num dn">−9.44%</td><td class="num dn">−2.23 亿</td></tr>
+<tr><td class="num">73</td><td>昊华科技</td><td class="num dn">−9.97%</td><td class="num dn">−2.05 亿</td></tr>
+<tr><td class="num">72</td><td>楚天龙</td><td class="num up">+5.05%</td><td class="num dn">−1.93 亿</td></tr>
+<tr><td class="num">71</td><td>科大国创</td><td class="num up">+3.10%</td><td class="num dn">−1.37 亿</td></tr>
+</table>
+
+<h3>2.3 LHB 净买 × 主力资金 交叉验证谱系（本报告核心方法论）</h3>
+<table>
+<tr><th>谱系</th><th>个股</th><th class="num">LHB 净买</th><th class="num">主力净流入(全市场排名)</th><th>定性</th></tr>
+<tr><td><b>双确认</b></td><td><b>华胜天成</b></td><td class="num">+2.59 亿</td><td class="num up">+31.11 亿（Rank 1）</td><td>LHB 与主力同向，且主力为<b>全市场第一</b>——最强信号</td></tr>
+<tr><td><b>双确认</b></td><td><b>四川长虹</b></td><td class="num">+0.44 亿</td><td class="num up">+12.02 亿（Rank 2）</td><td>主力极强但 LHB 净买弱（买卖几乎对倒 9.02/8.58）</td></tr>
+<tr><td><b>双确认</b></td><td><b>东方海洋</b></td><td class="num">+2.75 亿</td><td class="num up">+7.17 亿（Rank 4）</td><td>主力占流通比 9.24% 高位吸筹</td></tr>
+<tr><td><b>双确认</b></td><td>创意信息</td><td class="num">+1.64 亿</td><td class="num up">+2.79 亿（Rank 16）</td><td>20cm 涨停 + 双概念 leader</td></tr>
+<tr><td><b>双确认</b></td><td>高新发展</td><td class="num">+2.09 亿</td><td class="num up">+2.52 亿（Rank 19）</td><td>温和双确认</td></tr>
+<tr><td>背离</td><td>常山北明</td><td class="num">+5.33 亿</td><td class="num dn">−6.01 亿（5D +16.23 亿）</td><td><b>游资买/主力卖</b>：当日接力 vs 中线资金兑现；外内盘差 −80.59</td></tr>
+<tr><td>背离</td><td>荣联科技</td><td class="num">+3.25 亿</td><td class="num dn">−1.00 亿（5D +3.66 亿）</td><td>同上，且炸板 + 换手 45.7% 全场最高</td></tr>
+<tr><td>背离</td><td>江南化工</td><td class="num">+2.57 亿</td><td class="num dn">−0.29 亿</td><td>一字板封死，主力微流出——封单结构待 18:30 明细 [待核实]</td></tr>
+</table>
+<div class="note"><b>席位明细提示</b>：以上为收盘后全榜汇总口径；个股前五席位明细（游资/机构标签、开源/东财等营业部归属）于 17:30 后陆续披露、18:30 定时任务将自动校正 [事实]。常山北明/荣联科技的「游资买主力卖」结构需席位明细最终确认。</div>
+
+<h2>§3 候选池 10 只重估观察榜（v7.1 五组打分 + 第六维诊断）</h2>
+<div class="note"><b>v7.1 口径说明</b>：权重 A27/B22/C18/D21/E12 <b>冻结不变</b>。F19 升级为 heat v7.1 四项加权（0.35×换手质量+0.25×上榜+0.25×连板高度+0.15×承接质量）+炸板×0.7+迁移系数（旧主线×0.8/新方向×1.2 cap1）；gap 保留 `0.5−chg20d/100` 过渡口径【待回测】。F20 双轨制：触发计数仅作输入，禁入决策交给 vetoRate=70% → W1 强档。代理因子：F2 主力资金替代机构席位（18:30 后校正）、F5 BOLL 中轨代理 MA20、F12 chg20d/1.2 代理涨停基因。<b>降级口径</b>：连板数/封单比/avgTurn20 字段缺失 → 连板高度中性 0.6、承接中性 0.6、灯3 用退化口径（换手&gt;12% 且量比&gt;2）。F21/F22 为第六维诊断通道，<b>不进总分/档位</b>。全市场观察榜动作恒 WATCH，非投顾建议。</div>
+
+<h3>3.1 总榜（存活优先排序 · 含 v7.1 F19 修正与三灯）</h3>
+<table>
+<tr><th class="num">#</th><th>名称</th><th class="num">总分</th><th class="num">A资金</th><th class="num">B技术</th><th class="num">C龙头</th><th class="num">D估值</th><th class="num">E叙事</th><th class="num">F19(v70→v71)</th><th>迁移</th><th class="num">三灯</th><th class="num">F20</th><th>判定</th></tr>
+<tr><td class="num">1</td><td><b>高新发展</b></td><td class="num"><b>74.24</b></td><td class="num">80.0</td><td class="num">81.3</td><td class="num">67.0</td><td class="num">69.0</td><td class="num">68.5</td><td class="num">43→47</td><td><span class="tag new">新×1.2</span></td><td class="num">0</td><td class="num"><b>0</b></td><td><span class="tag miss">存活</span>观察</td></tr>
+<tr><td class="num">2</td><td><b>东方海洋</b></td><td class="num"><b>73.55</b></td><td class="num">83.8</td><td class="num">86.3</td><td class="num">65.0</td><td class="num">56.5</td><td class="num">70.0</td><td class="num">68→70</td><td><span class="tag new">新×1.2</span></td><td class="num">0</td><td class="num">1 (S6)</td><td><span class="tag miss">存活</span>观察</td></tr>
+<tr><td class="num">3</td><td><b>华胜天成</b></td><td class="num"><b>65.36</b></td><td class="num">72.5</td><td class="num">77.0</td><td class="num">94.0</td><td class="num">42.5</td><td class="num">25.0</td><td class="num">0→0</td><td><span class="tag new">新×1.2</span></td><td class="num">1</td><td class="num">2 (S4/S6)</td><td><span class="tag miss">存活</span>观察</td></tr>
+<tr><td class="num">4</td><td>山东威达</td><td class="num">67.49</td><td class="num">80.0</td><td class="num">71.3</td><td class="num">56.7</td><td class="num">86.8</td><td class="num">15.0</td><td class="num">25→20</td><td><span class="tag old">旧×0.8</span></td><td class="num">2</td><td class="num">4</td><td><span class="tag hit">⛔veto</span>禁入</td></tr>
+<tr><td class="num">5</td><td>电科网安</td><td class="num">65.85</td><td class="num">83.8</td><td class="num">75.0</td><td class="num">55.0</td><td class="num">66.8</td><td class="num">23.5</td><td class="num">36→37</td><td><span class="tag amb">中性×1.0</span></td><td class="num">2</td><td class="num">4</td><td><span class="tag hit">⛔veto</span>禁入</td></tr>
+<tr><td class="num">6</td><td>江南化工</td><td class="num">64.64</td><td class="num">67.5</td><td class="num">63.8</td><td class="num">73.7</td><td class="num">74.3</td><td class="num">29.5</td><td class="num">34→29</td><td><span class="tag amb">中性×1.0</span></td><td class="num">2</td><td class="num">3</td><td><span class="tag hit">⛔veto</span>禁入</td></tr>
+<tr><td class="num">7</td><td>创意信息</td><td class="num">63.35</td><td class="num">76.3</td><td class="num">71.3</td><td class="num">85.3</td><td class="num">47.3</td><td class="num">15.0</td><td class="num">0→0</td><td><span class="tag new">新×1.2</span></td><td class="num">2</td><td class="num">3</td><td><span class="tag hit">⛔veto</span>禁入</td></tr>
+<tr><td class="num">8</td><td>四川长虹</td><td class="num">60.79</td><td class="num">65.0</td><td class="num">71.3</td><td class="num">80.3</td><td class="num">51.3</td><td class="num">19.5</td><td class="num">8→9</td><td><span class="tag new">新×1.2</span></td><td class="num">2</td><td class="num">3</td><td><span class="tag hit">⛔veto</span>禁入</td></tr>
+<tr><td class="num">9</td><td>常山北明</td><td class="num">48.11</td><td class="num">63.8</td><td class="num">48.8</td><td class="num">72.7</td><td class="num">33.8</td><td class="num">0</td><td class="num">0→0</td><td><span class="tag old">旧×0.8</span></td><td class="num">3</td><td class="num">5</td><td><span class="tag hit">⛔veto</span>禁入</td></tr>
+<tr><td class="num">10</td><td>荣联科技</td><td class="num">47.02</td><td class="num">67.5</td><td class="num">45.0</td><td class="num">60.3</td><td class="num">38.3</td><td class="num">0</td><td class="num">0→0</td><td><span class="tag amb">中性×1.0</span></td><td class="num">3</td><td class="num">5</td><td><span class="tag hit">⛔veto</span>禁入</td></tr>
+</table>
+<span class="fx">平均总分 63.04｜veto 7/10=70% → regime 系统性超买-强/W1｜heat v7.1：高新 0.72 / 东海 0.89 / 华胜 0.95 / 荣联 0.49（换手降级 1.0→0.49 精确命中设计预估）｜F19 v7.1 = 100×heat×sigmoid(gap×5) − 100×max(0,−gap)×heat：荣联 20 日 +103% → gap=−0.53 → heat 修正被 sigmoid 压制归 0（热度反向指标生效）</span>
+
+<div class="note red"><b>F19 修正三点偏差的当日实证（spec §9.2）</b>：① <b>荣联科技</b> 45.7% 换手王系「炸板派发型」——换手质量 min(1,45.73/45)×未封死折价 0.6×炸板 0.7 = 0.49，旧口径 heat≈1.0 的虚高被拆穿；② <b>电科/江南</b>一字板外盘 0 手，承接质量 0.3 折价（挂单结构非可成交信号）；③ 旧口径上榜项 0.3 恒定权重空转，v7.1 拆入四项加权。<b>三强排序在修正后保持不变</b>（高新 74.24 &gt; 东海 73.55 &gt; 华胜 65.36），与设计预估零偏差——修正影响集中在 veto 群体（威达 25→20、江南 34→29），符合「派发型换手应降级、真承接应加分」的设计意图。</div>
+
+<h3>3.2 预触发监控名单（v7.1 三灯批量，2/3 亮即入榜）</h3>
+<table>
+<tr><th>名称</th><th class="num">灯数</th><th>亮灯明细</th><th class="num">RSI6</th><th class="num">J</th><th class="num">换手%</th><th class="num">量比</th><th>监控要点</th></tr>
+<tr><td><b>荣联科技</b></td><td class="num"><b>3/3</b></td><td><span class="tag light">L1</span><span class="tag light">L2</span><span class="tag light">L3</span></td><td class="num">95.6</td><td class="num">106.1</td><td class="num">45.73</td><td class="num">2.94</td><td><b>已满 3 灯=强制兑现信号</b>（若持仓：减半次日清）；炸板+囚徒格，接力风险最大</td></tr>
+<tr><td><b>常山北明</b></td><td class="num"><b>3/3</b></td><td><span class="tag light">L1</span><span class="tag light">L2</span><span class="tag light">L3</span></td><td class="num">94.9</td><td class="num">105.2</td><td class="num">32.39</td><td class="num">7.05</td><td><b>3 灯强制兑现</b>；5 项触发+囚徒格，教科书级高位分歧日</td></tr>
+<tr><td>电科网安</td><td class="num">2/3</td><td><span class="tag light">L1</span><span class="tag light">L2</span></td><td class="num">88.5</td><td class="num">123.7</td><td class="num">1.89</td><td class="num">0.56</td><td>J 全场最高 123.7；一字板（灯3 退化口径未亮：1.89&lt;12）</td></tr>
+<tr><td>江南化工</td><td class="num">2/3</td><td><span class="tag light">L1</span><span class="tag light">L2</span></td><td class="num">93.7</td><td class="num">106.7</td><td class="num">7.20</td><td class="num">1.69</td><td>一字板；开板日才是检验日</td></tr>
+<tr><td>山东威达</td><td class="num">2/3</td><td><span class="tag light">L1</span><span class="tag light">L2</span></td><td class="num">92.3</td><td class="num">107.0</td><td class="num">17.48</td><td class="num">1.59</td><td>换手 17.5%&gt;12 但量比 1.59&lt;2 → 灯3 退化口径未亮</td></tr>
+<tr><td>四川长虹</td><td class="num">2/3</td><td><span class="tag light">L1</span><span class="tag light">L2</span></td><td class="num">88.0</td><td class="num">103.4</td><td class="num">16.38</td><td class="num">1.43</td><td>主力 Rank 2 的对倒嫌疑股，双买格但 F20 veto</td></tr>
+<tr><td>创意信息</td><td class="num">2/3</td><td><span class="tag light">L1</span><span class="tag light">L3</span></td><td class="num">89.9</td><td class="num">94.1</td><td class="num">37.34</td><td class="num">2.50</td><td>20cm 双概念 leader；J 94.1 未满灯2</td></tr>
+</table>
+<p class="meta">灯1 RSI6&gt;85 / 灯2 J&gt;100 / 灯3 换手&gt;12% 且量比&gt;2（avgTurn20 缺失退化口径，已标注）。华胜 1 灯（L1）；高新/东海 0 灯（zeroLight，技术未超买佐证）。排序：灯数→F19→换手 [事实@引擎 lightsStats]</p>
+
+<h3>3.3 存活三强详评（v7.1：总分卡片 + 第六维诊断 + 作战卡片）</h3>
+<div class="okbox"><b>① 高新发展 sz000628 — 74.24 分，全场唯一 F20 零触发｜F19 43→47｜0 灯</b><br>
+· <b>资金</b>：LHB 净买 +2.09 亿（榜 9）× 主力 +2.52 亿（Rank 19）双确认，M3 双买格 [事实]；<b>主线</b>：房屋建设Ⅱ +3.10 亿 leader，行业 +0.90% 同向流入（M1 启动型、M2 L2 确认候选）<br>
+· <b>技术</b>：RSI6 65.1 / J 94.95 / 乖离 −0.88%——涨停而不超买，B 81.3；<b>风险</b>：PE-FWD 107.8 偏贵（D 69）；流通盘占比 55%<br>
+· <b>第六维诊断</b> [推断@esg_zjtx_v71 §4.1]：F21≈0/L（房建施工非专精特新六大行业，D1-D3 全 0）；F22 中性偏正/L（成都高新区国资背景治理规范，但建筑业环保/安全为处罚高发领域）；IPO hot 环境（2026E 310+ 宗 +24%）对其园区-并购叙事有 F19 佐证。待核实：控股股东持股/是否强制披露主体/近三年环保处罚（查证路径：年报+国证指数官网+信用中国）<br>
+<span class="sig"><b>作战卡片</b> [推断@strategy_v71]：定位 L2 确认期——次日平开或低开回踩 5 日线缩量企稳 = 低吸位；<b>高开&gt;5% 放弃</b>（S1/S2 触发同步升级）。仓位：L1 记名→L2 给 ≤1/2 标准仓（f* 折半）→房屋建设涨面&gt;40% 补至 f*（L3）。失效信号 [假设→监控]：行业单日流入转负 / 收盘破 BOLL 中轨 46.75 / 高开低走阴包阳。</span></div>
+
+<div class="okbox"><b>② 东方海洋 sz002086 — 73.55 分，仅 S6 亏损 1 项触发｜F19 68→70｜0 灯</b><br>
+· <b>资金</b>：LHB +2.75 亿（榜 3）× 主力 +7.17 亿（Rank 4）双确认、M3 双买格；主力占流通比 9.24% 全场第二；<b>主线</b>：农产品加工 +7.45 亿 leader（行业 −0.53% 背离流入→M1 抄底型、M2 L1→L2）<br>
+· <b>技术</b>：RSI6 63.3 / J 70.6 / 乖离 −6.1%，B 86.3 全场最高；量比 0.74 缩量涨停（筹码锁定型）<br>
+· <b>风险</b>：PE-TTM −83 亏损股（S6 根源）；60 日 +133.8% 已透支（gap 负贡献）；PB 7.87<br>
+· <b>第六维诊断</b> [推断@esg_zjtx_v71 §4.2]：F21=0/L（水产养殖不在体系内）；F22 <b>负向核查优先级最高</b>/L——海洋生态合规（近岸养殖环保）为 E 维敏感区，历史治理问题需核实（ST/资金占用史：深交所纪律处分+公告检索）；<b>N 档核查通过前不升档</b>（诊断提示，不改引擎档位）<br>
+<span class="sig"><b>作战卡片</b> [推断@strategy_v71]：定位 L1→L2——低吸不追（缩量板追高无意义）；板块次日翻红 + 量比回升 ≥1 = 跨入 L2 确认。仓位：亏损股属性 → <b>凯利 f* 再打五折，上限 1/4 标准仓</b>，观察仓心态。失效信号 [假设→监控]：主力流入连续 2 日转负 / 跌破 4.55 开盘价 / 农产品加工跌出行业流入 TOP5。</span></div>
+
+<div class="okbox"><b>③ 华胜天成 sh600410 — 65.36 分，C 组 94 全场最高｜F19 0→0（gap 压制）｜1 灯</b><br>
+· <b>资金</b>：LHB +2.59 亿（榜 5）× 主力 <b>+31.11 亿全市场 Rank 1</b>——全榜唯一「双确认+主力第一」，M3 双买格白名单；透明工厂 +27.90 亿概念第一 leader；成交 114.9 亿候选池最大流动性<br>
+· <b>技术</b>：RSI6 86.5 / J 98.0 / 乖离 +0.33%（贴上轨）；<b>风险</b>：S4（5 日 +31.6%）+ S6（PE −51）双触发距 veto 一步；20 日 +116.9% 安全边际薄；主力 5D 仍 −7.85 亿（当日爆量 vs 周线兑现并存）<br>
+· <b>第六维诊断</b> [推断@esg_zjtx_v71 §4.3]：行业定位 [事实]——软件和信息技术服务业为专精特新「专业化创新组」占比最高行业（52.42%，ey_zjtx p52）；F21 待核实/M（若聚焦自主产品云/信创可获 D4 分，纯集成则低；查证：工信部小巨人名单检索）；F22 待核查/L（近三年监管函/立案：上交所监管信息+证监会）；<b>F22 正向分不得对冲 F20 风险</b>（诊断通道纪律）。透明工厂≈智能制造独角兽共振赛道，IPO 温度计上行环境正向映射 [推断]<br>
+<span class="sig"><b>作战卡片</b> [推断@strategy_v71]：定位——<b>势能剪刀差自相矛盾</b>：概念层 S 极大（−4.19% 背离 +27.90 亿抄底）vs 个股层为负（20 日 +116.9% 势能已耗），叠加 RSI6 86.5 超买 → <b>只做回踩，不做突破</b>。切入：回踩 BOLL 中轨 18.10 一线缩量企稳，或透明工厂 L3 确立（涨面&gt;40%）后的二波；主力爆量日不接。仓位：观察仓 ≤1/4，不给 f* 全额；L3 确立且主力 5 日转正前不升级。失效信号 [假设→监控]：主力 5 日 −7.85 亿未转正 / 次日爆量滞涨 / 透明工厂跌出概念流入 TOP8。</span></div>
+
+<h3>3.4 veto 群体（7 只）禁入归因速览（W1 措辞：环境回声）</h3>
+<table>
+<tr><th>名称</th><th>触发器</th><th>核心归因</th></tr>
+<tr><td>山东威达</td><td>S1+S2+S3+S4</td><td>RSI2 98.7/乖离 +8.1%/J 107/5日 +34.7% 四重超买——尽管估值全场最优（PE-FWD 16.74/PB 1.77，D 86.8 分），超买一票否决。估值好≠现在能买 [事实+推断]</td></tr>
+<tr><td>电科网安</td><td>S1+S2+S3+S4</td><td>一字板买不进（外盘 0 手）+ J 123.7 全场最高 + PE-FWD −50 亏损前瞻</td></tr>
+<tr><td>江南化工</td><td>S1+S2+S3</td><td>一字板（外盘 0）+ 最强概念旗手（中国特化集团 +4.71%）——想买买不进，开板日才是检验日 [推断]</td></tr>
+<tr><td>创意信息</td><td>S2+S4+S6</td><td>20cm 涨停乖离 +12.5% 全场最狠 + 亏损 + 5日 +43%；双概念 leader 光环抵不过证伪线</td></tr>
+<tr><td>四川长虹</td><td>S1+S2+S3</td><td>RSI2 96.0/乖离 +5.8%/J 103.4；主力 Rank 2 但 LHB 买卖对倒（9.02/8.58）——上榜净买仅 +0.44 亿说明席位分歧大</td></tr>
+<tr><td>常山北明</td><td>S1+S2+S3+S4+S5</td><td><b>5 项全触发 + 3 灯满灯</b>：换手 32.4% 未封板 + RSI2 99.7 + 乖离 +9.0% + 游资买主力卖 + 20日 +117.7%——M3 囚徒困境格与 F20 veto 交叉验证一致</td></tr>
+<tr><td>荣联科技</td><td>S1+S2+S3+S4+S5</td><td><b>5 项全触发 + 3 灯满灯</b>：炸板（触 13.86 未封死）+ 换手 45.7% 全场之王（heat v7.1 降级 0.49 实证）+ RSI2 99.8 + 主力 −1.0 亿——游资独角戏</td></tr>
+</table>
+<div class="note"><b>W1 双轨制措辞（v7.1 spec §9.1）</b>：上表 7 只的禁入在 70% vetoRate 环境下定性为「<b>市场级超买日的环境回声</b>」——并非 7 只个股各自存在特异性利空，而是涨停潮环境使 S1∧S2∧S3 组合证据力整体降级。含义：① 不因「环境回声」而放松个股禁入（W1 维持禁入+新开仓冻结）；② 12-05 若 vetoRate 落入 60–70% 迟滞带，不降档；&lt;60% 且行业涨面回升才降 W2/W0；③ 个股特异性证据（如常山/荣联的游资对倒结构）仍独立成立。</div>
+
+<h2>§4 数据质量与时效声明（v7.1 更新）</h2>
+<table>
+<tr><th>项目</th><th>状态</th><th>影响与处置</th></tr>
+<tr><td>市场宽度（updown）</td><td><span class="tag amb">T-1</span></td><td>涨停 79/跌停 1/红绿比 63.3% 为 12-03 收盘口径；12-04 当日宽度接口 17:35 未更新。行业/概念涨跌（13/124、5/810）为 12-04 收盘实取 [事实@17:30]</td></tr>
+<tr><td>个股五席位明细</td><td><span class="tag amb">未披露</span></td><td>17:30 后陆续披露；18:30 定时任务将自动重跑校正「游资买主力卖」席位归属（常山北明/荣联科技两笔背离单为首要核实对象）[待核实]</td></tr>
+<tr><td>连板数 / 封单比 / avgTurn20</td><td><span class="tag amb">字段缺失</span></td><td>行情源三字段缺失 → 按 v7.1 降级规则处理并标注：连板高度取中性 0.6、承接质量封单比缺失取 0.6、灯3 用退化口径（换手&gt;12% 且量比&gt;2）[事实@spec §9.2-§9.3]</td></tr>
+<tr><td>F19 gap 过渡口径</td><td><span class="tag amb">待回测</span></td><td>gap = 0.5−chg20d/100 为代理式（单股深诊用叙事倍数差原式）；已按【假设待回测】标注，回测积累后固化或替换</td></tr>
+<tr><td>概念资金流单位</td><td><span class="tag miss">已修正</span></td><td>概念榜 mainNetInflow 为万元口径，报告已换算亿元；行业榜为元口径（两源单位不一致，已核对量级，换算固化进引擎）[事实]</td></tr>
+<tr><td>一字板流动性</td><td><span class="tag hit">风险</span></td><td>江南化工/电科网安外盘 0 手（一字封死）——LHB 净买与主力数据均为「挂单结构」而非可成交信号；v7.1 承接质量 0.3 折价已内化该风险</td></tr>
+<tr><td>切换日 C2 连续性</td><td><span class="tag amb">首判日</span><span class="tag miss">已诚实标注</span></td><td>C2 主线断裂仅单日数据，成熟度全局标 L1 萌芽（L2 确认需连续 2 日+leader 二连板）；12-05 复评用前 5 日行业累计净流入缓存验证连续性 [事实@strategy_v71 工程接入]</td></tr>
+<tr><td>F21/F22 诊断</td><td><span class="tag amb">推断级</span></td><td>第六维诊断通道本日为设计稿示范级输出（f21/f22/N 档均未正式核查，置信度 L/M 已逐项标注）；正式接入需梯度名单/ESG 评级/处罚记录外部数据源</td></tr>
+</table>
+
+<footer>
+<p><b>方法论</b>：A 股涨停板龙虎榜深度研判技能 a-share-dragon-tiger-report <b>v7.1</b>（v7.0-factors-r2 单股引擎 + §8 全市场扫描 + §9 F20 双轨制/F19 修正 + §10 F21/F22 第六维诊断通道 + §11 切换日模型链）｜三成员协同设计：梁择时（双轨制/heat 修正/三灯批量）、贺融通（ESG 四层/专精特新六维/一级市场信号映射）、缪定远（C1-C3 切换日/L1-L4 成熟度/M1-M4 模型链）｜知识底座：IMA 六库 18 因子 + 十源升级（麦肯锡 150 模型/《穿透叙事》/李大霄《超越人性》/安永 ESG 与专精特新/IPO 温度计/Q3 独角兽观察等）｜数据源：腾讯自选股连接器（2026-12-04 17:35 快照：data_quote / data_fund_flow / data_technical 批量实取、data_lhb 全榜 76 行、data_sector 行业 124 + 概念 810）。</p>
+<p><b>执行纪律</b>：三分法标注（事实/推断/假设）｜五组权重 27/22/18/21/12 冻结｜F20 双轨制：单股深诊原口径不变，全市场扫描按 vetoRate 分层（W1 维持禁入+新开仓冻结）｜F21/F22 仅诊断块输出、正向分永不改档位｜全市场观察榜动作恒 WATCH。<b>本报告为量化观察工具产出，非投资建议</b>；涨停板策略高风险，龙虎榜数据存在跨日披露时滞，据此操作风险自负。定时任务 18:30 将以披露完毕的席位明细自动校正本报告。</p>
+<p>生成时间：2026-12-04 18:40（v7.1 升级版，同日 17:35 数据快照复算）｜引擎脚本：/tmp/zhengdan/market_screen_v71_20261204.js｜结果存档：market_screen_result_v71_20261204.json｜规格：framework/v7/V7_ENGINE_SPEC.md §8–§11</p>
+</footer>
+
+</div>
+</body>
+</html>

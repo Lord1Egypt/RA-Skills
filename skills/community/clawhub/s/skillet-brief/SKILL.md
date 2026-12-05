@@ -1,8 +1,9 @@
 ---
 name: brief
-version: 0.1.0
 license: MIT
-description: Use when answering at a decision point - recommending an approach, reporting a verification result, finishing a task, proposing a fix, or assessing whether something is ready - so the judgment leads and the reader can evaluate it instead of only accepting it. Triggers on "brief mode", "bluf this", "give me the bottom line", "brief it", "stop burying the answer".
+metadata:
+  version: "0.2.0"
+description: Use when answering at a decision point - recommending an approach, reporting a verification result, finishing a task, proposing a fix, or assessing whether something is ready - so the judgment leads and the reader can evaluate it instead of only accepting it. Triggers on "brief mode", "bluf this", "bottom line", "brief it", "stop burying the answer", "what did I miss", "catch me up".
 ---
 
 # brief
@@ -71,7 +72,7 @@ Fires, report shape:
 4. Reporting a verification, test, build, or benchmark result.
 5. Finishing a plan step or task.
 6. Hitting an error or blocker and proposing a fix.
-7. Handing back after autonomous or AFK work.
+7. Handing back after autonomous or AFK work (use the Catch-up gear).
 
 Does not fire:
 
@@ -84,11 +85,22 @@ Does not fire:
 
 - **Default.** The shapes above.
 - **Deep.** "teach me", "walk me through", "explain". Full reasoning under skimmable headers. The BLUF still leads, with no preamble, recap, or closing pleasantry.
-- **Collapse.** "brief it", "compress that". Re-shape the response just delivered, for a reader returning to a session and finding a wall of text.
+- **Collapse.** "brief it", "compress that". Re-shape the last reply only, for a reader who found a wall of text.
+- **Catch-up.** "What did I miss", "catch me up", or an AFK handback. Covers everything since the user's last message, not one reply. See below.
+
+### Catch-up gear
+
+For a reader who was away. Read only what changed since their last message, then:
+
+1. **First line:** what waits on them, in one sentence, or that nothing does.
+2. **What changed:** a few plain bullets in the reader's words, not commit hashes and file lists.
+3. **Pending decisions:** every one as its own item, with what it is, what it changes for them, the evidence for your pick, the risk, and the pick. A deadline or risk that needs their action (an expiring key) is an item too. Group items that one call settles. Riskiest first.
+
+The reply grows with the number of items and never drops one to stay short; a decision left out is a decision made silently. Anything reported as done keeps `superpowers:verification-before-completion`'s evidence line (the command and its output), even here, because the reader may act on it.
 
 ## Relationship to check
 
-[check](../check/SKILL.md) governs **whether** a claim of done, fixed, or passing may be made at all: it requires fresh verification evidence in the same reply. `brief` governs **how** that evidence is presented once check is satisfied.
+`superpowers:verification-before-completion` governs **whether** a claim of done, fixed, or passing may be made at all: it requires fresh verification evidence in the same reply. `brief` governs **how** that evidence is presented once check is satisfied.
 
 The report shape's `Evidence:` line is where check's evidence lands. Its brevity is a presentation constraint and never licence to shorten, skip, or paraphrase the verification. A compact report of a command you did not run is still a false report.
 

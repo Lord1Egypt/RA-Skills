@@ -5,7 +5,7 @@
 #   aspectRatio=16:9 | 4:3 | 1:1 | 3:4 | 9:16 | auto (auto needs at least one reference_N)
 #   count=1..4 (this script sends 1 unless you pass count; the API's own default is 4)  seed=<int>
 #   reference_1..10=<asset id or local image file>  character_1..7=<character id>
-# Values that are existing local files (reference_N) are uploaded first with upload.sh.
+# A local file given to reference_N is uploaded first with upload.sh; no other option uploads anything.
 # The call is synchronous and usually takes 10 to 20 seconds. OUT_DIR sets the folder (default: the current one).
 # Every option: https://useapi.net/docs/api-google-flow-v1/post-google-flow-images
 DIR="$(dirname "$0")"
@@ -18,7 +18,8 @@ for KV in "$@"; do
   case "$KV" in *=*) ;; *) echo "Expected key=value, got: $KV" >&2; exit 1 ;; esac
   K="${KV%%=*}"
   V="${KV#*=}"
-  if [ -f "$V" ]; then
+  case "$K" in reference_[0-9]*) REF=1 ;; *) REF= ;; esac
+  if [ -n "$REF" ] && [ -f "$V" ]; then
     V=$("$DIR/upload.sh" "$V")
     # Keep every upload on the same Google account as the first one
     if [ -z "${USEAPI_EMAIL:-}" ]; then

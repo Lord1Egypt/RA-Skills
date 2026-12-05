@@ -304,7 +304,7 @@ def render(d: dict) -> str:
         '<div class="footer">'
         f'<div class="cta">📡 这套扫描条件可固化成「商机晨报」定时跑增量 · 清单涉及单位的完整档案与更多商机，见 '
         f'<a href="https://agent.zhiliaobiaoxun.com" target="_blank">知了商机大师</a>'
-        f' · 本清单由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯 AI 开放平台</a> 商机雷达 Skill 生成</div>'
+        f' · 本清单由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯AI开放平台</a> 商机雷达 Skill 生成</div>'
         f'<div>数据说明：{esc(n.get("source", "知了标讯全网拟建/招中标数据"))} · 数据缺口：{esc(gaps)}{cost}</div>'
         '<div class="disclaim">免责声明：本清单基于公开的拟建审批与招中标数据自动生成，仅供商机线索参考，不构成商业决策建议，'
         '亦不构成对任何单位或个人行为的认定。数据可能存在不完整或滞后，请结合实际情况独立判断并自行承担决策结果。</div></div>'

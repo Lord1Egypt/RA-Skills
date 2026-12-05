@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Laravel Clean Pattern Logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111827" />
+      <stop offset="100%" stop-color="#070B14" />
+    </linearGradient>
+    <radialGradient id="crimsonGlow" cx="50%" cy="42%" r="52%">
+      <stop offset="0%" stop-color="#FF2D20" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#FF2D20" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="laravelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF4B3A" />
+      <stop offset="100%" stop-color="#E01E14" />
+    </linearGradient>
+    <linearGradient id="layerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#FECACA" stop-opacity="0.88" />
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#FF2D20" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Outer Rounded Badge -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" stroke="#FF2D20" stroke-opacity="0.35" stroke-width="4" />
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#crimsonGlow)" />
+
+  <!-- Subtle Geometric Hex Frame -->
+  <polygon
+    points="256,74 406,160 406,332 256,418 106,332 106,160"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-opacity="0.08"
+    stroke-width="3"
+  />
+
+  <!-- Core Clean Architecture Layered Emblem -->
+  <g filter="url(#softShadow)">
+    <!-- Top Diamond Layer (Controller / Request) -->
+    <polygon
+      points="256,112 372,176 256,240 140,176"
+      fill="url(#laravelGrad)"
+    />
+    <!-- Middle Clean Layer (Repository / Service) -->
+    <polyline
+      points="148,236 256,296 364,236"
+      fill="none"
+      stroke="url(#layerGrad)"
+      stroke-width="18"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <!-- Bottom Persistence Layer (Resource / Cache) -->
+    <polyline
+      points="148,292 256,352 364,292"
+      fill="none"
+      stroke="#FF4B3A"
+      stroke-width="18"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+
+  <!-- Crisp Inner Accent Mark on Top Layer -->
+  <polygon
+    points="256,144 316,176 256,208 196,176"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-opacity="0.9"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="176" r="10" fill="#FFFFFF" />
+</svg>

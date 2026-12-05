@@ -56,6 +56,11 @@ esac
 # segment; unlike a case '*', [^/]+ cannot consume another slash.
 route_allowed=false
 case "$path" in
+  /songkick/artists/calendar) route_allowed=true ;;
+  /songkick/events/lookup) route_allowed=true ;;
+  /songkick/metros/calendar) route_allowed=true ;;
+  /songkick/search) route_allowed=true ;;
+  /songkick/venues/calendar) route_allowed=true ;;
   /ticketmaster/attraction) route_allowed=true ;;
   /ticketmaster/attraction-events) route_allowed=true ;;
   /ticketmaster/discover-categories) route_allowed=true ;;

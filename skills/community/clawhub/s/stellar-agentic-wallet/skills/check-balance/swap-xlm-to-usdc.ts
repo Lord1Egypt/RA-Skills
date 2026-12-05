@@ -31,6 +31,7 @@ import {
 import * as readline from "node:readline/promises";
 import { parseBase, type BaseConfig } from "../../scripts/src/cli-config.js";
 import { loadSecretFromBase } from "../../scripts/src/secret.js";
+import { takeSwitch, type SwitchValues } from "../../scripts/src/cli-switch.js";
 
 const USDC_ISSUERS: Record<string, string> = {
   testnet: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
@@ -53,14 +54,21 @@ interface RunInputs {
   args: SwapArgs;
 }
 
-function parseCmdArgs(rest: string[]): SwapArgs {
+export function parseCmdArgs(rest: string[]): SwapArgs {
   let mode: "xlm" | "usdc" | null = null;
   let amount: string | null = null;
   let slippage = 0.01;
   let yes = false;
+  const switches: SwitchValues = new Map();
 
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
+    const last = takeSwitch(rest, i, ["--yes", "-y"], switches);
+    if (last !== undefined) {
+      yes = switches.get("--yes")!;
+      i = last;
+      continue;
+    }
     if (a === "--xlm") {
       mode = "xlm";
       amount = rest[++i];
@@ -68,9 +76,7 @@ function parseCmdArgs(rest: string[]): SwapArgs {
       mode = "usdc";
       amount = rest[++i];
     } else if (a === "--slippage") {
-      slippage = parseFloat(rest[++i]);
-    } else if (a === "--yes" || a === "-y") {
-      yes = true;
+      slippage = Number(rest[++i]);
     } else if (!a.startsWith("--") && !amount) {
       mode = "xlm";
       amount = a;
@@ -94,6 +100,9 @@ function parseCmdArgs(rest: string[]): SwapArgs {
     process.exit(1);
   }
 
+  if (!Number.isFinite(slippage) || slippage < 0 || slippage >= 1) {
+    throw new Error("Slippage must be a fraction from 0 up to, but excluding, 1.");
+  }
   return { mode, amount, slippage, yes };
 }
 
@@ -143,6 +152,7 @@ export async function runSwap(inputs: RunInputs): Promise<void> {
   }
 
   let xlmAmount: string;
+  let maxXlmSpend: string;
   let usdcAmount: string;
   let hops: any[] = [];
   let opBuilder: any;
@@ -163,6 +173,7 @@ export async function runSwap(inputs: RunInputs): Promise<void> {
     )[0];
 
     xlmAmount = args.amount;
+    maxXlmSpend = xlmAmount;
     const quoted = parseFloat(best.destination_amount);
     usdcAmount = quoted.toFixed(7);
     const minUsdc = (quoted * (1 - args.slippage)).toFixed(7);
@@ -207,6 +218,7 @@ export async function runSwap(inputs: RunInputs): Promise<void> {
     const quoted = parseFloat(best.source_amount);
     xlmAmount = quoted.toFixed(7);
     const maxXlm = (quoted * (1 + args.slippage)).toFixed(7);
+    maxXlmSpend = maxXlm;
     hops = best.path;
 
     console.log("");
@@ -231,7 +243,7 @@ export async function runSwap(inputs: RunInputs): Promise<void> {
       });
   }
 
-  const xlmNum = parseFloat(xlmAmount);
+  const xlmNum = Number(maxXlmSpend);
   const usdcNum = parseFloat(usdcAmount);
   const isLarge =
     xlmNum >= LARGE_XLM_THRESHOLD || usdcNum >= LARGE_USDC_THRESHOLD;

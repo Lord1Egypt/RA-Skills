@@ -2,7 +2,18 @@
 
 Read when a first search found nothing useful, the owner gave known words, a date, a file type or a chat, or the answer needs more than one hit.
 
+## Contents
+
+[The question path in full](#the-question-path-in-full) ·
+[Finding an agreement, a document or meeting context](#finding-an-agreement-a-document-or-meeting-context) ·
+[Evidence for a chat brief](#evidence-for-a-chat-brief) · [Freshness and threads](#freshness-and-threads) ·
+[Conversations (threads by meaning)](#conversations-threads-by-meaning) · [Pictures](#pictures) ·
+[Commands](#commands) · [Saved searches and labels](#saved-searches-and-labels)
+
 ## The question path in full
+
+When `wcat` is installed, `wcat search all '<a few words>' --compact` comes first: it searches Telegram together with
+every other source. What follows is tg's own search, for when wcat is missing or the owner asks for tg alone.
 
 - **A question in the owner's own words starts with `tg personal search conversations '<question>'`** (who said,
   advised or sent what; a sentence, unsure wording, a name that may be misspelled, no chat named): it searches by
@@ -15,7 +26,7 @@ Read when a first search found nothing useful, the owner gave known words, a dat
   `from:me` in the query). A search that stops at its time limit answers `query.time-limit`: run it again with
   `--timeout 60s` before trying other words.
   **For known words, use `tg personal search messages`**: the messages kept on this machine plus Telegram's own
-  search. Add `--backend archive` when the owner wants nothing to leave the machine.
+  search. A find tagged `server` is not stored; `tg personal messages sync --query "<words>"` stores it. Add `--backend archive` when the owner wants nothing to leave the machine.
   `tg personal chats documents list CHAT_ID` shows documents linked in stored messages. Narrow with
   `search conversations` (by meaning) or `search topics`; every search lives under `tg personal search`.
   One chat is `chat:<chat>` in the query, dates are `date>=2026-10-01` or `date:7d` in the query (`--since-time` for

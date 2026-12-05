@@ -4,7 +4,7 @@
 
 只沉淀脱敏摘要、判断规则、路由和必要摘录；不复制官网大图、完整 FAQ 库、真实商户信息、订单号、用户标识或密钥。
 
-当前57份指定文档的逐页URL、原子reference与SHA-256关系见 `references/official-payment-page-lock.md`；活跃快照为 `2026-11-04`。既有51页中5份接入指引变化，其余46份字节不变，另新增6份出金来源；基础24 API共3,096条路径，累计追加13 API共436条，支付合计37 API / 3,532路径。
+2026-11-22 复核 62 份支付资料。既有 57 份与快照逐字节相同，新增 5 份。基础目录涵盖 24 API、3,096 条路径，追加目录涵盖 18 API、668 条路径，合计 42 API、3,764 条路径。各页 URL、原子参考和 SHA-256 见 `references/official-payment-page-lock.md`。
 
 ## 目录
 
@@ -24,8 +24,8 @@
 | 业务指引 | https://paas.huifu.com/open/service/guide/#/ | 2026-05-15 | 产品功能、商户材料、控台配置、业务开通、权限边界 | 李稼祥 | 配置清单、开通前置、人工升级材料 |
 | 联调攻略 | https://paas.huifu.com/open/service/develop/#/ | 2026-05-15 | 支付产品联调步骤、托管支付、分账、异步回调、常见接入顺序 | 李稼祥 | 方案卡、联调步骤、必测项、常见卡点 |
 | FAQ | https://paas.huifu.com/open/service/faq/#/ | 2026-05-15 | 高频错误、权限/配置/状态/流水/回调/签名问题 | 李稼祥 | 问题分类、排查顺序、修复建议、升级人工条件 |
-| API 文档 | https://paas.huifu.com/partners/lightning/、https://paas.huifu.com/partners/api/doc/ | 2026-11-04 | 基础44份，累计追加延时交易4、账户查询3和出金6份，共57份支付文档 | 李稼祥 | 字段差异刷新、接口新增/修改确认；逐页摘要见 `official-payment-page-lock.md` |
-| API 公共资料 | https://paas.huifu.com/partners/api/doc/csfl/api_csfl.md、https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md、https://paas.huifu.com/partners/api/doc/csfl/api_csfl_mcjs.md | 2026-07-29 | 基础参数入口、网关/业务返回码全集、名词解释 | 李稼祥 | 公共编码路由、返回码合并排查、术语释义；不计入本轮57份支付文档快照 |
+| API 文档 | https://paas.huifu.com/partners/lightning/、https://paas.huifu.com/partners/api/doc/ | 2026-11-22 | 基础44份、追加18份，共62份支付文档 | 李稼祥 | 字段差异刷新、接口新增/修改确认；逐页摘要见 `official-payment-page-lock.md` |
+| API 公共资料 | https://paas.huifu.com/partners/api/doc/csfl/api_csfl.md、https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md、https://paas.huifu.com/partners/api/doc/csfl/api_csfl_mcjs.md | 2026-07-29 | 基础参数入口、网关/业务返回码全集、名词解释 | 李稼祥 | 公共编码路由、返回码合并排查、术语释义；不计入本轮62份支付文档快照 |
 | 异步消息规范 | https://paas.huifu.com/partners/start/ybxx/jiekouguifan_ybxx.md | 2026-07-29 | 通知传输、验签、ACK、重试与幂等规则 | 李稼祥 | `notify_url` 通用处理；具体字段仍取接口页，聚合下单同时覆盖正扫和反扫通知 |
 | AI 技能包技术支持 | https://paas.huifu.com/docs/devtools/#/skillsv1_0?id=support | 2026-06-12 | 官方 AI 技能包技术支持联系方式 | 李稼祥 | 用户明确要求技术支持或本地排查仍解决不了时给出联系方式 |
 

@@ -32,7 +32,7 @@ def commands(root):
         cmd.add_argument("--operation-id", type=uuid.UUID)
     share = root.add_parser("sharing", help="Set one complete sharing policy")
     share.add_argument("site_id", type=uuid.UUID)
-    share.add_argument("value", choices=["public", "link", "password", "approval"])
+    share.add_argument("value", choices=["public", "link", "password", "approval", "onlyme"])
     share.add_argument("--password-file", type=__import__("pathlib").Path)
     share.add_argument("--revision", type=int, required=True)
 

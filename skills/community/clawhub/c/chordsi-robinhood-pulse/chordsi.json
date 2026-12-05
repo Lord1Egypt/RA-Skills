@@ -1,0 +1,40 @@
+{
+ "order": 56,
+ "name": "Robinhood Chain Pulse",
+ "category": "markets",
+ "summary": "Robinhood Chain's day in one answer: volume vs yesterday, the venue race, stock tokens, top tokens and movers.",
+ "icon": "M12 3 21 12 12 21 3 12Z M6.5 12h2.5l1.5-3.5 2.5 7 1.5-3.5h3",
+ "tile": "#0C0E0B",
+ "ink": "#836EF9",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/rh/overview",
+  "GET /v1/rh/venues",
+  "GET /v1/rh/tokens",
+  "GET /v1/rh/stocks"
+ ],
+ "also": [
+  "robinhood-movers",
+  "robinhood-big-trades",
+  "stock-tokens"
+ ],
+ "keywords": [
+  "robinhood",
+  "robinhood chain",
+  "rh",
+  "stock tokens",
+  "memes",
+  "uniswap",
+  "dex share",
+  "volume",
+  "daily brief",
+  "market pulse",
+  "active wallets",
+  "top tokens",
+  "movers"
+ ],
+ "example": {
+  "ask": "How is Robinhood Chain doing today vs yesterday?",
+  "run": "python3 scripts/robinhood_pulse.py"
+ }
+}

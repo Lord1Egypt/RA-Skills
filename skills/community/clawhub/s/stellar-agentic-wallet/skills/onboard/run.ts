@@ -21,8 +21,7 @@
  * Base flags (secret file, network, etc.) via parseBase.
  */
 
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { auditGitignore, type GitignoreStatus } from "../../scripts/src/wallet-gitignore.js";
 import { Keypair } from "@stellar/stellar-sdk";
 import { parseBase, type BaseConfig } from "../../scripts/src/cli-config.js";
 import {
@@ -33,6 +32,7 @@ import {
 import { readBalances, totalUsdc } from "../../scripts/src/balance.js";
 import { runAddTrustline } from "../check-balance/add-trustline.js";
 import { runSwap, type SwapArgs } from "../check-balance/swap-xlm-to-usdc.js";
+import { recordSwitch, takeSwitch, type SwitchValues } from "../../scripts/src/cli-switch.js";
 
 const TRUSTLINE_RESERVE_XLM = 0.5;
 const TXN_CUSHION_XLM = 0.1; // room for tx fees and a swap round-trip
@@ -48,16 +48,26 @@ interface CmdArgs {
 
 function parseCmdArgs(rest: string[]): CmdArgs {
   const a: CmdArgs = { setup: false, json: false, iKnow: false, yes: false };
+  const switches: SwitchValues = new Map();
   for (let i = 0; i < rest.length; i++) {
     const k = rest[i];
-    if (k === "--setup") a.setup = true;
-    else if (k === "--swap") {
+    const last =
+      takeSwitch(rest, i, ["--setup"], switches) ??
+      takeSwitch(rest, i, ["--i-know"], switches) ??
+      takeSwitch(rest, i, ["--yes", "-y"], switches);
+    if (last !== undefined) {
+      i = last;
+      continue;
+    }
+    if (k === "--swap") {
       a.swapXlm = parseFloat(rest[++i]);
-      a.setup = true;
+      // --swap implies --setup, so "--setup false --swap N" is a conflict.
+      recordSwitch(switches, "--setup", true);
     } else if (k === "--json") a.json = true;
-    else if (k === "--i-know") a.iKnow = true;
-    else if (k === "--yes" || k === "-y") a.yes = true;
   }
+  a.setup = switches.get("--setup") ?? false;
+  a.iKnow = switches.get("--i-know") ?? false;
+  a.yes = switches.get("--yes") ?? false;
   return a;
 }
 
@@ -94,76 +104,6 @@ async function promptYes(msg: string): Promise<boolean> {
   return /^y(es)?$/i.test(ans.trim());
 }
 
-
-/**
- * Walk up from `startDir` looking for a `.git` directory. Returns the
- * repo root or null if none found within 20 levels.
- */
-function findGitRoot(startDir: string): string | null {
-  let dir = path.resolve(startDir);
-  for (let i = 0; i < 20; i++) {
-    if (fs.existsSync(path.join(dir, ".git"))) return dir;
-    const parent = path.dirname(dir);
-    if (parent === dir) return null;
-    dir = parent;
-  }
-  return null;
-}
-
-function readGitignorePatterns(repoRoot: string): string[] {
-  const p = path.join(repoRoot, ".gitignore");
-  try {
-    return fs
-      .readFileSync(p, "utf8")
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith("#"));
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Lightweight gitignore check — matches a basename or literal path
- * against the patterns. Intentionally simple; full gitignore semantics
- * are not needed here, since we only care about a handful of known
- * secret-carrying filenames.
- */
-function isIgnored(filePath: string, repoRoot: string, patterns: string[]): boolean {
-  const rel = path.relative(repoRoot, filePath);
-  const base = path.basename(filePath);
-  for (const raw of patterns) {
-    const pat = raw.replace(/^\//, "").replace(/\/$/, "");
-    if (pat === base || pat === rel || pat === `*${path.extname(base)}`) return true;
-    // Simple glob: "*.env" style
-    if (pat.startsWith("*.") && base.endsWith(pat.slice(1))) return true;
-    if (pat.startsWith(".env") && base.startsWith(".env")) return true;
-  }
-  return false;
-}
-
-interface GitignoreStatus {
-  inRepo: boolean;
-  repoRoot: string | null;
-  unignored: string[];
-}
-
-function auditGitignore(secretSource: SecretSource): GitignoreStatus {
-  const candidates = [
-    secretSource.path,
-    path.join(path.dirname(secretSource.path), ".stellar-secret"),
-    path.join(path.dirname(secretSource.path), ".env"),
-    path.join(path.dirname(secretSource.path), ".env.prod"),
-  ].filter((p, i, arr) => arr.indexOf(p) === i && fs.existsSync(p));
-
-  const repoRoot = candidates.length > 0 ? findGitRoot(path.dirname(candidates[0])) : null;
-  if (!repoRoot) {
-    return { inRepo: false, repoRoot: null, unignored: [] };
-  }
-  const patterns = readGitignorePatterns(repoRoot);
-  const unignored = candidates.filter((c) => !isIgnored(c, repoRoot, patterns));
-  return { inRepo: true, repoRoot, unignored };
-}
 
 function buildChecks(opts: {
   secretSource: SecretSource;

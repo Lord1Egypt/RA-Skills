@@ -10,7 +10,7 @@ Lightning, o con una moneda nativa (ETH en Ethereum, Base o Arbitrum, BNB, SOL, 
 ## El comando de una sola línea
 
 ```bash
-npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID
+node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID
 ```
 
 Eso ejecuta por uno todos los pasos de abajo: elegir moneda, cotizar, crear,
@@ -22,7 +22,7 @@ billetera y el selector consultará los saldos y marcará cuáles se pueden paga
 Si ya se sabe qué moneda usar, se puede indicar y omitir la pregunta:
 
 ```bash
-npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID --with usdt-solana
+node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01YOURLINKID --with usdt-solana
 ```
 
 Monedas para `--with`: `usdt-solana`, `usdc-solana`, `usdt-bnb`, `usdc-bnb`, `usdt-ethereum`,
@@ -33,12 +33,13 @@ los agentes deben pasar siempre `--with`: el selector solo aparece en una
 terminal y no hay moneda por defecto.
 
 Una moneda nativa solo se ofrece cuando la cotización de la factura la incluye,
-para facturas de hasta $3,500 (ETH nativo en Ethereum: mínimo $1). Es exact-out:
+para facturas de hasta 10,000 créditos de OpenRouter (unos $10,500; POL: hasta
+$3,500; ETH nativo en Ethereum: mínimo $1). Es exact-out:
 envía exactamente la cantidad indicada antes de que termine el precio fijado
 (alrededor de una hora; el enlace de OpenRouter en sí se puede pagar durante
 unas 24 horas desde su creación), y guarda un poco de la misma moneda para el gas. El BTC
-on-chain y Tron no están soportados.
-ZEC en Zcash (Beta): usa https://checkout.rozo.ai/zec, esta CLI no crea órdenes en ZEC.
+en cadena, USDT/TRX en TRON, USDT/Gram en TON, USDC en Arc y USDC/USDT en Celo tienen rutas web dedicadas. Consulta https://docs.rozo.ai/start/accepted-currencies .
+ZEC en Zcash (Beta): usa https://checkout.rozo.ai/zec, para ZEC blindado (Beta) usa `--with zec --shielded` si la cotización lo ofrece y paga desde tu cartera Zcash.
 
 Por defecto solo imprime una dirección para pagar desde cualquier billetera: sin
 clave privada y sin configuración. Añadir `--send` únicamente si se quiere que la
@@ -50,9 +51,7 @@ conviene si algo sale mal o si se quiere automatizar por cuenta propia.
 
 ## Antes de empezar
 
-- **Node 18 o posterior** (`node -v`). No hay nada más que instalar: `npx`
-  descarga la CLI, y los `scripts/dist/*.js` del repositorio clonado son
-  paquetes autocontenidos.
+- Node.js 20.18 o posterior. Ejecuta la CLI incluida con Node desde el directorio verificado del skill.
 - **Una billetera** que tenga la moneda con la que se quiere pagar, en la cadena elegida.
 - **El enlace de Coinbase**, por ejemplo
   `https://payments.coinbase.com/payment-links/pl_01YOURLINKID`.

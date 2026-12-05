@@ -33,7 +33,9 @@
  */
 export function isAccessory(title) {
   const t = title || "";
-  return /\b(sd2vita|ps ?vita|card reader|lector de tarjetas|kartenhalter|card holder|card case|memory card case|extension cable|card to ms|adapter for (ps|nintendo|steam)|cr5400)\b/i.test(t);
+  return /\b(sd2vita|ps ?vita|card reader|lector de tarjetas|kartenhalter|card holder|card case|memory card case|extension cable|card to ms|adapter for (ps|nintendo|steam)|cr5400)\b/i.test(
+    t,
+  );
 }
 
 /**
@@ -45,7 +47,8 @@ export function parseCapacityGb(title) {
   if (!title) return null;
   if (isAccessory(title)) return null;
 
-  const SUPPORT_CTX = /(support[s]?|up to|hasta|compatible (with|con)|max(imum)?)\s*(micro\s?sd\w*\s*)?$/i;
+  const SUPPORT_CTX =
+    /(support[s]?|up to|hasta|compatible (with|con)|max(imum)?)\s*(micro\s?sd\w*\s*)?$/i;
   const notSupported = (m) => !SUPPORT_CTX.test(title.slice(Math.max(0, m.index - 28), m.index));
 
   const tb = [...title.matchAll(/(\d+(?:[.,]\d+)?)\s*TB\b/gi)].find(notSupported);
@@ -104,15 +107,33 @@ export function speedTier(marks, readMbs) {
     return { tier: 4, name: "Pro", why: "UHS-II or V60+: sustained high-bitrate video" };
   }
   if (app === "A2" && (video === "V30" || uhs === "U3")) {
-    return { tier: 3, name: "Fast", why: "A2 random IOPS + 30 MB/s sustained write — best for an OS disk" };
+    return {
+      tier: 3,
+      name: "Fast",
+      why: "A2 random IOPS + 30 MB/s sustained write — best for an OS disk",
+    };
   }
-  if (video === "V30" || uhs === "U3" || (readMbs && readMbs >= 150)) {
-    return { tier: 2, name: "Good", why: "30 MB/s sustained write — fine for 4K video, average for an OS" };
+  if (video === "V30" || uhs === "U3") {
+    return {
+      tier: 2,
+      name: "Good",
+      why: "30 MB/s sustained write — fine for 4K video, average for an OS",
+    };
   }
   if (app === "A1" || video === "V10" || uhs === "U1" || legacy === "C10") {
-    return { tier: 1, name: "Basic", why: "10 MB/s sustained write — photos and files, sluggish as an OS disk" };
+    return {
+      tier: 1,
+      name: "Basic",
+      why: "10 MB/s sustained write — photos and files, sluggish as an OS disk",
+    };
   }
-  return { tier: 0, name: "Unrated", why: "no speed class stated in the listing" };
+  return {
+    tier: 0,
+    name: "Unrated",
+    why: readMbs
+      ? `no speed class stated; ${readMbs} MB/s is a read speed and says nothing about writing`
+      : "no speed class stated in the listing",
+  };
 }
 
 /** One call: everything derivable from a listing title. */

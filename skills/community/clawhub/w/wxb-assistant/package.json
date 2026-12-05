@@ -1,6 +1,6 @@
 {
   "name": "wxb-assistant",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "旺小宝数据助手 - 查询金句、名片、客户、实时接待等数据",
   "main": "scripts/api-client.js",
   "scripts": {

@@ -25,3 +25,13 @@ nextrap-cli product search --size 5 -o json -- "$PRODUCT_NAME"
 <!-- slot: 主题 -->
 
 认证或业务错误按 [主文件的退出码说明](../SKILL.md#出错时如何继续) 处理。保留返回的错误文案和查询条件。
+
+## nextrap-cli product info
+
+用 `product search` 返回的产品 ID 查看基础信息。需要登录，是否可见由服务器判定。同名结果分别使用各自的 ID。
+
+```bash
+nextrap-cli product info "$PRODUCT_ID" -o json
+```
+
+`data` 包含 `id`、`product_name`、`product_name_en`、`createtime` 和 `is_public`。英文名称可能为空。产品 ID 保持字符串。

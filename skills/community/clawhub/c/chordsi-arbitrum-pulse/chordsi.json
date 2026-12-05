@@ -1,0 +1,37 @@
+{
+ "order": 47,
+ "name": "Arbitrum Pulse",
+ "category": "markets",
+ "summary": "Arbitrum One's day in one answer: volume vs yesterday, the venue race, top tokens and movers.",
+ "icon": "M12 3 21 12 12 21 3 12Z M6.5 12h2.5l1.5-3.5 2.5 7 1.5-3.5h3",
+ "tile": "#0C0E0B",
+ "ink": "#836EF9",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/chains/arbitrum/overview",
+  "GET /v1/chains/arbitrum/venues",
+  "GET /v1/chains/arbitrum/tokens",
+  "GET /v1/chains/arbitrum/prints"
+ ],
+ "also": [
+  "arbitrum-movers",
+  "arbitrum-big-trades"
+ ],
+ "keywords": [
+  "arbitrum",
+  "arb",
+  "arbitrum one",
+  "uniswap",
+  "dex share",
+  "volume",
+  "daily brief",
+  "market pulse",
+  "active wallets",
+  "top tokens",
+  "movers"
+ ],
+ "example": {
+  "ask": "How is Arbitrum doing today vs yesterday?",
+  "run": "python3 scripts/arbitrum_pulse.py"
+ }
+}

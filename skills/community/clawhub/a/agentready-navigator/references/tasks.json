@@ -1,0 +1,882 @@
+{
+  "schema_version": 1,
+  "snapshot_date": "2026-12-01",
+  "source": "https://agentready-tools.com/task.md",
+  "status": "snapshot_not_live_verified",
+  "tasks": [
+    {
+      "id": "book-restaurant",
+      "label": "Find or book a restaurant",
+      "aliases": [
+        "restaurant reservation",
+        "dinner booking"
+      ]
+    },
+    {
+      "id": "find-local-business",
+      "label": "Find a local business",
+      "aliases": [
+        "near me",
+        "business hours"
+      ]
+    },
+    {
+      "id": "check-weather",
+      "label": "Check the weather",
+      "keyless_action": "https://agentready-tools.com/do/weather.json?lat=<lat>&lon=<lon>&tz=<IANA zone>",
+      "aliases": [
+        "weather forecast",
+        "temperature"
+      ]
+    },
+    {
+      "id": "convert-currency",
+      "label": "Convert currency",
+      "keyless_action": "https://agentready-tools.com/do/currency.json?from=<ISO>&to=<ISO>&amount=<n>",
+      "aliases": [
+        "exchange rate",
+        "currency conversion",
+        "convert usd to ils",
+        "currency codes",
+        "currency converter no api key",
+        "no api key currency",
+        "usd to ils"
+      ]
+    },
+    {
+      "id": "track-parcel",
+      "label": "Track a parcel",
+      "keyless_action": "https://agentready-tools.com/do/track.json?number=<tracking number>",
+      "aliases": [
+        "track package",
+        "shipment status"
+      ]
+    },
+    {
+      "id": "compare-products",
+      "label": "Compare products",
+      "aliases": [
+        "product comparison",
+        "shop for"
+      ]
+    },
+    {
+      "id": "find-job",
+      "label": "Find a job",
+      "aliases": [
+        "job search",
+        "open roles"
+      ]
+    },
+    {
+      "id": "plan-trip",
+      "label": "Plan a trip",
+      "aliases": [
+        "travel itinerary",
+        "trip options"
+      ]
+    },
+    {
+      "id": "find-flight",
+      "label": "Find a flight",
+      "aliases": [
+        "flight search",
+        "airfare"
+      ]
+    },
+    {
+      "id": "find-hotel",
+      "label": "Find accommodation",
+      "aliases": [
+        "hotel search",
+        "places to stay"
+      ]
+    },
+    {
+      "id": "find-news",
+      "label": "Find current news",
+      "aliases": [
+        "latest news",
+        "current events"
+      ]
+    },
+    {
+      "id": "search-web",
+      "label": "Search the web",
+      "aliases": [
+        "web search",
+        "find a website"
+      ]
+    },
+    {
+      "id": "summarize-webpage",
+      "label": "Summarize a webpage",
+      "aliases": [
+        "read a page",
+        "web page summary"
+      ],
+      "hint": "one page; many pages: crawl-website; clicking or forms: browse-website"
+    },
+    {
+      "id": "crawl-website",
+      "label": "Crawl or scrape a website for an agent",
+      "aliases": [
+        "web scraping api",
+        "crawl a website",
+        "scrape a website",
+        "website to markdown",
+        "extract site content",
+        "website crawler for ai agents",
+        "crawl or scrape a website"
+      ]
+    },
+    {
+      "id": "extract-pdf-text",
+      "label": "Extract text from a document",
+      "aliases": [
+        "read PDF",
+        "document extraction",
+        "pdf tables",
+        "extract tables from a pdf",
+        "extract structured tables from a pdf",
+        "pdf table extraction",
+        "scanned PDF",
+        "OCR",
+        "image to text",
+        "PDF text",
+        "extract text from a PDF",
+        "extract text from a scanned PDF",
+        "scan a PDF",
+        "scanned document"
+      ],
+      "hint": "any document text; invoice or receipt fields: extract-invoice-fields"
+    },
+    {
+      "id": "extract-invoice-fields",
+      "label": "Extract fields from an invoice",
+      "aliases": [
+        "invoice OCR",
+        "read receipt"
+      ]
+    },
+    {
+      "id": "translate-text",
+      "label": "Translate text",
+      "aliases": [
+        "language translation",
+        "translate a document"
+      ]
+    },
+    {
+      "id": "transcribe-audio",
+      "label": "Transcribe audio",
+      "aliases": [
+        "speech to text",
+        "audio transcription"
+      ]
+    },
+    {
+      "id": "generate-speech",
+      "label": "Generate speech from text",
+      "aliases": [
+        "text to speech",
+        "ai voiceover",
+        "convert text to audio",
+        "tts"
+      ]
+    },
+    {
+      "id": "summarize-video",
+      "label": "Summarize a video",
+      "aliases": [
+        "video summary",
+        "video transcript"
+      ]
+    },
+    {
+      "id": "find-research-paper",
+      "label": "Find a research paper",
+      "aliases": [
+        "academic search",
+        "paper search",
+        "semantic scholar",
+        "semantic scholar api",
+        "semantic scholar mcp",
+        "semanticscholar python",
+        "arxiv papers",
+        "arxiv preprints",
+        "search arxiv",
+        "preprints"
+      ],
+      "brands": [
+        "arxiv",
+        "semantic scholar",
+        "semanticscholar",
+        "crossref",
+        "openalex",
+        "europe pmc",
+        "pubmed"
+      ],
+      "notes": [
+        {
+          "terms": [
+            "semantic scholar",
+            "semanticscholar"
+          ],
+          "text": "The Semantic Scholar Academic Graph API is a REST API. Its overview page calls it the Semantic Scholar REST API and does not mention an MCP server, so call the HTTP endpoints directly instead of looking for an MCP server.",
+          "source": "https://www.semanticscholar.org/product/api",
+          "checked": "2026-12-01"
+        }
+      ],
+      "hint": "locate papers; a cited summary: synthesize-research"
+    },
+    {
+      "id": "synthesize-research",
+      "label": "Synthesize research with cited sources",
+      "aliases": [
+        "research synthesis",
+        "literature review",
+        "summarize papers",
+        "compare studies"
+      ]
+    },
+    {
+      "id": "find-learning-resources",
+      "label": "Find free lessons and course materials",
+      "aliases": [
+        "find course materials",
+        "free online course",
+        "learn a topic",
+        "study materials"
+      ]
+    },
+    {
+      "id": "create-presentation",
+      "label": "Create an editable presentation",
+      "aliases": [
+        "create a presentation",
+        "make a slide deck",
+        "build slides",
+        "pitch deck",
+        "google slides deck",
+        "canva presentation"
+      ]
+    },
+    {
+      "id": "find-company-info",
+      "label": "Find company information",
+      "aliases": [
+        "company lookup",
+        "business research"
+      ]
+    },
+    {
+      "id": "check-calendar-availability",
+      "label": "Check calendar availability",
+      "aliases": [
+        "find a meeting time",
+        "calendar availability"
+      ]
+    },
+    {
+      "id": "schedule-meeting",
+      "label": "Schedule a meeting",
+      "aliases": [
+        "book a meeting",
+        "create calendar event"
+      ]
+    },
+    {
+      "id": "draft-email",
+      "label": "Draft an email",
+      "aliases": [
+        "write an email",
+        "compose message"
+      ]
+    },
+    {
+      "id": "send-email-api",
+      "label": "Send transactional email from an app",
+      "aliases": [
+        "transactional email API",
+        "send welcome email from code",
+        "password reset email",
+        "email API for Node app",
+        "SMTP alternative for app",
+        "transactional email",
+        "send email api",
+        "welcome email"
+      ]
+    },
+    {
+      "id": "manage-crm-contact",
+      "label": "Find or update a CRM contact",
+      "aliases": [
+        "CRM lookup",
+        "update contact"
+      ]
+    },
+    {
+      "id": "analyze-website-traffic",
+      "label": "Analyze website traffic",
+      "aliases": [
+        "web analytics",
+        "traffic report",
+        "traffic funnel",
+        "conversion funnel",
+        "funnel and conversion",
+        "product usage",
+        "product analytics",
+        "website usage",
+        "site usage",
+        "website analytics",
+        "analyze website usage"
+      ]
+    },
+    {
+      "id": "query-database",
+      "label": "Query structured data",
+      "aliases": [
+        "database query",
+        "data lookup",
+        "hosted postgres",
+        "postgres database",
+        "serverless database",
+        "hosted database"
+      ]
+    },
+    {
+      "id": "run-code",
+      "label": "Run a code snippet",
+      "aliases": [
+        "execute code",
+        "run script"
+      ]
+    },
+    {
+      "id": "deploy-website",
+      "label": "Deploy a website",
+      "aliases": [
+        "publish site",
+        "web deployment",
+        "host a static site",
+        "static site hosting",
+        "deploy a static site",
+        "host a website"
+      ]
+    },
+    {
+      "id": "check-service-status",
+      "label": "Check service status",
+      "aliases": [
+        "status page",
+        "service outage"
+      ]
+    },
+    {
+      "id": "search-code",
+      "label": "Search a code repository",
+      "aliases": [
+        "code search",
+        "find function"
+      ]
+    },
+    {
+      "id": "create-image",
+      "label": "Generate an image",
+      "aliases": [
+        "image generation",
+        "make an illustration"
+      ]
+    },
+    {
+      "id": "generate-video",
+      "label": "Generate a video from a prompt or image",
+      "aliases": [
+        "ai video generation",
+        "text to video",
+        "image to video",
+        "generate a video clip"
+      ],
+      "hint": "AI video model; video written as code: create-animated-video"
+    },
+    {
+      "id": "create-animated-video",
+      "label": "Create an animated video with code",
+      "aliases": [
+        "programmatic video",
+        "code driven animation",
+        "animated explainer video",
+        "math animation",
+        "remotion",
+        "manim",
+        "motion canvas"
+      ]
+    },
+    {
+      "id": "find-parking",
+      "label": "Find parking near a destination",
+      "aliases": [
+        "find car park",
+        "parking near restaurant",
+        "parking availability",
+        "parking garage near destination",
+        "parking reservation search"
+      ]
+    },
+    {
+      "id": "find-map-route",
+      "label": "Find a route",
+      "aliases": [
+        "directions",
+        "route planning"
+      ]
+    },
+    {
+      "id": "look-up-legal-information",
+      "label": "Find legal or government information",
+      "aliases": [
+        "regulation lookup",
+        "government information"
+      ]
+    },
+    {
+      "id": "look-up-health-information",
+      "label": "Find health information",
+      "aliases": [
+        "medical information search",
+        "health research",
+        "drug label",
+        "drug labels",
+        "clinical trial",
+        "clinical trials"
+      ]
+    },
+    {
+      "id": "check-flight-status",
+      "label": "Check flight status",
+      "aliases": [
+        "flight tracking",
+        "arrival status"
+      ]
+    },
+    {
+      "id": "track-flight-price",
+      "label": "Track a flight price",
+      "aliases": [
+        "flight price alert",
+        "fare tracking",
+        "airfare tracker"
+      ]
+    },
+    {
+      "id": "check-visa-requirements",
+      "label": "Check visa requirements",
+      "aliases": [
+        "visa requirements",
+        "entry requirements",
+        "do I need a visa"
+      ]
+    },
+    {
+      "id": "find-airport-transfer-or-car-rental",
+      "label": "Find an airport transfer or rental car",
+      "aliases": [
+        "airport transfer",
+        "car rental",
+        "rental car"
+      ]
+    },
+    {
+      "id": "manage-identity-access",
+      "label": "Check identity or access settings",
+      "aliases": [
+        "authentication setup",
+        "access policy",
+        "auth for agents",
+        "mcp authorization",
+        "oauth for mcp server",
+        "machine to machine auth",
+        "oauth",
+        "oauth login",
+        "add oauth login",
+        "add login",
+        "add auth",
+        "login for my app",
+        "sso"
+      ]
+    },
+    {
+      "id": "find-design-assets",
+      "label": "Find design assets or references",
+      "aliases": [
+        "design inspiration",
+        "UI assets",
+        "design asset",
+        "design assets",
+        "find a design asset",
+        "figma components",
+        "figma design"
+      ],
+      "brands": [
+        "figma",
+        "framer",
+        "storybook",
+        "chromatic",
+        "shadcn"
+      ]
+    },
+    {
+      "id": "search-social-posts",
+      "label": "Search public social posts",
+      "aliases": [
+        "social media search",
+        "public posts"
+      ]
+    },
+    {
+      "id": "find-crypto-data",
+      "label": "Find crypto or on-chain data",
+      "aliases": [
+        "token data",
+        "blockchain lookup",
+        "crypto prices",
+        "crypto price",
+        "onchain data",
+        "on-chain data",
+        "crypto prices and onchain data",
+        "crypto market data"
+      ]
+    },
+    {
+      "id": "browse-website",
+      "label": "Browse and act on a website",
+      "aliases": [
+        "browser automation",
+        "fill a web form",
+        "headless browser",
+        "cloud browser",
+        "cloudbrowser",
+        "hosted browser",
+        "playwright",
+        "remote browser",
+        "hosted browser for playwright",
+        "browser for playwright",
+        "playwright browser"
+      ]
+    },
+    {
+      "id": "call-llm",
+      "label": "Call or route an LLM",
+      "aliases": [
+        "llm api",
+        "ai gateway",
+        "model routing",
+        "llm gateway",
+        "llm router",
+        "model gateway"
+      ]
+    },
+    {
+      "id": "store-agent-memory",
+      "label": "Store and search agent memory",
+      "aliases": [
+        "vector database",
+        "semantic search",
+        "agent memory",
+        "vector store",
+        "store embeddings"
+      ]
+    },
+    {
+      "id": "accept-payment",
+      "label": "Accept or make a payment",
+      "aliases": [
+        "payment api",
+        "agent checkout",
+        "payment link",
+        "take payments",
+        "accept payments",
+        "merchant of record",
+        "customer payment"
+      ],
+      "brands": [
+        "gocardless",
+        "modern treasury"
+      ]
+    },
+    {
+      "id": "read-bank-data",
+      "label": "Read bank or accounting data",
+      "aliases": [
+        "open banking",
+        "accounting api",
+        "bank transactions",
+        "bank accounting api",
+        "bank accounting",
+        "connect a bank account",
+        "connect bank account",
+        "link a bank account",
+        "plaid bank accounts"
+      ],
+      "brands": [
+        "plaid",
+        "truelayer",
+        "codat",
+        "xero",
+        "quickbooks",
+        "freshbooks",
+        "gocardless",
+        "modern treasury"
+      ]
+    },
+    {
+      "id": "find-sales-leads",
+      "label": "Find sales leads",
+      "aliases": [
+        "lead generation",
+        "prospect list",
+        "contact finder"
+      ]
+    },
+    {
+      "id": "check-brokerage-account",
+      "label": "Check a brokerage account or place a trade",
+      "aliases": [
+        "brokerage api",
+        "stock trading api",
+        "portfolio positions",
+        "paper trading",
+        "alpaca paper trading"
+      ],
+      "brands": [
+        "alpaca",
+        "interactive brokers",
+        "ibkr",
+        "quantconnect"
+      ]
+    },
+    {
+      "id": "research-startups",
+      "label": "Research startups and investors",
+      "aliases": [
+        "startup funding",
+        "investor lookup",
+        "venture capital data",
+        "venture investment",
+        "venture investing",
+        "venture research"
+      ]
+    },
+    {
+      "id": "look-up-property",
+      "label": "Look up property data",
+      "aliases": [
+        "real estate data",
+        "property records",
+        "home value"
+      ]
+    },
+    {
+      "id": "build-mobile-app",
+      "label": "Build and ship a mobile app",
+      "aliases": [
+        "mobile app build",
+        "app store release",
+        "mobile ci"
+      ]
+    },
+    {
+      "id": "manage-team-workspace",
+      "label": "Manage team docs and tasks",
+      "aliases": [
+        "project management",
+        "team wiki",
+        "issue tracker"
+      ]
+    },
+    {
+      "id": "run-marketing-campaign",
+      "label": "Run or report on a marketing campaign",
+      "aliases": [
+        "email marketing",
+        "ad campaign report",
+        "newsletter",
+        "ads performance"
+      ]
+    },
+    {
+      "id": "delegate-to-agent",
+      "label": "Delegate a task to another agent",
+      "aliases": [
+        "call another agent",
+        "agent to agent",
+        "A2A",
+        "hand off a task"
+      ]
+    },
+    {
+      "id": "look-up-employee-info",
+      "label": "Look up employee or HR data",
+      "aliases": [
+        "hr api",
+        "employee directory",
+        "time off balance",
+        "hris"
+      ]
+    },
+    {
+      "id": "handle-support-ticket",
+      "label": "Look up or answer a support ticket",
+      "aliases": [
+        "support ticket",
+        "help desk",
+        "customer conversation",
+        "customer support"
+      ]
+    },
+    {
+      "id": "look-up-a-fact",
+      "label": "Look up a fact or compute an answer",
+      "aliases": [
+        "compute an answer",
+        "fact lookup",
+        "math question",
+        "unit conversion"
+      ],
+      "hint": "one fact or a calculation; open web results: search-web"
+    },
+    {
+      "id": "find-emails",
+      "label": "Find emails",
+      "aliases": [
+        "find gmail messages",
+        "search emails"
+      ]
+    },
+    {
+      "id": "retrieve-drive-document",
+      "label": "Find a Drive document",
+      "aliases": [
+        "find google drive file",
+        "retrieve drive document"
+      ]
+    },
+    {
+      "id": "edit-google-doc",
+      "label": "Read or edit a Google Doc",
+      "aliases": [
+        "edit google doc",
+        "draft google document"
+      ]
+    },
+    {
+      "id": "update-google-sheet",
+      "label": "Read or update a Google Sheet",
+      "aliases": [
+        "update google sheet",
+        "analyze spreadsheet"
+      ]
+    },
+    {
+      "id": "build-an-app",
+      "label": "Build an app",
+      "aliases": [
+        "Claude desktop app",
+        "install an artifact",
+        "application"
+      ],
+      "hint": "web or internal app; phone app stores: build-mobile-app"
+    },
+    {
+      "id": "discover-mobile-apps",
+      "label": "Discover or rank mobile apps",
+      "aliases": [
+        "app store search",
+        "mobile app rankings"
+      ]
+    },
+    {
+      "id": "automate-a-workflow",
+      "label": "Automate a workflow",
+      "aliases": [
+        "workflow automation",
+        "automate apps",
+        "run a scheduled job",
+        "cron job"
+      ]
+    },
+    {
+      "id": "track-issues",
+      "label": "Track issues and projects",
+      "aliases": [
+        "issue tracking",
+        "bug tracking",
+        "project management tool",
+        "jira",
+        "linear",
+        "create a ticket"
+      ]
+    },
+    {
+      "id": "trace-llm-app",
+      "label": "Trace an LLM app",
+      "aliases": [
+        "llm observability",
+        "agent tracing",
+        "llm tracing",
+        "prompt logging",
+        "evals and tracing",
+        "observability tracing"
+      ]
+    },
+    {
+      "id": "improve-agent-harness",
+      "label": "Improve an AI coding agent's harness",
+      "aliases": [
+        "improve agent harness",
+        "optimize coding agent setup",
+        "Claude Code session optimization",
+        "Codex session optimization",
+        "coding session token consumption",
+        "subagent work delegation",
+        "CLAUDE.md instructions",
+        "AGENTS.md instruction hygiene",
+        "skill versus MCP choice",
+        "MCP tool context overhead",
+        "coding session usage analysis",
+        "Claude Code lifecycle hooks",
+        "coding context management",
+        "parallel coding agent orchestration",
+        "optimize coding agent configuration",
+        "coding session consumption analysis",
+        "coding session cost analysis",
+        "Claude Code lifecycle automation",
+        "coding context compaction"
+      ]
+    },
+    {
+      "id": "get-stock-quote",
+      "label": "Get a stock quote or market data",
+      "aliases": [
+        "stock price",
+        "stock prices",
+        "stock quote",
+        "stock quotes",
+        "share price",
+        "share quote",
+        "ticker price",
+        "stock market data",
+        "market data",
+        "look up a stock price",
+        "equity quote"
+      ],
+      "bundled_only": true,
+      "brands": [
+        "alpha vantage",
+        "marketstack"
+      ]
+    }
+  ],
+  "keyless_actions_source": "https://agentready-tools.com/do.md"
+}

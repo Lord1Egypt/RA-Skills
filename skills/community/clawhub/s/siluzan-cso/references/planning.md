@@ -60,7 +60,7 @@
 - 营销目标
 - 核心产品
 - 目标市场
-- 关键节点或活动
+- 关键节点或活动。用户要按营销日历排期时，先读 `references/calendar.md` 再查 `calendar`，只把选定节点的 `name` 写入 `--key-events`。不要编造节日或展会，也不要把查到的节点全部塞进去。用户没提节点时，这一项留空，不要为了填它去查日历
 - 内容语调
 - 合作总月数（6 / 12 / 24）及合作开始月份
 
@@ -249,7 +249,7 @@ siluzan-cso planning enterprises --belong-to-id <组织归属ID>
 | `--marketing-goal`               | —    | 营销目标（自然语言描述）                                                                                                   |
 | `--key-products`                 | —    | 重点产品                                                                                                                   |
 | `--target-markets`               | —    | 目标市场 `string[]`：`全球` **单独选**；或从 `中亚`、`非洲`、`拉美`、`中东`、`独联体`、`东南亚` 多选（**不可与全球同选**） |
-| `--key-events`                   | —    | 重要节点/活动                                                                                                              |
+| `--key-events`                   | —    | 重要节点/活动，一段文本。来自营销日历时只用选定节点的 `name`（见 `references/calendar.md`），不要整表粘贴 |
 | `--content-tone`                 | —    | 内容风格（如「专业严肃」/「轻松活泼」）                                                                                    |
 | `--partnership-total-months`     | —    | 合作总月数：`6` / `12` / `24`（默认 12）                                                                                   |
 | `--partnership-start-year-month` | —    | 合作开始月份 `YYYY-MM`（与规划月相同时不会传给接口）                                                                       |

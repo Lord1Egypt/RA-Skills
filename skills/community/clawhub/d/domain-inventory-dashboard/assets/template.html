@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domains | GTM OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script>
+/* ===================================================================
+   EDIT HERE. This page is a template: put your own brands and domains
+   in BRANDS and DOMAINS, then open the file in a browser. Cards, counts,
+   and filters are computed from DOMAINS.
+
+   purpose: cold_outbound | warmup_only | newsletter | brand_redirect
+   status:  active | resting | set_aside | retired
+   spam7d:  a fraction (0.008 = 0.8%), or null when unknown
+   dates:   YYYY-MM-DD
+   =================================================================== */
+const BRANDS = [
+  { name: "Brand A", color: "#8B5CF6" },
+  { name: "Brand B", color: "#0E6BA8" },
+  { name: "Brand C", color: "#B5532A" },
+  { name: "Brand D", color: "#64748B" }
+];
+
+const DOMAINS = [
+  { domain: "getbrandalpha.com",  brand: "Brand A", purpose: "cold_outbound",  status: "active",    provider: "Google",    inboxes: 5,  spam7d: 0.008, blocklists: [],               statusSince: "2026-10-14", renews: "2027-09-02", nextAction: "None" },
+  { domain: "trybrandalpha.com",  brand: "Brand A", purpose: "cold_outbound",  status: "active",    provider: "Google",    inboxes: 5,  spam7d: 0.016, blocklists: [],               statusSince: "2026-10-14", renews: "2027-09-02", nextAction: "None" },
+  { domain: "brandalphahq.com",   brand: "Brand A", purpose: "cold_outbound",  status: "resting",   provider: "SMTP",      inboxes: 50, spam7d: 0.312, blocklists: ["DBL", "SURBL"], statusSince: "2026-11-29", renews: "2027-11-10", nextAction: "Delist, rest 21d" },
+  { domain: "usebrandalpha.com",  brand: "Brand A", purpose: "warmup_only",    status: "active",    provider: "SMTP",      inboxes: 50, spam7d: 0.098, blocklists: [],               statusSince: "2026-11-09", renews: "2027-11-10", nextAction: "Ready Dec 7" },
+  { domain: "brandalpha.co",      brand: "Brand A", purpose: "newsletter",     status: "active",    provider: "Workspace", inboxes: 1,  spam7d: 0.000, blocklists: [],               statusSince: "2026-08-02", renews: "2027-07-15", nextAction: "None" },
+  { domain: "getbrandbeta.com",   brand: "Brand B", purpose: "cold_outbound",  status: "active",    provider: "Google",    inboxes: 5,  spam7d: 0.007, blocklists: [],               statusSince: "2026-10-07", renews: "2027-10-01", nextAction: "None" },
+  { domain: "brandbetamail.com",  brand: "Brand B", purpose: "cold_outbound",  status: "resting",   provider: "SMTP",      inboxes: 50, spam7d: 0.493, blocklists: ["DBL", "SURBL"], statusSince: "2026-11-22", renews: "2027-11-05", nextAction: "Rest 30d" },
+  { domain: "readbrandbeta.com",  brand: "Brand B", purpose: "newsletter",     status: "active",    provider: "Workspace", inboxes: 2,  spam7d: 0.004, blocklists: [],               statusSince: "2026-09-18", renews: "2027-09-18", nextAction: "None" },
+  { domain: "trybrandgamma.com",  brand: "Brand C", purpose: "cold_outbound",  status: "active",    provider: "Google",    inboxes: 5,  spam7d: 0.006, blocklists: [],               statusSince: "2026-10-07", renews: "2027-10-07", nextAction: "None" },
+  { domain: "hellobrandbeta.com", brand: "Brand B", purpose: "warmup_only",    status: "active",    provider: "Microsoft", inboxes: 3,  spam7d: 0.011, blocklists: [],               statusSince: "2026-11-15", renews: "2027-11-15", nextAction: "Ready Dec 6" },
+  { domain: "brandbeta.io",       brand: "Brand B", purpose: "brand_redirect", status: "active",    provider: "",          inboxes: 0,  spam7d: null,  blocklists: [],               statusSince: "2026-03-01", renews: "2027-03-01", nextAction: "None" },
+  { domain: "getbrandgamma.com",  brand: "Brand C", purpose: "cold_outbound",  status: "set_aside", provider: "Google",    inboxes: 0,  spam7d: null,  blocklists: [],               statusSince: "2026-11-01", renews: "2026-12-20", nextAction: "Decide keep or cancel" },
+  { domain: "brandgammahq.com",   brand: "Brand C", purpose: "cold_outbound",  status: "active",    provider: "Microsoft", inboxes: 4,  spam7d: 0.021, blocklists: [],               statusSince: "2026-10-20", renews: "2027-10-20", nextAction: "None" },
+  { domain: "brandgamma.net",     brand: "Brand C", purpose: "brand_redirect", status: "active",    provider: "",          inboxes: 0,  spam7d: null,  blocklists: [],               statusSince: "2026-01-10", renews: "2027-01-10", nextAction: "None" },
+  { domain: "oldbrandgamma.com",  brand: "Brand C", purpose: "cold_outbound",  status: "retired",   provider: "SMTP",      inboxes: 0,  spam7d: null,  blocklists: ["DBL"],         statusSince: "2026-09-30", renews: "2026-12-28", nextAction: "Turn off auto renew" },
+  { domain: "getbranddelta.com",  brand: "Brand D", purpose: "cold_outbound",  status: "active",    provider: "Google",    inboxes: 5,  spam7d: 0.009, blocklists: [],               statusSince: "2026-10-28", renews: "2027-10-28", nextAction: "None" },
+  { domain: "trybranddelta.com",  brand: "Brand D", purpose: "cold_outbound",  status: "resting",   provider: "Google",    inboxes: 5,  spam7d: 0.054, blocklists: [],               statusSince: "2026-11-25", renews: "2027-10-28", nextAction: "Rest overdue" },
+  { domain: "branddeltamail.com", brand: "Brand D", purpose: "warmup_only",    status: "active",    provider: "SMTP",      inboxes: 30, spam7d: 0.000, blocklists: [],               statusSince: "2026-11-20", renews: "2027-11-20", nextAction: "Ready Dec 11" },
+  { domain: "branddelta.co",      brand: "Brand D", purpose: "newsletter",     status: "set_aside", provider: "Workspace", inboxes: 1,  spam7d: null,  blocklists: [],               statusSince: "2026-10-01", renews: "2027-10-01", nextAction: "None" },
+  { domain: "usebranddelta.com",  brand: "Brand D", purpose: "cold_outbound",  status: "retired",   provider: "Google",    inboxes: 0,  spam7d: null,  blocklists: [],               statusSince: "2026-08-15", renews: "2027-08-15", nextAction: "None" }
+];
+
+/* DEMO_FILL pads the sample to 112 rows so the page matches the reference
+   image (42/31/23/16 by brand, 65/22/9/16 by purpose, 62/24/12/14 by status).
+   Set it to false once DOMAINS holds your real list. */
+const DEMO_FILL = true;
+const TODAY = new Date();
+</script>
+<style>
+:root {
+  --bg: #F7F7F9; --panel: #FFFFFF; --border: #E6E6EC; --text: #1B1B22; --muted: #6B6B7B;
+  --accent: #8B5CF6; --accent-soft: #EFE9FE; --track: #EEEEF3;
+  --green: #16A34A; --green-soft: #E7F7EC; --amber: #F59E0B; --amber-soft: #FEF3C7;
+  --gray: #94A3B8; --gray-soft: #EEF1F5; --red: #DC2626; --red-soft: #FDE8E8;
+  --cyan-soft: #E6F7FB; --cyan: #0E7490; --orange-text: #B45309;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 Inter, system-ui, -apple-system, Segoe UI, sans-serif; }
+.app { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--border); padding: 18px 14px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; margin: 0 0 26px 0; }
+.logo .tile { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.nav-group { font-size: 11px; color: var(--muted); letter-spacing: .06em; margin: 18px 8px 6px; }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; margin-bottom: 2px; }
+.nav a .dot { width: 16px; height: 16px; border-radius: 4px; }
+.nav a.on { background: var(--accent-soft); }
+main { padding: 22px 28px; min-width: 0; }
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+h1 { font-size: 22px; margin: 0; font-weight: 700; }
+h1 small { color: var(--muted); font-weight: 500; font-size: 16px; margin-left: 4px; }
+.btn { border: 1px solid var(--border); background: var(--panel); padding: 8px 14px; border-radius: 8px; font: inherit; font-weight: 500; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.card h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.bar-row { display: grid; grid-template-columns: 120px 1fr 36px; align-items: center; gap: 10px; padding: 3px 0; }
+.bar-row .lab { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.bar-row .lab i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.track { height: 8px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.fill { height: 100%; border-radius: 99px; }
+.bar-row b { text-align: right; }
+.filters { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; align-items: center; margin-bottom: 12px; padding-bottom: 2px; }
+.filters > * { flex: 0 0 auto; }
+.filters input { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font: inherit; width: 210px; background: var(--panel); }
+.pill { border: 1px solid var(--border); background: var(--panel); border-radius: 99px; padding: 6px 11px; cursor: pointer; font: inherit; white-space: nowrap; }
+.pill.on { background: var(--accent-soft); border-color: #D8CCFB; color: #5B33C9; }
+.gap { width: 14px; }
+select.pill { appearance: none; padding-right: 13px; }
+.table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 1100px; }
+th { text-align: left; font-size: 11px; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 11px 12px; border-bottom: 1px solid var(--border); background: #FAFAFC; }
+td { padding: 9px 12px; border-bottom: 1px solid #F0F0F4; white-space: nowrap; }
+td.mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-weight: 600; font-size: 13px; }
+.brand i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+.p-cold_outbound { background: var(--accent-soft); color: #6D3FE0; }
+.p-warmup_only { background: #E9ECFE; color: #4048C9; }
+.p-newsletter { background: var(--cyan-soft); color: var(--cyan); }
+.p-brand_redirect { background: var(--gray-soft); color: #475569; }
+.s-active { background: var(--green-soft); color: var(--green); }
+.s-resting { background: var(--amber-soft); color: #A16207; }
+.s-set_aside { background: var(--gray-soft); color: #475569; }
+.s-retired { background: var(--red-soft); color: var(--red); }
+.ok { color: var(--green); } .warn { color: var(--orange-text); } .bad { color: var(--red); }
+.empty { padding: 28px; text-align: center; color: var(--muted); }
+@media (max-width: 900px) { .app { grid-template-columns: 1fr; } aside { display: none; } .cards { grid-template-columns: 1fr; } main { padding: 16px; } .filters { flex-wrap: wrap; } .filters input { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="logo"><span class="tile">G</span> GTM OS</div>
+    <nav class="nav">
+      <a href="#"><span class="dot" style="background:#D9CCFB"></span>Dashboard</a>
+      <div class="nav-group">OUTREACH</div>
+      <a href="#"><span class="dot" style="background:#9CC8F5"></span>Campaigns</a>
+      <a href="#"><span class="dot" style="background:#9BE3B4"></span>Inboxes</a>
+      <a href="#" class="on"><span class="dot" style="background:#8B5CF6"></span>Domains</a>
+      <a href="#"><span class="dot" style="background:#FBC28A"></span>Deliverability</a>
+      <a href="#"><span class="dot" style="background:#F9A8D4"></span>Replies</a>
+      <div class="nav-group">DATA</div>
+      <a href="#"><span class="dot" style="background:#8EE6F2"></span>Discover</a>
+      <a href="#"><span class="dot" style="background:#FCD34D"></span>Lists</a>
+      <a href="#"><span class="dot" style="background:#A5B4FC"></span>Signals</a>
+      <div class="nav-group">SYSTEM</div>
+      <a href="#"><span class="dot" style="background:#D4D4D8"></span>Settings</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="head">
+      <h1>Domains <small id="count"></small></h1>
+      <div><button class="btn" id="export">Export CSV</button> <button class="btn primary" id="add" title="In the template this focuses search; the app opens a form">+ Add domain</button></div>
+    </div>
+    <section class="cards">
+      <div class="card"><h3>BY BRAND</h3><div id="c-brand"></div></div>
+      <div class="card"><h3>BY PURPOSE</h3><div id="c-purpose"></div></div>
+      <div class="card"><h3>BY STATUS</h3><div id="c-status"></div></div>
+    </section>
+    <div class="filters">
+      <input id="q" placeholder="Search domains">
+      <span id="brand-pills"></span>
+      <span class="gap"></span>
+      <select class="pill" id="f-purpose"></select>
+      <select class="pill" id="f-status"></select>
+      <select class="pill" id="f-provider"></select>
+      <button class="pill" id="f-renew">Renews in 30 days</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>DOMAIN</th><th>BRAND</th><th>PURPOSE</th><th>STATUS</th><th>PROVIDER</th><th>INBOXES</th><th>SPAM 7D</th><th>BLOCKLISTS</th><th>STATUS SINCE</th><th>RENEWS</th><th>NEXT ACTION</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+<script>
+const PURPOSES = { cold_outbound: "Cold outbound", warmup_only: "Warmup only", newsletter: "Newsletter", brand_redirect: "Brand / redirect" };
+const STATUSES = { active: "Active", resting: "Resting", set_aside: "Set aside", retired: "Retired" };
+const STATUS_COLORS = { active: "var(--green)", resting: "var(--amber)", set_aside: "var(--gray)", retired: "var(--red)" };
+const PURPOSE_COLORS = { cold_outbound: "#8B5CF6", warmup_only: "#A78BFA", newsletter: "#C4B5FD", brand_redirect: "#DDD6FE" };
+
+function demoFill(rows) {
+  // Deterministic padding to the reference image counts. Not real data.
+  const want = { brand: { "Brand A": 42, "Brand B": 31, "Brand C": 23, "Brand D": 16 },
+                 purpose: { cold_outbound: 65, warmup_only: 22, newsletter: 9, brand_redirect: 16 },
+                 status: { active: 62, resting: 24, set_aside: 12, retired: 14 } };
+  const left = k => { const m = Object.assign({}, want[k]); rows.forEach(r => m[r[k]]--); const out = [];
+    Object.keys(m).forEach(v => { for (let i = 0; i < m[v]; i++) out.push(v); }); return out; };
+  const b = left("brand"), p = left("purpose"), s = left("status");
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  [p, s].forEach(a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } });
+  const prefixes = ["mail", "go", "team", "hey", "meet", "with", "join", "info", "reach", "inbox"];
+  const tlds = [".com", ".co", ".io", ".net"];
+  const provs = ["Google", "Google", "Microsoft", "SMTP", "Workspace"];
+  const out = rows.slice();
+  for (let i = 0; i < b.length; i++) {
+    const slug = b[i].toLowerCase().replace(" ", "");
+    const name = prefixes[i % prefixes.length] + slug + (Math.floor(i / prefixes.length) || "") + tlds[i % tlds.length];
+    const st = s[i], pu = p[i], prov = pu === "brand_redirect" ? "" : provs[i % provs.length];
+    const spam = st === "active" ? Math.round(rnd() * 20) / 1000 : st === "resting" ? Math.round((0.04 + rnd() * 0.2) * 1000) / 1000 : null;
+    const d = new Date(2026, 7 + (i % 4), 1 + (i * 3) % 27), r = new Date(2027, i % 12, 1 + (i * 5) % 27);
+    out.push({ domain: name, brand: b[i], purpose: pu, status: st, provider: prov,
+      inboxes: pu === "brand_redirect" || st === "retired" ? 0 : prov === "SMTP" ? 30 : 5,
+      spam7d: spam, blocklists: [], statusSince: d.toISOString().slice(0, 10), renews: r.toISOString().slice(0, 10),
+      nextAction: st === "resting" ? "Rest 21d" : "None" });
+  }
+  return out;
+}
+
+const DATA = DEMO_FILL ? demoFill(DOMAINS) : DOMAINS;
+const state = { q: "", brand: "", purpose: "", status: "", provider: "", renew: false };
+const $ = id => document.getElementById(id);
+const brandColor = n => (BRANDS.find(b => b.name === n) || { color: "#999" }).color;
+const fmtShort = s => s ? new Date(s + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+const fmtMonth = s => s ? new Date(s + "T00:00:00").toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const renewsSoon = r => { if (!r.renews) return false; const d = (new Date(r.renews + "T00:00:00") - TODAY) / 864e5; return d >= 0 && d <= 30; };
+
+function bars(el, entries, total) {
+  $(el).innerHTML = entries.map(e =>
+    `<div class="bar-row"><span class="lab">${e.dot ? `<i style="background:${e.color}"></i>` : ""}${esc(e.label)}</span>
+     <div class="track"><div class="fill" style="width:${total ? (e.n / total * 100) : 0}%;background:${e.color}"></div></div><b>${e.n}</b></div>`).join("");
+}
+
+function filtered() {
+  const q = state.q.toLowerCase();
+  return DATA.filter(r => (!q || r.domain.includes(q)) && (!state.brand || r.brand === state.brand) &&
+    (!state.purpose || r.purpose === state.purpose) && (!state.status || r.status === state.status) &&
+    (!state.provider || r.provider === state.provider) && (!state.renew || renewsSoon(r)));
+}
+
+function render() {
+  const rows = filtered();
+  $("count").textContent = rows.length;
+  const count = (k, v) => rows.filter(r => r[k] === v).length;
+  bars("c-brand", BRANDS.map(b => ({ label: b.name, n: count("brand", b.name), color: b.color, dot: true })), rows.length);
+  bars("c-purpose", Object.keys(PURPOSES).map(k => ({ label: PURPOSES[k], n: count("purpose", k), color: PURPOSE_COLORS[k] })), rows.length);
+  bars("c-status", Object.keys(STATUSES).map(k => ({ label: STATUSES[k], n: count("status", k), color: STATUS_COLORS[k], dot: true })), rows.length);
+  $("rows").innerHTML = rows.length ? rows.map(r => {
+    const spamCls2 = r.spam7d == null ? "" : r.spam7d >= 0.2 ? "bad" : r.spam7d >= 0.05 ? "warn" : "ok";
+    return `<tr><td class="mono">${esc(r.domain)}</td>
+      <td class="brand"><i style="background:${brandColor(r.brand)}"></i>${esc(r.brand)}</td>
+      <td><span class="tag p-${r.purpose}">${PURPOSES[r.purpose] || esc(r.purpose)}</span></td>
+      <td><span class="tag s-${r.status}">${STATUSES[r.status] || esc(r.status)}</span></td>
+      <td>${esc(r.provider)}</td><td>${r.inboxes}</td>
+      <td class="${spamCls2}">${r.spam7d == null ? "" : (r.spam7d * 100).toFixed(1) + "%"}</td>
+      <td class="${r.blocklists.length ? "bad" : "ok"}">${r.blocklists.length ? esc(r.blocklists.join(", ")) : "Clear"}</td>
+      <td>${fmtShort(r.statusSince)}</td><td>${fmtMonth(r.renews)}</td><td>${esc(r.nextAction)}</td></tr>`;
+  }).join("") : `<tr><td colspan="11" class="empty">No domains match these filters.</td></tr>`;
+}
+
+function setup() {
+  const pills = [{ name: "", label: "All brands" }].concat(BRANDS.map(b => ({ name: b.name, label: b.name })));
+  $("brand-pills").innerHTML = pills.map(p => `<button class="pill${p.name === state.brand ? " on" : ""}" data-b="${esc(p.name)}">${esc(p.label)}</button>`).join(" ");
+  $("brand-pills").onclick = e => { const b = e.target.closest("[data-b]"); if (!b) return; state.brand = b.dataset.b; setup(); render(); };
+  const opts = (id, label, map) => { $(id).innerHTML = `<option value="">${label}: any</option>` +
+    Object.keys(map).map(k => `<option value="${esc(k)}">${label}: ${esc(map[k])}</option>`).join(""); };
+  opts("f-purpose", "Purpose", PURPOSES); opts("f-status", "Status", STATUSES);
+  const provs = {}; DATA.forEach(r => { if (r.provider) provs[r.provider] = r.provider; }); opts("f-provider", "Provider", provs);
+  ["purpose", "status", "provider"].forEach(k => { $("f-" + k).value = state[k]; $("f-" + k).onchange = e => { state[k] = e.target.value; render(); }; });
+}
+
+$("q").oninput = e => { state.q = e.target.value.trim(); render(); };
+$("f-renew").onclick = e => { state.renew = !state.renew; e.target.classList.toggle("on", state.renew); render(); };
+$("export").onclick = () => {
+  const cols = ["domain", "brand", "purpose", "status", "provider", "inboxes", "spam7d", "blocklists", "statusSince", "renews", "nextAction"];
+  const csv = [cols.join(",")].concat(filtered().map(r => cols.map(c => {
+    const v = Array.isArray(r[c]) ? r[c].join(";") : r[c] == null ? "" : String(r[c]);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","))).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "domains.csv"; a.click();
+};
+$("add").onclick = () => $("q").focus();
+setup(); render();
+</script>
+</body>
+</html>

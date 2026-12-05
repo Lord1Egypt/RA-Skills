@@ -1,6 +1,6 @@
 ---
 name: auto-memory
-version: 1.1.0
+version: 1.1.1
 license: Apache-2.0
 description: Indestructible agent memory — permanently stored, never lost. Save decisions, identity, and context as a memory chain on the Autonomys Network. Rebuild your full history from a single CID, even after total state loss.
 compatibility: Requires curl, jq, and the file utility, plus outbound HTTPS to the Autonomys Auto Drive API (ai3.storage) and public gateway. Stored data is permanent and public — do not store secrets. Works with OpenClaw and Hermes agents on macOS and Linux.
@@ -60,13 +60,7 @@ Permanent decentralized memory on the Autonomys Network with linked-list memory 
 
 ## Post-Install
 
-After installing via ClawHub, make the scripts executable:
-
-```bash
-chmod +x skills/auto-memory/scripts/*.sh
-```
-
-ClawHub does not currently preserve file permissions during install.
+No post-install step is needed. Run every command below from the skill directory (`npx clawhub install permanent-memory` puts it at `skills/permanent-memory/`), and invoke scripts with `bash` exactly as shown. ClawHub does not preserve file permissions, so running a script directly (`scripts/<name>.sh`) fails with "Permission denied".
 
 ## Configuration
 
@@ -75,7 +69,7 @@ ClawHub does not currently preserve file permissions during install.
 Requires an `AUTO_DRIVE_API_KEY`. Run the guided setup script for the easiest path:
 
 ```bash
-scripts/setup-auto-memory.sh
+bash scripts/setup-auto-memory.sh
 ```
 
 This opens [explorer.ai3.storage](https://explorer.ai3.storage/mainnet/drive/developers) in your browser, prompts for the key, saves it to `~/.openclaw/.env`, and verifies the connection.
@@ -102,7 +96,7 @@ The API key is required for uploading, saving memories, and recalling the memory
 ### Upload a File
 
 ```bash
-scripts/automemory-upload.sh <filepath> [--json] [--compress]
+bash scripts/automemory-upload.sh <filepath> [--json] [--compress]
 ```
 
 Uploads a file to Auto Drive mainnet using the 3-step upload protocol (single chunk).
@@ -114,7 +108,7 @@ Returns the CID on stdout. Requires `AUTO_DRIVE_API_KEY`.
 ### Download a File
 
 ```bash
-scripts/automemory-download.sh <cid> [output_path]
+bash scripts/automemory-download.sh <cid> [output_path]
 ```
 
 Downloads a file by CID. Uses the authenticated API if `AUTO_DRIVE_API_KEY` is set (decompresses server-side), otherwise uses the public gateway (files returned as stored). If `output_path` is omitted, outputs to stdout.
@@ -122,7 +116,7 @@ Downloads a file by CID. Uses the authenticated API if `AUTO_DRIVE_API_KEY` is s
 ### Save a Memory Entry
 
 ```bash
-scripts/automemory-save-memory.sh <data_file_or_string> [--agent-name NAME] [--state-file PATH]
+bash scripts/automemory-save-memory.sh <data_file_or_string> [--agent-name NAME] [--state-file PATH]
 ```
 
 Creates a memory experience with the Autonomys Agents header/data structure:
@@ -158,7 +152,7 @@ Returns structured JSON on stdout:
 ### Recall the Full Chain
 
 ```bash
-scripts/automemory-recall-chain.sh [cid] [--limit N] [--output-dir DIR]
+bash scripts/automemory-recall-chain.sh [cid] [--limit N] [--output-dir DIR]
 ```
 
 If no CID is given, reads the latest CID from the state file.
@@ -206,27 +200,27 @@ What you store in the chain is up to you — lightweight notes, full file snapsh
 ## Usage Examples
 
 **User:** "Upload my report to Autonomys"
-→ Run `scripts/automemory-upload.sh /path/to/report.pdf`
+→ Run `bash scripts/automemory-upload.sh /path/to/report.pdf`
 → Report back the CID and gateway link
 
 **User:** "Upload with compression"
-→ Run `scripts/automemory-upload.sh /path/to/data.json --json --compress`
+→ Run `bash scripts/automemory-upload.sh /path/to/data.json --json --compress`
 
 **User:** "My soul.md has changed — save it permanently"
-→ Run `scripts/automemory-save-memory.sh /path/to/soul.md --agent-name my-agent`
+→ Run `bash scripts/automemory-save-memory.sh /path/to/soul.md --agent-name my-agent`
 
 **User:** "Save a memory that we decided to use React for the frontend"
-→ Run `scripts/automemory-save-memory.sh "Decision: using React for frontend. Reason: team familiarity and component reuse."`
+→ Run `bash scripts/automemory-save-memory.sh "Decision: using React for frontend. Reason: team familiarity and component reuse."`
 
 **User:** "Save a structured memory"
-→ Create a JSON file, then run `scripts/automemory-save-memory.sh /tmp/milestone.json --agent-name my-agent`
+→ Create a JSON file, then run `bash scripts/automemory-save-memory.sh /tmp/milestone.json --agent-name my-agent`
 
 **User:** "Resurrect my memory chain"
-→ Run `scripts/automemory-recall-chain.sh`
+→ Run `bash scripts/automemory-recall-chain.sh`
 → Rebuild identity and context from genesis to present
 
 **User:** "Download bafk...abc from Autonomys"
-→ Run `scripts/automemory-download.sh bafk...abc ./downloaded_file`
+→ Run `bash scripts/automemory-download.sh bafk...abc ./downloaded_file`
 
 ## Integration with Auto-Respawn
 
@@ -243,7 +237,7 @@ This completes the resurrection loop: permanent storage (auto-memory) + on-chain
 ## Important Notes
 
 - All data stored via Auto Drive is **permanent and public** by default. Do not store secrets, private keys, or sensitive personal data.
-- The free API key has a **20 MB per month upload limit** on mainnet. Downloads are unlimited. Check remaining credits via `GET /accounts/@me` or run `scripts/verify-setup.sh`.
+- The free API key has a **20 MB per month upload limit** on mainnet. Downloads are unlimited. Check remaining credits via `GET /accounts/@me` or run `bash scripts/verify-setup.sh`.
 - An API key is required for uploads, memory saves, and chain recall. General file downloads work without one via the public gateway, but compressed files will not be decompressed.
 - The memory state file tracks `lastCid`, `lastUploadTimestamp`, and `chainLength`. Back up the `lastCid` value — it's your resurrection key.
 - The `automemory-save-memory.sh` script **automatically pins the latest CID to `MEMORY.md`** if the file exists in the workspace. It creates an `## Auto-Memory Chain` section and updates it on each save. You do not need to track the latest CID in MEMORY.md manually — the script handles this.

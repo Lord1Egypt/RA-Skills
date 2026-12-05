@@ -4,6 +4,37 @@ Version history of this skill. Current version is recorded in SKILL.md front mat
 
 ## Changelog
 
+### v4.0.3 (2026-12-04) — 修正 #78 处置：3.15 有**两种来源**，「删残留目录」不是万能
+
+- 🟡 **新事实（issue #78 comments 2 → 4，均 2026-12-03，第三方）**：
+  - `Oleksandr-Bondarchuk` 16:07：*"Same issue for me and it's working only with Python 3.13"*，Blender 5.3.0 / Claude 18.19841.1 / macOS 26.7.3（M3 2024），*"Delete all and reinstall not working too"*。
+  - `Jason-Hulbert` 18:54：与维护者**同机同版本**（Claude Desktop 7.37095.0 / macOS 27.2.1）仍复现；差异在 **uv 选哪个 Python** —— bundle `requires-python` = `>=3.10` **无上界** → 无更老 Python 时 uv 下载 **CPython 3.15.2**（`uv-runtime/python` **只含 3.15.2、安装时创建**）；`rpds-py==0.30.0` wheel 仅 **cp310–cp314** → 3.15 走 sdist → **PyO3 0.27.2 拒 3.15**。
+- 🧪 **复现**：`uv sync --python 3.15` → `error: Failed to build rpds-py==0.30.0` + `the configured Python version (3.15) is newer than PyO3's maximum supported version (3.14)`。
+- 🛠 **修复**：`uv lock --upgrade-package rpds-py` —— uv 按 Python 版本拆条目（3.10 保留 0.30.0，3.11+ 用 **2026.9.1** 带 cp315 wheel）→ `uv sync --python 3.15` 免编译、`blender-mcp --help` 正常；并提示**连接器目录若仍发旧 bundle 需官方重新发布**。
+- 🧠 **归因再修正**：v4.0.2 的「3.15 只是残留 `uv-runtime`」**不完整** —— 残留 / 全新安装被拉最新 **两种形态并存**；「删目录重装」只能当**定性步骤**，不是唯一处置。
+- 🛠 **排障表该行改写**：现象栏补两种来源 + 复现命令 + 社区修复；处置顺序 = 先定性 → 用户侧 3.13/3.14 → 打包侧 `uv lock --upgrade-package rpds-py` → `requires-python < 3.15` → 核对 bundle 版本。
+- ⚠️ **仍无官方修复版本**：issue open（comments 4）、releases 6 条（最新 **v1.0.3**）、open PR 5 条全未合并 → 措辞保持「社区定位、非官方修复」。
+- 📌 **MCP 仓库快照**（2026-12-04 10:0x）：stars **41** / forks **46** / watchers **14** / `open_issues_count` **33** / `open_pr_counter` **5** / releases **6** / `updated_at` 2026-09-29 / `licenses ['GPL-3.0']` —— 与 12-03 逐字段相同。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / 本 Changelog = **4.0.3**
+
+### v4.0.2 (2026-12-02) — 修正 #78 归因：不是「客户端必带 3.15」，而是连接器目录里**残留的 `uv-runtime`**
+
+- 🟡 **新事实（官方维护者回帖，2026-12-01T15:49 / 15:56 +01:00，issue #78）**：`dfelinto` 在 **Claude Desktop 7.37095.0 / macOS 27.2.1** 上用 **Blender MCP 1.0.3（手动安装）**与 **1.0.1（经 Claude 连接器目录）都复现不了**；他的 `~/Library/Application Support/Claude/uv-runtime/python` 下是 **`cpython-3.14.3`**。随后他**全新安装一次 Claude Desktop 也正常，并且全新安装后 `uv-runtime` 目录根本不存在**。
+- 🧠 **归因修正**：v4.0.1 写的是「客户端自带解释器太新（CPython 3.15.2）」—— 这只能算**现象**。维护者的三条观测合起来指向**残留/陈旧的 `uv-runtime`**（旧版本装的 Python 3.15 留在磁盘上被复用），**不是新装客户端的默认行为**。判别方法：看该目录存不存在、里面是哪个 `cpython-*`；干净环境应无此目录或为 3.14.x。
+- 🛠 **排障表该行已重写**：处置首要步骤从「放 `.python-version`」改为「**先查/删残留 `uv-runtime`**（macOS `~/Library/Application Support/Claude/uv-runtime/python`；Windows `%APPDATA%\Claude\uv-runtime`，⚠️ Windows 路径本机未实测）→ 重装扩展」，其余三级（`.python-version` / `requires-python < 3.15` / 选有 cp315 wheel 的 `rpds-py`）保留为兜底；仍是**五套根因**之一，与 #67（TLS 拦下载）/#56·#65（SAC 拦签名）/#58·#60（`stdin` 死锁）/#72（抢 9876）判据不同。
+- ⚠️ **维护者只回了"复现不了 + 干净安装可用"，未给出官方修复版本**；issue 仍 open（comments 2），`releases` 仍 6 条 / 最新 **v1.0.3**、open PR 5 条全未合并 → **不改分发渠道、不改推荐安装方式**。
+- 📌 **MCP 仓库快照**（2026-12-02 10:0x Gitea API）：`open_issues_count` **33**（无新增）/ stars **41** / forks **46** / watchers **14** / open PR **5** 全未合并（#68 / #66 / #48 `mergeable: true`，#47 / #43 `false`）/ releases **6 条 / 最新仍 v1.0.3** / `licenses ['GPL-3.0']` / `updated_at` 2026-09-29。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / 本 Changelog = **4.0.2**
+
+### v4.0.1 (2026-12-01) — 第五套安装失败根因：客户端 Python 3.15 + `rpds-py` 无 cp315 wheel（官方 issue #78）
+
+- 🟡 **新事实**（官方 issue **#78**「Blender MCP extension fails to install from the Claude Desktop connector directory on macOS: Python 3.15 runtime, rpds-py build error」，2026-11-30T20:30+01:00，`Youheng-Liu`，0 评论、无 label）：Claude Desktop 从**连接器目录**装 "Blender" 扩展时 `uv exited with code 1: Failed to build rpds-py==0.30.0` —— 该版本**没有 cp315 wheel**，uv 下载 Rust 现场编译，而 **PyO3 0.27.2 报 `the configured Python version (3.15) is newer than PyO3's maximum supported version (3.14)`**。依赖链 `blender-mcp(v1.0.0) → mcp(1.27.0) → jsonschema(4.26.0) → rpds-py(0.30.0)`。
+- 🧪 **报告者可复现的对照**：同一包在 `dbbf836` 上加一个 `.python-version`（`3.13`）后，用独立 uv 解析 **Python 3.13.17 + rpds-py 2026.9.1 + mcp 1.30.0**，`blender-mcp --help` 正常；并观察到 **连接器目录里服务仍是 v1.0.0，而仓库已到 1.0.2**，怀疑目录里还是旧 bundle。
+- ⚠️ **必须与既有四套根因区分**（此前一直是「四条」）：#58/#60 = `stdin` 未传 → Windows 死锁（PR #48 未合并）；#69 = Store 版 launcher 丢 stdout；#72 = add-on 在 background 模式抢 9876 + 非守护线程；#67 = TLS 信任链拦截**下载**；**#78 = 下载成功但编译期 Python 版本过新**。排障顺序：先看日志有没有 `UnknownIssuer`（→ #67）→ 有 `Failed to build`（→ #78）→ 都没有再查端口/`stdin`/launcher。
+- 🛠 **排障表新增 1 行**（`references/troubleshooting.md`，紧跟 #67 那行 TLS 条目以免混淆），处置按优先序给出：`.python-version`=`3.13` / `requires-python < 3.15` + `manifest.json compatibility.runtimes.python` / 选有 cp315 wheel 的 `rpds-py` / 核对连接器目录包版本。
+- 📌 **MCP 仓库快照**（2026-12-01 10:0x Gitea API）：`open_issues_count` **32 → 33（+1 = #78）**；stars **41** / forks **46** / watchers **14** / open PR **5** 全未合并（#68 / #66 / #48 `mergeable: true`，#47 / #43 `false`）/ releases **6 条 / 最新仍 v1.0.3** / `licenses ['GPL-3.0']` / `updated_at` 2026-09-29。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / 本 Changelog = **4.0.1**
+
 ### v4.0.0 (2026-11-18) — 合并美术生产管线：从「连上 Blender」扩到「交付资产」
 
 - 🟢 **原独立技能 `blender-art-pipeline` 整体并入本技能**（用户要求；不再维护两个技能，避免双真身漂移）。15 篇章节落成 `references/art-*.md`：`art-standards` `art-pipeline` `art-modeling` `art-uv-texture` `art-materials-lookdev` `art-lighting-render` `art-rig-anim` `art-gn-vfx-sim` `art-optimize-export` `art-qa` `art-reference-match` `art-style-recipes` `art-mcp-execution` `art-coverage-map` `art-NOTICE`（合计 ≈104 KB）。

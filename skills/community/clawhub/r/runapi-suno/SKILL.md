@@ -118,12 +118,7 @@ Use this route only for application or production-code integration. Open the cur
 - SDK integration: https://github.com/runapi-ai/suno-sdk
 
 ## Variants
-- `suno-v4`: https://runapi.ai/models/suno/v4.md
-- `suno-v4.5`: https://runapi.ai/models/suno/v4.5.md
-- `suno-v4.5-all`: https://runapi.ai/models/suno/v4.5-all.md
-- `suno-v4.5-plus`: https://runapi.ai/models/suno/v4.5-plus.md
-- `suno-v5`: https://runapi.ai/models/suno/v5.md
-- `suno-v5.5`: https://runapi.ai/models/suno/v5.5.md
+- `suno-speech`: https://runapi.ai/models/suno/speech.md
 - `suno-v6`: https://runapi.ai/models/suno/v6.md
 - `suno-v6-mini`: https://runapi.ai/models/suno/v6-mini.md
 - `suno-v6-wild`: https://runapi.ai/models/suno/v6-wild.md

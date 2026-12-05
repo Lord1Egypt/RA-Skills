@@ -16,12 +16,26 @@ When the connected schema advertises them, map P1 to
 `family: smart_mesh`. Keep the user's explicit topology and face count.
 Consult the schema if an advertised version differs.
 
-The three modeling tools require explicit `family`, `model_version`, and `texture`. Choose a family and version that meet the request. The current contract pairs HD with releases such as `v3.1-20260211` and Smart Mesh with releases such as `Nexus-v2.0-20260801`. Confirm the connected schema and version-specific constraints. In particular:
+The three modeling tools require explicit `family`, `model_version`, and `texture`. Choose a family and version that meet the request. The current contract pairs HD with releases such as `v3.5-20261108`, `v3.1-20260211`, `v3.0-20250812`, and `v2.5-20250123`, and Smart Mesh with `Nexus-v2.0-20260801` (P2) and `Nexus-v1.0-20260214` (P1). Confirm the connected schema and version-specific constraints. In particular:
 
-- Use the live `face_limit` guidance for the chosen family, version, topology and quality. The minimum is 500. If omitted, MCP requests the applicable HD maximum; Smart Mesh uses the downstream default of 500. For a low-poly asset or a downstream topology budget, set an explicit supported limit. A requested limit does not guarantee a particular output face count. HD allows 50,000 quad, 1,000,000 standard triangle, or 2,000,000 detailed triangle faces (v3.1). Smart Mesh Nexus v1 allows 20,000 triangle faces. Nexus v2 allows 25,000 quad or 50,000 triangle faces. Set `quad` explicitly when topology matters. Ask which constraint can change if the requested count is outside the allowed range.
+- Use the `face_limit`, topology (`quad`), and `geometry_quality` defaults and ranges below. A requested `face_limit` is a target budget, not a guaranteed output face count. When `face_limit` is omitted on a known version, MCP fills the documented default below. For a low-poly asset or a specific downstream topology budget, set an explicit supported `face_limit` and `quad`. Ask which constraint can change if the requested count is outside the allowed range.
+
+| Model (`model_version`) | Family | Topology (`quad`) | `geometry_quality` | Default `face_limit` | Allowed `face_limit` range |
+| --- | --- | --- | --- | --- | --- |
+| HD v3.5 (`v3.5-20261108`) | `hd` | Triangles only (`false`/omit) | `standard` (default) | 2,000,000 | 20,000–2,000,000 |
+| HD v3.5 (`v3.5-20261108`) | `hd` | Triangles only (`false`/omit) | `detailed` | 5,000,000 | 20,000–5,000,000 |
+| HD v3.1 (`v3.1-20260211`) | `hd` | Triangles (`false`/omit) | `standard` (default) | 1,000,000 | 20,000–1,000,000 |
+| HD v3.1 (`v3.1-20260211`) | `hd` | Triangles (`false`/omit) | `detailed` | 2,000,000 | 20,000–2,000,000 |
+| HD v3.1 (`v3.1-20260211`) | `hd` | Quads (`true`) | `standard` (default) or `detailed` | 10,000 | 500–50,000 |
+| HD v3.0 (`v3.0-20250812`) / HD v2.5 (`v2.5-20250123`) | `hd` | Triangles (`false`/omit) | Omit (unsupported) | 1,000,000 | 20,000–1,000,000 |
+| HD v3.0 (`v3.0-20250812`) / HD v2.5 (`v2.5-20250123`) | `hd` | Quads (`true`) | Omit (unsupported) | 10,000 | 500–50,000 |
+| Smart Mesh P2 (`Nexus-v2.0-20260801`) | `smart_mesh` | Quads (`true`/omit — default) | Omit (unsupported) | 5,000 | 500–20,000 |
+| Smart Mesh P2 (`Nexus-v2.0-20260801`) | `smart_mesh` | Triangles (`false`) | Omit (unsupported) | 5,000 | 500–25,000 |
+| Smart Mesh P1 (`Nexus-v1.0-20260214`) | `smart_mesh` | Triangles only (`false`/omit) | Omit (unsupported) | 5,000 | 500–20,000 |
+
+- HD v3.5 and Smart Mesh P1 support triangles only (`quad: true` is rejected). `geometry_quality` (`standard` or `detailed`, defaulting to `standard`) is supported only on HD v3.1 and HD v3.5; omit it for HD v3.0, HD v2.5, and Smart Mesh.
 - Send an explicitly requested `symmetry: true` or `false` only for Smart Mesh Nexus v2. Omit it for HD and Nexus v1. If symmetry is required for an unsupported version, ask whether switching to Nexus v2 is acceptable.
 - With `texture: false`, omit `pbr`, `texture_quality`, and `delight`. Passing `false` for a boolean field still counts as supplying it. HD generation with `generate_parts: true` requires `texture: false` and an explicit `segmentation_granularity`. Ask whether to prioritize parts or texture if the user requests both in one generation.
-- Map a requested texture resolution onto the `texture_quality` enum: `standard` is 2K, `detailed` is 4K, and `extreme` is 8K. A named resolution is not a request for the highest tier. Higher tiers need plan entitlement, so an unentitled tier is rejected before a task exists. Report the enum value actually sent, not the user's wording, so the rejected tier is identifiable. If the request names a resolution the enum cannot express, ask which supported tier to use.
 - Do not infer that every field in a shared schema works for every family. HD-only options include negative text prompts and geometry quality. If the connected tool cannot represent a user requirement, explain it or ask about an acceptable alternative.
 
 For example, an untextured HD model from a prompt on a connection advertising this version:

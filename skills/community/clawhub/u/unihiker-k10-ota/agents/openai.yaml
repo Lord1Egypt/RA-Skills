@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unihiker K10 Ota"
+  short_description: "K10 over-the-air firmware upload and OTA implementation guide"
+  default_prompt: "Use $unihiker-k10-ota to flash the UNIHIKER K10 over the network and diagnose OTA upload failures."

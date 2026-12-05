@@ -25,7 +25,7 @@ class ProblemTests(unittest.TestCase):
         self.module = load()
         self.active = self.module.active
 
-    def test_missing_email_is_structured_deduplicated_and_never_printed(self):
+    def test_missing_email_is_an_ordinary_nonmatch_without_assignment(self):
         issue = {'iid': 7, 'project_id': 1, 'web_url': 'https://gitlab.example.test/team/app/-/work_items/7', 'author': {'id': 88, 'username': 'alice'}}
         out, err = io.StringIO(), io.StringIO()
         with patch.object(self.active, 'configured_accept_entries', return_value=['@example.test']), \
@@ -35,23 +35,14 @@ class ProblemTests(unittest.TestCase):
                 patch.object(self.active, 'synchronize_forbidden') as labels, \
                 patch.object(self.active.subprocess, 'run') as mutation, \
                 redirect_stdout(out), redirect_stderr(err):
-            self.assertEqual(self.active.assign_unassigned_items(1, 'robot', 'owner', {}, dry_run=True), [])
+            self.assertEqual(self.active.assign_unassigned_items(1, 'robot', 'owner', {}), [])
         mutation.assert_not_called()
         labels.assert_not_called()
         self.assertEqual((out.getvalue(), err.getvalue()), ('', ''))
-        self.assertEqual(len(self.active.PROBLEMS), 1)
-        problem = self.active.PROBLEMS[0]
-        self.assertEqual((problem['code'], problem['user_id']), ('author-email-unavailable', 88))
-        self.assertIn('explicit username/group', problem['remedy'])
-        self.assertNotIn('private-secret', json.dumps(problem))
-        self.assertEqual(problem['user_username'], 'alice')
-        self.assertEqual(problem['user_url'], 'https://gitlab.example.test/alice')
-        self.assertEqual(problem['project_path'], 'team/app')
-        self.assertEqual(problem['issue_url'], 'https://gitlab.example.test/team/app/-/issues/7')
-        self.assertEqual(problem['issue_iid'], 7)
+        self.assertEqual(self.active.PROBLEMS, [])
 
     def test_problem_context_rejects_private_and_unsafe_values(self):
-        self.active.record_problem('author-email-unavailable', user_id=True,
+        self.active.record_problem('author-lookup-failed', user_id=True,
             user_username='<img onerror=attack>', project_path='../bad',
             user_url='javascript:attack()', issue_url='https://token@gitlab.test/x',
             email='secret@example.test', token='private-token', raw='private-response')
@@ -85,7 +76,7 @@ class ProblemTests(unittest.TestCase):
         self.assertEqual(self.active.PROBLEMS, [])
 
     def test_report_uses_read_only_mode_and_clears_previous_problems(self):
-        self.active.record_problem('author-email-unavailable', user_id=1)
+        self.active.record_problem('author-lookup-failed', user_id=1)
         with patch.object(self.active, 'configured_owner', return_value='owner'), \
                 patch.object(self.module.queue, 'read_api', return_value={'id': 9, 'username': 'robot'}), \
                 patch.object(self.module.queue, 'report', return_value={}), \
@@ -98,14 +89,14 @@ class ProblemTests(unittest.TestCase):
     def test_failed_assigned_scan_is_reported_without_hiding_collaborator_diagnostics(self):
         def scan(*_args, **kwargs):
             self.assertEqual(kwargs, {'dry_run': True})
-            self.active.record_problem('author-email-unavailable', user_id=88)
+            self.active.record_problem('author-lookup-failed', user_id=88)
         with patch.object(self.active, 'configured_owner', return_value='owner'), \
                 patch.object(self.module.queue, 'read_api', return_value={'id': 9, 'username': 'robot'}), \
                 patch.object(self.module.queue, 'report', side_effect=subprocess.TimeoutExpired('private-command', 25)), \
                 patch.object(self.active, 'assign_unassigned_items', side_effect=scan):
             result = self.module.report()
         self.assertEqual(result['error_code'], 'gitlab-timeout')
-        self.assertEqual([p['code'] for p in result['problems']], ['queue-scan-failed', 'author-email-unavailable'])
+        self.assertEqual([p['code'] for p in result['problems']], ['queue-scan-failed', 'author-lookup-failed'])
         self.assertNotIn('private-command', json.dumps(result))
 
     def test_cli_failure_outputs_json_only_and_discards_raw_glab_stderr(self):

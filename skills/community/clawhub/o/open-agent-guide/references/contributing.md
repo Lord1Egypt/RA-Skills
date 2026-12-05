@@ -86,10 +86,12 @@ controls are unnecessary for `no_billing`. Use `no` for corroborated absence.
 Preserve scope and overage qualifications in citations. Alerts, soft budgets,
 rate limits and fixed subscription prices alone do not establish a cap. A `no`
 value requires a whole-field `absence_attestations` entry with
-`field_key: "budget_caps"`, `method`, `source_url`, and `checked_at`; the server
-records the actor. Cite complete authoritative billing documentation for page
-silence, or a scoped explicit negative quotation. Leave unknown values unset;
-send an empty string to clear a prior value.
+`field_key: "budget_caps"`, `method`, and `source_url`. Cite supporting pages in
+the submission envelope’s existing `source_urls` list. Supply `checked_at` or
+omit it to use the submission time; the server records the actor. Cite complete
+authoritative billing documentation for page silence, or a scoped explicit
+negative quotation. Leave unknown values unset; send an empty string to clear a
+prior value.
 
 For example, after checking complete official billing documentation, submit this
 product payload with the actual evidence URL, inspection time and method:

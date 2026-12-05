@@ -196,7 +196,7 @@ def stop(out, state, why, msg=None):
     it and the riffsheet says the speech recognition failed or did not run, and why. The record holds no
     segments, so nothing in it can be taken for words."""
     write_json(out, {"segments": [], "stage": {"state": state, "why": why}}, ensure_ascii=False, indent=1)
-    die((msg or why) + f" (recorded in {out}: pass it to scan --transcript and the riffsheet says why)")
+    die((msg or why) + f" (recorded in {out}: give it to scan --transcript and the riffsheet says why)")
 
 
 def cmd_transcribe(a):
@@ -228,7 +228,7 @@ def cmd_transcribe(a):
             f"({sys.executable}). `check` says what installing it costs and prints the commands that put it "
             f"in a virtual environment of its own; then run riffsheet with that environment's Python, for this "
             f"and every other command (every command runs on any Python 3.9 or newer). Or scan without "
-            f"--transcript (no spoken lines), or make the transcript elsewhere and pass it to scan --transcript. "
+            f"--transcript (no spoken lines), or make the transcript elsewhere and give it to scan --transcript. "
             'Format: JSON {"language": "en", "segments": [{"start": s, "end": s, "text": "...", "words": '
             '[{"start": s, "end": s, "word": " word", "prob": 0.97}, ...]}, ...]} (faster-whisper\'s output with '
             "word_timestamps=True; a 'probability' key is read as 'prob' too).",
@@ -259,7 +259,7 @@ def cmd_transcribe(a):
             + (
                 "Check the network and run again."
                 if a.download
-                else "Pass --download to fetch it (network; `check` says its size), "
+                else "Add --download to fetch it (network; `check` says its size), "
             )
             + ("" if a.download else "or --model-dir DIR if it sits in another cache."),
         )

@@ -4,12 +4,14 @@
 
 ## 一个选项表达分享方式
 
-发布／更新使用 `--sharing public|link|password|approval`，不同时传旧 `--visibility`。public 进入首页且持链接可访问；link 不进首页且持链接可访问；password 不进首页且需密码；approval 不进首页且需发布者批准。新作品省略时为 link，更新省略保留现有设置。密码方式另用 `--password-file`，不要把密码放进 URL 或作品目录。
+发布／更新使用 `--sharing public|link|password|approval|onlyme`，不同时传旧 `--visibility`。public 进入首页且持链接可访问；link 不进首页且持链接可访问；password 不进首页且需密码；approval 不进首页且需发布者批准；onlyme 仅所有者可见，访客不能访问、申请或被授权。新作品省略时为 link，更新省略保留现有设置。密码方式另用 `--password-file`，不要把密码放进 URL 或作品目录。
 
 ```bash
 python3 "<skill目录>/scripts/litepage.py" publish "/作品目录" --sharing approval
 python3 "<skill目录>/scripts/litepage.py" sharing 作品ID approval --revision 当前revision
 ```
+
+用户要求仅自己可见时使用 onlyme。交付给所有者时可提供管理入口或用于本人读取的作品地址。所有者的 hosting 凭证可直接使用 `read`；浏览器沿用原作品路径，登录所有者的微信账号即可打开。
 
 approval 要求创作者已绑定微信，不要求新增作品域名。收到 wechat_required 时按[账号说明](account.md)交给人确认；访问服务不可用时报告平台缺口，不降级成 link 或密码。更新和转发不转移授权；授权包含当前作品后续版本，直到撤销。已读取或下载的副本不能撤回。
 

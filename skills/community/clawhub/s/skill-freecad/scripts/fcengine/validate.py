@@ -311,6 +311,16 @@ def _check_value(p: Param, v: Any) -> Optional[str]:
         if len({tuple(pt) for pt in v}) != len(v):
             return "contains duplicate points"
         return None
+    if t == "indices":
+        if (
+            not isinstance(v, list)
+            or not v
+            or not all(isinstance(i, int) and not isinstance(i, bool) and i >= 0 for i in v)
+        ):
+            return "must be a non-empty list of integers >= 0"
+        if len(set(v)) != len(v):
+            return "contains duplicates"
+        return None
     if t == "enum":
         if not isinstance(v, str) or v.upper() not in {c.upper() for c in p.choices}:
             return f"must be one of {list(p.choices)}"
@@ -510,7 +520,7 @@ def _static_op_checks(op: Op, params: Dict[str, Any], i: int, probs: Problems) -
         if not in_body:
             if mode == "remove":
                 probs.add("mode 'remove' needs a 'body'; outside a body, cut with op 'cut'", i, n, "mode")
-            for k in ("through_all", "reversed"):
+            for k in ("through_all", "reversed", "start_offset"):
                 if params.get(k):
                     probs.add(f"'{k}' only applies inside a body", i, n, k)
             if isinstance(params.get("offset"), str):
@@ -519,6 +529,8 @@ def _static_op_checks(op: Op, params: Dict[str, Any], i: int, probs: Problems) -
             probs.add(
                 "inside a body give 2D 'points' (with 'plane'/'offset') or 'shapes', not 3D points", i, n, "points"
             )
+    if n == "text" and "body" not in params and params.get("mode", "add") == "remove":
+        probs.add("mode 'remove' needs a 'body'; outside a body, cut with op 'cut'", i, n, "mode")
     if n == "extrude":
         if "body" in params:
             if "direction" in params:
@@ -578,6 +590,8 @@ def _static_op_checks(op: Op, params: Dict[str, Any], i: int, probs: Problems) -
                     n,
                     missing[0],
                 )
+        if params.get("cosmetic_thread") and not params.get("threaded"):
+            probs.add("'cosmetic_thread' applies with 'threaded'", i, n, "cosmetic_thread")
         if "fit" in params and "size" not in params:
             probs.add("'fit' applies with 'size'", i, n, "fit")
     if n == "linear_array" and _is_vector(params.get("step")) and all(c == 0 for c in params["step"]):

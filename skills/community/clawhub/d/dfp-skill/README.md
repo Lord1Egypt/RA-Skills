@@ -4,7 +4,7 @@
 >
 > **Author**: Wang Dongjie, CGMA/AICPA&CIMA, © 2026
 >
-> **Version**: 6.0 (SAP Digital Finance Methodology Integration) | **Platform**: Cross-Platform (PPTX) + macOS (Keynote MCP)
+> **Version**: 7.0 (4:1 Stage Deck + Faithful Render + Erase-And-Overlay Editable Text) | **Platform**: Cross-Platform (PPTX) + macOS (Keynote MCP)
 
 ---
 
@@ -16,6 +16,37 @@
 |--------|--------|----------|--------------|
 | **PPTX Engine** | .pptx | Cross-Platform | Rich templates, design guides |
 | **Keynote MCP Engine** | .key | macOS | Magic Move, presenter mode, animations |
+
+## What's New in v7.0
+
+- **覆盖式可编辑版 (v7.0)**: 擦除原图镂空字→原位叠加可见苹方文字，改字真正生效（不再只定位）。纯色底填色零瑕疵，复杂底用 cv2.inpaint 修复笔画；8章481页3593文本框全部可见且可编辑
+- **透明定位层 (v6.9)**: 还原版整页背景 + 透明文字框，视觉100%不变、仅供编辑定位
+- **全量像素级还原 (v6.8)**: 原版每页渲染为2400×600图铺满，页数与原版一致（8章481页）
+- **OCR金句校对 (v6.7)** + **原版设计DNA智能规划 (v6.6)** + **双模式舞台管线 (v6.4)**
+
+```bash
+# v7.0 覆盖式可编辑版（需 opencv-python-headless）
+python3 dna/cover_editable.py --clean       # 全量481页
+```
+
+## What's New in v6.2
+
+- **内容架构纪律 (v6.2)**: 481页全文识别实测——页型分布(金句53%/图示20%/转场14%/数据11%)、极低密度纪律(中位37字/页)、情绪时间线叙事法；color_schemes.json v3.1 新增 content_architecture 块
+
+## What's New in v6.1
+
+**4:1 舞台LED大屏方法论**（逆向自刘润年度演讲2026《进化的力量》8份分章幻灯实测）：
+
+- 画布 **7680×1920 (4:1)**，PPT 画布 30×7.5in
+- **双模式版式**：1:1 方形安全区(左1/4) + 抠像绿幕扩展区(右3/4)，或 4:1 全出血
+- **分章换色系统**：同一版式骨架，每章专属强调色（琥珀金/深青/宝蓝蜜桃/炭火红/纯黑/皇家紫/大地棕/木纹金）
+- **构图纪律**：垂直居中、无页面家具、巨型数字(占安全区高22%-35%)+来源脚注、标题即图形
+- 新样式 `stage-evolution` + 新参数 `--aspect-ratio stage-4x1`
+
+```bash
+python3 scripts/generate_presentation.py --topic "年度演讲" \
+    --style stage-evolution --aspect-ratio stage-4x1 --output output/stage.pptx
+```
 
 ---
 

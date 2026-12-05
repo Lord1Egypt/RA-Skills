@@ -96,6 +96,16 @@ bw get password "Plex token" | node scripts/shield-cli.js setup --token-stdin
 
 That's it! No username, no password — the token is the universal key for all Plex API calls.
 
+`setup` stores the chosen server's HTTPS address (`https://…plex.direct:32400`). If the server
+offers only plain HTTP, it stops and explains; `--allow-http` accepts plain HTTP, but the token then
+travels unencrypted on your network, so turn on "Secure connections" in Plex instead when you can.
+`setup` configures ADB only when you pass `--shield-ip`.
+
+> **Upgrading to 1.2.0:** existing `config.json` files keep working. Re-running `setup` now picks
+> HTTPS and sets `shield_ip` only from `--shield-ip` (a target stored by an older setup is cleared):
+> add `--shield-ip` if you use the Shield commands, and `--allow-http` if your server has no HTTPS
+> connection.
+
 > **Upgrading from 1.0.x:** the token can no longer be passed as an argument (`discover <token>`, `setup <token> ...`, `configure <ip> <token>`). Existing `config.json` files keep working unchanged; only re-running setup uses the new syntax above.
 
 ## Usage
@@ -139,7 +149,7 @@ node scripts/shield-cli.js scan 1
 node scripts/shield-cli.js health
 ```
 
-Reports Plex server status, version, and active sessions. If ADB is configured, also shows device uptime, memory, disk, and battery.
+Reports Plex server status, version, and active sessions. Only if `shield_ip` is configured does it also connect over ADB and run read-only shell diagnostics on the Shield (uptime, memory, disk, the Plex process, battery); without it, `health` runs no `adb` at all. For a check that never touches the Shield, use `plex-status`.
 
 ### Recently Added
 
@@ -174,6 +184,14 @@ If your Plex server runs on an Nvidia Shield TV, you can enable device managemen
    ```
    A dialog will appear on your Shield TV — check **"Always allow from this computer"** and click **OK**.
 
+> **What this grants.** Network debugging gives full shell access to the Shield to any computer
+> it has authorized: install and remove apps, read app data, reboot. "Always allow" stores this
+> computer's ADB key on the Shield, so the access stays until you revoke it, and anyone who gets
+> that key (`~/.android/adbkey`) gets the same access. Enable it only on a trusted home network,
+> keep the ADB port off the internet, and when you stop using the ADB commands, turn off
+> **Debugging over network** and use **Revoke USB debugging authorizations** in Developer options.
+> The skill only runs the four ADB commands listed below, and only when you ask for them.
+
 ### Configure with ADB
 
 ```bash
@@ -206,7 +224,7 @@ All settings are stored in `~/.openclaw/shield/config.json`:
 }
 ```
 
-The file is created with `chmod 600` (owner read/write only). If `PLEX_TOKEN` is set, it takes precedence over `plex_token` in this file.
+The file is created with `chmod 600` (owner read/write only). `setup` and `configure` store the token they used in `plex_token`, whatever its source (`PLEX_TOKEN`, the prompt or stdin). At runtime, a set `PLEX_TOKEN` takes precedence over `plex_token` and does not update the file.
 
 ## Requirements
 
@@ -226,7 +244,21 @@ Search uses three Plex API calls per local result:
 2. `/library/metadata/<id>` (JSON) — quality metadata: resolution, codec, bitrate, container, file size, duration, studio, rating, genres
 3. `/library/metadata/<id>` (XML) — stream-level details: audio language, subtitle language, codec per track
 
-The `format` command renders this into human-readable text with emoji, suitable for any chat platform (Discord, WhatsApp, Telegram, etc.).
+The `format` command renders this into human-readable text with emoji, suitable for any chat platform (Discord, WhatsApp, Telegram, etc.). Labels are Italian by default; use `format --lang en` or set `PLEX_FORMAT_LANG=en` for English.
+
+### Code Layout
+
+`scripts/shield-cli.js` is the entry point and the only file you run. It checks the config and the
+token, then hands each command to a small module under `scripts/lib/`:
+
+- `lib/config.js` (config file and token lookup), `lib/validate.js` (host, port, URL and token
+  checks), `lib/args.js` (flags and token input for `discover`/`setup`/`configure`)
+- `lib/plex-http.js` (requests to plex.tv and your server, token in a header only),
+  `lib/adb.js` (adb helpers), `lib/output.js` (redaction of everything printed), `lib/usage.js`
+- `lib/cmd-setup.js`, `lib/cmd-plex.js`, `lib/cmd-search.js`, `lib/cmd-adb.js` (the commands)
+
+`scripts/plex-resources.js` parses the plex.tv device list, `scripts/plex-format.js` renders
+`format` output and `scripts/secret-input.js` reads the token. Only Node.js built-ins are used.
 
 ## Troubleshooting
 

@@ -1,14 +1,14 @@
 ---
 name: band
-description: This skill should be used when the user asks about BAND (band.us) groups through the band-mcp tools — their bands, a band's posts, announcements and notices, comments, post search, calendar events, members, chat channels, or what's new — or wants to post or comment in a band. Triggers on phrases like "BAND", "band.us", "my band", "the team band", "what's new in my band", "band calendar", "upcoming band events", "who is in the band", "post this to the band", "comment on the band post", or any request about a BAND group the user belongs to.
+description: This skill should be used when the user asks about BAND (band.us) groups through the band-mcp tools — their bands, a band's posts, announcements and notices, comments, post search, calendar events, members, chat channels and chat history, files attached to posts or chats (downloading them or reading a PDF's text), or what's new — or wants to post or comment in a band. Triggers on phrases like "BAND", "band.us", "my band", "the team band", "what's new in my band", "band calendar", "upcoming band events", "who is in the band", "the PDF on the band post", "what did they say in the band chat", "post this to the band", "comment on the band post", or any request about a BAND group the user belongs to.
 ---
 
 # band-mcp
 
 **Unofficial** MCP server for [BAND](https://band.us) — the group app teams,
 clubs, classes and families use. It reads your bands, posts, comments, notices,
-calendar events, members and chats, and can write a post or a comment (both
-confirmation-gated). It calls the internal API the band.us web app uses,
+calendar events, members, chats and chat history, downloads attached files,
+and can write a post or a comment (both confirmation-gated). It calls the internal API the band.us web app uses,
 authenticated with your signed-in browser session; it may break without notice.
 
 - **npm:** [@chrischall/band-mcp](https://www.npmjs.com/package/@chrischall/band-mcp)
@@ -52,10 +52,24 @@ session; there is nothing to fix on this side.
    with `band_search_posts`.
 4. **Calendar.** `band_list_events` takes `from` / `to` as `YYYY-MM-DD`
    (default today … +60 days) → `schedule_id` → `band_get_event`.
-5. **People and chats.** `band_list_members` (optional `name` filter);
+5. **Files.** Posts list their files in compact view: `files: [{file_id,
+   title, extension, file_size}]` on `band_list_posts` / `band_get_post`; a
+   comment's file shows as `file`. `band_list_files` lists every file in the
+   band. Then `band_download_file`:
+   - post file: `band_no` + `file_id` (add `post_no` to check it first);
+   - comment file: `band_no` + `post_no` + `comment_id`;
+   - chat file: `channel_id` + `message_id` (from `band_get_chat_messages`).
+   To just **read** a PDF (a form, a fee schedule), pass `inline: "text"` — it
+   returns the text and page count and saves nothing. Otherwise the file is
+   saved to the download folder (never overwriting) and the path returned;
+   hand that path to the user. A restricted or expired file is an error: say
+   so, don't retry another way. A PDF that is "likely scanned" has no text
+   layer; offer to save it instead.
+6. **People and chats.** `band_list_members` (optional `name` filter);
    `band_list_chats` → `channel_id` → `band_get_chat` (participants, unread
-   state and the latest message only — **chat history is not available** on
-   this API).
+   state, latest message). **Chat history:** `band_get_chat_messages` reads
+   the newest 50 (`limit` up to 100), oldest → newest; pass `next_before` back
+   as `before` to read further back. It does not mark messages read.
 
 Paged tools answer `next_cursor`; pass it back as `cursor` for the next page.
 Reads take `view`: `compact` (default) is enough to browse and decide; ask for
@@ -93,8 +107,7 @@ is in the **family** group. `band_whats_new`, `band_list_posts` and
 
 - **RSVP** to events (attend / decline) — not built.
 - Editing or deleting posts and comments, photos, albums, polls, and sending
-  chat messages — not built.
-- **Chat history** — the API only exposes each channel's latest message.
-- Only the US API host (`api-us.band.us`) is used.
+  chat messages — not built. (Chat history is readable, read-only.)
+- Only the US API host (`api-us.band.us`) is used for the API.
 
 Say so plainly rather than attempting them some other way.

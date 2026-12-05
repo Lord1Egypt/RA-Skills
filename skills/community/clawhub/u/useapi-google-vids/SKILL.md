@@ -1,7 +1,9 @@
 ---
 name: useapi-google-vids
 description: Make Gemini Omni 1.2 Flash videos (3 to 15 seconds with sound, 720p or 1080p) and talking AI avatars in Google Vids on your own Google AI subscription, through the useapi.net Google Vids API, a third-party paid API not affiliated with Google. Text-to-video, a start image, up to 3 reference images or avatars, extend a clip to about 34 seconds, upscale to 1080p, edit by prompt. Avatars from a description or a photo with one of 30 voices, and talking avatar videos of up to 30 seconds that read your script. Saves the .mp4. Use when the user asks for a Google Vids video, a Gemini Omni or Omni Flash clip, a talking avatar, an AI avatar video, an AI spokesperson, AI influencer or UGC ad presenter. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.0
+version: 1.0.1
+permissions:
+  - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-google-vids-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-google-vids
 metadata:
   author: useapi.net

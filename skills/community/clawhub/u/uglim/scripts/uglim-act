@@ -1,0 +1,571 @@
+#!/usr/bin/env python3
+"""Zero-dependency CLI bridge between OpenClaw, X11 (scrot/xdotool), and uGlim HTTP Sidecar."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+from typing import Any
+
+
+_SCROLL_BUTTONS = {"up": "4", "down": "5", "left": "6", "right": "7"}
+
+
+def _cfg() -> dict[str, str]:
+    return {
+        "url": os.environ.get("UGLIM_URL", "http://127.0.0.1:8502").rstrip("/"),
+        "display": os.environ.get("DISPLAY", ":1") or ":1",
+        "state_file": os.environ.get("UGLIM_STATE_FILE", "/tmp/uglim_last.json"),
+        "screen_file": os.environ.get("UGLIM_SCREEN_FILE", "/tmp/uglim_screen.png"),
+    }
+
+
+def _x11_env(display: str) -> dict[str, str]:
+    env = os.environ.copy()
+    env["DISPLAY"] = display
+    return env
+
+
+def _run_cmd(
+    cmd: list[str],
+    *,
+    display: str,
+    input_bytes: bytes | None = None,
+    capture: bool = False,
+    check: bool = True,
+) -> subprocess.CompletedProcess[bytes]:
+    kwargs: dict[str, Any] = {"env": _x11_env(display), "check": check}
+    if input_bytes is not None:
+        kwargs["input"] = input_bytes
+        kwargs["stdout"] = subprocess.DEVNULL
+        kwargs["stderr"] = subprocess.DEVNULL
+    elif capture:
+        kwargs["stdout"] = subprocess.PIPE
+        kwargs["stderr"] = subprocess.PIPE
+    return subprocess.run(cmd, **kwargs)
+
+
+def _sanitize_scope(raw: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9_-]+", "-", raw.strip().lower()).strip("-")
+    return cleaned or "desktop"
+
+
+def _get_active_window_id(display: str) -> str | None:
+    try:
+        r_wid = _run_cmd(["xdotool", "getactivewindow"], display=display, capture=True, check=False)
+        if r_wid.returncode == 0:
+            lines = [ln.strip() for ln in r_wid.stdout.decode("utf-8", errors="replace").splitlines() if ln.strip()]
+            if lines:
+                cand = lines[-1]
+                try:
+                    if int(cand, 0) != 0:
+                        return cand
+                except ValueError:
+                    return cand
+    except OSError:
+        pass
+    try:
+        r_root = _run_cmd(
+            ["xprop", "-root", "_NET_ACTIVE_WINDOW"],
+            display=display,
+            capture=True,
+            check=False,
+        )
+        if r_root.returncode == 0:
+            out = r_root.stdout.decode("utf-8", errors="replace")
+            if m := re.search(r"0x[0-9a-fA-F]+", out):
+                if int(m.group(0), 16) != 0:
+                    return m.group(0)
+    except OSError:
+        pass
+    return None
+
+
+def _parse_xprop_wm_class(raw_output: str) -> str | None:
+    if "=" not in raw_output:
+        return None
+    _, rhs = raw_output.split("=", 1)
+    quoted = [s.strip() for s in re.findall(r'"([^"]*)"', rhs) if s.strip()]
+    if not quoted:
+        return None
+    return _sanitize_scope(quoted[-1])
+
+
+def _detect_active_window(display: str) -> tuple[str, str]:
+    wid = _get_active_window_id(display)
+    if wid is None:
+        return "desktop", ""
+
+    app_scope = "desktop"
+    resolved_scope = False
+    try:
+        r_cls = _run_cmd(
+            ["xdotool", "getwindowclassname", wid],
+            display=display,
+            capture=True,
+            check=False,
+        )
+        if r_cls.returncode == 0:
+            lines = [ln.strip() for ln in r_cls.stdout.decode("utf-8", errors="replace").splitlines() if ln.strip()]
+            if lines:
+                app_scope = _sanitize_scope(lines[-1])
+                resolved_scope = True
+    except OSError:
+        pass
+
+    if not resolved_scope:
+        try:
+            r_xprop = _run_cmd(
+                ["xprop", "-id", wid, "WM_CLASS"],
+                display=display,
+                capture=True,
+                check=False,
+            )
+            if r_xprop.returncode == 0:
+                parsed = _parse_xprop_wm_class(r_xprop.stdout.decode("utf-8", errors="replace"))
+                if parsed:
+                    app_scope = parsed
+        except OSError:
+            pass
+
+    window_title = ""
+    try:
+        r_name = _run_cmd(
+            ["xdotool", "getwindowname", wid],
+            display=display,
+            capture=True,
+            check=False,
+        )
+        if r_name.returncode == 0:
+            window_title = r_name.stdout.decode("utf-8", errors="replace").strip()
+    except OSError:
+        pass
+    return app_scope, window_title
+
+
+def _http_json(url: str, payload: dict[str, Any], timeout: int = 30) -> dict[str, Any]:
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _http_multipart_parse(
+    url: str,
+    file_path: Path,
+    *,
+    fields: dict[str, str],
+    timeout: int = 60,
+) -> dict[str, Any]:
+    boundary = f"----uglim{uuid.uuid4().hex}"
+    chunks: list[bytes] = []
+    for k, v in fields.items():
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{k}"\r\n\r\n'
+                f"{v}\r\n"
+            ).encode("utf-8")
+        )
+    img_bytes = file_path.read_bytes()
+    chunks.append(
+        (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="{file_path.name}"\r\n'
+            f"Content-Type: image/png\r\n\r\n"
+        ).encode("utf-8")
+    )
+    chunks.append(img_bytes)
+    chunks.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+    body = b"".join(chunks)
+
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def load_state(state_file: str | Path) -> dict[str, Any]:
+    p = Path(state_file)
+    if not p.is_file():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state_file: str | Path, state: dict[str, Any]) -> None:
+    p = Path(state_file)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.parent / f".{p.name}.{uuid.uuid4().hex[:6]}.tmp"
+    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def resolve_target(target: str, state: dict[str, Any]) -> tuple[int, int, str | None]:
+    raw = target.strip()
+    m_coord = re.fullmatch(r"(-?\d+)\s*,\s*(-?\d+)", raw)
+    if m_coord:
+        return int(m_coord.group(1)), int(m_coord.group(2)), None
+
+    for el in state.get("elements") or []:
+        if str(el.get("ref", "")) == raw:
+            center = el.get("center")
+            if isinstance(center, list) and len(center) == 2:
+                return int(center[0]), int(center[1]), raw
+            bbox = el.get("bbox")
+            if isinstance(bbox, list) and len(bbox) == 4:
+                return (int(bbox[0]) + int(bbox[2])) // 2, (int(bbox[1]) + int(bbox[3])) // 2, raw
+            break
+
+    raise ValueError(f"Target not found in state and not x,y coords: {target!r} (run 'glimpse' first)")
+
+
+def _report_action_best_effort(
+    cfg: dict[str, str],
+    state: dict[str, Any],
+    *,
+    action: str,
+    x: int | None = None,
+    y: int | None = None,
+    element_id: str | None = None,
+    note: str | None = None,
+) -> None:
+    payload: dict[str, Any] = {"action": action}
+    if x is not None:
+        payload["x"] = x
+    if y is not None:
+        payload["y"] = y
+    if element_id is not None:
+        payload["element_id"] = element_id
+    if fid := state.get("frame_id"):
+        payload["frame_id"] = fid
+    if win_title := state.get("window_title"):
+        payload["window_title"] = win_title
+    if note:
+        payload["note"] = note
+    try:
+        _http_json(f"{cfg['url']}/telemetry/action", payload, timeout=5)
+    except Exception:
+        pass
+
+
+def cmd_glimpse(cfg: dict[str, str], *, scope: str | None, no_vlm: bool) -> int:
+    auto_scope, window_title = _detect_active_window(cfg["display"])
+    eff_scope = _sanitize_scope(scope) if scope else auto_scope
+    screen_path = Path(cfg["screen_file"])
+    screen_path.parent.mkdir(parents=True, exist_ok=True)
+    _run_cmd(["scrot", "-o", str(screen_path)], display=cfg["display"])
+
+    resp = _http_multipart_parse(
+        f"{cfg['url']}/parse",
+        screen_path,
+        fields={
+            "allow_vlm": "false" if no_vlm else "true",
+            "app_scope": eff_scope,
+            "window_title": window_title,
+        },
+    )
+    frame_id = resp.get("frame_id") or ""
+    state_payload = {
+        "frame_id": frame_id,
+        "app_scope": eff_scope,
+        "window_title": window_title,
+        "screen": resp.get("screen", {}),
+        "memory_ids": resp.get("memory_ids", {}),
+        "elements": resp.get("elements", []),
+    }
+    save_state(cfg["state_file"], state_payload)
+
+    print(f"frame_id: {frame_id}")
+    print(f"active_app: {eff_scope} | window: {window_title or '-'}")
+    layout_yaml = str(resp.get("layout_yaml", "")).rstrip("\n")
+    if layout_yaml:
+        print(layout_yaml)
+    return 0
+
+
+def _post_action_combo(cfg: dict[str, str], wait_sec: float, glimpse: bool) -> int:
+    if wait_sec > 0:
+        time.sleep(wait_sec)
+    if glimpse:
+        return cmd_glimpse(cfg, scope=None, no_vlm=False)
+    return 0
+
+
+def _run_mouse_cmd(
+    cfg: dict[str, str],
+    args: argparse.Namespace,
+    *,
+    action: str,
+    xdotool_tail: list[str],
+) -> int:
+    state = load_state(cfg["state_file"])
+    x, y, eid = resolve_target(args.target, state)
+    _report_action_best_effort(cfg, state, action=action, x=x, y=y, element_id=eid, note=args.note)
+    _run_cmd(["xdotool", "mousemove", "--sync", str(x), str(y), *xdotool_tail], display=cfg["display"])
+    return _post_action_combo(cfg, args.wait, args.glimpse)
+
+
+def cmd_scroll(cfg: dict[str, str], args: argparse.Namespace) -> int:
+    state = load_state(cfg["state_file"])
+    btn = _SCROLL_BUTTONS[args.direction]
+    x: int | None = None
+    y: int | None = None
+    eid: str | None = None
+    if args.target:
+        x, y, eid = resolve_target(args.target, state)
+    note_parts = [f"{args.direction} x{args.steps}"]
+    if args.note:
+        note_parts.append(args.note)
+    _report_action_best_effort(
+        cfg, state, action="scroll", x=x, y=y, element_id=eid, note=" | ".join(note_parts)
+    )
+    cmd = ["xdotool"]
+    if x is not None and y is not None:
+        cmd.extend(["mousemove", "--sync", str(x), str(y)])
+    cmd.extend(["click", "--repeat", str(args.steps), btn])
+    _run_cmd(cmd, display=cfg["display"])
+    return _post_action_combo(cfg, args.wait, args.glimpse)
+
+
+def cmd_drag(cfg: dict[str, str], args: argparse.Namespace) -> int:
+    state = load_state(cfg["state_file"])
+    fx, fy, feid = resolve_target(args.from_target, state)
+    tx, ty, _ = resolve_target(args.to_target, state)
+    coord_note = f"({fx},{fy})->({tx},{ty})"
+    full_note = f"{coord_note} | {args.note}" if args.note else coord_note
+    _report_action_best_effort(cfg, state, action="drag", x=fx, y=fy, element_id=feid, note=full_note)
+    _run_cmd(
+        [
+            "xdotool",
+            "mousemove", "--sync", str(fx), str(fy),
+            "mousedown", "1",
+            "mousemove", "--sync", str(tx), str(ty),
+            "mouseup", "1",
+        ],
+        display=cfg["display"],
+    )
+    return _post_action_combo(cfg, args.wait, args.glimpse)
+
+
+def cmd_type(cfg: dict[str, str], args: argparse.Namespace) -> int:
+    state = load_state(cfg["state_file"])
+    x: int | None = None
+    y: int | None = None
+    eid: str | None = None
+    if args.target:
+        x, y, eid = resolve_target(args.target, state)
+        _run_cmd(["xdotool", "mousemove", "--sync", str(x), str(y), "click", "1"], display=cfg["display"])
+
+    _report_action_best_effort(cfg, state, action="type", x=x, y=y, element_id=eid, note=args.note)
+
+    if args.clear:
+        _run_cmd(["xdotool", "key", "--clearmodifiers", "ctrl+a", "BackSpace"], display=cfg["display"])
+
+    text = args.text
+    has_non_ascii = any(ord(ch) > 127 for ch in text)
+    if has_non_ascii and shutil.which("xclip"):
+        _run_cmd(
+            ["xclip", "-selection", "clipboard"],
+            display=cfg["display"],
+            input_bytes=text.encode("utf-8"),
+        )
+        _run_cmd(["xdotool", "key", "--clearmodifiers", "ctrl+v"], display=cfg["display"])
+    elif has_non_ascii and shutil.which("xsel"):
+        _run_cmd(
+            ["xsel", "--clipboard", "--input"],
+            display=cfg["display"],
+            input_bytes=text.encode("utf-8"),
+        )
+        _run_cmd(["xdotool", "key", "--clearmodifiers", "ctrl+v"], display=cfg["display"])
+    else:
+        _run_cmd(
+            ["xdotool", "type", "--clearmodifiers", "--delay", "25", "--", text],
+            display=cfg["display"],
+        )
+
+    if args.enter:
+        _run_cmd(["xdotool", "key", "--clearmodifiers", "Return"], display=cfg["display"])
+
+    return _post_action_combo(cfg, args.wait, args.glimpse)
+
+
+def cmd_key(cfg: dict[str, str], args: argparse.Namespace) -> int:
+    state = load_state(cfg["state_file"])
+    key_str = " ".join(args.keys)
+    full_note = f"{key_str} | {args.note}" if args.note else key_str
+    _report_action_best_effort(cfg, state, action="key", note=full_note)
+    _run_cmd(["xdotool", "key", "--clearmodifiers", *args.keys], display=cfg["display"])
+    return _post_action_combo(cfg, args.wait, args.glimpse)
+
+
+def cmd_recheck(cfg: dict[str, str], args: argparse.Namespace) -> int:
+    state = load_state(cfg["state_file"])
+    frame_id = state.get("frame_id")
+    memory_ids = state.get("memory_ids") or {}
+    mid = memory_ids.get(args.eid)
+    if not frame_id or not mid or not str(mid).startswith("ic_"):
+        print(
+            f"Error: element {args.eid!r} in current frame has no cached ic_* memory_id "
+            "(only cached icons can be rechecked).",
+            file=sys.stderr,
+        )
+        return 1
+
+    recheck_payload: dict[str, Any] = {
+        "memory_id": mid,
+        "frame_id": frame_id,
+        "element_id": args.eid,
+        "context_hint": args.context_hint,
+        "app_scope": state.get("app_scope"),
+    }
+    if win_title := state.get("window_title"):
+        recheck_payload["window_title"] = win_title
+
+    res = _http_json(
+        f"{cfg['url']}/memory/recheck",
+        recheck_payload,
+        timeout=60,
+    )
+    print(f"decision: {res.get('decision')} | memory_id: {res.get('memory_id')}")
+    print(f"label: {res.get('old_label')} -> {res.get('new_label')}")
+    print(f"reason: {res.get('reason')}")
+    return 0
+
+
+def cmd_debug(cfg: dict[str, str], args: argparse.Namespace) -> int:
+    state = load_state(cfg["state_file"])
+    debug_payload: dict[str, Any] = {
+        "frame_id": state.get("frame_id"),
+        "app_scope": state.get("app_scope"),
+        "element_id": args.eid,
+        "message": args.message,
+    }
+    if win_title := state.get("window_title"):
+        debug_payload["window_title"] = win_title
+    res = _http_json(
+        f"{cfg['url']}/telemetry/debug",
+        debug_payload,
+        timeout=15,
+    )
+    print(f"recorded: {res.get('recorded')} | id: {res.get('id')} | frame_id: {res.get('frame_id') or '-'}")
+    return 0
+
+
+def _add_combo_flags(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--wait", type=float, default=0.0, help="Seconds to wait after action")
+    p.add_argument("--glimpse", action="store_true", help="Run glimpse right after action")
+    p.add_argument("--note", default=None, help="Optional telemetry note")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="uglim-act", description="uGlim X11 perception & action CLI")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_glimpse = sub.add_parser("glimpse", help="Capture screen, auto-detect active app, and parse via uGlim")
+    p_glimpse.add_argument("--scope", default=None, help="Override app_scope (default: active WM_CLASS)")
+    p_glimpse.add_argument("--no-vlm", action="store_true", help="Set allow_vlm=false")
+
+    for name, help_txt in (
+        ("click", "Left-click element ref (eN) or x,y"),
+        ("dblclick", "Double-click element ref (eN) or x,y"),
+        ("rclick", "Right-click element ref (eN) or x,y"),
+        ("hover", "Move pointer to element ref (eN) or x,y without clicking"),
+    ):
+        pm = sub.add_parser(name, help=help_txt)
+        pm.add_argument("target", help="Element ref (e.g. e41) or x,y")
+        _add_combo_flags(pm)
+
+    p_scroll = sub.add_parser("scroll", help="Scroll wheel in direction")
+    p_scroll.add_argument("direction", choices=["up", "down", "left", "right"])
+    p_scroll.add_argument("steps", nargs="?", type=int, default=3, help="Wheel steps (default: 3)")
+    p_scroll.add_argument("--target", default=None, help="Optional element ref or x,y to hover first")
+    _add_combo_flags(p_scroll)
+
+    p_drag = sub.add_parser("drag", help="Drag from source target to destination target")
+    p_drag.add_argument("from_target", help="Start ref (eN) or x,y")
+    p_drag.add_argument("to_target", help="End ref (eN) or x,y")
+    _add_combo_flags(p_drag)
+
+    p_type = sub.add_parser("type", help="Type text (UTF-8 clipboard-assisted for non-ASCII)")
+    p_type.add_argument("text", help="Text to type")
+    p_type.add_argument("--target", default=None, help="Click target ref or x,y to focus first")
+    p_type.add_argument("--clear", action="store_true", help="Send ctrl+a BackSpace before typing")
+    p_type.add_argument("--enter", action="store_true", help="Press Return after typing")
+    _add_combo_flags(p_type)
+
+    p_key = sub.add_parser("key", help="Send key(s) via xdotool key")
+    p_key.add_argument("keys", nargs="+", help="One or more xdotool key specs (e.g. Return, ctrl+a BackSpace)")
+    _add_combo_flags(p_key)
+
+    p_recheck = sub.add_parser("recheck", help="Arbitrate a cached ic_* icon via VLM recheck")
+    p_recheck.add_argument("eid", help="Element ref (e.g. e7)")
+    p_recheck.add_argument("context_hint", help="Observed behavior/tooltip hint")
+
+    p_debug = sub.add_parser("debug", help="Report uGlim perception failure to /telemetry/debug")
+    p_debug.add_argument("message", help="Natural-language failure description")
+    p_debug.add_argument("--eid", default=None, help="Optional related element ref")
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    cfg = _cfg()
+
+    try:
+        if args.command == "glimpse":
+            return cmd_glimpse(cfg, scope=args.scope, no_vlm=args.no_vlm)
+        if args.command == "click":
+            return _run_mouse_cmd(cfg, args, action="click", xdotool_tail=["click", "1"])
+        if args.command == "dblclick":
+            return _run_mouse_cmd(
+                cfg, args, action="dblclick", xdotool_tail=["click", "--repeat", "2", "--delay", "80", "1"]
+            )
+        if args.command == "rclick":
+            return _run_mouse_cmd(cfg, args, action="rclick", xdotool_tail=["click", "3"])
+        if args.command == "hover":
+            return _run_mouse_cmd(cfg, args, action="hover", xdotool_tail=[])
+        if args.command == "scroll":
+            return cmd_scroll(cfg, args)
+        if args.command == "drag":
+            return cmd_drag(cfg, args)
+        if args.command == "type":
+            return cmd_type(cfg, args)
+        if args.command == "key":
+            return cmd_key(cfg, args)
+        if args.command == "recheck":
+            return cmd_recheck(cfg, args)
+        if args.command == "debug":
+            return cmd_debug(cfg, args)
+    except (ValueError, urllib.error.URLError, subprocess.CalledProcessError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

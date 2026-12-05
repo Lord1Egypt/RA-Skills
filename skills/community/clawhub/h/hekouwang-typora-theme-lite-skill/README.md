@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.0.3-06a88c" alt="version 2.0.3">
+  <img src="https://img.shields.io/badge/version-2.0.4-06a88c" alt="version 2.0.4">
   <img src="https://img.shields.io/badge/license-MIT-00d4aa" alt="MIT">
   <img src="https://img.shields.io/badge/Typora-macOS%20%7C%20Windows-6a45e0" alt="Typora macOS Windows">
 </p>
@@ -87,7 +87,7 @@ cd hekouwang-typora-theme-lite-skill
 | **V5 · HUD** | 紫晶外壳、青色信号 |
 | **V6 · 焰彩** | 李紫、珊瑚橙与粉 |
 
-真机预览（点图可放大；也可在[体验站对比](https://huiyonghkw.github.io/hekouwang-typora-theme-lite-skill/#compare-shots)）：
+真机预览（点图可放大；也可在[体验站对比](https://huiyonghkw.github.io/hekouwang-typora-theme-lite-skill/#preview)）：
 
 ### V1 · 石墨青绿
 

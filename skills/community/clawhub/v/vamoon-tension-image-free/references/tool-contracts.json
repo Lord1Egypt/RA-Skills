@@ -1,0 +1,203 @@
+{
+  "bundleVersion": "1.0.1",
+  "checkedOn": "2026-12-05",
+  "source": "https://portal.safesellai.com/mcp-image",
+  "tools": [
+    {
+      "name": "vamoon_image_quota",
+      "description": "查看新用户免费体验（终身限 1 次）、永久付费余额与 VaMoon 引擎；永久加量包 ¥9.9 / 7 图起。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vamoon_image_skill_guide",
+      "description": "读取高张力 v1.18 方法、5 套字形卡、15 类配方、官方样片模板、双原图审核与计费说明。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "typography",
+              "recipes",
+              "review",
+              "billing",
+              "templates"
+            ],
+            "default": "overview"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vamoon_image_plan",
+      "description": "免费规划高张力商品图，兼容 WorkBuddy 原生模型和 VaMoon 云端；不扣额度。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "productName"
+        ],
+        "properties": {
+          "productName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "shotType": {
+            "type": "string",
+            "enum": [
+              "main",
+              "feature",
+              "material",
+              "scene",
+              "dimension"
+            ]
+          },
+          "keySellingPoint": {
+            "type": "string"
+          },
+          "headlineText": {
+            "type": "string"
+          },
+          "subLabelText": {
+            "type": "string"
+          },
+          "targetMode": {
+            "type": "string",
+            "enum": [
+              "workbuddy_native",
+              "vamoon_cloud"
+            ]
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "vamoon-tension-pro",
+              "vamoon-fast",
+              "vamoon-pro-hd"
+            ]
+          },
+          "aspectRatio": {
+            "type": "string",
+            "enum": [
+              "1:1",
+              "4:5",
+              "16:9"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vamoon_image_generate",
+      "description": "使用 VaMoon 云端高精出图；免费额度优先，失败退额，requestId 防重；dryRun 只报价。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "sourceImageUrl": {
+            "type": "string"
+          },
+          "sourceImageDataUrl": {
+            "type": "string"
+          },
+          "refImageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "vamoon-tension-pro",
+              "vamoon-fast",
+              "vamoon-pro-hd"
+            ]
+          },
+          "shotType": {
+            "type": "string",
+            "enum": [
+              "main",
+              "feature",
+              "material",
+              "scene",
+              "dimension"
+            ]
+          },
+          "aspectRatio": {
+            "type": "string",
+            "enum": [
+              "1:1",
+              "4:5",
+              "16:9"
+            ]
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vamoon_image_buy_pack",
+      "description": "创建 ¥9.9/7图、¥49/35图、¥139/100图 或 ¥689/500图 永久加量包待付款订单，官方到账核销后入账；dryRun 不创建订单。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "packCode": {
+            "type": "string",
+            "enum": [
+              "pack_starter",
+              "pack_35",
+              "pack_100",
+              "pack_500"
+            ],
+            "default": "pack_starter"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vamoon_image_history",
+      "description": "读取当前租户最近生图任务及出图结果。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 10
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}

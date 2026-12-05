@@ -10,6 +10,20 @@ function temp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-app-stan
 function write(root, file, data) { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), typeof data === 'string' ? data : JSON.stringify(data)); }
 const run = (script, args, options = {}) => spawnSync(process.execPath, [path.join(base, 'scripts', script), ...args], { encoding: 'utf8', ...options });
 
+test('walk keeps ignored local configuration and skips generated directories', async () => {
+  const { walk } = await import('../scripts/core.mjs');
+  const root = temp();
+  try {
+    write(root, '.gitignore', '/local/\nconfig/\npackage.json\n');
+    write(root, 'local/global.json', {});
+    write(root, 'apps/config/App.csproj', '<Project/>');
+    write(root, 'package.json', {});
+    write(root, 'venv/package.json', {});
+    write(root, 'apps/__pycache__/rogue.csproj', '<Project/>');
+    assert.deepEqual(walk(root).files.sort(), ['.gitignore', 'apps/config/App.csproj', 'local/global.json', 'package.json']);
+  } finally { fs.rmSync(root, {recursive: true, force: true}); }
+});
+
 test('CLI reports WPF update caching and release source regressions alongside CI', () => {
   const root = temp();
   try {

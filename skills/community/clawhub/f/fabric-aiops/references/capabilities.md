@@ -1,11 +1,12 @@
 # fabric-aiops capabilities
 
-> 37 MCP tools (28 read, 9 write) over five platforms —
+> 40 MCP tools (31 read, 9 write) over five platforms —
 > Cisco Meraki Dashboard (reference, full read+write), Cisco Catalyst Center
 > (read subset), Arista CloudVision Portal (read subset), UniFi Network (read
-> subset + device restart), Cisco ACI APIC (three ACI-native reads). The first
+> subset + device restart), Cisco ACI APIC (six ACI-native reads). The first
 > four platforms' API paths are modelled from the public API shapes and need live
-> verification; the ACI reads are built against real, anonymized APIC responses.
+> verification; the original ACI reads use real anonymized responses; new inventory/port reads
+> use documented classes with synthetic HTTP tests and still need live verification.
 > Community-maintained; not affiliated with Cisco/Meraki/Arista/Ubiquiti.
 
 Meraki hierarchy: **organizations → networks → devices**. Device models carry a
@@ -92,7 +93,7 @@ are injected-only (they score data you already hold, e.g. from
 ### Cisco ACI (APIC targets only)
 
 ACI maps **no canonical operation** — the tools above answer an `aci` target
-with a teaching error. These three take ACI references instead:
+with a teaching error. These six take ACI references instead:
 
 | Tool | APIC queries (all GET) | Returns |
 |------|------------------------|---------|
@@ -150,3 +151,14 @@ Want one of these — a missing Meraki call, a ❌ filled in on Catalyst Center,
 CloudVision Portal, or UniFi Network (writes included), or another controller
 platform entirely? Open an issue or PR — feedback and contributions welcome (a
 platform is one descriptor module: path templates + response adapters).
+
+### ACI inventory and ports (read-only; not yet live-verified)
+
+- `aci_nodes_list(role?, page=1, limit=20)`: `fabricNode` with native attributes.
+- `aci_interfaces_list(pod, node, page=1, limit=20)`: admin/oper state and speed.
+- `aci_interface_get(pod, node, interface_id)`: physical-port details and native
+  `rmonEtherStats`, `rmonDot3Stats`, `rmonEgrCounters`, `rmonIfOut` counters.
+
+Follow `nextPage` with constant limit. Null/error counters are failed reads;
+empty counters are absent or invisible, never zero. No inferred vPC/FEX mapping,
+rate calculation, root-cause verdict or reachability claim.

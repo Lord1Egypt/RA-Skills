@@ -1,0 +1,52 @@
+{
+ "_chart_type": "lollipop",
+ "_command": "python3 scripts/gen_figure.py -t lollipop -d templates/22-enrichment-lollipop.json -o lollipop.png --cjk",
+ "_note": "场景：GO/KEGG 富集分析排序展示（棒棒糖图，阅读密度优于等价条形图）。数值为通路富集 p 值换算的 -log10(P)，sizes 映射基因计数 GeneCount（clusterProfiler 富集图常见形态）。",
+ "_insight": "GO/KEGG 富集排序：细杆+端点圆，密度优于等价条形。误用警示：sizes 气泡编码变量（GeneCount）须图注声明；-log10(P) 截断致并列端点时排序失真。要点：sort=value 降序+group 通路族着色+端点直标。",
+ "title": "差异基因 GO 通路富集",
+ "values": [
+  18.6,
+  15.2,
+  13.1,
+  11.4,
+  9.8,
+  8.2,
+  6.5,
+  5.1
+ ],
+ "labels": [
+  "蛋白磷酸化",
+  "细胞周期进程",
+  "有丝分裂纺锤体",
+  "DNA 损伤响应",
+  "染色体分离",
+  "微管细胞骨架",
+  "G2/M 检查点",
+  "纺锤体组装检查点"
+ ],
+ "sizes": [
+  182,
+  145,
+  118,
+  96,
+  88,
+  74,
+  61,
+  47
+ ],
+ "group": [
+  "细胞周期",
+  "细胞周期",
+  "细胞周期",
+  "细胞周期",
+  "有丝分裂",
+  "有丝分裂",
+  "有丝分裂",
+  "有丝分裂"
+ ],
+ "base": 0,
+ "horizontal": true,
+ "sort": "value",
+ "show_values": true,
+ "x_label": "富集显著性 -log10(P)"
+}

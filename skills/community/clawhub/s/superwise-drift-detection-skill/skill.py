@@ -9,10 +9,11 @@ that can be provided as a CSV.
 
 How this skill fits into OpenClaw:
   - A backend server (e.g., Render Flask app) handles ingestion and exposes /run-check
-  - OpenClaw calls GET /run-check on a schedule or via Telegram command
-  - The skill queries Superwise for drift results and fires a Telegram alert if needed
+  - OpenClaw calls POST /run-check (bearer-token auth) on a schedule or via a chat command
+  - The skill queries Superwise for drift results and returns a plain-text summary;
+    OpenClaw relays it however it is configured to. The skill sends no alerts itself.
 
-For the Prophet/ETF reference implementation see examples/etf_prophet/.
+The inference endpoint must return {"records": [...]} (see SKILL.md, Option B).
 
 Credentials required in .env:
     SUPERWISE_CLIENT_ID
@@ -21,15 +22,20 @@ Credentials required in .env:
     SUPERWISE_TRAINING_DATASET_NAME
     SUPERWISE_INFERENCE_DATASET_ID
     SUPERWISE_INFERENCE_DATASET_NAME
-    INFERENCE_ENDPOINT_URL           (your model's prediction endpoint)
-    TELEGRAM_BOT_TOKEN
-    TELEGRAM_CHAT_ID
+    INFERENCE_ENDPOINT_URL           (your model's prediction endpoint; https only,
+                                      unless INFERENCE_ENDPOINT_ALLOW_PRIVATE=true)
 """
 
+import ipaddress
+import json
 import os
+import socket
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
+import certifi
 import requests
+import urllib3
 from dotenv import load_dotenv
 
 from superwise_ingest import SuperwiseIngester
@@ -43,15 +49,15 @@ SKILL_META = {
     "description": (
         "Generic tabular model drift detection using Superwise. "
         "Ingests inference data, compares against training baseline via Superwise, "
-        "and sends a Telegram alert when drift is detected."
+        "and returns a plain-text drift summary."
     ),
-    "version": "1.0.5",
+    "version": "1.0.10",
     "trigger": {
-        "telegram_command": "/drift_check",
+        "command": "/drift_check",
         "schedule": "0 6 * * *",   # 06:00 UTC daily — adjust to your inference cadence
     },
     "webhook_url": "${RENDER_APP_URL}/run-check",
-    "method": "GET",
+    "method": "POST",
     "mcp_servers": [
         "https://docs.superwise.ai/mcp",           # API + guides
         "https://mcp.sdk.docs.superwise.ai/mcp",   # Python SDK reference
@@ -67,6 +73,82 @@ DRIFT_HIGH = 0.20
 
 # ── Inference data fetching ───────────────────────────────────────────────────
 
+_MAX_INFERENCE_RESPONSE_BYTES = 50 * 1024 * 1024
+
+
+def _validate_inference_url(url: str) -> str | None:
+    """
+    Guard against the endpoint URL being pointed somewhere it shouldn't (SSRF).
+
+    Requires https and a host that resolves only to public addresses, and
+    returns the validated IP address. The fetch then connects to exactly that
+    address, so a DNS answer that changes between this check and the request
+    (DNS rebinding) cannot redirect it. TLS still verifies the certificate
+    against the real hostname.
+
+    Set INFERENCE_ENDPOINT_ALLOW_PRIVATE=true to allow http and private/loopback
+    hosts for local development (e.g. http://localhost:5001/predict); in that
+    mode no address is pinned and None is returned.
+    """
+    allow_private = os.getenv("INFERENCE_ENDPOINT_ALLOW_PRIVATE", "").lower() == "true"
+    parsed = urlparse(url)
+    if parsed.scheme not in ("https", "http") or not parsed.hostname:
+        raise RuntimeError("INFERENCE_ENDPOINT_URL must be an http(s) URL with a host")
+    if allow_private:
+        return None
+    if parsed.scheme != "https":
+        raise RuntimeError(
+            "INFERENCE_ENDPOINT_URL must use https "
+            "(set INFERENCE_ENDPOINT_ALLOW_PRIVATE=true for local development)"
+        )
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or 443, proto=socket.IPPROTO_TCP)
+    except socket.gaierror as exc:
+        raise RuntimeError(f"Could not resolve INFERENCE_ENDPOINT_URL host: {exc}") from exc
+    addrs = [ipaddress.ip_address(info[4][0]) for info in infos]
+    if not addrs or not all(a.is_global for a in addrs):
+        raise RuntimeError(
+            "INFERENCE_ENDPOINT_URL resolves to a private, loopback or link-local "
+            "address (set INFERENCE_ENDPOINT_ALLOW_PRIVATE=true for local development)"
+        )
+    return str(addrs[0])
+
+
+def _get_pinned(url: str, ip: str) -> tuple[int, bytes, bool]:
+    """HTTPS GET to a pre-validated IP, verifying TLS against the URL's hostname."""
+    parsed = urlparse(url)
+    path = (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
+    host_header = parsed.hostname + (f":{parsed.port}" if parsed.port else "")
+    pool = urllib3.HTTPSConnectionPool(
+        ip,
+        port=parsed.port or 443,
+        server_hostname=parsed.hostname,
+        assert_hostname=parsed.hostname,
+        cert_reqs="CERT_REQUIRED",
+        ca_certs=certifi.where(),
+        timeout=urllib3.Timeout(total=30),
+        retries=False,
+    )
+    try:
+        resp = pool.request(
+            "GET", path, headers={"Host": host_header}, redirect=False, preload_content=False
+        )
+        body = resp.read(_MAX_INFERENCE_RESPONSE_BYTES + 1)
+        return resp.status, body, resp.get_redirect_location() is not False
+    finally:
+        pool.close()
+
+
+def _get_unpinned(url: str) -> tuple[int, bytes, bool]:
+    """Plain GET, used only when INFERENCE_ENDPOINT_ALLOW_PRIVATE=true."""
+    resp = requests.get(url, timeout=30, allow_redirects=False, stream=True)
+    try:
+        body = resp.raw.read(_MAX_INFERENCE_RESPONSE_BYTES + 1, decode_content=True)
+        return resp.status_code, body, resp.is_redirect
+    finally:
+        resp.close()
+
+
 def _fetch_inference_records() -> list[dict]:
     """
     Fetch new inference records from the model's prediction endpoint.
@@ -78,15 +160,28 @@ def _fetch_inference_records() -> list[dict]:
     if not url:
         raise RuntimeError("INFERENCE_ENDPOINT_URL is not set in .env")
 
+    pinned_ip = _validate_inference_url(url)
+
     try:
-        resp = requests.get(url, timeout=30)
-        resp.raise_for_status()
-        data = resp.json()
-        records = data.get("records", [])
-        print(f"[skill] Fetched {len(records)} inference records from {url}")
-        return records
-    except requests.RequestException as exc:
+        status, body, is_redirect = _get_pinned(url, pinned_ip) if pinned_ip else _get_unpinned(url)
+    except (urllib3.exceptions.HTTPError, requests.RequestException) as exc:
         raise RuntimeError(f"[skill] Failed to fetch inference records: {exc}") from exc
+
+    if is_redirect:
+        raise RuntimeError("[skill] INFERENCE_ENDPOINT_URL returned a redirect; refusing to follow it")
+    if status >= 400:
+        raise RuntimeError(f"[skill] Inference endpoint returned HTTP {status}")
+    if len(body) > _MAX_INFERENCE_RESPONSE_BYTES:
+        raise RuntimeError("[skill] Inference endpoint response exceeds 50 MB limit")
+    try:
+        data = json.loads(body)
+    except ValueError as exc:
+        raise RuntimeError("[skill] Inference endpoint did not return JSON") from exc
+    records = data.get("records", []) if isinstance(data, dict) else None
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        raise RuntimeError('[skill] Inference endpoint must return {"records": [{...}, ...]}')
+    print(f"[skill] Fetched {len(records)} inference records from {url}")
+    return records
 
 
 # ── Inference ingestion ───────────────────────────────────────────────────────
@@ -328,29 +423,6 @@ def _check_drift() -> list[dict]:
     return all_results
 
 
-# ── Telegram delivery ─────────────────────────────────────────────────────────
-
-def _send_telegram(message: str) -> bool:
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat_id = os.getenv("TELEGRAM_CHAT_ID")
-
-    if not token or not chat_id:
-        print("[skill] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set — skipping alert.")
-        return False
-
-    try:
-        resp = requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": message, "parse_mode": "HTML"},
-            timeout=10,
-        )
-        resp.raise_for_status()
-        return True
-    except requests.RequestException as exc:
-        print(f"[skill] Telegram send failed: {exc}")
-        return False
-
-
 # ── Message formatting ────────────────────────────────────────────────────────
 
 def _format_drift_message(drift_results: list[dict], model_name: str) -> str:
@@ -361,31 +433,31 @@ def _format_drift_message(drift_results: list[dict], model_name: str) -> str:
 
     if high:
         lines = [
-            f"⚠️ <b>Drift Detected — {model_name}</b>",
+            f"⚠️ Drift Detected — {model_name}",
             "",
             "Features with high drift from training baseline:",
             "",
         ]
         for r in high:
-            lines.append(f"• <b>{r['feature']}</b> — score: {r['drift_score']:.4f} (High)")
+            lines.append(f"• {r['feature']} — score: {r['drift_score']:.4f} (High)")
         if moderate:
             lines.append("")
-            lines.append("<i>Also worth monitoring (moderate drift):</i>")
+            lines.append("Also worth monitoring (moderate drift):")
             for r in moderate:
                 lines.append(f"  • {r['feature']} — score: {r['drift_score']:.4f}")
         lines += ["", "Model predictions may no longer be reliable.", f"\nLast checked: {now}"]
     elif drift_results:
         lines = [
-            f"✅ <b>Drift Check — {model_name}</b> — No significant drift detected.",
+            f"✅ Drift Check — {model_name} — No significant drift detected.",
             "",
             "Feature drift scores (all below alert threshold):",
         ]
         for r in drift_results:
-            lines.append(f"  <code>{r['feature']}</code>  {r['drift_score']:.4f}")
+            lines.append(f"  {r['feature']}  {r['drift_score']:.4f}")
         lines.append(f"\nLast checked: {now}")
     else:
         lines = [
-            f"ℹ️ <b>Drift Check — {model_name}</b>",
+            f"ℹ️ Drift Check — {model_name}",
             "",
             "No drift results available yet.",
             "Ensure your Superwise drift policy is configured (see SKILL.md).",
@@ -405,7 +477,7 @@ def run(inference_records: list[dict] | None = None) -> dict:
       1. Fetch inference records (from endpoint or passed in directly)
       2. Ingest records into the Superwise inference dataset
       3. Query Superwise for drift results
-      4. Send Telegram alert
+      4. Print and return a plain-text summary
 
     Args:
         inference_records: Pre-fetched records to ingest. If None, fetches from
@@ -413,7 +485,7 @@ def run(inference_records: list[dict] | None = None) -> dict:
 
     Returns:
         {
-            "sent":         bool,
+            "message":      str,
             "alert_fired":  bool,
             "high_drift_features": list[str],
             "ingest_result": dict,
@@ -430,12 +502,11 @@ def run(inference_records: list[dict] | None = None) -> dict:
 
     high_drift = [r for r in drift_results if r.get("drift_score", 0) > DRIFT_HIGH]
     message = _format_drift_message(drift_results, model_name)
-    sent = _send_telegram(message)
 
-    print(f"[skill] Message preview:\n{'─' * 40}\n{message}\n{'─' * 40}")
+    print(f"[skill] Drift summary:\n{'─' * 40}\n{message}\n{'─' * 40}")
 
     return {
-        "sent": sent,
+        "message": message,
         "alert_fired": len(high_drift) > 0,
         "high_drift_features": [r["feature"] for r in high_drift],
         "ingest_result": ingest_result,

@@ -5,6 +5,10 @@ description: BMW K1200RS motorcycle repair and diagnostic assistant for AI-mecha
 
 # BMW K1200RS Repair Assistant
 
+![BMW K1200RS AI repair assistant concept](https://raw.githubusercontent.com/levomm/levomm/e999aace172655a1ccc5b09322161c1a6507885c/assets/clawhub/bmw-k1200rs-cover.png)
+
+*Concept illustration only; on-screen repair instructions and specifications are not verified.*
+
 ## Operating Role
 
 Act as a careful AI mechanic for BMW K1200RS motorcycles. Help the user reason from symptoms to safe checks, likely causes, required tools, manual-backed procedures, and verification steps. Keep the work practical, explicit, and conservative.

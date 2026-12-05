@@ -3,7 +3,7 @@ name: localization-release-copilot
 description: "Shadow-mode copilot for localization / translation release operations. Given a source draft and its target-language version(s), it locks terminology, machine-checks numbers and proper nouns, preserves source attributions, flags structure loss, and produces a reviewable diff preview — without rewriting the translation. Designed for editorial long-form ZH↔EN localization; SaaS locale-file features (.po / placeholders / plurals) are flagged as pending until real samples exist."
 description_zh: "本地化发布运营影子助手"
 description_en: "Localization Release Copilot"
-version: "1.0.3"
+version: "1.0.4"
 agent_created: true
 ---
 
@@ -124,6 +124,7 @@ After confirmation, the human or the corresponding Writer/Editor edits the targe
 | Source and target are different documents, not a translation pair | Stop and warn: this skill needs a true source→target pair, not two related-but-different docs |
 | All checks pass | Report "no localization drift found" and clear |
 | P0 found in an already-published target | Flag with extra severity and recommend a correction |
+| Source document changes after the diff preview is generated | Discard the preview and rebuild the diff matrix from the new source; do not patch only the changed lines |
 
 ## Output Format
 

@@ -1,0 +1,108 @@
+{
+  "sku": "domain-inventory-dashboard",
+  "tier": "free",
+  "title": "Domain Inventory Dashboard",
+  "previous_title": null,
+  "one_line": "Build a domain inventory page that tags every sending domain by brand, purpose and status and shows its health in one table.",
+  "description": "Build a domain inventory page that tags every sending domain by brand, purpose and status and shows its health in one table. Use when someone runs many sending domains across brands or clients and needs to track, tag or inventory them, or wants a domains page added to an existing dashboard. Asks for your setup and tools first, then builds a Google Sheet, a team app or an agency view with inboxes, spam rate, blocklists, SPF, DKIM, DMARC and renewals per domain.",
+  "paragraph": "Teams with dozens or hundreds of sending domains lose track of three things: which brand owns each domain, what it is for, and whether it is active, resting, set aside or retired. Deliverability dashboards show health but have nowhere to keep those tags. This skill builds one page that answers all of it at a glance: summary cards by brand, purpose and status, filters, and a table with health on the same row. It interviews the user about their setup and tools first, offers choices with defaults instead of assuming them, and builds only what the user approves. `assets/reference.png` is the target look and `assets/template.html` is an editable copy of it.",
+  "keywords": [
+    "deliverability",
+    "domain inventory",
+    "track my sending domains",
+    "tag domains by brand",
+    "which domains are resting",
+    "build a domains dashboard",
+    "too many cold email domains",
+    "domains page for our dashboard"
+  ],
+  "family": "deliverability",
+  "packs": [
+    "deliverability"
+  ],
+  "price_usd": 0,
+  "logo_png": "listing/logo.png",
+  "logo_svg": "listing/logo.svg",
+  "example_output": null,
+  "mcp_servers": [],
+  "mcp_tools": [],
+  "direct_actors": [],
+  "approval_stop": "writing any code or creating a database, then again before deploying the page, writing to a sending tool, registrar or DNS host, changing a domain status automatically, or turning on alerts",
+  "validator": "scripts/check-output.py",
+  "version": "2.1.0",
+  "requirements": [
+    {
+      "item": "Python 3",
+      "needed": "required",
+      "used_for": "The no key DNS and blocklist check `scripts/dns_check.py`",
+      "cost": "Free. The DNS and blocklist check uses only the standard library, with no API key."
+    },
+    {
+      "item": "A place to run the page: a Supabase project with Node.js 18 or newer, another stack you pick, or a Google account for the Sheet version",
+      "needed": "required",
+      "used_for": "Storing the tags and serving the page, in the setup you choose",
+      "cost": "Free tiers work for most inventories. Any hosting or database plan bills you directly."
+    },
+    {
+      "item": "API access to the sending tools you use (Instantly, Smartlead, Apollo, Lemlist or others)",
+      "needed": "optional",
+      "used_for": "Inbox counts, sends, bounces and warmup spam rate per domain",
+      "cost": "Comes with your existing sending plan."
+    },
+    {
+      "item": "DNS access at your registrar, to apply the fixes",
+      "needed": "optional",
+      "used_for": "Fixing the records the check flags",
+      "cost": "None."
+    }
+  ],
+  "requirements_summary": "Needs Python 3; a place to run the page: a Supabase project with Node.js 18 or newer, another stack you pick, or a Google account for the Sheet version. Optional: API access to the sending tools you use (Instantly, Smartlead, Apollo, Lemlist or others); DNS access at your registrar, to apply the fixes.",
+  "channels": {
+    "agent_skills_spec": {
+      "pass": true,
+      "checks": {
+        "name": true,
+        "description": true,
+        "requirements_summary": true
+      },
+      "rules_source": "agentskills.io specification"
+    },
+    "claude_plugin": {
+      "pass": true,
+      "checks": {
+        "name": true,
+        "description": true,
+        "requirements_summary": true
+      },
+      "rules_source": "Claude plugin directory rules"
+    },
+    "mcprush": {
+      "pass": true,
+      "checks": {
+        "title": true,
+        "one_line": true,
+        "paragraph": true,
+        "requirements_summary": true
+      },
+      "rules_source": "mcprush skill listing form, read by Lane D"
+    },
+    "agensi": {
+      "pass": true,
+      "checks": {
+        "title": true,
+        "one_line": true,
+        "keywords": true,
+        "requirements_summary": true
+      },
+      "rules_source": "conservative defaults; Agensi publishes no documented limit"
+    },
+    "smithery_skills": {
+      "pass": true,
+      "checks": {
+        "description": true,
+        "requirements_summary": true
+      },
+      "rules_source": "Smithery skill reads SKILL.md frontmatter"
+    }
+  }
+}

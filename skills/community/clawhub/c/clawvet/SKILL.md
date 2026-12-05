@@ -1,6 +1,6 @@
 ---
 name: clawvet
-version: 0.19.0
+version: 0.20.0
 description: Scan a third-party AI agent skill, rule, hook, or MCP config with ClawVet and act on its A to F grade before installing or trusting it. Use when the user says "scan this skill", "is this skill safe", "vet/check this skill", "should I install this", "audit my skills", or "clawvet", or hands you a SKILL.md from ClawHub or another untrusted source.
 author: MohibShaikh
 license: MIT

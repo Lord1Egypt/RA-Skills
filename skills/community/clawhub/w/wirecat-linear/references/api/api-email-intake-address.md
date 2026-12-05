@@ -2,7 +2,7 @@
 
 # Linear API: email-intake-address
 
-## `linear api email-intake-address [options]`
+## `lnr api email-intake-address [options]`
 
 - What: An accessible intake address by ID, including archived addresses.
 - Call: `query emailIntakeAddress`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api email-intake-address-create [options]`
+## `lnr api email-intake-address-create [options]`
 
 - What: Creates an address that accepts email for one team or issue template. For team and template types, an existing active address for that destination is returned instead of creating another. Use the returned emailAddress as the forwarding destination in your mail provider. Asks creation requires the appropriate plan and integration management permission; team and template addresses require permission to manage their destination. Form templates cannot be used for template intake.
 - Call: `mutation emailIntakeAddressCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api email-intake-address-delete [options]`
+## `lnr api email-intake-address-delete [options]`
 
 - What: Deletes an email intake address object.
 - Call: `mutation emailIntakeAddressDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api email-intake-address-refresh-ses-domain-status [options]`
+## `lnr api email-intake-address-refresh-ses-domain-status [options]`
 
 - What: Requests a check of the intake address’s custom sending domain after you update its DNS records. The check runs asynchronously: success means a check was requested, not that the domain passed verification. Query sesDomainIdentity.canSendFromCustomDomain and dnsRecords for the result. Returns success=false when no custom domain is configured or the domain is already fully verified.
 - Call: `mutation emailIntakeAddressRefreshSesDomainStatus`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api email-intake-address-rotate [options]`
+## `lnr api email-intake-address-rotate [options]`
 
 - What: Generates a new email address for an existing team or template intake configuration. The old address no longer routes incoming mail, so update any forwarding rules or places where you published it. The intake record and its settings are retained. Asks and Asks web addresses do not support rotation through this mutation.
 - Call: `mutation emailIntakeAddressRotate`, effect: write
@@ -63,7 +63,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api email-intake-address-update [options]`
+## `lnr api email-intake-address-update [options]`
 
 - What: Updates an existing email intake address.
 - Call: `mutation emailIntakeAddressUpdate`, effect: write
@@ -76,7 +76,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api email-intake-addresses [options]`
+## `lnr api email-intake-addresses [options]`
 
 - What: Email intake addresses accessible to the user in the workspace.
 - Call: `query emailIntakeAddresses`, effect: read

@@ -111,7 +111,7 @@
 | `request.data.notify_url` | `request.data.notify_url` | `—（直接 JSON 路径）` | 异步通知地址 | `String` | `504` | `N` | 已确认 | 交易异步通知地址，http或https开头，异步回调报文格式见[异步返回参数](https://paas.huifu.com/partners/lightning/api/jhzfxd.md#异步返回参数)（官网相对地址原文：`#异步返回参数`）（已确认同时指向[聚合正扫异步返回参数](https://paas.huifu.com/partners/lightning/api/jhzfxd.md#聚合正扫异步返回参数)和[聚合反扫异步返回参数](https://paas.huifu.com/partners/lightning/api/jhzfxd.md#聚合反扫异步返回参数)两套通知参数；通用传输、验签、ACK、重试与幂等规则见[异步消息简介](https://paas.huifu.com/partners/start/ybxx/jiekouguifan_ybxx.md)）；示例值：https://callback.service.com/xx |
 | `request.data.method_expand` | `request.data.method_expand` | `—（String(JSON) 容器）` | 交易类型扩展参数 | `String` | `—` | `Y` | [需要官方确认]：长度 | jsonObject字符串 |
 | `request.data.method_expand.T_JSAPI` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信公众号支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串，此字段只为方便文档展示，实际请求时不需要传入，直接传入下层子字段 |
-| `request.data.method_expand.T_JSAPI.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：wxd678efh567hg6999 |
+| `request.data.method_expand.T_JSAPI.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：[示例 sub_appid] |
 | `request.data.method_expand.T_JSAPI.sub_openid` | `request.data.method_expand` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 公众号和小程序场景必填。用户在子商户sub_appid下的唯一标识。下单前需获取到用户的sub_openid，sub_openid获取详见微信文档[openid获取](https://pay.weixin.qq.com/docs/partner/development/glossary/parameter.html)。；示例值：oUpF8uMuAJO_M2pxb1Q9zNjWeS6o |
 | `request.data.method_expand.T_JSAPI.attach` | `request.data.method_expand` | `$.attach` | 附加数据 | `String` | `127` | `N` | 已确认 | 在查询api和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据；示例值：附加数据 |
 | `request.data.method_expand.T_JSAPI.body` | `request.data.method_expand` | `$.body` | 商品描述 | `String` | `128` | `N` | 已确认 | 商品或支付单简要描述，格式要求：门店品牌名-城市分店名-实际商品名称；示例值：image形象店-深圳腾大- QQ 公仔 |
@@ -126,7 +126,7 @@
 | `request.data.method_expand.T_JSAPI.detail.goods_detail[].wxpay_goods_id` | `request.data.method_expand` | `$.detail.goods_detail[].wxpay_goods_id` | 微信侧商品编码 | `String` | `32` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
 | `request.data.method_expand.T_JSAPI.goods_tag` | `request.data.method_expand` | `$.goods_tag` | 订单优惠标记 | `String` | `32` | `N` | 已确认 | 代金券或立减优惠功能的参数；示例值：WXG |
 | `request.data.method_expand.T_MINIAPP` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信小程序支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串，此字段只为方便文档展示，实际请求时不需要传入，直接传入下层子字段 |
-| `request.data.method_expand.T_MINIAPP.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：wxd678efh567hg6999 |
+| `request.data.method_expand.T_MINIAPP.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：[示例 sub_appid] |
 | `request.data.method_expand.T_MINIAPP.sub_openid` | `request.data.method_expand` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 公众号和小程序场景必填。用户在子商户sub_appid下的唯一标识。下单前需获取到用户的sub_openid，sub_openid获取详见微信文档[openid获取](https://pay.weixin.qq.com/docs/partner/development/glossary/parameter.html)。；示例值：oUpF8uMuAJO_M2pxb1Q9zNjWeS6o |
 | `request.data.method_expand.T_MINIAPP.attach` | `request.data.method_expand` | `$.attach` | 附加数据 | `String` | `127` | `N` | 已确认 | 在查询api和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据；示例值：附加数据 |
 | `request.data.method_expand.T_MINIAPP.body` | `request.data.method_expand` | `$.body` | 商品描述 | `String` | `128` | `N` | 已确认 | 商品或支付单简要描述，格式要求：门店品牌名-城市分店名-实际商品名称；示例值：image形象店-深圳腾大- QQ 公仔 |
@@ -141,7 +141,7 @@
 | `request.data.method_expand.T_MINIAPP.detail.goods_detail[].wxpay_goods_id` | `request.data.method_expand` | `$.detail.goods_detail[].wxpay_goods_id` | 微信侧商品编码 | `String` | `32` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
 | `request.data.method_expand.T_MINIAPP.goods_tag` | `request.data.method_expand` | `$.goods_tag` | 订单优惠标记 | `String` | `32` | `N` | 已确认 | 代金券或立减优惠功能的参数；示例值：WXG |
 | `request.data.method_expand.T_APP` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信APP支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串，此字段只为方便文档展示，实际请求时不需要传入，直接传入下层子字段 |
-| `request.data.method_expand.T_APP.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：wxd678efh567hg6999 |
+| `request.data.method_expand.T_APP.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：[示例 sub_appid] |
 | `request.data.method_expand.T_APP.sub_openid` | `request.data.method_expand` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 公众号和小程序场景必填。用户在子商户sub_appid下的唯一标识。下单前需获取到用户的sub_openid，sub_openid获取详见微信文档[openid获取](https://pay.weixin.qq.com/docs/partner/development/glossary/parameter.html)。；示例值：oUpF8uMuAJO_M2pxb1Q9zNjWeS6o |
 | `request.data.method_expand.T_APP.attach` | `request.data.method_expand` | `$.attach` | 附加数据 | `String` | `127` | `N` | 已确认 | 在查询api和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据；示例值：附加数据 |
 | `request.data.method_expand.T_APP.body` | `request.data.method_expand` | `$.body` | 商品描述 | `String` | `128` | `N` | 已确认 | 商品或支付单简要描述，格式要求：门店品牌名-城市分店名-实际商品名称；示例值：image形象店-深圳腾大- QQ 公仔 |
@@ -157,7 +157,7 @@
 | `request.data.method_expand.T_APP.goods_tag` | `request.data.method_expand` | `$.goods_tag` | 订单优惠标记 | `String` | `32` | `N` | 已确认 | 代金券或立减优惠功能的参数；示例值：WXG |
 | `request.data.method_expand.T_MICROPAY` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信反扫支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串，此字段只为方便文档展示，实际请求时不需要传入，直接传入下层子字段 |
 | `request.data.method_expand.T_MICROPAY.auth_code` | `request.data.method_expand` | `$.auth_code` | 支付授权码 | `String` | `128` | `Y` | 已确认 | 扫码设备读出的条形码或者二维码信息；示例值：[官网示例已脱敏] |
-| `request.data.method_expand.T_MICROPAY.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户公众账号id | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号id，微信js/小程序支付必传。；如需在支付完成后获取sub_openid则此参数必传。示例值：wxec280d4c8a1cc2ca |
+| `request.data.method_expand.T_MICROPAY.sub_appid` | `request.data.method_expand` | `$.sub_appid` | 子商户公众账号id | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号id，微信js/小程序支付必传。；如需在支付完成后获取sub_openid则此参数必传。示例值：[示例 sub_appid] |
 | `request.data.method_expand.T_MICROPAY.device_info` | `request.data.method_expand` | `$.device_info` | 设备号 | `String` | `32` | `N` | 已确认 | 终端设备号(门店号或收银设备id)，示例值：[官网示例已脱敏] |
 | `request.data.method_expand.T_MICROPAY.goods_tag` | `request.data.method_expand` | `$.goods_tag` | 订单优惠标记 | `String` | `32` | `N` | 已确认 | 代金券或立减优惠功能的参数；示例值：WXG |
 | `request.data.method_expand.T_MICROPAY.attach` | `request.data.method_expand` | `$.attach` | 附加数据 | `String` | `127` | `N` | 已确认 | 在查询api和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据；示例值：附加数据 |
@@ -386,7 +386,7 @@
 | `response.data.resp_desc` | `response.data.resp_desc` | `—（直接 JSON 路径）` | 业务响应信息 | `String` | `256` | `Y` | 已确认 | [业务返回描述](https://paas.huifu.com/partners/lightning/api/jhzfxd.md#业务返回码)（官网相对地址原文：`#业务返回码`）（公共返回码全集：[返回码](https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md)；接口页专属码与公共码需合并排查） |
 | `response.data.req_date` | `response.data.req_date` | `—（直接 JSON 路径）` | 请求日期 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回；示例值：20220905 |
 | `response.data.req_seq_id` | `response.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 交易时传入，原样返回；示例值：rQ[官网示例已脱敏] |
-| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00470topo1A221019132207P068ac1362af00000 |
+| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `response.data.trade_type` | `response.data.trade_type` | `—（直接 JSON 路径）` | 交易类型 | `String` | `16` | `N` | 已确认 | T_JSAPI: 微信公众号支付；T_MINIAPP: 微信小程序支付 ；A_JSAPI: 支付宝JS ；A_NATIVE: 支付宝正扫 ；U_NATIVE: 银联正扫 ；U_JSAPI: 银联 JS ；D_NATIVE: 数字人民币正扫 ；T_H5：微信直连H5支付；T_APP：微信APP支付；示例值：T_JSAPI |
 | `response.data.trans_amt` | `response.data.trans_amt` | `—（直接 JSON 路径）` | 交易金额 | `String` | `14` | `N` | 已确认 | 单位元， 示例值：1.00单位元， 示例值：1.00 |
 | `response.data.trans_stat` | `response.data.trans_stat` | `—（直接 JSON 路径）` | 交易状态 | `String` | `1` | `N` | 已确认 | P:处理中、S:成功、F:失败；交易状态以此字段为准。示例值：S |
@@ -409,7 +409,7 @@
 | `response.data.bank_message` | `response.data.bank_message` | `—（直接 JSON 路径）` | 通道返回描述 | `String` | `200` | `N` | 已确认 | 示例值：成功[0000000] |
 | `response.data.method_expand` | `response.data.method_expand` | `—（String(JSON) 容器）` | 交易扩展参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串 |
 | `response.data.method_expand.T_JSAPI` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信公众号支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串，此字段只为方便文档展示，实际请求时不需要传入，直接传入下层子字段 |
-| `response.data.method_expand.T_JSAPI.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `response.data.method_expand.T_JSAPI.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `response.data.method_expand.T_JSAPI.openid` | `response.data.method_expand` | `$.openid` | 用户标识 | `String` | `128` | `N` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `response.data.method_expand.T_JSAPI.sub_openid` | `response.data.method_expand` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `response.data.method_expand.T_JSAPI.bank_type` | `response.data.method_expand` | `$.bank_type` | 付款银行 | `String` | `16` | `N` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/doc/v3/merchant/4012076355)；示例值：OTHERS |
@@ -431,7 +431,7 @@
 | `response.data.method_expand.T_JSAPI.promotion_detail[].goods_detail[].quantity` | `response.data.method_expand` | `$.promotion_detail[].goods_detail[].quantity` | 商品数量 | `String` | `32` | `Y` | 已确认 | 用户购买的数量；示例值：10 |
 | `response.data.method_expand.T_JSAPI.promotion_detail[].goods_detail[].price` | `response.data.method_expand` | `$.promotion_detail[].goods_detail[].price` | 商品价格 | `String` | `32` | `Y` | 已确认 | 单位为:元。示例值：99.00；如果商户有优惠，需传输商户优惠后的单价；例如：用户对一笔100元的订单使用了商场发的纸质优惠券100-50元，；则活动商品的单价应为原单价-50元 |
 | `response.data.method_expand.T_MINIAPP` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信小程序支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串，此字段只为方便文档展示，实际请求时不需要传入，直接传入下层子字段 |
-| `response.data.method_expand.T_MINIAPP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `response.data.method_expand.T_MINIAPP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `response.data.method_expand.T_MINIAPP.openid` | `response.data.method_expand` | `$.openid` | 用户标识 | `String` | `128` | `N` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `response.data.method_expand.T_MINIAPP.sub_openid` | `response.data.method_expand` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `response.data.method_expand.T_MINIAPP.bank_type` | `response.data.method_expand` | `$.bank_type` | 付款银行 | `String` | `16` | `N` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/doc/v3/merchant/4012076355)；示例值：OTHERS |
@@ -453,7 +453,7 @@
 | `response.data.method_expand.T_MINIAPP.promotion_detail[].goods_detail[].quantity` | `response.data.method_expand` | `$.promotion_detail[].goods_detail[].quantity` | 商品数量 | `String` | `32` | `Y` | 已确认 | 用户购买的数量；示例值：10 |
 | `response.data.method_expand.T_MINIAPP.promotion_detail[].goods_detail[].price` | `response.data.method_expand` | `$.promotion_detail[].goods_detail[].price` | 商品价格 | `String` | `32` | `Y` | 已确认 | 单位为:元。示例值：99.00；如果商户有优惠，需传输商户优惠后的单价；例如：用户对一笔100元的订单使用了商场发的纸质优惠券100-50元，；则活动商品的单价应为原单价-50元 |
 | `response.data.method_expand.T_APP` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信APP支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串，此字段只为方便文档展示，实际请求时不需要传入，直接传入下层子字段 |
-| `response.data.method_expand.T_APP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `response.data.method_expand.T_APP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `response.data.method_expand.T_APP.openid` | `response.data.method_expand` | `$.openid` | 用户标识 | `String` | `128` | `N` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `response.data.method_expand.T_APP.sub_openid` | `response.data.method_expand` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `response.data.method_expand.T_APP.bank_type` | `response.data.method_expand` | `$.bank_type` | 付款银行 | `String` | `16` | `N` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/doc/v3/merchant/4012076355)；示例值：OTHERS |
@@ -608,7 +608,7 @@
 | `async.forward.resp_data.req_seq_id` | `async.forward.resp_data` | `$.req_seq_id` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 交易时传入，原样返回；示例值：rQ[官网示例已脱敏] |
 | `async.forward.resp_data.req_date` | `async.forward.resp_data` | `$.req_date` | 请求日期 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回；示例值：20220905 |
 | `async.forward.resp_data.trans_type` | `async.forward.resp_data` | `$.trans_type` | 交易类型 | `String` | `16` | `N` | 已确认 | T_JSAPI: 微信公众号支付；T_MINIAPP: 微信小程序支付 ；A_JSAPI: 支付宝JS ；A_NATIVE: 支付宝正扫 ；U_NATIVE: 银联正扫 ；U_JSAPI: 银联 JS ；D_NATIVE: 数字人民币正扫 ；T_H5：微信直连H5支付；T_APP：微信APP支付；示例值：T_JSAPI |
-| `async.forward.resp_data.hf_seq_id` | `async.forward.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00470topo1A221019132207P068ac1362af00000 |
+| `async.forward.resp_data.hf_seq_id` | `async.forward.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.forward.resp_data.out_trans_id` | `async.forward.resp_data` | `$.out_trans_id` | 用户账单上的交易订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.forward.resp_data.party_order_id` | `async.forward.resp_data` | `$.party_order_id` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.forward.resp_data.trans_amt` | `async.forward.resp_data` | `$.trans_amt` | 交易金额 | `String` | `14` | `N` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00 |
@@ -671,7 +671,7 @@
 | `async.forward.resp_data.is_delay_acct` | `async.forward.resp_data` | `$.is_delay_acct` | 是否延时交易 | `String` | `1` | `Y` | 已确认 | 1:延迟， 0:非延迟；示例值：1 |
 | `async.forward.resp_data.wx_user_id` | `async.forward.resp_data` | `$.wx_user_id` | 微信用户唯一标识码 | `String` | `128` | `N` | 已确认 | 示例值：W6NYVcMwXDfAT+3LXuLSMx+UH5AXx1kG7JzTiTEomdk= |
 | `async.forward.resp_data.wx_response` | `async.forward.resp_data` | `$.wx_response` | 微信返回的响应报文 | `Object` | `—` | `N` | N/A：结构字段长度 | jsonObject字符串 |
-| `async.forward.resp_data.wx_response.sub_appid` | `async.forward.resp_data` | `$.wx_response.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `async.forward.resp_data.wx_response.sub_appid` | `async.forward.resp_data` | `$.wx_response.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `async.forward.resp_data.wx_response.openid` | `async.forward.resp_data` | `$.wx_response.openid` | 用户标识 | `String` | `128` | `Y` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `async.forward.resp_data.wx_response.sub_openid` | `async.forward.resp_data` | `$.wx_response.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `async.forward.resp_data.wx_response.bank_type` | `async.forward.resp_data` | `$.wx_response.bank_type` | 付款银行 | `String` | `16` | `Y` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/doc/v3/merchant/4012076355)；示例值：OTHERS |
@@ -785,7 +785,7 @@
 | --- | --- | --- | --- | --- | ---: | :---: | --- | --- |
 | `async.forward.unfreeze.resp_code` | `async.forward.unfreeze.resp_code` | `—（直接 JSON 路径）` | 业务返回码 | `String` | `8` | `Y` | 已确认 | [业务返回码](https://paas.huifu.com/open/doc/api/#/smzf/api_jhfs?id=%e4%b8%9a%e5%8a%a1%e8%bf%94%e5%9b%9e%e7%a0%81) |
 | `async.forward.unfreeze.resp_desc` | `async.forward.unfreeze.resp_desc` | `—（直接 JSON 路径）` | 业务返回描述 | `String` | `512` | `Y` | 已确认 | [业务返回描述](https://paas.huifu.com/open/doc/api/#/smzf/api_jhfs?id=%e4%b8%9a%e5%8a%a1%e8%bf%94%e5%9b%9e%e7%a0%81) |
-| `async.forward.unfreeze.hf_seq_id` | `async.forward.unfreeze.hf_seq_id` | `—（直接 JSON 路径）` | 交易的汇付全局流水号 | `String` | `40` | `Y` | 已确认 | 示例值：00470topo1A221019132207P068ac1362af00000 |
+| `async.forward.unfreeze.hf_seq_id` | `async.forward.unfreeze.hf_seq_id` | `—（直接 JSON 路径）` | 交易的汇付全局流水号 | `String` | `40` | `Y` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.forward.unfreeze.req_seq_id` | `async.forward.unfreeze.req_seq_id` | `—（直接 JSON 路径）` | 交易请求流水号 | `String` | `128` | `Y` | 已确认 | 交易时传入，原样返回；示例值：rQ[官网示例已脱敏] |
 | `async.forward.unfreeze.req_date` | `async.forward.unfreeze.req_date` | `—（直接 JSON 路径）` | 交易请求日期 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回,格式为yyyyMMdd，示例值：20091225 |
 | `async.forward.unfreeze.huifu_id` | `async.forward.unfreeze.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
@@ -814,7 +814,7 @@
 | `async.reverse.resp_data.req_seq_id` | `async.reverse.resp_data` | `$.req_seq_id` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 交易时传入，原样返回；示例值：rQ[官网示例已脱敏] |
 | `async.reverse.resp_data.req_date` | `async.reverse.resp_data` | `$.req_date` | 请求日期 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回；示例值：20220905 |
 | `async.reverse.resp_data.trans_type` | `async.reverse.resp_data` | `$.trans_type` | 交易类型 | `String` | `16` | `N` | 已确认 | T_MICROPAY: 微信反扫；A_MICROPAY: 支付宝反扫 ；U_MICROPAY: 银联二维码反扫 ；D_MICROPAY: 数字人民币反扫 ；示例值：T_MICROPAY |
-| `async.reverse.resp_data.hf_seq_id` | `async.reverse.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00470topo1A221019132207P068ac1362af00000 |
+| `async.reverse.resp_data.hf_seq_id` | `async.reverse.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.reverse.resp_data.out_trans_id` | `async.reverse.resp_data` | `$.out_trans_id` | 用户账单上的交易订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.reverse.resp_data.party_order_id` | `async.reverse.resp_data` | `$.party_order_id` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.reverse.resp_data.trans_amt` | `async.reverse.resp_data` | `$.trans_amt` | 交易金额 | `String` | `14` | `N` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00 |
@@ -877,7 +877,7 @@
 | `async.reverse.resp_data.is_delay_acct` | `async.reverse.resp_data` | `$.is_delay_acct` | 是否延时交易 | `String` | `1` | `Y` | 已确认 | 1:延迟， 0:非延迟；示例值：1 |
 | `async.reverse.resp_data.wx_user_id` | `async.reverse.resp_data` | `$.wx_user_id` | 微信用户唯一标识码 | `String` | `128` | `N` | 已确认 | 示例值：W6NYVcMwXDfAT+3LXuLSMx+UH5AXx1kG7JzTiTEomdk= |
 | `async.reverse.resp_data.wx_response` | `async.reverse.resp_data` | `$.wx_response` | 微信返回的响应报文 | `Object` | `—` | `N` | N/A：结构字段长度 | jsonObject字符串 |
-| `async.reverse.resp_data.wx_response.sub_appid` | `async.reverse.resp_data` | `$.wx_response.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `async.reverse.resp_data.wx_response.sub_appid` | `async.reverse.resp_data` | `$.wx_response.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `async.reverse.resp_data.wx_response.openid` | `async.reverse.resp_data` | `$.wx_response.openid` | 用户标识 | `String` | `128` | `Y` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `async.reverse.resp_data.wx_response.sub_openid` | `async.reverse.resp_data` | `$.wx_response.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `async.reverse.resp_data.wx_response.bank_type` | `async.reverse.resp_data` | `$.wx_response.bank_type` | 付款银行 | `String` | `16` | `Y` | 已确认 | 银行类型，采用字符串类型的银行标识，银行类型见[微信银行类型说明](https://pay.weixin.qq.com/doc/v3/merchant/4012076355)；示例值：ICBC_DEBIT |
@@ -1012,7 +1012,7 @@
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 汇付商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
 | `request.data.req_date` | `request.data.req_date` | `—（直接 JSON 路径）` | 请求日期 | `String` | `8` | `C` | 已确认 | 日期格式：yyyyMMdd，以北京时间为准 |
 | `request.data.out_ord_id` | `request.data.out_ord_id` | `—（直接 JSON 路径）` | 汇付服务订单号 | `String` | `32` | `C` | 已确认 | out_ord_id,hf_seq_id,req_seq_id 必填其一；汇付生成的服务订单号；示例值：1234323JKHDFE1243252 |
-| `request.data.hf_seq_id` | `request.data.hf_seq_id` | `—（直接 JSON 路径）` | 创建服务订单返回的汇付全局流水号 | `String` | `128` | `C` | 已确认 | out_ord_id,hf_seq_id,req_seq_id 必填其一；示例值：00290TOP1GR210919004230P853ac[官网示例已脱敏] |
+| `request.data.hf_seq_id` | `request.data.hf_seq_id` | `—（直接 JSON 路径）` | 创建服务订单返回的汇付全局流水号 | `String` | `128` | `C` | 已确认 | out_ord_id,hf_seq_id,req_seq_id 必填其一；示例值：[示例 hf_seq_id] |
 | `request.data.req_seq_id` | `request.data.req_seq_id` | `—（直接 JSON 路径）` | 服务订单创建请求流水号 | `String` | `128` | `C` | 已确认 | out_ord_id,hf_seq_id,req_seq_id 必填其一；示例值：[官网示例已脱敏] |
 
 ### 同步响应 data
@@ -1023,7 +1023,7 @@
 | `response.data.resp_desc` | `response.data.resp_desc` | `—（直接 JSON 路径）` | 业务响应信息 | `String` | `512` | `Y` | 已确认 | 参见[业务返回码](https://paas.huifu.com/partners/lightning/api/jyddcx.md#业务返回码)（官网相对地址原文：`#业务返回码`）（公共返回码全集：[返回码](https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md)；接口页专属码与公共码需合并排查） |
 | `response.data.huifu_id` | `response.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
 | `response.data.req_date` | `response.data.req_date` | `—（直接 JSON 路径）` | 请求日期 | `String` | `8` | `Y` | 已确认 | 日期格式：yyyyMMdd，以北京时间为准 |
-| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 交易返回的全局流水号 | `String` | `128` | `N` | 已确认 | 斗拱返回的全局流水号；示例值：00290TOP1GR210919004230P853ac[官网示例已脱敏] |
+| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 交易返回的全局流水号 | `String` | `128` | `N` | 已确认 | 斗拱返回的全局流水号；示例值：[示例 hf_seq_id] |
 | `response.data.req_seq_id` | `response.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `N` | 已确认 | 请求流水号，同一商户号当天唯一 |
 | `response.data.out_trans_id` | `response.data.out_trans_id` | `—（直接 JSON 路径）` | 用户账单上的交易订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `response.data.party_order_id` | `response.data.party_order_id` | `—（直接 JSON 路径）` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
@@ -1072,7 +1072,7 @@
 | `response.data.method_expand.T_JSAPI.promotion_detail[].scope` | `response.data.method_expand` | `$.promotion_detail[].scope` | 优惠范围 | `String` | `32` | `N` | 已确认 | GLOBAL- 全场代金券，SINGLE- 单品优惠；示例值：GLOBAL |
 | `response.data.method_expand.T_JSAPI.promotion_detail[].type` | `response.data.method_expand` | `$.promotion_detail[].type` | 优惠类型 | `String` | `32` | `N` | 已确认 | COUPON- 代金券，需要走结算资金的充值型代金券,（境外商户券币种与支付币种一致） ；DISCOUNT- 优惠券，不走结算资金的免充值型优惠券，（境外商户券币种与标价币种一致）；示例值：DISCOUNT |
 | `response.data.method_expand.T_JSAPI.bank_type` | `response.data.method_expand` | `$.bank_type` | 付款银行 | `String` | `16` | `N` | 已确认 | 银行类型，采用字符串类型的银行标识；参见[微信银行类型说明](https://pay.weixin.qq.com/wiki/doc/api/micropay_sl.php?chapter=4_2)；示例值：CMB |
-| `response.data.method_expand.T_JSAPI.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：wx5934540532 |
+| `response.data.method_expand.T_JSAPI.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：[示例 sub_appid] |
 | `response.data.method_expand.T_JSAPI.device_info` | `response.data.method_expand` | `$.device_info` | 交易终端设备信息 | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值： |
 | `response.data.method_expand.T_MINIAPP` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信小程序支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串 |
 | `response.data.method_expand.T_MINIAPP.sub_openid` | `response.data.method_expand` | `$.sub_openid` | 子商户公众账号ID | `String` | `16` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
@@ -1096,7 +1096,7 @@
 | `response.data.method_expand.T_MINIAPP.promotion_detail[].scope` | `response.data.method_expand` | `$.promotion_detail[].scope` | 优惠范围 | `String` | `32` | `N` | 已确认 | GLOBAL- 全场代金券，SINGLE- 单品优惠；示例值：GLOBAL |
 | `response.data.method_expand.T_MINIAPP.promotion_detail[].type` | `response.data.method_expand` | `$.promotion_detail[].type` | 优惠类型 | `String` | `32` | `N` | 已确认 | COUPON- 代金券，需要走结算资金的充值型代金券,（境外商户券币种与支付币种一致） ；DISCOUNT- 优惠券，不走结算资金的免充值型优惠券，（境外商户券币种与标价币种一致）；示例值：DISCOUNT |
 | `response.data.method_expand.T_MINIAPP.bank_type` | `response.data.method_expand` | `$.bank_type` | 付款银行 | `String` | `16` | `N` | 已确认 | 银行类型，采用字符串类型的银行标识；参见[微信银行类型说明](https://pay.weixin.qq.com/wiki/doc/api/micropay_sl.php?chapter=4_2)；示例值：CMB |
-| `response.data.method_expand.T_MINIAPP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：wx5934540532 |
+| `response.data.method_expand.T_MINIAPP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：[示例 sub_appid] |
 | `response.data.method_expand.T_MINIAPP.device_info` | `response.data.method_expand` | `$.device_info` | 交易终端设备信息 | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值： |
 | `response.data.method_expand.T_APP` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信APP支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串 |
 | `response.data.method_expand.T_APP.sub_openid` | `response.data.method_expand` | `$.sub_openid` | 子商户公众账号ID | `String` | `16` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
@@ -1120,7 +1120,7 @@
 | `response.data.method_expand.T_APP.promotion_detail[].scope` | `response.data.method_expand` | `$.promotion_detail[].scope` | 优惠范围 | `String` | `32` | `N` | 已确认 | GLOBAL- 全场代金券，SINGLE- 单品优惠；示例值：GLOBAL |
 | `response.data.method_expand.T_APP.promotion_detail[].type` | `response.data.method_expand` | `$.promotion_detail[].type` | 优惠类型 | `String` | `32` | `N` | 已确认 | COUPON- 代金券，需要走结算资金的充值型代金券,（境外商户券币种与支付币种一致） ；DISCOUNT- 优惠券，不走结算资金的免充值型优惠券，（境外商户券币种与标价币种一致）；示例值：DISCOUNT |
 | `response.data.method_expand.T_APP.bank_type` | `response.data.method_expand` | `$.bank_type` | 付款银行 | `String` | `16` | `N` | 已确认 | 银行类型，采用字符串类型的银行标识；参见[微信银行类型说明](https://pay.weixin.qq.com/wiki/doc/api/micropay_sl.php?chapter=4_2)；示例值：CMB |
-| `response.data.method_expand.T_APP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：wx5934540532 |
+| `response.data.method_expand.T_APP.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：[示例 sub_appid] |
 | `response.data.method_expand.T_APP.device_info` | `response.data.method_expand` | `$.device_info` | 交易终端设备信息 | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值： |
 | `response.data.method_expand.T_MICROPAY` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 微信反扫支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串 |
 | `response.data.method_expand.T_MICROPAY.sub_openid` | `response.data.method_expand` | `$.sub_openid` | 子商户公众账号ID | `String` | `16` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
@@ -1144,7 +1144,7 @@
 | `response.data.method_expand.T_MICROPAY.promotion_detail[].scope` | `response.data.method_expand` | `$.promotion_detail[].scope` | 优惠范围 | `String` | `32` | `N` | 已确认 | GLOBAL- 全场代金券，SINGLE- 单品优惠；示例值：GLOBAL |
 | `response.data.method_expand.T_MICROPAY.promotion_detail[].type` | `response.data.method_expand` | `$.promotion_detail[].type` | 优惠类型 | `String` | `32` | `N` | 已确认 | COUPON- 代金券，需要走结算资金的充值型代金券,（境外商户券币种与支付币种一致） ；DISCOUNT- 优惠券，不走结算资金的免充值型优惠券，（境外商户券币种与标价币种一致）；示例值：DISCOUNT |
 | `response.data.method_expand.T_MICROPAY.bank_type` | `response.data.method_expand` | `$.bank_type` | 付款银行 | `String` | `16` | `N` | 已确认 | 银行类型，采用字符串类型的银行标识；参见[微信银行类型说明](https://pay.weixin.qq.com/wiki/doc/api/micropay_sl.php?chapter=4_2)；示例值：CMB |
-| `response.data.method_expand.T_MICROPAY.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：wx5934540532 |
+| `response.data.method_expand.T_MICROPAY.sub_appid` | `response.data.method_expand` | `$.sub_appid` | 商户公众号APPID | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值：[示例 sub_appid] |
 | `response.data.method_expand.T_MICROPAY.device_info` | `response.data.method_expand` | `$.device_info` | 交易终端设备信息 | `String` | `32` | `N` | 已确认 | 直连交易字段；示例值： |
 | `response.data.method_expand.A_JSAPI` | `—（官网展示分组，不存在该 wire key）` | `—（官网展示分组，不参与解码）` | 支付宝JS支付参数 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonObject字符串 |
 | `response.data.method_expand.A_JSAPI.buyer_id` | `response.data.method_expand` | `$.buyer_id` | 买家支付宝用户号 | `String` | `28` | `N` | 已确认 | 买家的支付宝唯一用户号（2088开头的16位纯数字）；示例值：[官网示例已脱敏] |
@@ -1311,7 +1311,7 @@
 | `request.data.req_seq_id` | `request.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 同一huifu_id下当天唯一；示例值：rQ[官网示例已脱敏] |
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 开户后自动生成；示例值：[官网示例已脱敏] |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220905 |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易返回的全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_req_seq_id二选一；示例值：0030default220825182711P099ac1f343f00000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易返回的全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_req_seq_id二选一；示例值：[示例 org_hf_seq_id] |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_req_seq_id二选一；示例值：[官网示例已脱敏] |
 | `request.data.merge_flag` | `request.data.merge_flag` | `—（直接 JSON 路径）` | 是否合单交易关单 | `String` | `2` | `N` | 已确认 | Y-合单交易关单，N或空-非合单交易关单。；为Y时，上送的交易信息需要是主单信息，其他情况上送子单信息 |
 
@@ -1326,7 +1326,7 @@
 | `response.data.req_seq_id` | `response.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 交易时传入原样返回，示例值：rQ[官网示例已脱敏] |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220905 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：rQ[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易的全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：0030default220825182711P099ac1f343f00000 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易的全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.org_trans_stat` | `response.data.org_trans_stat` | `—（直接 JSON 路径）` | 原交易状态 | `String` | `1` | `N` | 已确认 | P：处理中、S：成功、F：失败；示例值：S |
 | `response.data.trans_stat` | `response.data.trans_stat` | `—（直接 JSON 路径）` | 关单状态 | `String` | `1` | `Y` | 已确认 | P：处理中、S：成功、F：失败；示例值：S |
 
@@ -1360,7 +1360,7 @@
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 开户后自动生成；示例值：[官网示例已脱敏] |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220905 |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_req_seq_id二选一；示例值：[官网示例已脱敏] |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易返回的全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_req_seq_id二选一；示例值：0030default220825182711P099ac1f343f00000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易返回的全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_req_seq_id二选一；示例值：[示例 org_hf_seq_id] |
 | `request.data.merge_flag` | `request.data.merge_flag` | `—（直接 JSON 路径）` | 是否合单交易关单查询 | `String` | `2` | `N` | 已确认 | Y-合单交易关单查询，N或空-非合单交易退款查询。；为Y时，上送的交易信息需要是主单信息，其他情况上送子单信息 |
 
 ### 同步响应 data
@@ -1374,7 +1374,7 @@
 | `response.data.req_seq_id` | `response.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 交易时传入，原样返回；示例值：[官网示例已脱敏] |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220905 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：rQ[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易的全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：0030default220825182711P099ac1f343f00000 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易的全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.org_trans_stat` | `response.data.org_trans_stat` | `—（直接 JSON 路径）` | 原交易状态 | `String` | `1` | `N` | 已确认 | P：处理中、S：成功、F：失败；示例值：S |
 | `response.data.trans_stat` | `response.data.trans_stat` | `—（直接 JSON 路径）` | 关单状态 | `String` | `1` | `Y` | 已确认 | P：处理中、S：成功、F：失败；示例值：S |
 
@@ -1408,7 +1408,7 @@
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
 | `request.data.ord_amt` | `request.data.ord_amt` | `—（直接 JSON 路径）` | 申请退款金额 | `String` | `14` | `Y` | 已确认 | 单位元，需保留小数点后两位；示例值：1.00，最低传入0.01；**注意：如果是原交易是延时交易，退款金额必须小于等于待确认金额** |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `Y` | 已确认 | 格式：yyyyMMdd；示例值：20220925 |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；示例值：0030default220825182711P099ac1f343f00000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；示例值：[示例 org_hf_seq_id] |
 | `request.data.org_party_order_id` | `request.data.org_party_order_id` | `—（直接 JSON 路径）` | 原交易微信支付宝的商户单号 | `String` | `64` | `N` | 已确认 | org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；示例值：[官网示例已脱敏] |
 | `request.data.remark` | `request.data.remark` | `—（直接 JSON 路径）` | 备注 | `String` | `84` | `N` | 已确认 | 原样返回；示例值：备注 |
@@ -1445,7 +1445,7 @@
 | `response.data.resp_desc` | `response.data.resp_desc` | `—（直接 JSON 路径）` | 业务响应信息 | `String` | `512` | `Y` | 已确认 | [业务返回描述](https://paas.huifu.com/partners/lightning/api/jytk.md#业务返回码)（官网相对地址原文：`#业务返回码`）（公共返回码全集：[返回码](https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md)；接口页专属码与公共码需合并排查） |
 | `response.data.product_id` | `response.data.product_id` | `—（直接 JSON 路径）` | 产品号 | `String` | `32` | `Y` | 已确认 | 交易时传入，原样返回；示例值：YYZY |
 | `response.data.huifu_id` | `response.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00470topo1A221019132207P068ac1362af00000 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `N` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：rQ[官网示例已脱敏] |
 | `response.data.trans_date` | `response.data.trans_date` | `—（直接 JSON 路径）` | 退款交易发生日期 | `String` | `8` | `N` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
@@ -1486,7 +1486,7 @@
 | `async.unconfirmed_payload.huifu_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
 | `async.unconfirmed_payload.req_date` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `async.unconfirmed_payload.req_seq_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 示例值：rQ[官网示例已脱敏] |
-| `async.unconfirmed_payload.hf_seq_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：0030default220825182711P099ac1f343f00000 |
+| `async.unconfirmed_payload.hf_seq_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.unconfirmed_payload.org_req_date` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 原交易请求日期 | `String` | `8` | `N` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `async.unconfirmed_payload.org_req_seq_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | 示例值： |
 | `async.unconfirmed_payload.org_ord_amt` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 原交易订单金额 | `String` | `14` | `Y` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00，最低传入0.01 |
@@ -1513,7 +1513,7 @@
 | `async.unconfirmed_payload.acct_split_bunch.fee_amt` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 退款返还手续费 | `String` | `14` | `Y` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00，最低传入0.01 |
 | `async.unconfirmed_payload.party_order_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 微信支付宝的商户单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.unconfirmed_payload.wx_response` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 微信返回的响应报文 | `Object` | `6000` | `N` | 已确认 | — |
-| `async.unconfirmed_payload.wx_response.sub_appid` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 示例值：wx[官网示例已脱敏] |
+| `async.unconfirmed_payload.wx_response.sub_appid` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 示例值：[示例 sub_appid] |
 | `async.unconfirmed_payload.wx_response.sub_mch_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 子商户号 | `String` | `32` | `N` | 已确认 | 示例值：1800008315 |
 | `async.unconfirmed_payload.wx_response.org_out_trans_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 微信订单号 | `String` | `32` | `N` | 已确认 | 示例值：20201030189770 |
 | `async.unconfirmed_payload.wx_response.out_trans_id` | `—（官网未标异步外层字段名）` | `—（[需要官方确认]：异步外层字段名和编码）` | 微信退款单号 | `String` | `32` | `N` | 已确认 | 示例值：6545342375 |
@@ -1608,7 +1608,7 @@
 | --- | --- | --- | --- | --- | ---: | :---: | --- | --- |
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 开户自动生成；示例值：[官网示例已脱敏] |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 退款请求日期 | `String` | `8` | `C` | 已确认 | 退款发生的日期，格式为yyyyMMdd，示例值：20220925；传入退款全局流水号时，非必填，其他场景必填 |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `C` | 已确认 | 退款请求流水号,退款全局流水号,终端订单号三选一不能都为空；示例值：0030default220825182711P099ac1f343f00000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `C` | 已确认 | 退款请求流水号,退款全局流水号,终端订单号三选一不能都为空；示例值：[示例 org_hf_seq_id] |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 退款请求流水号 | `String` | `128` | `C` | 已确认 | 退款请求流水号,退款全局流水号,终端订单号三选一不能都为空；示例值：[官网示例已脱敏] |
 | `request.data.mer_ord_id` | `request.data.mer_ord_id` | `—（直接 JSON 路径）` | 终端订单号 | `String` | `50` | `C` | 已确认 | 退款请求流水号,退款全局流水号,终端订单号三选一不能都为空；示例值：[官网示例已脱敏] |
 
@@ -1619,7 +1619,7 @@
 | `response.data.resp_code` | `response.data.resp_code` | `—（直接 JSON 路径）` | 业务响应码 | `String` | `8` | `Y` | 已确认 | [业务返回码](https://paas.huifu.com/partners/lightning/api/jytkcx.md#业务返回码)（官网相对地址原文：`#业务返回码`）（公共返回码全集：[返回码](https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md)；接口页专属码与公共码需合并排查） |
 | `response.data.resp_desc` | `response.data.resp_desc` | `—（直接 JSON 路径）` | 业务响应信息 | `String` | `512` | `Y` | 已确认 | [业务返回描述](https://paas.huifu.com/partners/lightning/api/jytkcx.md#业务返回码)（官网相对地址原文：`#业务返回码`）（公共返回码全集：[返回码](https://paas.huifu.com/partners/api/doc/csfl/api_csfl_ywm.md)；接口页专属码与公共码需合并排查） |
 | `response.data.huifu_id` | `response.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：0030default220825182711P099ac1f343f00000 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 退款请求日期 | `String` | `8` | `N` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 退款请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
 | `response.data.ord_amt` | `response.data.ord_amt` | `—（直接 JSON 路径）` | 退款金额 | `String` | `14` | `Y` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00，最低传入0.01 |
@@ -1821,7 +1821,7 @@
 | `request.data.alipay_data.ali_business_params` | `request.data.alipay_data` | `$.ali_business_params（String(JSON) 容器）` | 商户业务信息 | `String` | `512` | `N` | 已确认 | 商户传入业务信息，具体值要和支付宝约定将商户传入信息分发给相应系统，应用于安全，营销等参数直传场景，格式为JSONObject |
 | `request.data.alipay_data.fq_mer_discount_flag` | `request.data.alipay_data` | `$.fq_mer_discount_flag` | 商户贴息标记 | `String` | `1` | `N` | 已确认 | 花呗分期商户补贴活动，Y：商户全额贴息，P：商户部分贴息，不传为非商户贴息（默认）；示例值：P；选择P：商户部分贴息活动，需同时在【ali_business_params：商户业务信息】中传入支付宝约定的活动参数，参数说明详见分期支付指引文档。 |
 | `request.data.dy_data` | `request.data.dy_data` | `—（String(JSON) 容器）` | 抖音参数集合 | `String` | `2048` | `N` | 已确认 | jsonObject字符串 |
-| `request.data.dy_data.sub_appid` | `request.data.dy_data` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `Y` | 已确认 | 子商户/二级商户在抖音开放平台申请的应用ID，全局唯一。；此处请填写移动应用类型的AppID，并确保该sub_appid与sub_mchid有绑定关系。；示例值：awofz9bncda6x7w8 |
+| `request.data.dy_data.sub_appid` | `request.data.dy_data` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `Y` | 已确认 | 子商户/二级商户在抖音开放平台申请的应用ID，全局唯一。；此处请填写移动应用类型的AppID，并确保该sub_appid与sub_mchid有绑定关系。；示例值：[示例 sub_appid] |
 | `request.data.dy_data.coupon_info` | `request.data.dy_data` | `$.coupon_info（String(JSON) 容器）` | 优惠标记 | `String` | `1024` | `N` | 已确认 | 1、json格式。和抖音支付协商后可用。；2、传参说明：；（1）业务场景区分，可通过传入key值=biz_scene，value值为约定场景值。；（2）个性化策略区分，可通过传入key值=product_tag，value值为约定参数值。；（3）指定优惠信息区分，可通过传入key值=assign_discounts，value值为“抖音支付优惠查询接口”返回的“指定优惠信息”字段值。；示例值：{"biz_scene":"xxx","product_tag":"xxx","assign_discounts":"xxx"} |
 | `request.data.dy_data.h5_info` | `request.data.dy_data` | `$.h5_info` | H5场景信息 | `Object` | `2048` | `Y` | 已确认 | H5场景信息 |
 | `request.data.dy_data.h5_info.type` | `request.data.dy_data` | `$.h5_info.type` | 场景类型 | `String` | `32` | `Y` | 已确认 | Ios, Android, Wap示例值：Ios |
@@ -1898,7 +1898,7 @@
 | `async.resp_data.resp_desc` | `async.resp_data` | `$.resp_desc` | 业务返回信息 | `String` | `512` | `Y` | 已确认 | 业务返回描述；示例值：处理成功 |
 | `async.resp_data.req_seq_id` | `async.resp_data` | `$.req_seq_id` | 请求流水号 | `String` | `64` | `Y` | 已确认 | 交易时传入，原样返回；示例值：[官网示例已脱敏] |
 | `async.resp_data.req_date` | `async.resp_data` | `$.req_date` | 请求时间 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回，格式为yyyyMMdd，示例值：20091225 |
-| `async.resp_data.hf_seq_id` | `async.resp_data` | `$.hf_seq_id` | 汇付全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：00470topo1A211015160805P090ac132fef00000 |
+| `async.resp_data.hf_seq_id` | `async.resp_data` | `$.hf_seq_id` | 汇付全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.resp_data.out_trans_id` | `async.resp_data` | `$.out_trans_id` | 用户账单上的交易订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.party_order_id` | `async.resp_data` | `$.party_order_id` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.huifu_id` | `async.resp_data` | `$.huifu_id` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
@@ -1913,7 +1913,7 @@
 | `async.resp_data.user_huifu_id` | `async.resp_data` | `$.user_huifu_id` | 用户号 | `String` | `32` | `N` | 已确认 | 汇付分配的用户号快捷支付时才有值；示例值：[官网示例已脱敏] |
 | `async.resp_data.wx_user_id` | `async.resp_data` | `$.wx_user_id` | 微信用户唯一标识码 | `String` | `128` | `N` | 已确认 | 示例值：W6NYVcMwXDfAT+3LXuLSMx+UH5AXx1kG7JzTiTEomdk= |
 | `async.resp_data.wx_response` | `async.resp_data` | `$.wx_response` | 微信返回的响应报文 | `Object` | `6000` | `N` | 已确认 | jsonObject格式 |
-| `async.resp_data.wx_response.sub_appid` | `async.resp_data` | `$.wx_response.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `async.resp_data.wx_response.sub_appid` | `async.resp_data` | `$.wx_response.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `async.resp_data.wx_response.openid` | `async.resp_data` | `$.wx_response.openid` | 用户标识 | `String` | `128` | `Y` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `async.resp_data.wx_response.sub_openid` | `async.resp_data` | `$.wx_response.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `async.resp_data.wx_response.bank_type` | `async.resp_data` | `$.wx_response.bank_type` | 付款银行 | `String` | `16` | `Y` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/wiki/doc/apiv3/terms_definition/chapter1_1_3.shtml#part-7)；示例值：OTHERS |
@@ -2192,7 +2192,7 @@
 | `async.resp_data.huifu_id` | `async.resp_data` | `$.huifu_id` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
 | `async.resp_data.req_date` | `async.resp_data` | `$.req_date` | 请求时间 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回，格式为yyyyMMdd，示例值：20091225 |
 | `async.resp_data.req_seq_id` | `async.resp_data` | `$.req_seq_id` | 请求流水号 | `String` | `64` | `Y` | 已确认 | 交易时传入，原样返回；示例值：[官网示例已脱敏] |
-| `async.resp_data.hf_seq_id` | `async.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：00470topo1A211015160805P090ac132fef00000 |
+| `async.resp_data.hf_seq_id` | `async.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.resp_data.out_trans_id` | `async.resp_data` | `$.out_trans_id` | 用户账单上的交易订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.party_order_id` | `async.resp_data` | `$.party_order_id` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.trans_type` | `async.resp_data` | `$.trans_type` | 交易类型 | `String` | `20` | `N` | 已确认 | T_JSAPI: 微信公众号支付；T_MINIAPP: 微信小程序支付 ；A_JSAPI: 支付宝JS ；A_NATIVE: 支付宝正扫 ；U_NATIVE: 银联正扫 ；U_JSAPI: 银联 JS ；T_MICROPAY: 微信反扫 ；A_MICROPAY: 支付宝反扫 ；U_MICROPAY: 银联反扫 ；D_NATIVE: 数字人民币正扫 ；D_MICROPAY: 数字人民币反扫；示例值：D_NATIVE |
@@ -2329,7 +2329,7 @@
 | `request.data.biz_info.person_payer.cert_no` | `request.data.biz_info` | `$.person_payer.cert_no` | 证件号 | `String` | `64` | `N` | 已确认 | 需要密文传输，请参考[加密解密说明](https://paas.huifu.com/open/doc/guide/#/api_jiami_jiemi)使用汇付RSA公钥加密。；示例值：Mc5pjf+b/Keyi/t/wnH……MfYQnK7Lzw== |
 | `request.data.notify_url` | `request.data.notify_url` | `—（直接 JSON 路径）` | 交易异步通知地址 | `String` | `512` | `N` | 已确认 | http或https开头，示例值：https://callback.service.com/xx；在交易成功/失败时触发回调，正常情况下只会触发一次，具体回调策略参见[链接](https://paas.huifu.com/open/doc/api_standard/#/ybxx/jiekouguifan_ybxx) |
 | `request.data.wx_data` | `request.data.wx_data` | `—（String(JSON) 容器）` | 微信参数集合 | `String` | `2048` | `N` | 已确认 | jsonObject字符串 |
-| `request.data.wx_data.sub_appid` | `request.data.wx_data` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：wxd678efh567hg6999 |
+| `request.data.wx_data.sub_appid` | `request.data.wx_data` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `N` | 已确认 | 子商户在微信申请的应用ID，全局唯一。**走聚合正扫发货管理的商户，使用的微信公众号/小程序支付 需要填写sub_appid+sub_openid**；示例值：[示例 sub_appid] |
 | `request.data.wx_data.sub_openid` | `request.data.wx_data` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 公众号和小程序场景必填。用户在子商户sub_appid下的唯一标识。下单前需获取到用户的sub_openid，sub_openid获取详见微信文档[openid获取](https://pay.weixin.qq.com/docs/partner/development/glossary/parameter.html)。；示例值：oUpF8uMuAJO_M2pxb1Q9zNjWeS6o |
 | `request.data.wx_data.attach` | `request.data.wx_data` | `$.attach` | 附加数据 | `String` | `127` | `N` | 已确认 | 在查询api和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据；示例值：附加数据 |
 | `request.data.wx_data.body` | `request.data.wx_data` | `$.body` | 商品描述 | `String` | `128` | `N` | 已确认 | 商品或支付单简要描述，格式要求：门店品牌名-城市分店名-实际商品名称；示例值：image形象店-深圳腾大- QQ 公仔 |
@@ -2395,7 +2395,7 @@
 | `async.resp_data.resp_desc` | `async.resp_data` | `$.resp_desc` | 业务返回信息 | `String` | `512` | `Y` | 已确认 | 业务返回描述；示例值：处理成功 |
 | `async.resp_data.req_date` | `async.resp_data` | `$.req_date` | 请求时间 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回，格式为yyyyMMdd，示例值：20091225 |
 | `async.resp_data.req_seq_id` | `async.resp_data` | `$.req_seq_id` | 请求流水号 | `String` | `64` | `Y` | 已确认 | 交易时传入，原样返回；示例值：[官网示例已脱敏] |
-| `async.resp_data.hf_seq_id` | `async.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：00470topo1A211015160805P090ac132fef00000 |
+| `async.resp_data.hf_seq_id` | `async.resp_data` | `$.hf_seq_id` | 全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.resp_data.out_trans_id` | `async.resp_data` | `$.out_trans_id` | 用户账单上的交易订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.party_order_id` | `async.resp_data` | `$.party_order_id` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.huifu_id` | `async.resp_data` | `$.huifu_id` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
@@ -2410,7 +2410,7 @@
 | `async.resp_data.debit_flag` | `async.resp_data` | `$.debit_flag` | 借贷记标识 | `String` | `1` | `N` | 已确认 | D-借记卡 C-信用卡 Z-借贷合一卡示例值：C |
 | `async.resp_data.wx_user_id` | `async.resp_data` | `$.wx_user_id` | 微信用户唯一标识码 | `String` | `128` | `N` | 已确认 | 示例值：W6NYVcMwXDfAT+3LXuLSMx+UH5AXx1kG7JzTiTEomdk= |
 | `async.resp_data.wx_response` | `async.resp_data` | `$.wx_response（String(JSON) 容器）` | 微信返回的响应报文 | `String` | `6000` | `N` | 已确认 | JsonObject格式 |
-| `async.resp_data.wx_response.sub_appid` | `async.resp_data` | `$.wx_response => JSON decode => $.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `async.resp_data.wx_response.sub_appid` | `async.resp_data` | `$.wx_response => JSON decode => $.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `async.resp_data.wx_response.openid` | `async.resp_data` | `$.wx_response => JSON decode => $.openid` | 用户标识 | `String` | `128` | `Y` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `async.resp_data.wx_response.sub_openid` | `async.resp_data` | `$.wx_response => JSON decode => $.sub_openid` | 用户子标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `async.resp_data.wx_response.bank_type` | `async.resp_data` | `$.wx_response => JSON decode => $.bank_type` | 付款银行 | `String` | `16` | `Y` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/wiki/doc/apiv3/terms_definition/chapter1_1_3.shtml#part-7)；示例值：OTHERS |
@@ -2550,7 +2550,7 @@
 | `request.data.time_expire` | `request.data.time_expire` | `—（直接 JSON 路径）` | 交易失效时间 | `String` | `14` | `N` | 已确认 | 请求格式：yyyyMMddHHmmss；示例值：20220912111230；注意:为空默认失效时间为10分钟；用户在交易失效时间后完成交易有可能被关单。最终结果以异步为准；建议商户在交易量大时，或在搞营销活动时将失效时间设置短一些。 |
 | `request.data.notify_url` | `request.data.notify_url` | `—（直接 JSON 路径）` | 交易异步通知地址 | `String` | `512` | `N` | 已确认 | http或https开头，示例值：https://callback.service.com/xx；在交易成功/失败时触发回调，正常情况下只会触发一次，具体回调策略参见[链接](https://paas.huifu.com/open/doc/api_standard/#/ybxx/jiekouguifan_ybxx) |
 | `request.data.dy_data` | `request.data.dy_data` | `—（String(JSON) 容器）` | 抖音参数集合 | `String` | `2048` | `Y` | 已确认 | jsonObject字符串 |
-| `request.data.dy_data.sub_appid` | `request.data.dy_data` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `Y` | 已确认 | 子商户/二级商户在抖音开放平台申请的应用ID，全局唯一。；此处请填写移动应用类型的AppID，并确保该sub_appid与sub_mchid有绑定关系。；示例值：awofz9bncda6x7w8 |
+| `request.data.dy_data.sub_appid` | `request.data.dy_data` | `$.sub_appid` | 子商户应用ID | `String` | `32` | `Y` | 已确认 | 子商户/二级商户在抖音开放平台申请的应用ID，全局唯一。；此处请填写移动应用类型的AppID，并确保该sub_appid与sub_mchid有绑定关系。；示例值：[示例 sub_appid] |
 | `request.data.dy_data.busi_scene` | `request.data.dy_data` | `$.busi_scene` | 业务场景 | `String` | `3` | `Y` | 已确认 | APP、H5；示例值：H5 |
 | `request.data.dy_data.coupon_info` | `request.data.dy_data` | `$.coupon_info（String(JSON) 容器）` | 优惠标记 | `String` | `1024` | `N` | 已确认 | 1、json格式。和抖音支付协商后可用。；2、传参说明：；（1）业务场景区分，可通过传入key值=biz_scene，value值为约定场景值。；（2）个性化策略区分，可通过传入key值=product_tag，value值为约定参数值。；（3）指定优惠信息区分，可通过传入key值=assign_discounts，value值为“抖音支付优惠查询接口”返回的“指定优惠信息”字段值。；示例值：{"biz_scene":"xxx","product_tag":"xxx","assign_discounts":"xxx"} |
 | `request.data.dy_data.h5_info` | `request.data.dy_data` | `$.h5_info` | H5场景信息 | `Object` | `2048` | `C` | 已确认 | 业务场景为H5时必填 |
@@ -2589,7 +2589,7 @@
 | `async.resp_data.resp_desc` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 业务返回信息 | `String` | `512` | `Y` | 已确认 | 业务返回描述；示例值：处理成功 |
 | `async.resp_data.req_seq_id` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 请求流水号 | `String` | `64` | `Y` | 已确认 | 交易时传入，原样返回；示例值：[官网示例已脱敏] |
 | `async.resp_data.req_date` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 请求时间 | `String` | `8` | `Y` | 已确认 | 交易时传入，原样返回，格式为yyyyMMdd，示例值：20091225 |
-| `async.resp_data.hf_seq_id` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 汇付全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：00470topo1A211015160805P090ac132fef00000 |
+| `async.resp_data.hf_seq_id` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 汇付全局流水号 | `String` | `40` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.resp_data.out_trans_id` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 用户账单上的交易订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.party_order_id` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；参见[用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `async.resp_data.huifu_id` | `async.resp_data` | `—（[需要官方确认]：外层 resp_data 的 JSON/String(JSON) 编码）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
@@ -2722,7 +2722,7 @@
 | `response.data.req_seq_id` | `response.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `64` | `Y` | 已确认 | 同一huifu_id下当天唯一；示例值：rQ[官网示例已脱敏] |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 原机构请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220125 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原机构请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 斗拱返回的全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00290TOP1GR210919004230P853ac[官网示例已脱敏] |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 斗拱返回的全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.pre_order_id` | `response.data.pre_order_id` | `—（直接 JSON 路径）` | 预下单订单号 | `String` | `64` | `Y` | 已确认 | 示例值：H[官网示例已脱敏] |
 | `response.data.order_stat` | `response.data.order_stat` | `—（直接 JSON 路径）` | 预下单状态 | `String` | `1` | `N` | 已确认 | 1:支付成功,2:支付中,3:已退款,4:处理中,5:支付失败,6-部分退款；[参见状态说明文档](http://paas.huifu.com/open/doc/api/#/cpjs/api_cpjs_statsm)（官网原始地址为非 HTTPS，不得静默改写）；示例值：1 |
 | `response.data.party_order_id` | `response.data.party_order_id` | `—（直接 JSON 路径）` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；[参见用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
@@ -2741,7 +2741,7 @@
 | `response.data.bank_code` | `response.data.bank_code` | `—（直接 JSON 路径）` | 外部通道返回码 | `String` | `32` | `N` | 已确认 | 示例值：TRADE_SUCCESS |
 | `response.data.bank_desc` | `response.data.bank_desc` | `—（直接 JSON 路径）` | 外部通道返回描述 | `String` | `200` | `N` | 已确认 | 示例值：TRADE_SUCCESS |
 | `response.data.wx_response` | `response.data.wx_response` | `—（String(JSON) 容器）` | 微信返回的响应报文 | `String` | `6000` | `N` | 已确认 | jsonObject格式 |
-| `response.data.wx_response.sub_appid` | `response.data.wx_response` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `response.data.wx_response.sub_appid` | `response.data.wx_response` | `$.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `response.data.wx_response.openid` | `response.data.wx_response` | `$.openid` | 用户标识 | `String` | `128` | `Y` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `response.data.wx_response.sub_openid` | `response.data.wx_response` | `$.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `response.data.wx_response.bank_type` | `response.data.wx_response` | `$.bank_type` | 付款银行 | `String` | `16` | `Y` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/wiki/doc/apiv3/terms_definition/chapter1_1_3.shtml#part-7)；示例值：OTHERS |
@@ -2924,7 +2924,7 @@
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 开户后自动生成；示例值：[官网示例已脱敏] |
 | `request.data.ord_amt` | `request.data.ord_amt` | `—（直接 JSON 路径）` | 申请退款金额 | `String` | `14` | `Y` | 已确认 | 单位元，需保留小数点后两位；示例值：1.00，最低传入0.01；注意：如果是原交易是延时交易，退款金额必须小于等于待确认金额 |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `Y` | 已确认 | 格式：yyyyMMdd；示例值：20220925 |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；拆单支付场景下，org_hf_seq_id，org_party_order_id二选一；示例值：0030default220825182711P099ac1f343f00000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；拆单支付场景下，org_hf_seq_id，org_party_order_id二选一；示例值：[示例 org_hf_seq_id] |
 | `request.data.org_party_order_id` | `request.data.org_party_order_id` | `—（直接 JSON 路径）` | 原交易微信支付宝的商户单号 | `String` | `64` | `N` | 已确认 | 扫码交易退款字段；org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；拆单支付场景下，org_hf_seq_id，org_party_order_id二选一；示例值：[官网示例已脱敏] |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | org_hf_seq_id，org_party_order_id，org_req_seq_id三选一；示例值：[官网示例已脱敏] |
 | `request.data.acct_split_bunch` | `request.data.acct_split_bunch` | `—（String(JSON) 容器）` | 分账对象 | `String` | `2048` | `N` | 已确认 | 分账信息，jsonObject字符串 |
@@ -2990,10 +2990,10 @@
 | `response.data.huifu_id` | `response.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
 | `response.data.req_date` | `response.data.req_date` | `—（直接 JSON 路径）` | 请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `response.data.req_seq_id` | `response.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 交易时传入，原样返回；示例值：rQ[官网示例已脱敏] |
-| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 扫码交易返回；示例值：0030default220825182711P099ac1f343f00000 |
+| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 扫码交易返回；示例值：[示例 hf_seq_id] |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `N` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：rQ[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 线上交易返回；示例值：0030default220825182711P099ac1f343f00000 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 线上交易返回；示例值：[示例 org_hf_seq_id] |
 | `response.data.trans_time` | `response.data.trans_time` | `—（直接 JSON 路径）` | 退款交易发生时间 | `String` | `14` | `N` | 已确认 | 扫码交易返回；示例值：20091225091010 |
 | `response.data.trans_stat` | `response.data.trans_stat` | `—（直接 JSON 路径）` | 交易状态 | `String` | `1` | `N` | 已确认 | P：处理中、S：成功、F：失败；示例值：S；示例值：S |
 | `response.data.ord_amt` | `response.data.ord_amt` | `—（直接 JSON 路径）` | 退款金额（元） | `String` | `14` | `Y` | 已确认 | 需保留小数点后两位；示例值：1.00，最低传入0.01 |
@@ -3030,7 +3030,7 @@
 | `async.data.mer_name` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 商户名称 | `String` | `128` | `Y` | 已确认 | 线上交易返回；示例值：上海汇付支付服务公司 |
 | `async.data.req_date` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `async.data.req_seq_id` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 示例值：rQ[官网示例已脱敏] |
-| `async.data.hf_seq_id` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：0030default220825182711P099ac1f343f00000 |
+| `async.data.hf_seq_id` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `async.data.org_req_date` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 原交易请求日期 | `String` | `8` | `N` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `async.data.org_req_seq_id` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：rQ[官网示例已脱敏] |
 | `async.data.org_ord_amt` | `async.data` | `—（[需要官方确认]：外层 data 的 JSON/String(JSON) 编码）` | 原交易订单金额 | `String` | `14` | `Y` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00，最低传入0.01 |
@@ -3099,7 +3099,7 @@
 | `request.data.req_seq_id` | `request.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 同一huifu_id下当天唯一；示例值：rQ[官网示例已脱敏] |
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 开户自动生成；示例值：[官网示例已脱敏] |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 退款请求日期 | `String` | `8` | `Y` | 已确认 | 格式为yyyyMMdd，示例值：20221023 |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `C` | 已确认 | 退款请求流水号/退款全局流水号二选一不能都为空；示例值：0030default220825182711P099ac1f343f00000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `C` | 已确认 | 退款请求流水号/退款全局流水号二选一不能都为空；示例值：[示例 org_hf_seq_id] |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 退款请求流水号 | `String` | `128` | `C` | 已确认 | 退款请求流水号/退款全局流水号二选一不能都为空；示例值：[官网示例已脱敏] |
 
 ### 同步响应信封
@@ -3118,7 +3118,7 @@
 | `response.data.req_date` | `response.data.req_date` | `—（直接 JSON 路径）` | 请求日期 | `String` | `8` | `Y` | 已确认 | 格式yyyyMMdd；示例值：20220925 |
 | `response.data.req_seq_id` | `response.data.req_seq_id` | `—（直接 JSON 路径）` | 请求流水号 | `String` | `128` | `Y` | 已确认 | 同一huifu_id下当天唯一；示例值：rQ[官网示例已脱敏] |
 | `response.data.huifu_id` | `response.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：0030default220825182711P099ac1f343f00000 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 退款全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 退款请求日期 | `String` | `8` | `N` | 已确认 | 格式为yyyyMMdd，示例值：20220925 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 退款请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
 | `response.data.ord_amt` | `response.data.ord_amt` | `—（直接 JSON 路径）` | 退款金额 | `String` | `14` | `N` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00，最低传入0.01 |
@@ -3292,7 +3292,7 @@
 | `response.data.order_stat` | `response.data.order_stat` | `—（直接 JSON 路径）` | 预下单状态 | `String` | `1` | `N` | 已确认 | 1:支付成功,2:支付中,3:已退款,4:处理中,5:支付失败,6-部分退款；[参见状态说明文档](http://paas.huifu.com/open/doc/api/#/cpjs/api_cpjs_statsm)（官网原始地址为非 HTTPS，不得静默改写）；示例值：1 |
 | `response.data.trans_list[]` | `response.data.trans_list` | `—（String(JSON Array) 容器）` | 拆单支付列表 | `String` | `—` | `N` | [需要官方确认]：长度 | jsonArray格式 |
 | `response.data.trans_list[].pay_type` | `response.data.trans_list` | `$[].pay_type` | 交易类型 | `String` | `16` | `N` | 已确认 | T_MINIAPP：微信小程序支付；A_NATIVE ：支付宝正扫；示例值：T_JSAPI |
-| `response.data.trans_list[].org_hf_seq_id` | `response.data.trans_list` | `$[].org_hf_seq_id` | 原机构请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：00290TOP1GR210919004230P853ac[官网示例已脱敏] |
+| `response.data.trans_list[].org_hf_seq_id` | `response.data.trans_list` | `$[].org_hf_seq_id` | 原机构请求流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.trans_list[].trans_amt` | `response.data.trans_list` | `$[].trans_amt` | 交易金额(元) | `String` | `14` | `N` | 已确认 | 保留小数点后两位，示例值：1.00，最低传入0.01 |
 | `response.data.trans_list[].party_order_id` | `response.data.trans_list` | `$[].party_order_id` | 用户账单上的商户订单号 | `String` | `64` | `N` | 已确认 | 示例值：[官网示例已脱敏]；[参见用户账单说明](https://paas.huifu.com/open/doc/api/#/czsm/api_czsm_yhzd) |
 | `response.data.trans_list[].fee_amt` | `response.data.trans_list` | `$[].fee_amt` | 手续费金额(元) | `String` | `14` | `N` | 已确认 | 保留小数点后两位，最低传入0.01。示例值：1.00 |
@@ -3303,7 +3303,7 @@
 | `response.data.trans_list[].bank_desc` | `response.data.trans_list` | `$[].bank_desc` | 外部通道返回描述 | `String` | `200` | `N` | 已确认 | 示例值：TRADE_SUCCESS |
 | `response.data.trans_list[].wx_response` | `response.data.trans_list` | `$[].wx_response（String(JSON) 容器）` | 微信返回的响应报文 | `String` | `6000` | `N` | 已确认 | jsonObject格式 |
 | `response.data.trans_list[].wx_response.wx_user_id` | `response.data.trans_list` | `$[].wx_response => JSON decode => $.wx_user_id` | 微信用户唯一标识码 | `String` | `128` | `N` | 已确认 | 示例值：W6NYVcMwXDfAT+3LXuLSMx+UH5AXx1kG7JzTiTEomdk= |
-| `response.data.trans_list[].wx_response.sub_appid` | `response.data.trans_list` | `$[].wx_response => JSON decode => $.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：wxec280d4c8a1cc2ca |
+| `response.data.trans_list[].wx_response.sub_appid` | `response.data.trans_list` | `$[].wx_response => JSON decode => $.sub_appid` | 子商户公众账号ID | `String` | `32` | `N` | 已确认 | 微信分配的子商户公众账号ID；示例值：[示例 sub_appid] |
 | `response.data.trans_list[].wx_response.openid` | `response.data.trans_list` | `$[].wx_response => JSON decode => $.openid` | 用户标识 | `String` | `128` | `Y` | 已确认 | 用户在商户appid下的唯一标识；示例值：oGhiSxIAPtEnPfe9Xo000000B |
 | `response.data.trans_list[].wx_response.sub_openid` | `response.data.trans_list` | `$[].wx_response => JSON decode => $.sub_openid` | 子商户用户标识 | `String` | `128` | `N` | 已确认 | 用户在子商户appid下的唯一标识；示例值：oWNHX5RNaCUmZR |
 | `response.data.trans_list[].wx_response.bank_type` | `response.data.trans_list` | `$[].wx_response => JSON decode => $.bank_type` | 付款银行 | `String` | `16` | `Y` | 已确认 | 银行类型，采用字符串类型的银行标识，[银行类型见附表](https://pay.weixin.qq.com/wiki/doc/apiv3/terms_definition/chapter1_1_3.shtml#part-7)；示例值：OTHERS |
@@ -3365,7 +3365,7 @@
 
 | 合同定位路径（仅定位，禁止作为 wire/DTO 层级） | wire 字段路径 | String(JSON) 解码后路径 | 中文名 | 类型 | 长度 | 必填 | 确认状态 | 官方说明 |
 | --- | --- | --- | --- | --- | ---: | :---: | --- | --- |
-| `request.data.hf_seq_id` | `request.data.hf_seq_id` | `—（直接 JSON 路径）` | 分账交易汇付全局流水号 | `String` | `128` | `Y` | 已确认 | 示例值：00470topo1A211015160805P090ac132fef00000 |
+| `request.data.hf_seq_id` | `request.data.hf_seq_id` | `—（直接 JSON 路径）` | 分账交易汇付全局流水号 | `String` | `128` | `Y` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 汇付分配的商户号，示例值：[官网示例已脱敏] |
 | `request.data.ord_type` | `request.data.ord_type` | `—（直接 JSON 路径）` | 交易类型 | `String` | `20` | `Y` | 已确认 | consume：正向交易，refund：反向交易；示例值：consume |
 
@@ -3384,7 +3384,7 @@
 | `response.data.split_trans_responses[].product_id` | `response.data.split_trans_responses` | `$[].product_id（String(JSON Array) 解码结果）` | 产品号 | `String` | `32` | `N` | 已确认 | 示例值：YYZY |
 | `response.data.split_trans_responses[].org_ord_id` | `response.data.split_trans_responses` | `$[].org_ord_id（String(JSON Array) 解码结果）` | 订单流水号 | `String` | `128` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
 | `response.data.split_trans_responses[].trans_ord_id` | `response.data.split_trans_responses` | `$[].trans_ord_id（String(JSON Array) 解码结果）` | 汇付交易订单号 | `String` | `128` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
-| `response.data.split_trans_responses[].hf_seq_id` | `response.data.split_trans_responses` | `$[].hf_seq_id（String(JSON Array) 解码结果）` | 分账交易汇付全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00470topo1A211015160805P090ac132fef00000 |
+| `response.data.split_trans_responses[].hf_seq_id` | `response.data.split_trans_responses` | `$[].hf_seq_id（String(JSON Array) 解码结果）` | 分账交易汇付全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 hf_seq_id] |
 | `response.data.split_trans_responses[].ord_type` | `response.data.split_trans_responses` | `$[].ord_type（String(JSON Array) 解码结果）` | 交易类型 | `String` | `20` | `N` | 已确认 | consume：正向交易、refund：反向交易；示例值：refund |
 | `response.data.split_trans_responses[].split_amt` | `response.data.split_trans_responses` | `$[].split_amt（String(JSON Array) 解码结果）` | 分账金额 | `String` | `14` | `N` | 已确认 | 单位元，需保留小数点后两位，示例值：25.00 |
 | `response.data.split_trans_responses[].split_fee_amt` | `response.data.split_trans_responses` | `$[].split_fee_amt（String(JSON Array) 解码结果）` | 分账手续费 | `String` | `14` | `N` | 已确认 | 单位元，需保留小数点后两位，示例值：1.00 |
@@ -3422,7 +3422,7 @@
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 发起方商户号；示例值：[官网示例已脱敏] |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 原交易请求日期 | `String` | `8` | `Y` | 已确认 | 原交易请求日期，格式：yyyyMMdd；示例值：20221023 |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原交易请求流水号 | `String` | `128` | `N` | 已确认 | 与org_hf_seq_id二选一；示例值：[官网示例已脱敏] |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 与org_req_seq_id二选一；示例值：003500TOP2B211021163242P447ac132fd200000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 与org_req_seq_id二选一；示例值：[示例 org_hf_seq_id] |
 
 ### 同步响应 data
 
@@ -3445,7 +3445,7 @@
 | `response.data.acct_split_bunch.fee_acct_id` | `response.data.acct_split_bunch` | `$.fee_acct_id` | 手续费承担方账户号 | `String` | `32` | `N` | 已确认 | 示例值：F00598600 |
 | `response.data.acct_split_bunch.fee_amt` | `response.data.acct_split_bunch` | `$.fee_amt` | 手续费金额 | `String` | `14` | `Y` | 已确认 | 单位:元，保留两位小数。示例值：1.23 |
 | `response.data.out_huifu_id` | `response.data.out_huifu_id` | `—（直接 JSON 路径）` | 出款商户号 | `String` | `32` | `N` | 已确认 | 示例值：[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 汇付返回的流水号；示例值：00470topo1A211015160805P090ac132fef00000 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原交易全局流水号 | `String` | `128` | `N` | 已确认 | 汇付返回的流水号；示例值：[示例 org_hf_seq_id] |
 | `response.data.trans_stat` | `response.data.trans_stat` | `—（直接 JSON 路径）` | 交易状态 | `String` | `1` | `Y` | 已确认 | P:处理中；S：成功；F：失败；C：完成（灵活用工余额支付特有，需查看分账交易状态）；示例值：S |
 | `response.data.trans_finish_time` | `response.data.trans_finish_time` | `—（直接 JSON 路径）` | 交易完成时间 | `String` | `14` | `Y` | 已确认 | 格式：yyyyMMddHHmmss；示例值：20211021163242 |
 | `response.data.remark` | `response.data.remark` | `—（直接 JSON 路径）` | 备注 | `String` | `256` | `N` | 已确认 | 示例值：备注 |
@@ -3485,7 +3485,7 @@
 | `request.data.huifu_id` | `request.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 发起方商户号，示例值：[官网示例已脱敏] |
 | `request.data.org_req_date` | `request.data.org_req_date` | `—（直接 JSON 路径）` | 原余额支付请求日期 | `String` | `8` | `Y` | 已确认 | 格式：yyyyMMdd；示例值：20221023 |
 | `request.data.org_req_seq_id` | `request.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原余额支付请求流水号 | `String` | `128` | `C` | 已确认 | org_hf_seq_id和orgReqSeqId二选一；示例值：[官网示例已脱敏] |
-| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原余额支付支付全局流水号 | `String` | `128` | `C` | 已确认 | org_hf_seq_id和orgReqSeqId二选一；示例值：00470topo1A211015160805P090ac132fef00000 |
+| `request.data.org_hf_seq_id` | `request.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原余额支付支付全局流水号 | `String` | `128` | `C` | 已确认 | org_hf_seq_id和orgReqSeqId二选一；示例值：[示例 org_hf_seq_id] |
 | `request.data.ord_amt` | `request.data.ord_amt` | `—（直接 JSON 路径）` | 退款金额 | `String` | `14` | `Y` | 已确认 | 示例值：10.00 |
 | `request.data.acct_split_bunch` | `request.data.acct_split_bunch` | `—（String(JSON) 容器）` | 分账对象 | `String` | `—` | `N` | [需要官方确认]：长度 | 分账信息，jsonObject字符串。余额支付分账给一个商户或多个商户，退款时也支持从多个商户分账退款。；每个商户退款金额不能超过原入账金额。 |
 | `request.data.acct_split_bunch.acct_infos[]` | `request.data.acct_split_bunch` | `$.acct_infos[]` | 退账明细 | `Array` | `—` | `Y` | N/A：结构字段长度 | 退款明细 |
@@ -3506,11 +3506,11 @@
 | `response.data.req_date` | `response.data.req_date` | `—（直接 JSON 路径）` | 请求日期 | `String` | `8` | `Y` | 已确认 | 请求日期。格式：yyyyMMdd，示例值：20221013 |
 | `response.data.huifu_id` | `response.data.huifu_id` | `—（直接 JSON 路径）` | 商户号 | `String` | `32` | `Y` | 已确认 | 发起方商户号；示例值：[官网示例已脱敏] |
 | `response.data.product_id` | `response.data.product_id` | `—（直接 JSON 路径）` | 产品号 | `String` | `32` | `Y` | 已确认 | 接入时提供；示例值：YYZY |
-| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `40` | `N` | 已确认 | 汇付返回流水号；示例值：00470topo1A211015160805P090ac132fef00000 |
+| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `40` | `N` | 已确认 | 汇付返回流水号；示例值：[示例 hf_seq_id] |
 | `response.data.ord_amt` | `response.data.ord_amt` | `—（直接 JSON 路径）` | 退款金额 | `String` | `14` | `Y` | 已确认 | 示例值：20.00 |
 | `response.data.org_req_date` | `response.data.org_req_date` | `—（直接 JSON 路径）` | 原余额支付请求日期 | `String` | `8` | `Y` | 已确认 | 格式：yyyyMMdd；示例值：20221103 |
 | `response.data.org_req_seq_id` | `response.data.org_req_seq_id` | `—（直接 JSON 路径）` | 原余额支付请求流水号 | `String` | `128` | `Y` | 已确认 | 示例值：[官网示例已脱敏] |
-| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原余额支付支付全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00470topo1A211015160805P090ac132fef00001 |
+| `response.data.org_hf_seq_id` | `response.data.org_hf_seq_id` | `—（直接 JSON 路径）` | 原余额支付支付全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 org_hf_seq_id] |
 | `response.data.trans_stat` | `response.data.trans_stat` | `—（直接 JSON 路径）` | 交易状态 | `String` | `1` | `N` | 已确认 | P:处理中；S：成功；F：失败；示例值：S |
 | `response.data.trans_finish_time` | `response.data.trans_finish_time` | `—（直接 JSON 路径）` | 退款完成时间 | `String` | `14` | `Y` | 已确认 | 格式yyyyMMddHHmmss；示例值：20221104132334 |
 | `response.data.acct_split_bunch` | `response.data.acct_split_bunch` | `—（String(JSON) 容器）` | 退款分账串 | `String` | `—` | `N` | [需要官方确认]：长度 | 分账信息，jsonObject字符串。；余额支付分账给一个商户或多个商户，退款时也支持从多个商户分账退款。；每个商户退款金额不能超过原入账金额。 |
@@ -3630,7 +3630,7 @@
 | `response.data.credit_fee_amt` | `response.data.credit_fee_amt` | `—（直接 JSON 路径）` | 贷记手续费 | `String` | `14` | `N` | 已确认 | 快捷、网银、代扣交易根据实际银行、借贷记取对应借贷记手续费；示例值：1.00 |
 | `response.data.debit_fee_amt` | `response.data.debit_fee_amt` | `—（直接 JSON 路径）` | 借记手续费 | `String` | `14` | `N` | 已确认 | 快捷、网银、代扣交易根据实际银行、借贷记取对应借贷记手续费；示例值：1.00 |
 | `response.data.fee_amt` | `response.data.fee_amt` | `—（直接 JSON 路径）` | 通用手续费 | `String` | `14` | `N` | 已确认 | 扫码类、刷卡类交易取通用手续费；示例值：1.00 |
-| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：00470topo1A221019132207P068ac1362af00000 \| |
+| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 示例值：[示例 hf_seq_id] \| |
 
 ## 付款关系提交
 
@@ -3801,7 +3801,7 @@
 | `response.data.acct_split_bunch.fee_acct_id` | `response.data.acct_split_bunch` | `$.fee_acct_id` | 手续费承担方账户号 | `String` | `32` | `N` | 已确认 | 示例值：F00598600 |
 | `response.data.acct_split_bunch.fee_amt` | `response.data.acct_split_bunch` | `$.fee_amt` | 手续费金额 | `String` | `14` | `N` | 已确认 | 单位:元，保留两位小数。示例值：1.23 |
 | `response.data.acct_split_bunch.is_clean_split` | `response.data.acct_split_bunch` | `$.is_clean_split` | 是否净值分账 | `String` | `1` | `N` | 已确认 | Y:使用净值分账，仅在交易手续费由出款方承担且使用百分比分账时起作用；示例值：Y |
-| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 汇付返回流水号；示例值：00470topo1A211015160805P090ac132fef00000 |
+| `response.data.hf_seq_id` | `response.data.hf_seq_id` | `—（直接 JSON 路径）` | 全局流水号 | `String` | `128` | `N` | 已确认 | 汇付返回流水号；示例值：[示例 hf_seq_id] |
 | `response.data.good_desc` | `response.data.good_desc` | `—（直接 JSON 路径）` | 商品描述 | `String` | `256` | `N` | 已确认 | 示例值：商品描述 |
 | `response.data.trans_stat` | `response.data.trans_stat` | `—（直接 JSON 路径）` | 交易状态 | `String` | `1` | `N` | 已确认 | P:处理中；S：成功；F：失败；示例值：S |
 | `response.data.trans_finish_time` | `response.data.trans_finish_time` | `—（直接 JSON 路径）` | 交易完成时间 | `String` | `14` | `N` | 已确认 | 余额支付完成时间，格式：yyyyMMddHHmmss；示例值：20211021163242 |

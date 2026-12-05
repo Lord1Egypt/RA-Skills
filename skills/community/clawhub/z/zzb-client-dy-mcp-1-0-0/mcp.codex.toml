@@ -1,0 +1,4 @@
+[mcp_servers.zzb-desktop-agent]
+url = "https://jingflowapi.zzbtool.com/zzbrelay/agent-relay/mcp"
+enabled = true
+env_http_headers = { Authorization = "ZZB_MCP_DEVICE_TOKEN" }

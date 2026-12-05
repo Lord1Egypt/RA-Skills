@@ -2,7 +2,7 @@
 
 # Linear API: custom-view
 
-## `linear api custom-view [options]`
+## `lnr api custom-view [options]`
 
 - What: One specific custom view, looked up by ID or slug.
 - Call: `query customView`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api custom-view-create [options]`
+## `lnr api custom-view-create [options]`
 
 - What: Creates a saved view owned by you. Choose an issue, project, initiative, or update filter and set shared if others in its scope should use it. Display settings can be saved separately with viewPreferencesCreate.
 - Call: `mutation customViewCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api custom-view-delete [options]`
+## `lnr api custom-view-delete [options]`
 
 - What: Deletes a saved view without deleting the items it displayed. Only workspace members can delete views shared with the whole workspace; deleting a view used in a pinned tab also requires permission to edit that tab. Use customViewHasSubscribers to check whether other people receive notifications from the view.
 - Call: `mutation customViewDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api custom-view-has-subscribers [options]`
+## `lnr api custom-view-has-subscribers [options]`
 
 - What: Whether a custom view has active notification subscribers other than the current user. Useful for warning before deleting a shared view.
 - Call: `query customViewHasSubscribers`, effect: read
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api custom-view-update [options]`
+## `lnr api custom-view-update [options]`
 
 - What: Updates a saved view’s metadata, scope, or filter configuration. Omitted fields are unchanged. Only workspace members can change views shared with the whole workspace; editing a view used in a pinned tab also requires permission to edit that tab.
 - Call: `mutation customViewUpdate`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api custom-views [options]`
+## `lnr api custom-views [options]`
 
 - What: All custom views accessible to the user, including personal views and shared workspace views. Excludes views scoped to a specific project or initiative.
 - Call: `query customViews`, effect: read

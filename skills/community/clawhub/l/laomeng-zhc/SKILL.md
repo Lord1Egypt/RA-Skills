@@ -3,9 +3,9 @@ name: laomeng-zhc
 description: 老孟中文编程（ZHC）语言内核与智能体协作技能。当需要编写、编译、运行、诊断 ZHC 源码（.zc 文件），或需要把表格数据导出为 CSV/XLSX/DOCX/HTML，或需要查询中文关键字、内置函数、中文错误码与契约版本时使用本技能。适用于纯中文编程教学、中文代码生成、中文报错诊断与 Office 文档产出场景。
 license: MIT-0（ClawHub 平台统一授权：商用、修改、再散布均无需署名）；语言内核与标志体系著作权归 BY LAOMENG 网络工作室
 metadata:
-  version: 1.0.23
+  version: 1.0.24
   contract: ZHC-LANG-2.0 / OFFICE-WEB 2.4
-  frozen: 2026-11-29
+  frozen: 2026-11-30
   keywords: 44
   reserved: 72
   builtins: 39
@@ -14,6 +14,7 @@ metadata:
 ---
 
 # 老孟中文编程 ZHC
+> **1.0.24（2026-11-30）** **桥能力扩展**：包内桥 `scripts/桥/zhc_bridge.py` 由 4 方法扩至 **11 方法**，与工程主桥方法表同源——新增 `表.导出markdown`、`表.导入csv`、`表.导入xlsx`、`文档.导出pdf`、`页面.导出astro`、`页面.导出astro站`；既有 13 个顶层实现（`表_导出csv`/`表_导出xlsx`/`文档_导出docx`/`页面_导出html`/`桥_版本`/`_取表`/`_取路径`/`_查可写`/`_单元文本`/`ok`/`err`/`处理`/`main`）**逐字节未改**；桥体 16226 B → 47947 B（1118 行，SHA256 `471d130c6d4d437c…`），**零第三方依赖铁律不变**，写盘守卫与 B001～B005 口径不变。冒烟 14/14 PASS（11 方法 + 错误码 + 既有实现回归 + 子进程 stdin 协议）。
 > **1.0.23（2026-11-29）** **新增 MCP 对外分发 + 服务端协议兼容改造**：两包新增 `scripts/mcp/` 三件（`zhc_mcp_server.py` 20530 B / `cb3a0897…`、`mcp_config_示例.json`、`README.md`），服务端零第三方依赖、对外 7 工具（zhc.定义 / zhc.导出c / zhc.手册 / zhc.格式化 / zhc.编译 / zhc.诊断 / zhc.运行）；同进程兼容双帧（NDJSON 行帧 + `Content-Length` 帧）与双协议（请求自描述 `2026-07-28` 走新路径，旧客户端自动翻译），`initialize` 握手恢复、无 id 的 `notifications/*` 不回应，新增 `ping` / `resources/list` / `prompts/list` 路由；修复 `zhc.编译` 因输出路径取相对路径致字节数恒报 `-1`（改 `os.path.abspath` 后实测 `141312 字节`）。**内核与契约零改动**（`zhc.py` 190000 B / `92806D53…`，`ZHC-LANG-2.0` / `OFFICE-WEB 2.4`）。
 > **1.0.21（2026-11-29）** **渠道侧统一出号 + 内核基线维持 `ZHC-LANG-2.1` 零改动**：本包内嵌内核 `zhc.py` 保持 190000 B / `92806D53…`（`ZHC-LANG-2.1` 基线，与本包 1.0.11 起各版逐字节相同），**本版不换内核**。工程盘线上内核已于 2026-11-29 00:22:41 冻结为 `ZHC-LANG-2.2` 层（`zhc.py` 210813 B / `9F504D73…`，新增启动安全自检），但该层要求工程根 + 安全工厂构建产物方可运行，**离线分发包形态下启动自检一律拒绝执行**（实测：解压副本 `--诊断` / `--run` / `--api` 九次调用全部退出码 3、`[安全自检] 未通过启动校验`），故本版**不追平 2.2 层**，已登记为排期项——待安全工厂提供离线发行授权形态后再随版本升层。本版实质改动仅为：渠道四包版本号与 `frozen` 归一到 1.0.21 / 2026-11-29（此前 1.0.12～1.0.15 只落渠道未回写源）、`分发\skill` 源目录文档回填 1.0.15 渠道内容（与 clawhub 逐字节同源）。
 > **1.0.15（2026-11-16）** **口径追平 `ZHC-LANG-2.1` 冻结层**：本包内核（`zhc.py` 190000 B / `92806D53…`）已被 2026-11-16 09:54:16 新开的 `ZHC-LANG-2.1` 层收为正式基线 `zhc_基线_2.1.py`，并与该层契约快照（56880 B / `9C164AA6…`，内部修订 2.6）**逐字节同源**——线上件重新有基线可依，C04 由红转绿。元数据 `frozen` 同步改为 2026-11-16。语言能力、计数口径（44/72/39/11/39）与用法**零变化**；本版统一版本序列：四包 × 两渠道同号 1.0.15。
@@ -157,7 +158,7 @@ python -X utf8 scripts/zhc.py --api
 输出 报
 ```
 
-动作清单：`导出csv` `导出xlsx` `导出docx` `导出html`。导出 HTML 页面用 `桥调用("页面", "导出html", …)`，可附 `标题` 字段。
+动作清单（11 项，与工程主桥同源）：`表.导出csv` `表.导出xlsx` `表.导出markdown` `表.导入csv` `表.导入xlsx` `文档.导出docx` `文档.导出pdf` `页面.导出html` `页面.导出astro` `页面.导出astro站` `桥.版本`。导出 HTML 页面用 `桥调用("页面", "导出html", …)`，可附 `标题` 字段。
 
 运行前置：桥脚本必须位于 `scripts/桥/zhc_bridge.py`（本包内固定位置；编译器按「与 zhc.py 同级的 `桥` 目录」查找，路径编译期烧入产物）。若位移了桥目录，用环境变量覆盖：
 
@@ -203,6 +204,7 @@ set ZHC_PY=<python.exe 绝对路径>
 |---|---|
 | `scripts/zhc.py` | 语言内核（编译 + 运行，单文件，无第三方依赖） |
 | `scripts/桥/zhc_bridge.py` | Office 导出桥（常驻子进程，需 openpyxl / python-docx） |
+| `scripts/mcp/zhc_mcp_server.py` | MCP 服务端（7 工具，经 CLI 子进程调用内核；配置样例见同目录 `mcp_config_示例.json`） |
 | `references/契约_1.8_全量参考.md` | 语言契约全文（语法集、内置表、错误结构） |
 | `references/错误码表_E_1.5.md` | 错误码逐条成因与修法 |
 | `references/快速参考.md` | 一页速查 |
@@ -217,3 +219,19 @@ python -X utf8 scripts/zhc.py 示例.zc --诊断   # {"ok": true}
 python -X utf8 scripts/zhc.py 示例.zc --run    # 1 到 100 之和是 5050
 python -X utf8 scripts/zhc.py 导出.zc --run    # 桥可用 真 → 库存.xlsx 1654 字节
 ```
+
+## MCP 服务端（1.0.22 新增）
+
+scripts/mcp/zhc_mcp_server.py 为 MCP 标准协议服务端（服务名 zhc-agent，协议 2026-07-28，无状态；不 import 任何 ZHC 源码模块，全部经 CLI 子进程调用 scripts/zhc.py）。暴露 7 个工具：
+
+| 工具 | 作用 |
+|---|---|
+| zhc.诊断 | 返回 JSON 诊断（ok/消息/码/行/列/期望/实际/类别） |
+| zhc.手册 | 返回语言契约、关键字、内置函数速查 |
+| zhc.编译 | 编译到目标平台并返回产物路径与字节数 |
+| zhc.运行 | 编译并运行，返回 stdout 与返回码 |
+| zhc.导出c | 输出生成的 C 源码 |
+| zhc.格式化 | 规范化源码排版 |
+| zhc.定义 | 跳转到符号定义位置 |
+
+接法见 scripts/mcp/README.md 与 scripts/mcp/mcp_config_示例.json，后者为三客户端配置样例，覆盖 Claude Desktop、Cursor、Cline。启动命令形如 `python -X utf8 <包目录>/scripts/mcp/zhc_mcp_server.py`。

@@ -4,12 +4,14 @@ description: Create videos with MiniMax H3 Standard or Turbo (text-to-video, ima
 license: MIT-0
 metadata:
   author: phosor.ai
-  version: "1.4.1"
+  version: "1.4.2"
   api_version: "v1.3.0"
   homepage: https://phosor.ai
 ---
 
 # Phosor AI
+
+Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credits). Request `/api/v1/pricing/config?credit_unit=credit-v2` and check the returned `credit_unit`; older servers may ignore the query. Legacy API amount fields, including chat `usage.credits_charged`, remain `credit-v1` unless explicitly labeled otherwise: multiply v1 amounts by 100 for current-credit display. Never multiply v2 amounts again. Historical charges retain their original economic value.
 
 MiniMax H3 Standard and Turbo are the primary video workflows in this skill. Use H3 for text-to-video, image-to-video, or reference-to-video, then use the same Phosor API for images, speech, LLM chat, LoRA workflows, and e-commerce product or model photography when needed.
 
@@ -101,7 +103,7 @@ Rules an agent must follow:
   `stream`, `stream_options`, `response_format`, `tools`, `tool_choice`, `enable_thinking`, `seed`,
   `presence_penalty`, `frequency_penalty`, `n`=1, `user`). Any other field returns `400 invalid_request`.
 - Limits: 48K-token context, `max_tokens` 1–8192 (default 1024), at most 2 images per request.
-- Cost: USD 0.2125 per 1M input tokens and USD 1.275 per 1M output tokens (2.125 / 12.75 credits).
+- Cost: USD 0.2125 per 1M input tokens and USD 1.275 per 1M output tokens (212.5 / 1275 credits).
   Credits for the estimated input plus `max_tokens` are reserved up front, then settled to actual use —
   keep `max_tokens` close to what you need. Thinking tokens are billed as output. Read
   `usage.credits_charged` from the response.
@@ -350,14 +352,14 @@ The `poll` command checks all locally-tracked pending jobs and removes completed
 
 H3 charges per output second. Confirm currently effective rates with [GET /api/v1/pricing/config](https://phosor.ai/api/v1/pricing/config).
 
-10 credits = USD 1. Prices and billing are in USD.
+1000 credits = USD 1. Prices and billing are in USD.
 
 | Model | 480p USD/sec | 768p USD/sec | 480p credits/sec | 768p credits/sec |
 |---|---:|---:|---:|---:|
-| `text-to-video`, `image-to-video` | $0.0045 | $0.012 | 0.045 | 0.12 |
-| `text-to-video/turbo`, `image-to-video/turbo` | $0.006 | $0.012 | 0.06 | 0.12 |
-| `reference-to-video` | $0.0045 | $0.012 | 0.045 | 0.12 |
-| `reference-to-video/turbo` | $0.006 | $0.012 | 0.06 | 0.12 |
+| `text-to-video`, `image-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
+| `text-to-video/turbo`, `image-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
+| `reference-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
+| `reference-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
 
 Reference-to-video adds reference inputs to the output charge:
 
@@ -372,11 +374,11 @@ Reference-to-video adds reference inputs to the output charge:
 inputs_usd = round(max(image_count - free_image_count, 0) * image_rate
                    + audio_count * audio_rate
                    + round(sum(actual_reference_video_seconds), 3) * reference_video_rate, 6)
-total_usd = round(output_billable_seconds * output_rate + inputs_usd, 6)
-total_credits = round(total_usd * 10, 4)
+total_usd = output_billable_seconds * output_rate + inputs_usd
+total_credits = decimal_half_up(total_usd * 1000, 2)
 ```
 
-Reference video uses the actual combined duration of all clips, even when longer than the output; it is not capped at output duration. Reference audio remains free. Rounding follows the Gateway (Python rounding).
+Reference video uses the actual combined duration of all clips, even when longer than the output; it is not capped at output duration. Reference audio remains free. Final credit charges use decimal ROUND_HALF_UP to two places; reference-duration rounding is unchanged.
 
 Turbo 768p example: 5 output seconds + 9 images + 14.75 reference-video seconds + 3 audio clips = USD 0.247.
 
@@ -413,14 +415,14 @@ LoRA multiplier on turbo: 1.2x.
 
 | Model | USD | Credits |
 |-------|-----|---------|
-| GPT Image 2 T2I | $0.03 | 0.3 |
-| FLUX.2-dev T2I | $0.006 | 0.06 |
-| FLUX.2-dev Image Edit | $0.012 | 0.12 |
-| qwen-image T2I | $0.015 | 0.15 |
-| qwen-image T2I + LoRA | $0.018 | 0.18 |
-| qwen-image-edit | $0.003 | 0.03 |
-| z-image turbo (T2I / I2I) | $0.0025 | 0.025 |
-| z-image turbo + LoRA | $0.003 | 0.03 |
+| GPT Image 2 T2I | $0.03 | 30 |
+| FLUX.2-dev T2I | $0.006 | 6 |
+| FLUX.2-dev Image Edit | $0.012 | 12 |
+| qwen-image T2I | $0.015 | 15 |
+| qwen-image T2I + LoRA | $0.018 | 18 |
+| qwen-image-edit | $0.003 | 3 |
+| z-image turbo (T2I / I2I) | $0.0025 | 2.5 |
+| z-image turbo + LoRA | $0.003 | 3 |
 
 Flat per image at every resolution. Multiply by `num_images` (1–4) where the model
 supports it; FLUX.2-dev is fixed at 1 image per request.
@@ -439,7 +441,7 @@ configuration is not proof of submission availability or successful delivery.
 
 | Model | Input | Output | Input credits | Output credits |
 |-------|-------|--------|---------------|----------------|
-| `qwen3.8-27b` | $0.2125 | $1.275 | 2.125 | 12.75 |
+| `qwen3.8-27b` | $0.2125 | $1.275 | 212.5 | 1275 |
 
 Billed on actual `usage` (cached input at the input rate, thinking tokens as output);
 each response reports `usage.credits_charged`.
@@ -451,7 +453,7 @@ each response reports `usage.credits_charged`.
 | Qwen3-TTS | $0.00003 per character |
 | Minimum charge | $0.003 per request |
 
-Exchange rate: 10 credits = $1 USD. Credits pre-deducted, auto-refunded on failure.
+Exchange rate: 1000 credits = $1 USD. Credits pre-deducted, auto-refunded on failure.
 Live rates: `GET /api/v1/pricing/config` — always prefer it over any table here.
 
 <!-- H3-IMAGE-PRICING -->
@@ -461,13 +463,13 @@ Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
 
 | Resolution tier | USD/image | credits/image |
 |---|---:|---:|
-| 1K | 0.0175 | 0.1750 |
-| 1.5K | 0.0180 | 0.1800 |
-| 2K | 0.0187 | 0.1870 |
-| 3K | 0.0338 | 0.3380 |
-| 4K | 0.0550 | 0.5500 |
+| 1K | 0.0175 | 17.5 |
+| 1.5K | 0.0180 | 18 |
+| 2K | 0.0187 | 18.7 |
+| 3K | 0.0338 | 33.8 |
+| 4K | 0.0550 | 55 |
 
-1 USD = 10 credits. USD and credits use at most four decimal places. Billing uses the supported width/height preset's pixel-area tier; do not infer a tier from the longest edge or invent custom sizes. PNG/JPEG/WebP and aspect ratio do not add a surcharge within a tier. One image per request. Check the target environment's `/api/v1/pricing/config` for effective prices before submission; availability follows that environment's model catalog. Prompt processing runs automatically and is not a configurable API parameter.
+1 USD = 1000 credits. Credit amounts use two decimal places; USD rates retain their published precision. Billing uses the supported width/height preset's pixel-area tier; do not infer a tier from the longest edge or invent custom sizes. PNG/JPEG/WebP and aspect ratio do not add a surcharge within a tier. One image per request. Check the target environment's `/api/v1/pricing/config` for effective prices before submission; availability follows that environment's model catalog. Prompt processing runs automatically and is not a configurable API parameter.
 <!-- /H3-IMAGE-PRICING -->
 
 ## MiniMax H3 Image quick start

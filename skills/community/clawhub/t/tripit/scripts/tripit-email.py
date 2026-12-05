@@ -24,14 +24,34 @@ from datetime import datetime
 # Helpers
 # ---------------------------------------------------------------------------
 
+# Only these labels may hold several lines (TripIt ends them with "***").
+MULTILINE_LABELS = {"Notes", "Restrictions", "Cancellation remarks"}
+
+
+def one_line(value) -> str:
+    """Collapse all whitespace (newlines included) to single spaces."""
+    return " ".join(str(value).split())
+
+
 def emit(label: str, value: str | None) -> str:
-    """Emit a single 'Label : Value' line, or empty string if no value."""
+    """Emit a single 'Label : Value' line, or empty string if no value.
+
+    Input often comes from booking emails, which are untrusted. A newline in a
+    value could start a new 'Label : Value' line, and a '***' line could end a
+    multi-line block early, so both are neutralized here.
+    """
     if value is None or value == "":
         return ""
-    str_value = str(value)
-    if "\n" in str_value:
-        return f"{label} : {str_value}\n***"
-    return f"{label} : {str_value}"
+    str_value = str(value).replace("\r\n", "\n").replace("\r", "\n")
+    if label in MULTILINE_LABELS and "\n" in str_value:
+        # drop any line that would close the block early
+        # and turn "Label : Value" shapes into plain text ("Label: Value")
+        kept = [ln.rstrip().replace(" : ", ": ") for ln in str_value.split("\n")
+                if not ln.strip().startswith("***")]
+        body = "\n".join(kept).strip()
+        return f"{label} : {body}\n***" if body else ""
+    str_value = one_line(str_value)
+    return f"{label} : {str_value}" if str_value else ""
 
 
 def emit_lines(pairs: list[tuple[str, str | None]]) -> str:
@@ -524,7 +544,7 @@ def handle_single(args, obj_type: str):
     body = build_email(obj_type, data)
 
     if args.subject:
-        print(f"Subject: {generate_subject(obj_type, data)}")
+        print(f"Subject: {one_line(generate_subject(obj_type, data))}")
         print("---")
 
     print(body)
@@ -567,7 +587,7 @@ def handle_multi(args):
     body = build_multi_email(items)
 
     if args.subject:
-        print(f"Subject: {generate_subject('multi', items[0])}")
+        print(f"Subject: {one_line(generate_subject('multi', items[0]))}")
         print("---")
 
     print(body)

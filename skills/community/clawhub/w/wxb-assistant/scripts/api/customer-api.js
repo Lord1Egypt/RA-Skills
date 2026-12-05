@@ -10,11 +10,13 @@
  */
 
 const https = require('https')
+const { object, id, pagination, text } = require('./validation')
 
 class CustomerApi {
-  constructor(baseURL, tokenGetter) {
+  constructor(baseURL, tokenGetter, request) {
     this.baseURL = baseURL
     this.getToken = tokenGetter
+    if (request) this.request = request
   }
 
   /**
@@ -136,6 +138,32 @@ class CustomerApi {
       path: `/customer/customer/detail/${params.wangId}`,
       params
     })
+  }
+
+  async getGroupConfig() {
+    return this.request({ method: 'GET', path: '/customer/customer-group/config' })
+  }
+
+  async getGroupCount() {
+    return this.request({ method: 'GET', path: '/customer/customer/group-count' })
+  }
+
+  async searchCustomerCenter(key, params = {}) {
+    object(params)
+    const body = pagination({ page: 1, size: 20, ...params, key: text(key, 'key'), type: 'ALL' })
+    return this.getCustomerList(body)
+  }
+
+  async getCommunicationTrack(wangId) {
+    text(wangId, 'wangId')
+    id(wangId, 'wangId')
+    return this.request({ method: 'GET', path: '/customer/customer/detail/communication-track', params: { wangId } })
+  }
+
+  async getSketch(wangId) {
+    text(wangId, 'wangId')
+    id(wangId, 'wangId')
+    return this.request({ method: 'GET', path: '/customer/customer/sketch', params: { wangId } })
   }
 
   // ========== 客户画像 ==========

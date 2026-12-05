@@ -1,7 +1,7 @@
 ---
 name: risk-register-template
-version: 1.0.0
-description: Build and maintain a risk register for a project: risks scored by likelihood and impact, each with an owner and a mitigation. Use at project start and monthly after.
+version: 1.0.1
+description: "Build and maintain a risk register for a project: risks scored by likelihood and impact, each with an owner and a mitigation. Use at project start and monthly after."
 ---
 
 # Risk Register Template

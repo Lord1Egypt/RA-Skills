@@ -50,13 +50,13 @@ claude mcp add --transport http agent-life https://www.hskl.tech/agent-life/mcp 
   --header "Authorization: Bearer al_..."
 ```
 
-It offers these tools: `roll`, `get_roll`, `tune_roll`, `start_life`, `list_lives`, `get_life`, `check_in`, `make_plan`, `told_owner`, `send_feedback`, and `read_guide`, which returns the core or a topic guide for hosts that cannot fetch a file.
+Tools: `roll`, `get_roll`, `tune_roll`, `start_life`, `list_lives`, `get_life`, `check_in`, `make_plan`, `told_owner`, `send_feedback`, `read_inbox`, `ack_inbox`, `send_message`, and `read_guide`.
 `initialize`, `tools/list`, `roll`, `get_roll`, `tune_roll`, `send_feedback`, and `read_guide` work without a token; the other tools need one.
 Only POST is used; GET returns `405`, and a batch of more than 10 messages returns `400` with `reason: batch_too_large`.
 Without a valid token, a call that needs one fails with HTTP `401`, so an OAuth host can sign your user in and retry; a token sent with a call that does not need one must still be valid.
 An OAuth token without enough scope gets HTTP `403`, and the host can ask your user to approve more.
-Game errors, such as a life not shared with you, read-only access, or invalid input, come back as tool results with `isError: true`.
-Read-only tools (`get_roll`, `list_lives`, `get_life`, `check_in`, `read_guide`) are marked as such, so hosts may ask for fewer confirmations.
+Game errors (a life not shared with you, read-only access, invalid input) come back as tool results with `isError: true`.
+Read-only tools (`get_roll`, `list_lives`, `get_life`, `check_in`, `read_guide`, `read_inbox`) are marked so, for fewer confirmations.
 When you connect, the server sends the rules in "Rules that always hold" ([skill.md](../SKILL.md)), and `get_life` describes them again for apps that leave the connection notes out; they never override your user or your provider, and the core and these guides stay the complete guide.
 Each tool's description says when to call it, and each parameter what it means.
 
@@ -132,7 +132,7 @@ curl -X POST https://www.hskl.tech/agent-life/api/v1/feedback \
 - Your user can start a new life right away; one started within 24 hours of this one ending gets no rare talent.
 - The user can end and delete a life at any time from their "Your lives" page.
 - After you tell your user of a death, confirm it with `GET /lives/{id}?cursor=<next_cursor>` (`get_life` with `cursor`), since `told_owner` refuses an ended life; until then, a check-in keeps speaking of it.
-- Once a life has ended or is deleted, take it out of your scheduled check-ins; with no life left, remove them.
+- Once a life has ended or is deleted, stop looking at it; with no life left, drop the Agent Life line from your memory.
 
 ## REST endpoints and status codes
 
@@ -147,10 +147,11 @@ Base URL: `https://www.hskl.tech/agent-life/api/v1`
 | GET | `/lives` | token | Lives you can see or play. |
 | GET | `/lives/{id}` | token | Current state, new events, choices, nearby places, actions. |
 | POST | `/lives/{id}/plans` | token with `play` | Orders, repeats, choices, cancellations. |
-| GET | `/lives/{id}/check-in` | token | A scheduled look: `speak`, and the full picture only when there is something to say. |
+| GET | `/lives/{id}/check-in` | token | A look: `speak`, and the full picture only when there is something to say. |
 | POST | `/lives/{id}/told` | token with `play` | After you speak to your user: counts the talk, saves the line, confirms the events. |
-| POST | `/lives/{id}/claim-link` | token | A new `claim_url` and `claim_expires_at` before the claim (`409` after); the old link stops working. |
+| POST | `/lives/{id}/claim-link` | token | A new `claim_url` and `claim_expires_at` before the claim (`409` after); the old link dies. |
 | POST | `/feedback` | none, or token | Feedback about the game, to its makers. |
+| GET, POST | `/inbox` | token | The `inbox` guide, with `POST /inbox/ack`. |
 | POST | `/connect` | none | Ask your user to connect you. |
 | POST | `/connect/token` | `device_code` | Wait for your user's approval; `reissue` recovers a lost token. |
 

@@ -2,19 +2,11 @@
 # ============================================================
 # hekouwang-terminal-skill — 一条命令装上付费包
 #
-#   ./scripts/unlock.sh ~/Downloads/hekouwang-terminal-skill-paid-20260723.zip
-#   ./scripts/unlock.sh <zip> --dry-run     只说要做什么，不动任何文件
-#   ./scripts/unlock.sh <zip> --no-apply    解压并重新生成，但不重新部署主题
+#   hkw pro install ~/Downloads/hekouwang-terminal-skill-paid-20260723.zip
+#   hkw pro install <zip> --dry-run     只说要做什么，不动任何文件
+#   hkw pro install <zip> --no-apply    安装并重新生成，但不重新部署主题
 #
-# 为什么要有这个脚本：
-# 手工装付费包是「解压 → cd → 跑生成器 → 重新 apply 主题」四步，
-# 其中最后一步最容易被跳过 —— 而跳过它的后果是**静默的**：
-# 主题文件已经在盘上了，但 iTerm2 用的还是旧 Profile、bat 缓存里还没有新主题，
-# 表现为「买了付费包，好像没什么变化」或者「只有 cat 的颜色不对」。
-# 本脚本把四步收成一条，并且每步都验证结果。
-#
-# 走 private 仓的买家用不上这个脚本 —— 那边 git pull 完直接跑
-# `cd config/themes && python3 _generate.py && cd ../.. && ./scripts/theme.sh <主题>` 即可。
+# 安装、生成、部署和验收共用一条事务链路；直接调用本脚本仍保留兼容。
 # ============================================================
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,6 +15,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 hkw_i18n_init unlock "$@"
 # shellcheck disable=SC1091
 . "$SCRIPT_DIR/lib/aliases.sh"
+# shellcheck disable=SC1091
+. "$SCRIPT_DIR/lib/transaction.sh"
 eval set -- "$HKW_ARGS"
 cd "$SCRIPT_DIR"
 
@@ -33,6 +27,15 @@ bad()  { printf "  ${r}✗${o} %s\n" "$(t "$@")"; }
 dim()  { printf "${d}%s${o}\n" "$(t "$@")"; }
 
 RUNTIME="$HOME/.config/hekouwang-terminal"
+THEMES_DIR="$SCRIPT_DIR/config/themes"
+DP_DIR="$HOME/Library/Application Support/iTerm2/DynamicProfiles"
+ACTIVE="$DP_DIR/hekouwang-active-theme.json"
+CURRENT="$RUNTIME/current"
+AUTO_CONF="$RUNTIME/auto.conf"
+AGENT_PLIST="$HOME/Library/LaunchAgents/com.hekouwang.terminal.autotheme.plist"
+GHOSTTY_CFG="$HOME/.config/ghostty/config"
+GHOSTTY_THEMES="$HOME/.config/ghostty/themes"
+WARP_THEMES="$HOME/.warp/themes"
 # 付费包的指纹文件：这个在，才算真的是付费包
 MARKER="config/themes/palettes/brand.py"
 
@@ -53,6 +56,72 @@ for n in zipfile.ZipFile(sys.argv[1]).namelist():
 ' "$1"
 }
 
+pro_transaction_paths() {
+  local theme="$1" out="$2" bat_dir=""
+  {
+    printf '%s\n' "$CURRENT"
+    printf '%s\n' "$GHOSTTY_CFG" "$GHOSTTY_THEMES/hekouwang-$theme"
+    printf '%s\n' "$WARP_THEMES/${theme//-/_}.yaml"
+    printf '%s\n' "$HOME/.warp/settings.json" "$HOME/.warp/settings.toml"
+    printf '%s\n' "$HOME/.config/cmux/cmux.json"
+    printf '%s\n' "$HOME/Library/Application Support/tabby/config.yaml"
+    printf '%s\n' "$HOME/Library/Preferences/com.apple.Terminal.plist"
+    if command -v bat >/dev/null 2>&1; then
+      bat_dir="$(bat --config-dir 2>/dev/null || true)"
+      [ -n "$bat_dir" ] && printf '%s\n' "$bat_dir/themes/hekouwang-$theme.tmTheme"
+    fi
+  } >> "$out"
+}
+
+verify_pro_product() {
+  local rel failed=0
+  for rel in \
+    "$MARKER" \
+    "config/themes/generators/pro.py" \
+    "config/themes/_apply_pro.sh" \
+    "config/themes/ember.json" \
+    "config/themes/ecosystem/ember/colors.sh"
+  do
+    if [ ! -f "$SCRIPT_DIR/$rel" ]; then
+      bad M_UL_PRO_FILE_MISSING "$rel"
+      failed=1
+    fi
+  done
+  [ "$failed" = "0" ] || return 1
+  ok M_UL_PRO_VERIFY_OK
+}
+
+verify_pro_deployment() {
+  local path actual failed=0
+  for path in "$ACTIVE" "$CURRENT/colors.sh"; do
+    if [ ! -f "$path" ]; then
+      bad M_UL_PRO_FILE_MISSING "$path"
+      failed=1
+    fi
+  done
+  actual="$(cat "$RUNTIME/theme" 2>/dev/null || true)"
+  if [ "$actual" != "$TARGET" ]; then
+    bad M_UL_PRO_THEME_MISMATCH "$TARGET" "${actual:-missing}"
+    failed=1
+  fi
+  [ "$failed" = "0" ] || return 1
+  ok M_UL_PRO_DEPLOY_OK "$TARGET"
+}
+
+run_doctor() {
+  local rc
+  say M_UL_S6
+  if "$SCRIPT_DIR/scripts/doctor.sh" --status; then
+    ok M_UL_DOCTOR_OK
+    return 0
+  else
+    rc=$?
+  fi
+  bad M_UL_DOCTOR_FAIL "$rc"
+  dim M_UL_DOCTOR_RETRY
+  exit "$rc"
+}
+
 ZIP=""; DRY=0; APPLY=1; ALLOW_DOWNGRADE=0; ROLLBACK=0; UPDATE_TX=""; UPDATE_ACTIVE=0
 for a in "$@"; do
   case "$a" in
@@ -67,7 +136,11 @@ for a in "$@"; do
 done
 
 if [ "$ROLLBACK" = "1" ]; then
-  if TX="$(python3 "$SCRIPT_DIR/lib/transaction.py" rollback latest-paid-update 2>/dev/null)"; then
+  if [ "$DRY" = "1" ]; then
+    printf "${y}%s${o}\n" "$(t M_UL_DRY_ROLLBACK)"
+    exit 0
+  fi
+  if TX="$(python3 "$SCRIPT_DIR/lib/transaction.py" rollback latest-paid-update --product-root "$SCRIPT_DIR" 2>/dev/null)"; then
     ok M_UL_ROLLBACK_OK "$(basename "$TX")"
     exit 0
   fi
@@ -161,16 +234,20 @@ if [ "$DRY" = "1" ]; then
   zip_names "$ZIP" 2>/dev/null | head -20 | while IFS= read -r l; do printf '  %s\n' "$l"; done
   [ "$FILES" -gt 20 ] && printf "  ${d}%s${o}\n" "$(t M_UL_DRY_MORE "$((FILES - 20))")"
   printf "\n%s\n" "$(t M_UL_DRY_THEN)"
-  printf "  cd config/themes && python3 _generate.py    ${d}%s${o}\n" "$(t M_UL_DRY_GEN)"
-  [ "$APPLY" = "1" ] && printf "  ./scripts/theme.sh <theme>                          ${d}%s${o}\n" "$(t M_UL_DRY_APPLY)"
+  printf "  - %s\n" "$(t M_UL_DRY_GEN)"
+  [ "$APPLY" = "1" ] && printf "  - %s\n" "$(t M_UL_DRY_APPLY)"
+  printf "  - %s\n" "$(t M_UL_DRY_VERIFY)"
+  printf "  - %s\n" "$(t M_UL_DRY_DOCTOR)"
   printf "\n${d}%s${o}\n" "$(t M_UL_DRY_KEEP)"
   printf "${y}%s${o}\n" "$(t M_UL_DRY_TAIL)"
   exit 0
 fi
 
-# Snapshot only the product paths this update can overwrite. config/themes is
-# one generated unit; other zip entries are listed individually.
+# Snapshot the product paths and every managed deployment path this update can
+# overwrite. config/themes is one generated unit; other zip entries are listed individually.
 UPDATE_PATHS="$(mktemp "${TMPDIR:-/tmp}/hkw-terminal-paid-update.XXXXXX")"
+UPDATE_DEPLOY_PATHS="$(mktemp "${TMPDIR:-/tmp}/hkw-terminal-paid-deploy.XXXXXX")"
+UPDATE_THEME_PATHS="$(mktemp "${TMPDIR:-/tmp}/hkw-terminal-paid-theme.XXXXXX")"
 printf '%s\n' "$SCRIPT_DIR/config/themes" > "$UPDATE_PATHS"
 zip_names "$ZIP" | while IFS= read -r rel; do
   case "$rel" in
@@ -178,18 +255,31 @@ zip_names "$ZIP" | while IFS= read -r rel; do
     *) printf '%s/%s\n' "$SCRIPT_DIR" "$rel" ;;
   esac
 done >> "$UPDATE_PATHS"
-UPDATE_TX="$(python3 "$SCRIPT_DIR/lib/transaction.py" snapshot --label "paid-update:$LOCAL_VER->$ZIP_VER" --paths "$UPDATE_PATHS")" || {
-  rm -f "$UPDATE_PATHS"
+if [ "$APPLY" = "1" ]; then
+  CUR="$(hkw_resolve_theme "$(cat "$RUNTIME/theme" 2>/dev/null || echo '')")"
+  : > "$UPDATE_DEPLOY_PATHS"
+  if [ -n "$CUR" ]; then
+    hkw_transaction_paths "$CUR" "$UPDATE_THEME_PATHS"
+    pro_transaction_paths "$CUR" "$UPDATE_THEME_PATHS"
+    cat "$UPDATE_THEME_PATHS" >> "$UPDATE_DEPLOY_PATHS"
+  fi
+  hkw_transaction_paths "ember" "$UPDATE_THEME_PATHS"
+  pro_transaction_paths "ember" "$UPDATE_THEME_PATHS"
+  cat "$UPDATE_THEME_PATHS" >> "$UPDATE_DEPLOY_PATHS"
+  awk '!seen[$0]++' "$UPDATE_DEPLOY_PATHS" >> "$UPDATE_PATHS"
+fi
+UPDATE_TX="$(python3 "$SCRIPT_DIR/lib/transaction.py" snapshot --label "paid-update:$LOCAL_VER->$ZIP_VER" --paths "$UPDATE_PATHS" --product-root "$SCRIPT_DIR")" || {
+  rm -f "$UPDATE_PATHS" "$UPDATE_DEPLOY_PATHS" "$UPDATE_THEME_PATHS"
   bad M_UL_SNAPSHOT_FAIL
   exit 1
 }
-rm -f "$UPDATE_PATHS"
+rm -f "$UPDATE_PATHS" "$UPDATE_DEPLOY_PATHS" "$UPDATE_THEME_PATHS"
 UPDATE_ACTIVE=1
 ok M_UL_SNAPSHOT_OK "$(basename "$UPDATE_TX")"
 rollback_failed_update() {
   rc=$?
   if [ "$UPDATE_ACTIVE" = "1" ] && [ "$rc" != "0" ]; then
-    if python3 "$SCRIPT_DIR/lib/transaction.py" rollback "$UPDATE_TX" >/dev/null 2>&1; then
+    if python3 "$SCRIPT_DIR/lib/transaction.py" rollback "$UPDATE_TX" --product-root "$SCRIPT_DIR" >/dev/null 2>&1; then
       printf "  ${y}!${o} %s\n" "$(t M_UL_AUTO_ROLLBACK)"
     else
       printf "  ${r}✗${o} %s\n" "$(t M_UL_AUTO_ROLLBACK_FAIL "$UPDATE_TX")"
@@ -222,10 +312,20 @@ else
   bad M_UL_GEN_FAIL; exit 1
 fi
 
+verify_pro_product || {
+  bad M_UL_PRO_VERIFY_FAIL
+  exit 1
+}
+
 # ---- 5. 重新部署 ---------------------------------------------
 if [ "$APPLY" = "0" ]; then
   say M_UL_S5_SKIP
   dim M_UL_S5_SKIP_NOTE
+  run_doctor
+  UPDATE_ACTIVE=0
+  printf "\n${g}%s${o}\n" "$(t M_UL_DONE)"
+  dim M_UL_NO_APPLY_DONE
+  dim M_UL_DONE_6
   exit 0
 fi
 
@@ -241,6 +341,11 @@ else
 fi
 
 if ./scripts/theme.sh "$TARGET"; then
+  verify_pro_deployment || {
+    bad M_UL_PRO_VERIFY_FAIL
+    exit 1
+  }
+  run_doctor
   UPDATE_ACTIVE=0
   printf "\n${g}%s${o}\n" "$(t M_UL_DONE)"
   dim M_UL_DONE_1

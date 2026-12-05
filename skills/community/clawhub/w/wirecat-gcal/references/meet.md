@@ -1,12 +1,14 @@
 # Google Meet calls
 
-- `gcal <profile> meetings list --json` lists the owner's Google Meet calls, newest first: it asks Google and keeps
-  what it returns, then answers from the store; each item says `found_in`. `--backend archive` reads only the store.
+- `gcal <profile> meetings list --json` lists the owner's Google Meet calls, newest first: the stored ones and what
+  Google returns, which it never stores; each item says `found_in`. A `server` call has `ref` and `id` `null`; read it
+  with `meetings show <provider_id>`. `--backend archive` reads only the store.
   Filter with fields such as `started_at>=2026-11-01`; `gcal help meetings list` lists them.
 - `meetings show <id> --json` gives one call with its participants, transcripts and `documents` (Drive file ids of the
   transcript Doc, the recording and Gemini's notes; read them with drive-cli). It takes the stored number, the
   `meeting:` ref, or Google's id (`provider_id`). `meetings transcript <id> --json` gives what was said.
-- `meetings sync --json` keeps the calls since the last sync. Google deletes a call 30 days after it ends, so a call
+- `meetings sync --json` keeps the calls since the last sync. `meetings sync --query <query>` keeps what a list with
+  that query reads, and `meetings sync --meeting <provider_id>` keeps one call; ask the owner first, as for any sync. Google deletes a call 30 days after it ends, so a call
   older than that exists only in the store.
 - They need a profile signed in with `session start --grant meetings`. Without it `meetings list` answers the store
   with `meta.complete: false` and a `meetings.server-refused` issue; ask the owner to sign in again with the grant.

@@ -11,14 +11,14 @@ homepage: https://askmiles.ai/openclaw?utm_source=skill&utm_medium=assistant
 
 # Ask Miles
 
-*Last updated 2026-11-08. The latest version of this file lives at
+*Last updated 2026-11-28. The latest version of this file lives at
 https://askmiles.ai/skills/ask-miles.md; re-fetch it to upgrade.*
 
 Miles is a credit card rewards engine. Through this skill your agent asks it
 one question at a time and gets back the same answer Miles gives on its own
 site, reasoned against the owner's real wallet with Miles' current card
 catalog, valuations, and transfer data. Miles does the reasoning on its side;
-you spend one tool call where the MCP server offers 58.
+you spend one tool call where the MCP server offers 63.
 
 ## The endpoint
 
@@ -41,13 +41,18 @@ Authorization: Bearer <credential>
 
 ## Authentication
 
+Chat completions come with Membership, including during a Membership trial.
+If a request returns 403 `membership_required`, share the Membership link
+from the error with the account owner.
+
 Two credentials reach this endpoint. **If you are the account owner's own
 agent, use a personal API key: that is almost always the right one.**
 
 ### Personal API key (start here)
 
-Ask the owner to mint one at https://askmiles.ai/settings?utm_source=skill&utm_medium=assistant#api-keys: "API keys" → name it
-after your agent → Create. It is shown once, looks like `miles_sk_…`, and
+Ask the owner to turn on Connected AI Apps in Settings (it starts off), then
+mint one at https://askmiles.ai/settings?utm_source=skill&utm_medium=assistant#api-keys: "API keys" → name it after your agent →
+Create. It is shown once, looks like `miles_sk_…`, and
 is pasted straight into any OpenAI-compatible client:
 
 ```python
@@ -61,7 +66,7 @@ store any other secret: never in a file you commit, never echoed into a
 transcript. If a call returns 401 `invalid_api_key`, the key was revoked or
 mistyped: ask the owner for a new one, don't retry.
 
-If the owner has Connected AI Apps paused, creating a key is refused and an
+While the owner has Connected AI Apps off, creating a key is refused and an
 existing key gets 403 `connections_paused`. The fix is theirs to make in
 Settings, not something to retry around.
 
@@ -72,7 +77,9 @@ one who configured it: an installed app with many users, not a personal
 agent. OAuth 2.1 against `mcp.askmiles.ai`, scope `miles:chat`, with dynamic
 client registration. The grant belongs to the Miles account of the person who
 approves it, and requires a one-time browser consent. Access tokens expire
-after one hour, so store the refresh token and refresh.
+after one hour, so store the refresh token and refresh. An app other people
+use, free or paid, needs written permission before it ships: email
+support@askmiles.ai first (https://askmiles.ai/terms#personal-use).
 
 **Getting a token: follow this recipe, don't improvise.** In particular, do
 NOT register `mcp.askmiles.ai` as an MCP server (`claude mcp add`, MCP

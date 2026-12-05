@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Read-only fact collector for Tauri / Electron apps.
-// Never installs dependencies, runs project scripts, writes into the project, commits, tags or publishes.
+// Reads project files and upstream metadata. Only --out writes a report.
 import fs from 'node:fs';
 import { deliveryFindings } from './delivery-checks.mjs';
 import path from 'node:path';
@@ -14,7 +14,8 @@ import { parseTfms, parseGlobalJson, normalizeMetadata, analyzeDotnet, metadataU
 const USAGE = `Usage: node audit.mjs <project-dir> [--offline] [--ci-only] [--dotnet] [--json] [--pages 1..10] [--out <report.json>] [--since-baseline <review.json>]
   --ci-only   CI & release checks using local stack/lockfile context, without framework release lookups
   --dotnet    .NET runtime/SDK audit (TFM support/EOL, global.json pin/rollForward) + CI checks
-Read-only. --out writes only the named JSON report (refuses to overwrite). Exit: 0 complete within bounds, 2 incomplete/offline, other = failure.`;
+  --out       Save a JSON report in an existing directory without overwriting a file
+Reads project files without executing project code. Exit: 0 complete within bounds, 2 incomplete/offline, other = failure.`;
 const args = process.argv.slice(2);
 if (args.includes('--help') || !args.length) { console.log(USAGE); process.exit(0); }
 // User-input failures print one line, like every other CLI in this repo. A raw stack
@@ -704,7 +705,7 @@ else {
   if (notices.length) { L.push('### 提示（符合 house style，不计入 P0/P1/P2）'); for (const f of notices) L.push(`- ${where(f)} ${f.id}: ${f.detail}`); }
   if (accepted.length) { L.push('### 已接受的偏离（.desktop-policy.json，不计入 P0/P1/P2）'); for (const f of accepted) L.push(`- [${f.severity}] ${where(f)} ${f.id} · reason: ${f.accepted.reason} · revisitWhen: ${f.accepted.revisitWhen}`); }
   L.push('', '## Heads-up', ...report.warnings.map(x => '- ' + x), ...report.scan.skipped.map(x => '- skipped: ' + x), ...report.errors.map(e => `- ERROR ${e.scope}: ${e.message}`));
-  L.push('', 'No code was executed; no dependencies, files, baselines or releases were changed. Use --json/--out for raw notes and evidence.');
+  L.push('', 'The audit did not execute project code.', out ? `JSON report saved to: ${out}` : 'Use --json for raw evidence or --out to save a JSON report.');
   console.log(L.join('\n'));
 }
 process.exitCode = report.collectionComplete ? 0 : 2;

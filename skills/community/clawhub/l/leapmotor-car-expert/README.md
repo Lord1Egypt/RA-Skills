@@ -1,6 +1,18 @@
-# 零跑汽车专家 Skill｜0.5.3
+# 零跑汽车专家 Skill｜0.5.513
 
 基于公开网页资料的非官方车型知识助手。已整理 C10、C11、C16 的 2027 款共 17 个版本（中国市场）；不是零跑全系数据库。
+
+全系指导价和购车入口见[官网购车目录](references/official-buying-catalog.md)。
+
+[官方逐版参数与选配](references/official-trim-specs.md)覆盖 34 个版型列，[纯电补充参数](references/official-ev-specs.md)另覆盖 23 个。
+
+[官方选配器 50 版价格](references/official-order-matrix.md) · [活动细则和金融核对](references/official-offer-terms.md)。
+
+跨车系购车见[全系预算初筛示例](references/catalog-budget-examples.md)。
+
+比较现金与分期见[新手报价对账](references/quote-comparison.md)。
+
+[11 月配置器权益明细](references/november-configurator-offers.md)记录样本组合、截止和试算。
 
 ## 使用范围
 
@@ -23,7 +35,7 @@
 
 - 回答规则与工作流程：`SKILL.md`
 - 车型叙事（边界、冲突、不能得出的结论）：`references/model-c10.md`、`model-c11.md`、`model-c16.md`、`model-index.md`
-- 场景回答骨架与八项自检：`references/answer-patterns.md`
+- 场景回答骨架与自检：`references/answer-patterns.md`
 - 口径术语：`references/glossary.md`
 - 来源索引、读取状态与级别：`references/sources.json`
 - 引用、级别与冲突处理规则：`references/source-policy.md`
@@ -43,11 +55,11 @@
 
 ## 发布状态
 
-源码与三类客户端包均已生成并通过离线结构检查。**未**在 WorkBuddy 客户端实测导入、召唤，**未**提交市场审核，不能视为已上架或官方授权产品。
+三种格式分别面向标准技能、WorkBuddy 技能和 WorkBuddy 单专家。最新客户端实测证据见开发仓库的 docs/evidence。
 
 ## 已知缺口
 
-1. **C10、C16 的《车主基础服务权益告知书》未公开**（对应 PDF 均 404），二者基础质保条款文本属未确认，不得用 C11 数值替代。
+1. **C10、C16 的《车主基础服务权益告知书》尚未找到**（当时尝试的同名 PDF 路径返回 404），二者基础质保条款文本属未确认，不得用 C11 数值替代。
 2. **C11 告知书无版本号与生效日期**，无法证明为当前最新版。
 3. **服务网点列表读不到**（页面由前端脚本渲染，只拿到筛选控件），无法回答“最近的店在哪”。
 4. **交付周期、辅助驾驶收费、常规保养价格、保险/上牌/贷款费率**均无公开依据。

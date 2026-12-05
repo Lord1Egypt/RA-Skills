@@ -1,7 +1,7 @@
 ---
 name: home-maintenance-planner
-version: 1.0.0
-description: Plan home maintenance on a yearly cycle: seasonal tasks, service intervals, and a supplies list. Use for any house or apartment you are responsible for.
+version: 1.0.1
+description: "Plan home maintenance on a yearly cycle: seasonal tasks, service intervals, and a supplies list. Use for any house or apartment you are responsible for."
 ---
 
 # Home Maintenance Planner

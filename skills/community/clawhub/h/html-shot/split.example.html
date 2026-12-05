@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Split card example</title>
+<style>
+  :root {
+    --card-width: 1280px;
+    --card-height: 640px;
+    --paper: #edf0ff;
+    --ink: #1b2045;
+    --muted: #44486b;
+    --terminal: #25224f;
+    --terminal-ink: #f5f4ff;
+    --success: #d7f4a0;
+  }
+  body {
+    box-sizing: border-box;
+    inline-size: var(--card-width);
+    min-block-size: var(--card-height);
+    margin: 0;
+    padding: 64px 72px;
+    display: grid;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1.75rem/1.35 system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+                         "Noto Sans CJK SC", sans-serif;
+    overflow-wrap: anywhere;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 52px;
+  }
+  p, figure, pre {
+    margin: 0;
+  }
+  .project {
+    font-weight: 700;
+  }
+  h1 {
+    margin: 20px 0;
+    font-size: 5.25rem;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+  .description {
+    max-inline-size: 29ch;
+    color: var(--muted);
+    text-wrap: balance;
+  }
+  .preview {
+    display: grid;
+    gap: 24px;
+    padding: 34px;
+    border-radius: 24px;
+    background: var(--terminal);
+    color: var(--terminal-ink);
+  }
+  figcaption {
+    padding-block-end: 18px;
+    border-block-end: 1px solid #6c6990;
+    font-weight: 650;
+  }
+  pre, code, samp {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre {
+    font-size: 1.5rem;
+    white-space: pre-wrap;
+  }
+  samp {
+    color: var(--success);
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div>
+      <p class="project">html-shot</p>
+      <h1>From HTML to PNG.</h1>
+      <p class="description">Export a social card at its original size.</p>
+    </div>
+    <figure class="preview">
+      <figcaption>CLI output</figcaption>
+      <pre><code>node render.mjs card.html card.png</code></pre>
+      <p><samp>✔ card.png&nbsp; 1280×640&nbsp; png</samp></p>
+    </figure>
+  </main>
+</body>
+</html>

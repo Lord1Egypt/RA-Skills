@@ -84,12 +84,31 @@ class PlutioAPI:
         self.app_key = app_key
         self.secret = secret
         self.access_token = None
+        self.token_from_cache = False
         self.token_expires_at = None
         
-    def get_token(self) -> str:
-        """Get or refresh access token"""
+    @staticmethod
+    def _cache_is_private() -> bool:
+        """True when the token cache is missing or readable by the user only.
+
+        An existing cache from an older version (or another tool) may be 0644; it is tightened to
+        0600 before it is read or rewritten. If that fails, the cache is neither read nor written.
+        """
+        if os.name != "posix" or not TOKEN_FILE.exists():
+            return True
+        try:
+            if TOKEN_FILE.stat().st_mode & 0o077:
+                TOKEN_FILE.chmod(0o600)
+            return not (TOKEN_FILE.stat().st_mode & 0o077)
+        except OSError:
+            return False
+
+    def get_token(self, renew: bool = False) -> str:
+        """Return the OAuth token: the cached one while it is valid, otherwise (or with renew=True) a new one."""
+        cache_ok = self._cache_is_private()
+        self.token_from_cache = False
         # Try loading from cache first
-        if TOKEN_FILE.exists():
+        if cache_ok and not renew and TOKEN_FILE.exists():
             try:
                 with open(TOKEN_FILE) as f:
                     data = json.load(f)
@@ -97,6 +116,7 @@ class PlutioAPI:
                     if data.get("expires_at", 0) > datetime.now().timestamp():
                         if self._verify_token_match(data):
                             self.access_token = data["token"]
+                            self.token_from_cache = True
                             return self.access_token
             except Exception:
                 pass
@@ -119,9 +139,14 @@ class PlutioAPI:
         expires_in = data.get("expires_in", 3600)
         expires_at = datetime.now().timestamp() + expires_in
         
+        if not cache_ok:
+            return self.access_token  # use the token for this run only; never write it to a shared file
         # Cache token
-        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        with open(TOKEN_FILE, "w") as f:
+        CONFIG_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Created with mode 0600, so a new file is never readable by others, not even briefly; an
+        # existing file was tightened by _cache_is_private() before this write.
+        fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
             json.dump({
                 "token": self.access_token,
                 "expires_at": expires_at,
@@ -140,26 +165,36 @@ class PlutioAPI:
         """Verify cached token matches current credentials"""
         return token_data.get("credentials_hash") == self._hash_credentials()
     
-    def _headers(self) -> dict:
+    def _headers(self, renew: bool = False) -> dict:
         """Get request headers"""
         return {
-            "Authorization": f"Bearer {self.get_token()}",
+            "Authorization": f"Bearer {self.get_token(renew)}",
             "Business": self.subdomain,
             "Content-Type": "application/json"
         }
+
+    def _api(self, method: str, url: str, **kwargs):
+        """Call the API. If it rejects a token taken from the cache (401, e.g. revoked before its
+        expiry), get a new token and retry once; a rejected new token is reported as an error."""
+        try:
+            return http_request(method, url, headers=self._headers(), **kwargs)
+        except PlutioHTTPError as e:
+            if e.status != 401 or not self.token_from_cache:
+                raise
+        return http_request(method, url, headers=self._headers(renew=True), **kwargs)
     
     def list_projects(self, skip: int = 0, limit: int = 50) -> list:
         """List all projects"""
         url = f"{self.BASE_URL}/projects"
         params = {"skip": skip, "limit": limit}
-        data = http_request("GET", url, headers=self._headers(), params=params)
+        data = self._api("GET", url, params=params)
         # API returns list directly, not wrapped in {data: [...]}
         return data if isinstance(data, list) else data.get("data", [])
     
     def get_project(self, project_id: str) -> dict:
         """Get single project"""
         url = f"{self.BASE_URL}/projects/{project_id}"
-        return http_request("GET", url, headers=self._headers())
+        return self._api("GET", url)
     
     def list_tasks(self, project_id: str, skip: int = 0, limit: int = 50, status: str = None) -> list:
         """List tasks in a project"""
@@ -168,14 +203,14 @@ class PlutioAPI:
         if status:
             params["status"] = status
         
-        data = http_request("GET", url, headers=self._headers(), params=params)
+        data = self._api("GET", url, params=params)
         # API returns list directly
         return data if isinstance(data, list) else data.get("data", [])
     
     def get_task(self, task_id: str) -> dict:
         """Get single task"""
         url = f"{self.BASE_URL}/tasks/{task_id}"
-        return http_request("GET", url, headers=self._headers())
+        return self._api("GET", url)
     
     def create_task(self, title: str, task_board_id: str = None, task_group_id: str = None, **kwargs) -> dict:
         """Create a task
@@ -187,34 +222,27 @@ class PlutioAPI:
             **kwargs: Optional fields (status, priority, assignee_id, due_date, label_ids, custom_fields)
         """
         url = f"{self.BASE_URL}/tasks"
+        payload = self.create_payload(title, task_board_id, task_group_id, **kwargs)
+        return self._api("POST", url, json_body=payload)
+    
+    @staticmethod
+    def create_payload(title, task_board_id=None, task_group_id=None, **kwargs) -> dict:
+        """The JSON body create_task() sends. Board and group are needed for the task to show in the UI;
+        the other fields are those the v1.11 create endpoint accepts ('description' is not one)."""
         payload = {"title": title}
-        
-        # Board and group are required for task to appear in UI
         if task_board_id:
             payload["taskBoardId"] = task_board_id
         if task_group_id:
             payload["taskGroupId"] = task_group_id
-        
-        # Add optional fields (only those supported by Plutio v1.11)
-        # Note: 'description' field is not supported in the create endpoint
-        if "status" in kwargs:
-            payload["status"] = kwargs["status"]
-        if "priority" in kwargs:
-            payload["priority"] = kwargs["priority"]
-        if "assignee_id" in kwargs:
-            payload["assigneeId"] = kwargs["assignee_id"]
-        if "due_date" in kwargs:
-            payload["dueDate"] = kwargs["due_date"]
-        if "label_ids" in kwargs:
-            payload["labelIds"] = kwargs["label_ids"]
-        if "custom_fields" in kwargs:
-            payload["customFields"] = kwargs["custom_fields"]
-        
-        return http_request("POST", url, headers=self._headers(), json_body=payload)
-    
-    def update_task(self, task_id: str, **kwargs) -> dict:
-        """Update a task"""
-        url = f"{self.BASE_URL}/tasks/{task_id}"
+        for cli_key, api_key in (("status", "status"), ("priority", "priority"), ("assignee_id", "assigneeId"),
+                                 ("due_date", "dueDate"), ("label_ids", "labelIds"), ("custom_fields", "customFields")):
+            if cli_key in kwargs:
+                payload[api_key] = kwargs[cli_key]
+        return payload
+
+    @staticmethod
+    def update_payload(**kwargs) -> dict:
+        """The JSON body update_task() sends."""
         payload = {}
         
         # Map CLI args to API fields
@@ -232,14 +260,20 @@ class PlutioAPI:
         for cli_key, api_key in field_map.items():
             if cli_key in kwargs:
                 payload[api_key] = kwargs[cli_key]
-        
-        return http_request("PUT", url, headers=self._headers(), json_body=payload)
+        return payload
+
+    def update_task(self, task_id: str, **kwargs) -> dict:
+        """Update a task"""
+        url = f"{self.BASE_URL}/tasks/{task_id}"
+        payload = self.update_payload(**kwargs)
+
+        return self._api("PUT", url, json_body=payload)
     
     def list_people(self, skip: int = 0, limit: int = 50) -> list:
         """List all people/users in workspace"""
         url = f"{self.BASE_URL}/people"
         params = {"skip": skip, "limit": limit}
-        data = http_request("GET", url, headers=self._headers(), params=params)
+        data = self._api("GET", url, params=params)
         # API returns list directly
         return data if isinstance(data, list) else data.get("data", [])
 
@@ -304,10 +338,7 @@ def cmd_list_tasks(args):
                 print(f"     Assigned to: {t['assignee'].get('name', 'Unknown')}")
 
 
-def cmd_create_task(args):
-    """Command: create task"""
-    api = args.api
-    
+def create_kwargs(args):
     kwargs = {}
     if args.status:
         kwargs["status"] = args.status
@@ -321,8 +352,39 @@ def cmd_create_task(args):
         kwargs["label_ids"] = args.label_ids.split(",")
     if args.custom_fields:
         kwargs["custom_fields"] = json.loads(args.custom_fields)
-    
-    task = api.create_task(args.title, task_board_id=args.board_id, task_group_id=args.group_id, **kwargs)
+    return kwargs
+
+
+def update_kwargs(args):
+    kwargs = {}
+    for attr in ("title", "description", "status", "priority", "assignee_id", "due_date"):
+        if getattr(args, attr):
+            kwargs[attr] = getattr(args, attr)
+    if args.custom_fields:
+        kwargs["custom_fields"] = json.loads(args.custom_fields)
+    return kwargs
+
+
+def write_request(args):
+    """(method, path, JSON body) that create-task or update-task will send. Used for the request
+    itself, for --dry-run and for --confirm, so the preview is exactly what is sent."""
+    if args.command == "create-task":
+        return "POST", "/tasks", PlutioAPI.create_payload(args.title, args.board_id, args.group_id,
+                                                          **create_kwargs(args))
+    return "PUT", f"/tasks/{args.task_id}", PlutioAPI.update_payload(**update_kwargs(args))
+
+
+def change_code(subdomain, request):
+    """Short code that identifies one exact change (workspace, method, path, body)."""
+    # ASCII-escaped, so any accepted value (non-Latin text, a lone surrogate in custom-field JSON) hashes.
+    blob = json.dumps([subdomain, *request], sort_keys=True, ensure_ascii=True)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
+
+
+def cmd_create_task(args):
+    """Command: create task"""
+    task = args.api.create_task(args.title, task_board_id=args.board_id, task_group_id=args.group_id,
+                                **create_kwargs(args))
     
     if args.json:
         format_output(task, as_json=True)
@@ -338,25 +400,7 @@ def cmd_create_task(args):
 
 def cmd_update_task(args):
     """Command: update task"""
-    api = args.api
-    
-    kwargs = {}
-    if args.title:
-        kwargs["title"] = args.title
-    if args.description:
-        kwargs["description"] = args.description
-    if args.status:
-        kwargs["status"] = args.status
-    if args.priority:
-        kwargs["priority"] = args.priority
-    if args.assignee_id:
-        kwargs["assignee_id"] = args.assignee_id
-    if args.due_date:
-        kwargs["due_date"] = args.due_date
-    if args.custom_fields:
-        kwargs["custom_fields"] = json.loads(args.custom_fields)
-    
-    task = api.update_task(args.task_id, **kwargs)
+    task = args.api.update_task(args.task_id, **update_kwargs(args))
     
     if args.json:
         format_output(task, as_json=True)
@@ -451,6 +495,9 @@ def validate_args(args, subdomain):
 
     if subdomain is not None and not SUBDOMAIN_SHAPE.fullmatch(subdomain):
         bad(f"--subdomain / {ENV_SUBDOMAIN}")
+    confirm = getattr(args, "confirm", None)
+    if confirm is not None and not re.fullmatch(r"[0-9a-f]{12}", confirm):
+        bad("--confirm")
     for attr, option in (("project_id", "--project-id"), ("task_id", "--task-id"), ("board_id", "--board-id"),
                          ("group_id", "--group-id"), ("assignee_id", "--assignee-id")):
         value = getattr(args, attr, None)
@@ -563,7 +610,7 @@ def hidden_prompt(prompt):
             ) from None
 
 
-def main():
+def build_parser():
     parser = SafeArgumentParser(
         description="Plutio API CLI - Manage projects and tasks",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -585,17 +632,25 @@ Examples:
                         help="Read the app key and the secret from stdin, one per line")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
     
+    # The same three options are also accepted after the command (`list-tasks ... --json`), as the
+    # docs show them. SUPPRESS keeps a value given before the command when it is not repeated after.
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--subdomain", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    common.add_argument("--credentials-stdin", action="store_true", default=argparse.SUPPRESS,
+                        help=argparse.SUPPRESS)
+    common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+
     subparsers = parser.add_subparsers(dest="command", help="Command to run")
     
     # list-projects
-    sp = subparsers.add_parser("list-projects", help="List all projects")
+    sp = subparsers.add_parser("list-projects", parents=[common], help="List all projects")
     sp.add_argument("--skip", type=int, default=0, help="Skip N items")
     sp.add_argument("--limit", type=int, default=50, help="Limit to N items")
     sp.add_argument("--active-only", action="store_true", help="Show only 'In progress' projects")
     sp.set_defaults(func=cmd_list_projects)
     
     # list-tasks
-    sp = subparsers.add_parser("list-tasks", help="List tasks in a project")
+    sp = subparsers.add_parser("list-tasks", parents=[common], help="List tasks in a project")
     sp.add_argument("--project-id", required=True, help="Project ID")
     sp.add_argument("--skip", type=int, default=0, help="Skip N items")
     sp.add_argument("--limit", type=int, default=50, help="Limit to N items")
@@ -603,7 +658,7 @@ Examples:
     sp.set_defaults(func=cmd_list_tasks)
     
     # create-task
-    sp = subparsers.add_parser("create-task", help="Create a new task")
+    sp = subparsers.add_parser("create-task", parents=[common], help="Create a new task")
     sp.add_argument("--title", required=True, help="Task title")
     sp.add_argument("--board-id", help="Task board ID (required to appear in UI)")
     sp.add_argument("--group-id", help="Task group/column ID (required to appear in UI)")
@@ -613,10 +668,14 @@ Examples:
     sp.add_argument("--due-date", help="Due date (YYYY-MM-DD)")
     sp.add_argument("--label-ids", help="Label IDs (comma-separated)")
     sp.add_argument("--custom-fields", help="Custom fields as JSON")
+    sp.add_argument("--dry-run", action="store_true",
+                    help="Print the exact change and its confirmation code; send nothing")
+    sp.add_argument("--confirm", metavar="CODE",
+                    help="Send only if the change matches the one a --dry-run showed with this code")
     sp.set_defaults(func=cmd_create_task)
     
     # update-task
-    sp = subparsers.add_parser("update-task", help="Update an existing task")
+    sp = subparsers.add_parser("update-task", parents=[common], help="Update an existing task")
     sp.add_argument("--task-id", required=True, help="Task ID")
     sp.add_argument("--title", help="Task title")
     sp.add_argument("--description", help="Task description")
@@ -625,14 +684,22 @@ Examples:
     sp.add_argument("--assignee-id", help="Person ID to assign to")
     sp.add_argument("--due-date", help="Due date (YYYY-MM-DD)")
     sp.add_argument("--custom-fields", help="Custom fields as JSON")
+    sp.add_argument("--dry-run", action="store_true",
+                    help="Print the exact change and its confirmation code; send nothing")
+    sp.add_argument("--confirm", metavar="CODE",
+                    help="Send only if the change matches the one a --dry-run showed with this code")
     sp.set_defaults(func=cmd_update_task)
     
     # list-people
-    sp = subparsers.add_parser("list-people", help="List all people in workspace")
+    sp = subparsers.add_parser("list-people", parents=[common], help="List all people in workspace")
     sp.add_argument("--skip", type=int, default=0, help="Skip N items")
     sp.add_argument("--limit", type=int, default=50, help="Limit to N items")
     sp.set_defaults(func=cmd_list_people)
-    
+    return parser
+
+
+def main():
+    parser = build_parser()
     try:
         reject_secret_flags(sys.argv[1:])
     except CredentialError as e:
@@ -650,6 +717,25 @@ Examples:
         if not subdomain:
             raise CredentialError(f"No Plutio subdomain. Pass --subdomain or set {ENV_SUBDOMAIN}.")
         validate_args(args, subdomain)  # before any credential is read or request is built
+        if args.command in ("create-task", "update-task"):
+            # Since 3.0.0 every change needs the approval step: a dry run to show it, then --confirm
+            # with that dry run's code. A change without either is refused before anything is read.
+            if not args.dry_run and args.confirm is None:
+                raise ArgumentValueError("Changes need confirmation: run this command with --dry-run, show the "
+                                         "change to the user, and after their OK run it again with --confirm CODE. "
+                                         "Nothing was sent.")
+            request = write_request(args)
+            code = change_code(subdomain, request)
+            if args.dry_run:
+                # The change the user is asked to approve. No credentials are read, nothing is sent.
+                method, path, body = request
+                print(json.dumps({"dry_run": True, "workspace": subdomain, "method": method, "path": path,
+                                  "change": body, "confirm": code}, indent=2, ensure_ascii=True))
+                sys.exit(0)
+            if args.confirm is not None and args.confirm != code:
+                raise ArgumentValueError("This change differs from the one confirmed with --confirm "
+                                         "(run --dry-run again and get the new change approved). Nothing was sent.")
+
         app_key, secret = resolve_credentials(args.credentials_stdin)
     except (CredentialError, ArgumentValueError) as e:
         print(f"❌ {e}", file=sys.stderr)

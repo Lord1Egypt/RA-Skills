@@ -21,4 +21,4 @@ Every element costs mental effort, and perceived effort decides whether people e
 
 ## Contrast
 
-The more things differ, the less any one stands out: a hawk is easy to spot among pigeons and hard to spot among many kinds of birds. Make the important thing the only thing that is different. "Our business" in blue among grey competitors works; six competitors in six colors and shapes does not.
+The more things differ, the less any one stands out: a hawk is easy to spot among pigeons and hard to spot among many kinds of birds. For a single focal comparison, making the key item the only accent often works: "our business" in blue among grey competitors. Multiple colors or shapes can instead help distinguish meaningful groups; keep their differences purposeful and readable.

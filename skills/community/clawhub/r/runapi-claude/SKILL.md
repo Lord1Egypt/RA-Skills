@@ -65,6 +65,7 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 
 | Model ID | Use when |
 |---|---|
+| `claude-fable-5-2` | — |
 | `claude-fable-5-1` | — |
 | `claude-fable-5` | Flagship state-of-the-art coding, reasoning, and vision |
 | `claude-sonnet-5-5` | Sonnet 5 successor for everyday coding and agents |
@@ -80,6 +81,20 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 | `claude-haiku-4-5-20251001` | Fastest lightweight snapshot |
 | `claude-opus-4-1-20250805` | Dated Opus 4.1 snapshot |
 | `claude-opus-5-5` | Long-running agentic coding and knowledge work |
+
+## Fable 5.2 request limits
+
+The model has a 1M-token context window and a maximum output of 128K tokens.
+Apply these request and response rules.
+
+- Thinking is always on. `thinking.type="disabled"` and
+  `thinking.type="enabled"` with `budget_tokens` return HTTP 400.
+- Use `tool_choice.type="auto"` or `"none"`. Forced `"any"` and `"tool"`
+  choices return HTTP 400.
+- Assistant prefill returns HTTP 400. End the conversation with a user message.
+- Omit sampling parameters, including `temperature`, `top_p`, and `top_k`.
+- A refusal returns HTTP 200 with `stop_reason="refusal"` and `stop_details`.
+  Check the stop reason before treating the response as a completed answer.
 
 ## References
 

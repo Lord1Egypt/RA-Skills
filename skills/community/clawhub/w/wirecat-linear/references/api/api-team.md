@@ -2,7 +2,19 @@
 
 # Linear API: team
 
-## `linear api administrable-teams [options]`
+## Contents
+
+- `administrable-teams`
+- `team`
+- `team-create`
+- `team-cycles-delete`
+- `team-delete`
+- `team-key-delete`
+- `team-unarchive`
+- `team-update`
+- `teams`
+
+## `lnr api administrable-teams [options]`
 
 - What: All teams whose settings the user can administer. This includes teams the user can change settings for, but whose issues they may not have direct access to. This differs from the \`teams\` query which returns teams based on issue access.
 - Call: `query administrableTeams`, effect: read
@@ -22,7 +34,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api team [options]`
+## `lnr api team [options]`
 
 - What: Fetches a specific team by its ID.
 - Call: `query team`, effect: read
@@ -34,7 +46,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-create [options]`
+## `lnr api team-create [options]`
 
 - What: Creates a team with workflow states, labels, and other initial resources. You become a member and, for private teams or plans that support team owners, an owner. copySettingsFromTeamId copies settings and related resources from an existing team; copied settings take precedence over input values except an explicit private value.
 - Call: `mutation teamCreate`, effect: write
@@ -47,7 +59,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-cycles-delete [options]`
+## `lnr api team-cycles-delete [options]`
 
 - What: Permanently deletes all cycles for a team and disables cycles. Issues are kept, but their cycle associations are removed. Requires permission to manage the team.
 - Call: `mutation teamCyclesDelete`, effect: destructive
@@ -60,7 +72,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-delete [options]`
+## `lnr api team-delete [options]`
 
 - What: Archives a team and schedules permanent deletion after a 30-day grace period. You cannot delete the workspace’s final active team. Requires a workspace administrator or team owner; use teamUnarchive before deletion begins to restore it.
 - Call: `mutation teamDelete`, effect: destructive
@@ -73,7 +85,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-key-delete [options]`
+## `lnr api team-key-delete [options]`
 
 - What: Deletes a previously used team key. The active team key (the team's current key) cannot be deleted.
 - Call: `mutation teamKeyDelete`, effect: destructive
@@ -86,7 +98,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-unarchive [options]`
+## `lnr api team-unarchive [options]`
 
 - What: Restores an archived team and cancels its scheduled deletion while the grace period still permits cancellation. Requires workspace team-management permission, access to the team, and capacity for another active team on the workspace’s plan.
 - Call: `mutation teamUnarchive`, effect: write
@@ -98,7 +110,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-update [options]`
+## `lnr api team-update [options]`
 
 - What: Updates the supplied team fields. Changes require the relevant team-management permissions.
 - Call: `mutation teamUpdate`, effect: write
@@ -112,7 +124,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api teams [options]`
+## `lnr api teams [options]`
 
 - What: All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from \`administrableTeams\`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to.
 - Call: `query teams`, effect: read

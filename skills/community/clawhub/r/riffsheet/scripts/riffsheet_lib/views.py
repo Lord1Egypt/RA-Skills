@@ -6,9 +6,9 @@ import shutil
 
 from .build import parse_range
 from .constants import MAX_PIXELS, MAX_SIDE, PAD
-from .details import view_name
 from .media import decode_rgb, extract_cells
 from .scandir import (
+    claim_name,
     frames_between,
     label_word,
     load_dir,
@@ -52,17 +52,18 @@ def cmd_zoom(a):
             best = (w, cols)
     cw = min(best[0], even(int(W * a.max_upscale)))
     ch = round(cw * H / W / 2) * 2
+    tag = a.name or (
+        "zoom_"
+        + "_".join(f"{pts[i]:.2f}" for i in frames[:4])
+        + ("_" + "-".join(f"{round(x * 100):02d}" for x in box) if box else "")
+    )
+    claim_name(idx, tag, "zoom")
     tmp = scratch_dir(d, "zoom")
     cellmap = extract_cells(idx["video"], frames, box, cw, ch, tmp, "zm", info)
     cells = []
     for i in frames:
         said = label_word(words, pts[i]) if words else ""
         cells.append({"path": cellmap[i], "lines": [f"{fmt_t(pts[i])}  #{i}  {said}"]})
-    tag = a.name or (
-        "zoom_"
-        + "_".join(f"{pts[i]:.2f}" for i in frames[:4])
-        + ("_" + "-".join(f"{round(x * 100):02d}" for x in box) if box else "")
-    )
     imgs = compose(cells, cw, ch, 1, os.path.join(d, "look", tag), tmp, cols_hint=best[1])
     shutil.rmtree(tmp, ignore_errors=True)
     print(
@@ -76,15 +77,7 @@ def cmd_zoom(a):
     pages = page_times(imgs, times)
     for im, ts in zip(imgs, pages):
         im["times"] = ts
-    mark = []
-    for im, ts in zip(imgs, pages):
-        nm = view_name(im["path"])
-        mark.append(
-            f"{{words|{nm}}}"
-            if len(ts) == 1
-            else " or ".join(f"{{words|{nm}@{fmt_t(t)}}}" for t in ts) + " (the moment the words describe)"
-        )
-    report_images(imgs, d, mark)
+    report_images(imgs, d)
     record_followup(
         d,
         {
@@ -215,7 +208,7 @@ def cmd_color(a):
         if min(rm) > 8:
             gain = [g / v for v in rm]
     print(
-        f"color at {fmt_t(pts[i])} (#{i}), box {a.box} ({cw}x{ch} source px): main colors of the box's "
+        f"color at {fmt_t(pts[i])} s (#{i}), box {a.box} ({cw}x{ch} source px): main colors of the box's "
         f"pixels (share, measured RGB, name with hue in degrees, saturation, lightness; center = share of "
         f"that color's pixels in the box's inner quarter, which is 25% for a color spread evenly)."
     )
@@ -239,7 +232,7 @@ def cmd_color(a):
     if cav and not gain:
         print(
             "  CAVEATS (do not name a color from a value these affect; box something known to be white or "
-            "gray in the same frame and pass it as --ref to correct for the light):"
+            "gray in the same frame and give it as --ref to correct for the light):"
         )
         for c in cav:
             print("    - " + c)
@@ -255,12 +248,13 @@ def cmd_color(a):
             break
         name, h, sat, lt = color_name(col)
         line = f"  {share:.0%}  {_hex(col)}  {name}  (hue {h}°, sat {sat}, light {lt})  center {cen:.0%}"
-        rec = {"name": name, "share": round(share, 3), "center": round(cen, 3)}
+        rec = {"name": name, "hex": _hex(col), "share": round(share, 3), "center": round(cen, 3)}
         if gain:
             cc = [min(255.0, v * gg) for v, gg in zip(col, gain)]
             n2, h2, s2, l2 = color_name(cc)
             line += f"   with --ref as neutral: {_hex(cc)} {n2} (hue {h2}°, sat {s2}, light {l2})"
             rec["name_ref"] = n2
+            rec["hex_ref"] = _hex(cc)
         named.append(rec)
         print(line)
     if a.ref and not gain:
@@ -312,6 +306,12 @@ def dense(a, mouth):
         W, H = (box[2] - box[0]) * info["width"], (box[3] - box[1]) * info["height"]
         if cw > 2 * W:
             cw, ch, _ = cell_dims(info, box, int(2 * max(W, H)))
+    tag = a.name or (
+        ("mouth_" if mouth else "frames_")
+        + f"{a.start:.2f}_{a.end:.2f}"
+        + ("_" + "-".join(f"{round(x * 100):02d}" for x in box) if box else "")
+    )
+    claim_name(idx, tag, "mouth" if mouth else "frames")
     tmp = scratch_dir(d, "dense")
     cellmap = extract_cells(idx["video"], sel, box, cw, ch, tmp, "dn", info)
     cells = []
@@ -322,11 +322,6 @@ def dense(a, mouth):
         new = bool(cur) and cur != prev
         prev = cur
         cells.append({"path": cellmap[i], "lines": [f"{fmt_t(pts[i])} #{i}", wtxt], "hi": new})
-    tag = a.name or (
-        ("mouth_" if mouth else "frames_")
-        + f"{a.start:.2f}_{a.end:.2f}"
-        + ("_" + "-".join(f"{round(x * 100):02d}" for x in box) if box else "")
-    )
     imgs = compose(cells, cw, ch, 2 if words else 1, os.path.join(d, "look", tag), tmp)
     shutil.rmtree(tmp, ignore_errors=True)
     print(
@@ -340,14 +335,7 @@ def dense(a, mouth):
     if words:
         ws = [w for w in words if w["end"] > a.start and w["start"] < a.end]
         print("  words: " + "  ".join(f"{w['word']}[{w['start']:.2f}-{w['end']:.2f}]" for w in ws))
-    mark = None
-    if not mouth:
-        pages = page_times(imgs, [pts[i] for i in sel])
-        mark = [
-            f"{{movement words|{view_name(im['path'])}}} (frames {fmt_t(ts[0])}-{fmt_t(ts[-1])})"
-            for im, ts in zip(imgs, pages)
-        ]
-    report_images(imgs, d, mark)
+    report_images(imgs, d)
     record_followup(
         d,
         {

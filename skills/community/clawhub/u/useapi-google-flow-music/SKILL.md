@@ -1,7 +1,9 @@
 ---
 name: useapi-google-flow-music
 description: Make full AI songs with vocals or instrumentals on Google's Lyria 3.5 and Lyria 3 Pro in Google Flow Music on your own Google Flow Music plan (Free, or the one included with Google AI Plus, Pro or Ultra), through the useapi.net Google Flow Music API, a third-party paid API not affiliated with Google. Song from a text prompt, your own lyrics or lyrics the model writes, AI lyrics writing, and stems (drums, bass, vocals, other). Saves .m4a, .wav or .mp3. Use when the user asks for a Google Flow Music, Lyria or Lyria 3.5 song, an AI song, AI music, a song with vocals, an instrumental track, song lyrics or stems. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.0
+version: 1.0.1
+permissions:
+  - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-flowmusic-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-google-flow-music
 metadata:
   author: useapi.net

@@ -1,4 +1,5 @@
-"""Small helpers: one-line errors, JSON and text files, time and color formatting, box arithmetic."""
+"""Small helpers: one-line errors, JSON and text files, time and color formatting, box arithmetic, a function run in
+a thread."""
 
 import functools
 import json
@@ -6,6 +7,7 @@ import os
 import re
 import shlex
 import sys
+import threading
 
 # how printed commands call this tool: with the Python running it now (a virtual environment's Python
 # stays the one used) and the entry script the user ran (scripts/riffsheet.py, next to this package),
@@ -24,6 +26,29 @@ def set_entry(path):
 
 
 # ----------------------------------------------------------------------------- basics
+class InThread:
+    """A function run in a thread: its Python work goes on while the caller waits on ffmpeg. result() waits for
+    it and raises what it raised (an error it stopped on included)."""
+
+    def __init__(self, fn, *args):
+        self.out, self.err = None, None
+
+        def go():
+            try:
+                self.out = fn(*args)
+            except BaseException as e:  # noqa: BLE001  (handed to the caller as it is)
+                self.err = e
+
+        self.thread = threading.Thread(target=go, daemon=True)
+        self.thread.start()
+
+    def result(self):
+        self.thread.join()
+        if self.err is not None:
+            raise self.err
+        return self.out
+
+
 def die(msg, code=1):
     """Stop with one line on stderr and a non-zero status. ffmpeg's own error text can span lines;
     it is folded onto the one line so a caller reading the last line of stderr gets all of it."""

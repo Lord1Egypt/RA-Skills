@@ -7,12 +7,15 @@ fetch_aireport.py — 36kr 自助报道栏目文章查询工具
     python fetch_aireport.py 2026-03-10          # 查询指定日期
     python fetch_aireport.py --top 5             # 只显示前 5 篇
     python fetch_aireport.py --json              # 输出原始 JSON
+    python fetch_aireport.py --csv ai.csv        # 导出完整 CSV
     python fetch_aireport.py --recent 7          # 查询最近 7 天去重汇总
+    python fetch_aireport.py --recent 7 --csv week.csv  # 导出近期汇总
 
 依赖: Python 3 标准库（无需额外安装）
 """
 
 import argparse
+import csv
 import datetime
 import json
 import sys
@@ -56,7 +59,7 @@ def fetch(date: str = None, auto_fallback: bool = True) -> dict | None:
         try:
             check_date = datetime.date.fromisoformat(date)
         except ValueError:
-            print(f"[ERROR] 日期格式错误: {date}，应为 YYYY-MM-DD")
+            print(f"[ERROR] 日期格式错误: {date}，应为 YYYY-MM-DD", file=sys.stderr)
             return None
 
     attempts = MAX_FALLBACK_DAYS + 1 if auto_fallback else 1
@@ -66,23 +69,23 @@ def fetch(date: str = None, auto_fallback: bool = True) -> dict | None:
         url = build_url(query_date.isoformat())
         status, data = _http_get(url)
         if status is None:
-            print(f"[ERROR] 请求失败或超时: {url}")
+            print(f"[ERROR] 请求失败或超时: {url}", file=sys.stderr)
             return None
         if status == 200:
             if i > 0:
-                print(f"[INFO] 当日无数据，已回退至 {query_date}")
+                print(f"[INFO] 当日无数据，已回退至 {query_date}", file=sys.stderr)
             return data
         elif status == 404:
             if auto_fallback:
-                print(f"[WARN] {query_date} 无数据，尝试前一天...")
+                print(f"[WARN] {query_date} 无数据，尝试前一天...", file=sys.stderr)
             else:
-                print(f"[WARN] {query_date} 的自助报道数据不存在（404）")
+                print(f"[WARN] {query_date} 的自助报道数据不存在（404）", file=sys.stderr)
                 return None
         else:
-            print(f"[ERROR] HTTP {status}: {url}")
+            print(f"[ERROR] HTTP {status}: {url}", file=sys.stderr)
             return None
 
-    print(f"[ERROR] 连续 {attempts} 天均无数据，放弃查询")
+    print(f"[ERROR] 连续 {attempts} 天均无数据，放弃查询", file=sys.stderr)
     return None
 
 
@@ -164,6 +167,17 @@ def print_recent_table(articles: list, top: int = None):
 
 
 
+def export_csv(data: dict, filepath: str):
+    """导出文章列表，保留作者主页及文章原始链接。"""
+    articles = data.get("data", [])
+    fields = ["rank", "title", "author", "authorUrl", "publishTime", "url"]
+    with open(filepath, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(articles)
+    print(f"[OK] 已导出 {len(articles)} 条记录 → {filepath}")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="36kr 自助报道栏目文章查询工具",
@@ -181,18 +195,30 @@ def main():
     parser.add_argument("date", nargs="?", default=None, help="日期 YYYY-MM-DD，默认今日")
     parser.add_argument("--top", type=int, default=None, help="只显示前 N 篇")
     parser.add_argument("--json", action="store_true", help="输出原始 JSON")
+    parser.add_argument("--csv", metavar="FILE", help="导出完整 CSV（--json 优先，--top 仅影响终端列表）")
     parser.add_argument("--no-fallback", action="store_true", help="不自动回退到前一天")
     parser.add_argument("--recent", type=int, metavar="DAYS", help="查询最近 N 天去重汇总")
 
     args = parser.parse_args()
+    if args.recent is not None and args.recent <= 0:
+        parser.error("--recent 必须为正整数")
 
     # 近期汇总模式
     if args.recent:
         articles = fetch_recent(days=args.recent)
         if not articles:
-            print(f"[WARN] 最近 {args.recent} 天均无数据")
+            print(f"[WARN] 最近 {args.recent} 天均无数据", file=sys.stderr)
             sys.exit(1)
-        print_recent_table(articles, top=args.top)
+        if args.json:
+            print(json.dumps(articles, ensure_ascii=False, indent=2))
+        elif args.csv:
+            try:
+                export_csv({"data": articles}, args.csv)
+            except OSError as e:
+                print(f"[ERROR] CSV 写入失败: {e}", file=sys.stderr)
+                sys.exit(1)
+        else:
+            print_recent_table(articles, top=args.top)
         return
 
     # 单日查询模式
@@ -202,6 +228,12 @@ def main():
 
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
+    elif args.csv:
+        try:
+            export_csv(data, args.csv)
+        except OSError as e:
+            print(f"[ERROR] CSV 写入失败: {e}", file=sys.stderr)
+            sys.exit(1)
     else:
         print_table(data, top=args.top)
 

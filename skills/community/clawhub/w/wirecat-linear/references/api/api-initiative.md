@@ -2,7 +2,20 @@
 
 # Linear API: initiative
 
-## `linear api initiative [options]`
+## Contents
+
+- `initiative`
+- `initiative-add-label`
+- `initiative-archive`
+- `initiative-create`
+- `initiative-delete`
+- `initiative-filter-suggestion`
+- `initiative-remove-label`
+- `initiative-unarchive`
+- `initiative-update`
+- `initiatives`
+
+## `lnr api initiative [options]`
 
 - What: Returns an initiative you can access by UUID, URL slug, or human-readable initiative identifier. Archived initiatives can also be retrieved.
 - Call: `query initiative`, effect: read
@@ -14,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-add-label [options]`
+## `lnr api initiative-add-label [options]`
 
 - What: Adds an initiative label while keeping the other labels. Label groups themselves cannot be applied, and the group’s selection rules still apply.
 - Call: `mutation initiativeAddLabel`, effect: write
@@ -27,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-archive [options]`
+## `lnr api initiative-archive [options]`
 
 - What: Archives an initiative.
 - Call: `mutation initiativeArchive`, effect: destructive
@@ -40,7 +53,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-create [options]`
+## `lnr api initiative-create [options]`
 
 - What: Creates an initiative in a workspace where initiatives are enabled. You can assign an owner and lead team at creation. Add projects separately with initiativeToProjectCreate, and build a hierarchy with initiativeRelationCreate.
 - Call: `mutation initiativeCreate`, effect: write
@@ -52,7 +65,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-delete [options]`
+## `lnr api initiative-delete [options]`
 
 - What: Moves an initiative to the trash instead of immediately deleting it permanently. You can restore it with initiativeUnarchive while it remains available.
 - Call: `mutation initiativeDelete`, effect: destructive
@@ -65,7 +78,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-filter-suggestion [options]`
+## `lnr api initiative-filter-suggestion [options]`
 
 - What: Suggests filters for an initiative view based on a text prompt.
 - Call: `query initiativeFilterSuggestion`, effect: read
@@ -78,7 +91,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-remove-label [options]`
+## `lnr api initiative-remove-label [options]`
 
 - What: Removes a label from the initiative while keeping its other labels. The label itself is not deleted.
 - Call: `mutation initiativeRemoveLabel`, effect: write
@@ -91,7 +104,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-unarchive [options]`
+## `lnr api initiative-unarchive [options]`
 
 - What: Restores an archived or trashed initiative. This makes the existing initiative available again with its saved properties and associations.
 - Call: `mutation initiativeUnarchive`, effect: write
@@ -103,7 +116,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-update [options]`
+## `lnr api initiative-update [options]`
 
 - What: Updates the supplied fields of an initiative you can access. Omitted fields keep their current values. Changing the lead team can change who can see the initiative, and the owner must be able to access the new team.
 - Call: `mutation initiativeUpdate`, effect: write
@@ -116,7 +129,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiatives [options]`
+## `lnr api initiatives [options]`
 
 - What: Returns initiatives visible to you in the workspace, with optional filtering and sorting. Initiative access follows its lead team when one is assigned.
 - Call: `query initiatives`, effect: read

@@ -1,30 +1,31 @@
 ---
 name: data-storycraft
 license: MIT-0
-description: Applies the Storytelling with Data method (Cole Nussbaumer Knaflic) to turn analysis into clear, decision-driving charts, slides, dashboards and reports. Use when creating, critiquing or redesigning any chart, graph, table, data slide, deck, dashboard page or written report that presents data to an audience, including requests like "plot this", "make this slide clearer", "how should I show these numbers" or "build a deck to get budget approved". Covers audience and Big Idea, chart choice, decluttering, focusing attention with color and emphasis, design, and narrative structure.
+description: Applies the Storytelling with Data method (Cole Nussbaumer Knaflic) to turn analysis into clear charts, slides, dashboards and reports for an audience. Use when creating, critiquing or redesigning explanatory data visuals or narratives, including "plot this for my CFO", "make this slide clearer" or "build a deck to get budget approved". Covers audience and Big Idea, chart choice, decluttering, emphasis, design and story. Not for exploratory analysis while investigating data without a settled message.
 ---
 # Data Storycraft
 
-Inspired by *Storytelling with Data* (Knaflic, 2015). The goal is explanatory communication: one audience, one message, one action. Every element of a visual supports the message, recedes to the background, or goes.
+Inspired by *Storytelling with Data* (Knaflic, 2015). Use the six steps to help an audience understand evidence and decide what to do. Adapt the visual and narrative to the task, rather than forcing every output into a template.
 
-This is for communicating results. While the user is still exploring data, keep charts neutral and complete, because emphasis hides other patterns.
+This is for communicating results. During exploration, keep competing patterns visible and conclusions provisional; do not impose a persuasive headline or selectively emphasize a predetermined answer.
+
+## Data honesty
+
+These constraints hold regardless of visual style:
+
+- Check source, period, units and denominator before choosing a message. Missing values stay missing, not zero; keep gaps visible and label estimates and uncertainty.
+- Recompute every total, saving or growth figure from its inputs. Flag discrepancies instead of silently adopting a supplied headline. Distinguish percentage-point changes from relative percentage changes.
+- Do not invent amounts, dates or data to complete the Big Idea. Acknowledge contradicting evidence and leave unsupported claims open.
+- Timing and correlation do not establish cause. Keep headlines as cautious as the evidence; a footnote cannot repair a misleading causal title.
+- Make units, definitions and scales clear wherever readers need them. Space time points by elapsed time, or disclose categorical spacing. Never hide a scale change, relevant contradiction or contested metric definition to make a case look stronger.
 
 ## Workflow
 
 ### 1. Context
 
-Before any chart, write this block and put it at the top of the output:
+Identify the audience, what they should know or do, and whether delivery is live, sent or both. Form a Big Idea: one sentence with a point of view and stakes, plus a concrete ask when the task calls for one. Include an amount or date only when supported.
 
-```
-Audience:  <specific person or group, ideally the decision maker>
-Ask:       <what they must know or do>
-Mechanism: <live presentation | sent document | both>
-Big Idea:  <one sentence: point of view + what is at stake + the concrete ask, with its amount or date>
-```
-
-Infer what the request leaves out and say so; ask only when a wrong guess would make the work unusable. Show the data that supports the Big Idea and acknowledge the data that contradicts it.
-
-Check the source, period, units and denominator before choosing the message. Missing values stay missing, not zero; keep gaps visible and label any supplied estimates. Distinguish percentage-point changes from relative percentage changes. Do not invent amounts, dates or data to complete the Big Idea; leave unsupported claims open.
+Infer routine context; state material assumptions and ask only when a wrong guess would make the work unusable. Share context where it helps the reader, without a mandatory opening block.
 
 ### 2. Visual
 
@@ -37,113 +38,45 @@ Check the source, period, units and denominator before choosing the message. Mis
 | Part-to-whole, survey or Likert scale | 100% stacked horizontal bar |
 | Lookup by a mixed audience | Light-bordered table, or heatmap with legend |
 
+Bars should start at zero because readers compare lengths. If a specialist task genuinely requires a deviation, justify it and make the non-zero baseline conspicuous; prefer a dot or line chart when position is the intended comparison. Avoid pies/donuts for precise comparisons, decorative 3D and dual axes by default. These are readability choices, not fabrication by definition: use an alternative when clearer, or explain a justified exception without hiding units or distortion.
+
 ### 3. Declutter
 
-Remove chart border, background fill, gridlines, default markers, trailing zeros and diagonal text. If readers need exact values, label those values instead of adding gridlines. Replace the legend with a direct label on every series, grey ones included, in its own color. Keep units on numbers ($, %, thousand separators).
+Remove decoration and redundant borders, fills, markers and zeros. Prefer direct series labels when they fit; a readable legend is better than colliding labels. Use light gridlines for dense value lookup or when they improve comparison. Label selected values or retain axes as needed, keeping units legible.
 
 ### 4. Focus
 
-Start with everything grey, then bring forward only what carries the message: one accent color (default blue; orange for negative), a thicker line, markers and value labels on at most 3 points the message references, bold or larger text. Keep the accent to 10% of the ink at most and to 3 elements at most, put the most important element at the top left, and keep color meanings identical across every visual in a deck or report.
+Use a quiet base and restrained emphasis on what carries the message: color, line weight, markers, labels or bold text. Choose label density and the number of accents for the audience and comparison, not a fixed quota. Keep color meanings consistent across visuals, and reinforce color with position, text or shape for accessibility.
 
 ### 5. Design
 
-Title the chart and both axes. Make the chart title an action title that states the takeaway and names the event the user mentioned ("Support tickets doubled after the March release", not "Tickets 2024"). "After" states timing, not cause, so keep the event in the title and put causal caveats in the footnote. Annotate key points on the chart, each label next to the point it describes. Align title, axis titles and legend to the upper left, avoid centered text, and size the visual to its content. Put the data source in a small grey footnote.
+Prefer a takeaway title when the evidence supports one. Name an event when it is central to the message, without implying unsupported cause. Annotate near the relevant data. Make units and definitions available in axis titles, direct labels, title or subtitle; omit redundant axis titles only when meaning stays clear. Favor aligned edges, readable text and space for labels. Put the data source and necessary caveats where readers can find them.
 
 ### 6. Story
 
-Beginning: context and tension (what is vs what could be). Middle: evidence, options, cost of inaction. End: an explicit call to action. Lead with the ask for busy or trusting audiences; go chronological when credibility or process matters. In a deck, the slide titles alone tell the story, every slide supports its title, and the close restates the ask. Build decks on the skeleton in Output.
-
-## Rules that hold almost always
-
-| Rule | Why |
-|---|---|
-| Bar charts start at zero | The eye compares lengths; a truncated axis invents differences |
-| No pie or donut charts | Angles and arcs are hard to compare; use sorted bars |
-| No 3D | Perspective distorts values |
-| No secondary y-axis | Label the second series directly, or split into panels sharing the x-axis |
-| Consistent time intervals | Uneven spacing misrepresents the trend |
-| No distorted scales or hidden contradicting data | One sharp viewer who spots it discards the whole argument |
+Beginning: context and tension (what is vs what could be). Middle: evidence, options, cost of inaction. End: the conclusion or call to action. Lead with the ask for busy audiences; go chronological when credibility or process matters. In a deck, slide titles should carry the story and each slide should support its title. An executive summary can preview the later points without copying every title verbatim.
 
 ## Reference map
 
-Open only the reference the task needs.
+Open only the reference the task needs. Paths are relative to the directory containing this SKILL.md.
 
 | File | Open when |
 |---|---|
 | [reference/context.md](reference/context.md) | The brief is vague; need the Big Idea, requester questions or a storyboard |
 | [reference/choosing-visuals.md](reference/choosing-visuals.md) | A need the defaults above do not cover, or notes on a default |
-| [reference/decluttering.md](reference/decluttering.md) | A chart has more than 5 series or still has a legend; grouping, alignment, contrast |
+| [reference/decluttering.md](reference/decluttering.md) | Grouping, alignment, contrast or a busy chart |
 | [reference/focusing-attention.md](reference/focusing-attention.md) | Color decisions, emphasis nuances, the eyes-drawn test |
 | [reference/designing.md](reference/designing.md) | Text emphasis, hierarchy, accessibility, stakeholder pushback |
-| [reference/model-visuals.md](reference/model-visuals.md) | A proven recipe for a common chart |
+| [reference/model-visuals.md](reference/model-visuals.md) | A recipe for a common chart |
+| [reference/plotting.md](reference/plotting.md) | Rendering a line chart in matplotlib; label spacing and orientation |
 | [reference/storytelling.md](reference/storytelling.md) | Structuring a deck, report or talk |
 | [reference/worked-example.md](reference/worked-example.md) | An end-to-end example of all six steps |
 | [reference/case-studies.md](reference/case-studies.md) | Dark backgrounds, live vs sent versions, ordering, tangled lines, pie replacements |
-| [reference/practice-and-teams.md](reference/practice-and-teams.md) | Iterating, recurring reports, team capability |
 
-## Output
+## Delivery and review
 
-When creating, deliver the context block, the deliverable, and one line on where the eye lands first and why. Slide text goes in one block that ends with the ask, never only in speaker notes.
+Deliver the requested artifact or a usable specification. Include the evidence, sources, assumptions and unresolved discrepancies needed to interpret it. Keep slide text usable on the slides, not only in speaker notes. For a review, prioritize the biggest problem and offer concrete fixes or a redesign; use prose or a table as appropriate.
 
-When structuring a deck, use this skeleton, with the summary bullets copied from the later titles:
+If another chart skill is already loaded, use its rendering mechanics and reconcile design choices with this task's audience and evidence. Keep data honesty intact.
 
-```
-Slide 1: <Big Idea with the ask>
-- <title of slide 2>
-- <title of slide 3, and so on: one bullet per later slide, same words, same order>
-Slide 2: <action title>
-...
-Last slide: <the ask, restated>
-```
-
-When reviewing, name the single biggest problem before any list:
-
-```
-Biggest problem: <one sentence>
-
-| Lesson | Issue | Why it hurts | Fix |
-(rows only for lessons with real issues: Context, Visual, Clutter, Focus, Design, Story)
-
-Redesign: <revised visual, or a precise spec of it>
-```
-
-## Rendering charts in code
-
-Library defaults reintroduce the clutter this method removes, so override them. A matplotlib starting point:
-
-```python
-import matplotlib.pyplot as plt
-
-GREY, DARK, ACCENT = "#A6A6A6", "#404040", "#1F5AA6"
-
-fig, ax = plt.subplots(figsize=(9, 5))
-for name, s in df.items():                      # one column per series
-    color = ACCENT if name == focus else GREY
-    ax.plot(s.index, s.values, color=color, lw=3 if name == focus else 1.5)
-    ax.annotate(f" {name}", (s.index[-1], s.values[-1]), color=color, va="center")
-ax.spines[["top", "right"]].set_visible(False)
-ax.spines[["left", "bottom"]].set_color(GREY)
-ax.tick_params(colors=GREY)
-ax.grid(False)
-ax.set_title("Action title that states the takeaway", loc="left", color=DARK)
-ax.set_ylabel("Unit", color=GREY, loc="top")
-ax.set_xlabel("Period", color=GREY, loc="left")
-```
-
-If another chart skill is also loaded, use its rendering mechanics but keep this skill's emphasis rules where the two conflict.
-
-## Final check
-
-Fix every "no", then check again. Deliver only when all pass.
-
-- Is the Big Idea one sentence with an explicit ask?
-- Is this the easiest chart to read for the comparison that matters?
-- For each element, can you name the reader question it answers? Remove the ones that answer none.
-- Does the eye land first on the point of the message?
-- Are the chart and axes titled, with the takeaway and the event the user named stated in the title?
-- Is the accent limited, consistent across visuals and readable for colorblind viewers?
-- Are elements left-aligned, text horizontal and white space kept?
-- In a deck, do the titles alone tell the story, and does the executive summary have one bullet per later slide, matching its title?
-- In a review, is the first line the single biggest problem?
-- Do the numbers match the data exactly? Recompute every total, saving or growth figure you show from its inputs, and flag any that do not match.
-- Are missing values, estimates, units and denominators clear, with percentage changes distinguished from percentage-point changes?
+Before delivery, check arithmetic, missingness, uncertainty, scales and causal claims. Check that the comparison is readable, labels fit, emphasis serves the message and the story supports its conclusion. Correct defects; report any verification gaps. A code/specification check alone does not establish that a rendered chart is readable.

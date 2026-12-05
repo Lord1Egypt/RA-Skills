@@ -1,43 +1,29 @@
 # Qualia Agent Skill 🤖🦾
 
-Make **robotics training** a skill for your AI agent. This skill lets any agent fine-tune robotic foundation models on [Qualia](https://qualiastudios.dev) — launch training jobs, monitor progress, iterate on parameters, and build full pipelines from conversation.
+Give your AI agent a robot-data curation skill. With [Qualia](https://qualia.dev), an agent uploads robot recordings, lets Qualia check every episode, keeps the good ones, and downloads a clean version ready for training.
 
 ## What can your agent do with this?
 
-- Fine-tune robotic foundation models (ACT, SmolVLA, π0, π0.5, GR00T N1.5, and more)
-- Monitor training progress in real-time
-- Iterate on hyperparameters and reward functions
-- Build full training pipelines from conversation
-- Use Reward-Aware Behavior Cloning (RA-BC) with SARM reward models
+- Upload LeRobot v2.1 / v3 folders or ROS 2 MCAP sessions, or import a Hugging Face dataset at an exact commit
+- Let Qualia sort the episodes into tasks and link each one to a Task
+- Read the free automatic checks on every episode: NaN values, stuck joints, jerk, noise, speed, idle, joint limits, takes that are too short, black frames, dropped frames and missing camera streams
+- Run the VLM check, where a model reads each episode against its task (paid: the agent asks you first)
+- Keep or reject episodes, trim and split them, and dismiss issues that don't matter for the task
+- Pin a version and download it as LeRobot v3, LeRobot v2.1, MCAP, or as files for Physical Intelligence and Dream Labs
 
 ## Built for agents
 
-Every command takes a global `--json` flag that puts exactly one JSON object/array on stdout (errors included, as `{"error": {...}}`). Exit codes follow a stable contract (0 ok, 2 usage, 3 auth, 4 credits, 5 validation, 6 not found, 7 connection), so an agent can branch on `$?` instead of parsing prose. See `SKILL.md` for the full table.
-
-## Supported Models
-
-| Type | Description |
-|------|-------------|
-| `act` | Action Chunking Transformer — fast, lightweight |
-| `smolvla` | SmolVLA — efficient open-source model |
-| `pi0` | π0 — Physical Intelligence foundation model |
-| `pi05` | π0.5 — dexterous manipulation variant |
-| `gr00t_n1_5` | GR00T N1.5 — NVIDIA humanoid foundation model |
-| `sarm` | SARM — reward model for RA-BC |
-
-More models coming soon.
+The skill drives the official [`qualia` CLI](https://docs.qualia.dev/cli/overview.md) and Python SDK. Every command that shows data takes `--json`, so stdout carries JSON only. A failed command exits 1 with the reason on stderr, and a command used wrongly exits 2. `SKILL.md` says when to ask the user first (before the paid check, before bulk rulings), walks the main path with the platform's own commands, and links the live docs for everything else.
 
 ## Setup
 
-### 1. Install from ClawHub / OpenClaw
-
-Use the short ClawHub slug:
+### 1. Install the skill
 
 ```bash
-openclaw skills install qualia-skill
+openclaw skills install @fabbe1999/qualia-skill
 ```
 
-Current OpenClaw installers may **not** accept owner-qualified slugs such as `@fabbe1999/qualia-skill` or `fabbe1999/qualia-skill`. If either of those fails, install with the short slug above.
+The short slug `qualia-skill` works too while it is unambiguous; the owner-qualified name is the one OpenClaw's docs use. Add `--global` to install it for every local agent.
 
 Manual install is also fine:
 
@@ -46,17 +32,32 @@ mkdir -p ~/.openclaw/workspace/skills
 git clone https://github.com/fabbe1999/qualia-agent-skill ~/.openclaw/workspace/skills/qualia-skill
 ```
 
-### 2. Configure the API key
+### 2. Install the Qualia CLI
 
-Get a Qualia API key from the [Qualia app](https://app.qualiastudios.dev/) under Settings -> API Keys.
+```bash
+uv tool install qualia-cli
+# or
+pip install qualia-cli
+```
+
+The CLI and the platform must be the same generation, and a mismatch only shows when you upload. Install exactly what [Installation](https://docs.qualia.dev/cli/overview.md) says (it may pin a version); the skill checks it first.
+
+OpenClaw shows the skill to the agent only once `qualia` is on the `PATH` and `QUALIA_API_KEY` is set: `openclaw skills check` says what is missing.
+
+### 3. Configure the key and the API
+
+Make a key in the [Qualia app](https://app.qualia.dev): **Settings** > **Account** > **API keys** > **New key**, then **Create key**.
 
 For a shell session:
 
 ```bash
 export QUALIA_API_KEY="your-api-key"
+export QUALIA_BASE_URL="https://api.qualia.dev"
 ```
 
-For OpenClaw, add the key under `skills.entries.qualia.env` in `~/.openclaw/openclaw.json`:
+`QUALIA_BASE_URL` is optional: the skill sets it when it is missing.
+
+For OpenClaw, add both under `skills.entries.qualia.env` in `~/.openclaw/openclaw.json`:
 
 ```json5
 {
@@ -65,7 +66,8 @@ For OpenClaw, add the key under `skills.entries.qualia.env` in `~/.openclaw/open
       qualia: {
         enabled: true,
         env: {
-          QUALIA_API_KEY: "your-api-key"
+          QUALIA_API_KEY: "your-api-key",
+          QUALIA_BASE_URL: "https://api.qualia.dev"
         }
       }
     }
@@ -73,55 +75,41 @@ For OpenClaw, add the key under `skills.entries.qualia.env` in `~/.openclaw/open
 }
 ```
 
-You can also use OpenClaw's `apiKey` secret-ref mechanism if your installation uses managed secrets. Keep the key out of prompts, screenshots, and git.
+Keep the key out of prompts, screenshots and git.
 
-### 3. Verify the skill is active and usable
+### 4. Verify
 
-After installing, start a new agent turn/session so OpenClaw reloads workspace skills. Then run:
-
-```bash
-python3 ~/.openclaw/workspace/skills/qualia-skill/scripts/qualia.py doctor
-```
-
-Or, from inside this repo:
+Start a new agent turn so OpenClaw reloads its skills, then:
 
 ```bash
-python3 scripts/qualia.py doctor
+qualia version        # CLI and SDK versions
+qualia auth status    # the base URL and the key's scope; never prints the key
+qualia auth whoami    # the account, workspace, person, role and scope the key acts as
 ```
 
-Three checks (API key set, auth/connectivity, models endpoint), PASS/FAIL each, exit 0 when all pass. Run it first; it catches a missing config entry, bad key, or network issue before you waste a training launch.
+If the install says it completed but the agent doesn't mention the Qualia skill on the next turn, run `openclaw skills check`, then check that:
 
-If `openclaw skills install` says installation completed but the agent does not mention the Qualia skill on the next turn, check that:
+1. `SKILL.md` exists under the workspace's `skills/` folder (or `~/.openclaw/skills` with `--global`);
+2. the skill isn't disabled under `skills.entries.qualia.enabled`;
+3. `QUALIA_API_KEY` is set for the agent's environment, and `qualia` is on its `PATH`;
+4. you started a fresh agent turn after installing.
 
-1. the files exist at `~/.openclaw/workspace/skills/qualia-skill/SKILL.md`;
-2. the skill is not disabled under `skills.entries.qualia.enabled`;
-3. `QUALIA_API_KEY` is configured for the agent environment; and
-4. you started a fresh agent turn/session after installing.
+### Claude Code and other agents
 
-### Claude Code / Other Agents
+`SKILL.md` is a self-contained instruction set. Drop it into any agent that has shell access and the `qualia` CLI installed.
 
-The `SKILL.md` file is a self-contained instruction set. Drop it into any agent's context that supports tool use and shell access.
+## What it costs
 
-## How it works
+Uploading, preparation and the free checks cost nothing. The VLM check is paid, and by default it starts by itself after preparation. The agent asks you first. Unless you said it may, the agent switches that automatic run off as its first command after the upload, estimates the check, tells you the number, and runs it capped at the estimate once you agree. The estimate is a ceiling: a run charges only what it uses.
 
-The skill provides a Python script (`scripts/qualia.py`) that wraps the Qualia API. Your agent reads `SKILL.md` to understand the available commands and uses them to manage training jobs.
+## Training
 
-Example flow:
-1. Agent checks available models → `python3 qualia.py models`
-2. Inspects dataset image keys → `python3 qualia.py dataset-keys org/dataset`
-3. Creates a project → `python3 qualia.py project-create "My Robot"`
-4. Launches training → `python3 qualia.py finetune ...`
-5. Monitors progress → `python3 qualia.py status <job_id>`
-6. Adjusts and retrains as needed
-
-## Requirements
-
-- Python 3.6+ (uses only standard library — no external dependencies)
-- A Qualia API key with credits
+Training isn't available on plans yet. To request access, write to [support@qualia.dev](mailto:support@qualia.dev).
 
 ## Links
 
-- [Qualia](https://qualiastudios.dev)
+- [Qualia](https://qualia.dev)
+- [Qualia docs](https://docs.qualia.dev)
 - [OpenClaw](https://github.com/openclaw/openclaw)
 - [ClawHub](https://clawhub.ai)
 

@@ -1665,10 +1665,13 @@ def gen_rmst(data, ax, theme, cjk_fp, **kwargs):
     if res["difference"]:
         dd = res["difference"]
         p_disp = f"P={dd['p']:.3f}" if dd["p"] >= 0.001 else "P<0.001"
-        box.append(f"ΔRMST（{dd['arm_hi']}−{dd['arm_ref']}）= {_fmt(dd['diff'])} {time_unit}")
+        # v8.2.3：ΔRMST 臂标注由索引改为真实组名（读图自明；dd.arm_* 为组序号字符串）
+        _nm_hi = names[int(dd["arm_hi"])] if str(dd["arm_hi"]).isdigit() and int(dd["arm_hi"]) < len(names) else str(dd["arm_hi"])
+        _nm_ref = names[int(dd["arm_ref"])] if str(dd["arm_ref"]).isdigit() and int(dd["arm_ref"]) < len(names) else str(dd["arm_ref"])
+        box.append(f"ΔRMST（{_nm_hi}−{_nm_ref}）= {_fmt(dd['diff'])} {time_unit}")
         box.append(f"（95%CI {_fmt(dd['ci_low'])}~{_fmt(dd['ci_high'])}，{p_disp}）")
     if tau_auto:
-        box.append("τ 自动=最小最大随访之半（--rmst-tau 可指定）")
+        box.append("τ 自动=最小最大随访之半")
         print("rmst: τ 为自动值——ΔRMST 结论对 τ 敏感时请以 --rmst-tau 在多个随访阈值复核", file=sys.stderr)
     fp = cjk_fp if cjk_fp else None
     ax.text(0.98, 0.90, "\n".join(box), transform=ax.transAxes, ha="right", va="top",
@@ -1694,7 +1697,7 @@ def gen_rmst(data, ax, theme, cjk_fp, **kwargs):
               file=sys.stderr)
     if res["difference"]:
         dd = res["difference"]
-        print(f"  ΔRMST（{dd['arm_hi']}−{dd['arm_ref']}）={_fmt(dd['diff'])}{time_unit}"
+        print(f"  ΔRMST（{names[int(dd['arm_hi'])] if str(dd['arm_hi']).isdigit() else dd['arm_hi']}−{names[int(dd['arm_ref'])] if str(dd['arm_ref']).isdigit() else dd['arm_ref']}）={_fmt(dd['diff'])}{time_unit}"
               f"（95%CI {_fmt(dd['ci_low'])}~{_fmt(dd['ci_high'])}），Z={dd['z']:.3f}，"
               + (f"P={dd['p']:.3f}" if dd["p"] >= 0.001 else "P<0.001"), file=sys.stderr)
     print("  提示：RMST 不依赖比例风险假设；τ 为临床预设的截断时间，报告中应说明选取依据。",
@@ -2127,6 +2130,180 @@ def gen_labbe(data, ax, theme, cjk_fp, **kwargs):
               f"（合并含 {int(keep.sum())}/{len(et)} 个研究）")
     return None
 
+
+# ── v8.2.0：lollipop 棒棒糖图（第 42 号图型；实现在本文件避免 af_draw 行预算压力）──
+
+def validate_lollipop(data):
+    """lollipop 数据校验（返回 fatal 列表；与 gen_lollipop 同口径）。
+
+    values 为唯一必填数值数组；可选 labels（等长字符串）、sizes（等长正值数值→气泡）、
+    group（等长字符串→着色+图例）、base（基线，默认 0）、horizontal（bool）、
+    sort（value|input|abs，默认 value 降序）、show_values（bool）。"""
+    fatal = []
+    vals = data.get("values")
+    if not (isinstance(vals, list) and vals):
+        fatal.append("lollipop: 需要 'values'（非空数值数组）")
+        return fatal
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in vals):
+        fatal.append("lollipop: values 必须全为数值")
+        return fatal
+    import math as _m
+    if not all(_m.isfinite(float(v)) for v in vals):
+        fatal.append("lollipop: values 含非有限值（NaN/±Infinity）——请清洗源数据")
+    n = len(vals)
+    labels = data.get("labels")
+    if labels is not None and (not isinstance(labels, list) or len(labels) != n):
+        fatal.append(f"lollipop: 'labels' 长度必须与 values 一致"
+                     f"（{len(labels) if isinstance(labels, list) else '?'} vs {n}）")
+    sizes = data.get("sizes")
+    if sizes is not None:
+        if not isinstance(sizes, list) or len(sizes) != n:
+            fatal.append(f"lollipop: 'sizes' 长度必须与 values 一致"
+                         f"（{len(sizes) if isinstance(sizes, list) else '?'} vs {n}）")
+        else:
+            bad = [v for v in sizes if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0]
+            if bad:
+                fatal.append(f"lollipop: 'sizes' 必须全为正数值（首个违例 {bad[0]!r}）")
+    grp = data.get("group")
+    if grp is not None and (not isinstance(grp, list) or len(grp) != n):
+        fatal.append(f"lollipop: 'group' 长度必须与 values 一致"
+                     f"（{len(grp) if isinstance(grp, list) else '?'} vs {n}）")
+    base = data.get("base")
+    if base is not None and (isinstance(base, bool) or not isinstance(base, (int, float))):
+        fatal.append(f"lollipop: 'base' 须为数值，收到 {base!r}")
+    if data.get("horizontal") is not None and not isinstance(data.get("horizontal"), bool):
+        fatal.append("lollipop: 'horizontal' 需为布尔值")
+    sm = data.get("sort")
+    if sm is not None and str(sm).strip().lower() not in ("value", "input", "abs"):
+        fatal.append("lollipop: sort 只支持 'value' | 'input' | 'abs'")
+    if data.get("show_values") is not None and not isinstance(data.get("show_values"), bool):
+        fatal.append("lollipop: 'show_values' 需为布尔值")
+    return fatal
+
+
+def gen_lollipop(data, ax, theme, cjk_fp, **kwargs):
+    """Lollipop chart（v8.2.0，第 42 号图型）：棒棒糖图——基线引出细杆+端点圆，
+    阅读密度优于等价条形图（Tufte 数据墨水比）。场景：GO/KEGG 富集、特征重要性、
+    排名、发散（正负基线）对比。
+
+    JSON: {"values": [..], "labels": [..](可选), "sizes": [..](可选，气泡大小),
+           "group": [..](可选，着色+图例), "base": 0(可选，默认 0),
+           "horizontal": true(可选，默认横向棒棒糖), "sort": "value|input|abs"(默认 value 降序),
+           "show_values": true(可选，端点直标数值), "x_label"/"y_label"(可选)}
+    """
+    fatal_hint = validate_lollipop(data)
+    if fatal_hint:
+        raise ValueError("；".join(fatal_hint))
+    vals = [float(v) for v in data["values"]]
+    n = len(vals)
+    labels = [str(x) for x in data.get("labels")] if data.get("labels") else [f"#{i+1}" for i in range(n)]
+    sizes = [float(v) for v in data["sizes"]] if data.get("sizes") else None
+    groups = [str(x) for x in data["group"]] if data.get("group") else None
+    base = float(data.get("base", 0) or 0)
+    horizontal = bool(data.get("horizontal", True))
+    smode = str(data.get("sort", "value") or "value").strip().lower()
+    show_values = bool(data.get("show_values", True))
+
+    order = list(range(n))
+    if smode == "value":
+        order.sort(key=lambda i: vals[i], reverse=True)
+    elif smode == "abs":
+        order.sort(key=lambda i: abs(vals[i]), reverse=True)
+    vals = [vals[i] for i in order]
+    labels = [labels[i] for i in order]
+    if sizes is not None:
+        sizes = [sizes[i] for i in order]
+    if groups is not None:
+        groups = [groups[i] for i in order]
+
+    colors = theme["colors"]
+    # 按图中自上而下首次出现顺序保序去重，图例顺序与主体严格一致
+    grp_names = list(dict.fromkeys(groups)) if groups else None
+    grp_color = {g: colors[i % len(colors)] for i, g in enumerate(grp_names)} if grp_names else None
+    pt_sizes = [120 + 620 * (s - min(sizes)) / ((max(sizes) - min(sizes)) or 1.0)
+                for s in sizes] if sizes else [150] * n
+
+    ys = np.arange(n)
+    stem_color = [(grp_color.get(g) if grp_color else colors[0]) for g in (groups or [None] * n)]
+    lo_v, hi_v = min(min(vals), base), max(max(vals), base)
+    span = (hi_v - lo_v) or 1.0
+    if horizontal:
+        ax.barh(ys, [v - base for v in vals], left=base, height=0.055,
+                color=stem_color, alpha=0.58, zorder=2)
+        ax.scatter(vals, ys, s=pt_sizes, c=stem_color,
+                   edgecolors="white", linewidths=1.0, zorder=3)
+        ax.axvline(base, color="#555555", lw=0.9, zorder=1)
+        ax.set_yticks(ys)
+        ax.set_yticklabels(labels, fontsize=theme["font_size"],
+                           fontproperties=cjk_fp if cjk_fp and any(_has_cjk(x) for x in labels) else None)
+        ax.set_ylim(n - 0.55, -0.55)
+        pad_r = span * (0.16 if show_values else 0.08)
+        pad_l = span * (0.16 if show_values else 0.08) if min(vals) < base else 0.0
+        ax.set_xlim(lo_v - pad_l, hi_v + pad_r)
+        if show_values:
+            import math as _m
+            for y, v, ps in zip(ys, vals, pt_sizes):
+                r_pt = _m.sqrt(ps / _m.pi) + 5.0
+                dx = r_pt if v >= base else -r_pt
+                ax.annotate(f"{v:g}", xy=(v, y), xytext=(dx, 0),
+                            textcoords="offset points", va="center",
+                            ha="left" if v >= base else "right",
+                            fontsize=max(5.5, theme["font_size"] - 1), color="#333333", zorder=4)
+        xl, yl = str(data.get("x_label", "") or ""), str(data.get("y_label", "") or "")
+        if xl:
+            ax.set_xlabel(xl, fontsize=theme["font_size"],
+                          fontproperties=cjk_fp if cjk_fp and _has_cjk(xl) else None)
+        if yl:
+            ax.set_ylabel(yl, fontsize=theme["font_size"],
+                          fontproperties=cjk_fp if cjk_fp and _has_cjk(yl) else None)
+    else:
+        ax.bar(ys, [v - base for v in vals], bottom=base, width=0.055,
+               color=stem_color, alpha=0.58, zorder=2)
+        ax.scatter(ys, vals, s=pt_sizes, c=stem_color,
+                   edgecolors="white", linewidths=1.0, zorder=3)
+        ax.axhline(base, color="#555555", lw=0.9, zorder=1)
+        ax.set_xticks(ys)
+        ax.set_xticklabels(labels, fontsize=theme["font_size"], rotation=30, ha="right",
+                           fontproperties=cjk_fp if cjk_fp and any(_has_cjk(x) for x in labels) else None)
+        pad_t = span * (0.16 if show_values else 0.08)
+        pad_b = span * (0.16 if show_values else 0.08) if min(vals) < base else 0.0
+        ax.set_ylim(lo_v - pad_b, hi_v + pad_t)
+        if show_values:
+            import math as _m
+            for x, v, ps in zip(ys, vals, pt_sizes):
+                r_pt = _m.sqrt(ps / _m.pi) + 5.0
+                dy = r_pt if v >= base else -r_pt
+                ax.annotate(f"{v:g}", xy=(x, v), xytext=(0, dy),
+                            textcoords="offset points", ha="center",
+                            va="bottom" if v >= base else "top",
+                            fontsize=max(5.5, theme["font_size"] - 1), color="#333333", zorder=4)
+        xl, yl = str(data.get("x_label", "") or ""), str(data.get("y_label", "") or "")
+        if xl:
+            ax.set_xlabel(xl, fontsize=theme["font_size"],
+                          fontproperties=cjk_fp if cjk_fp and _has_cjk(xl) else None)
+        if yl:
+            ax.set_ylabel(yl, fontsize=theme["font_size"],
+                          fontproperties=cjk_fp if cjk_fp and _has_cjk(yl) else None)
+    if grp_names:
+        import matplotlib.pyplot as _plt
+        handles = [_plt.Line2D([], [], marker="o", ls="", markersize=7,
+                               markerfacecolor=grp_color[g], markeredgecolor="white") for g in grp_names]
+        ax.legend(handles, grp_names, frameon=False, fontsize=theme["font_size"],
+                  loc="best", prop=cjk_fp if cjk_fp and any(_has_cjk(g) for g in grp_names) else None)
+    ax.grid(axis="x" if horizontal else "y", alpha=0.25, lw=0.6)
+    ax.tick_params(length=0)
+
+
+def lollipop_alt(data, t=""):
+    """lollipop 的 --alt 文本。"""
+    vals = data.get("values") or []
+    labels = data.get("labels") or [f"#{i+1}" for i in range(len(vals))]
+    pairs = [f"{labels[i]} {vals[i]:g}" for i in range(min(len(vals), len(labels))) if
+             isinstance(vals[i], (int, float)) and not isinstance(vals[i], bool)]
+    return (f"棒棒糖图（{len(vals)} 行）：{'；'.join(pairs[:8])}"
+            + ("等" if len(vals) > 8 else "") + f"。{t}")
+
+
 EXTRA_GENERATORS = {
     "funnel": gen_funnel,
     "galbraith": gen_galbraith,
@@ -2139,7 +2316,10 @@ EXTRA_GENERATORS = {
     "paired": gen_paired,
     "venn": gen_venn,
     "cluster_heatmap": gen_cluster_heatmap,
+    "lollipop": gen_lollipop,
 }
+
+
 
 EXTRA_DEMO_DATA = {
     "funnel": {"studies": [
@@ -2283,6 +2463,8 @@ def validate_extra(chart_type, data):
         elif isinstance(m, (list, tuple)) and len(m) > MAX_CLUSTER_ROWS:
             fatal.append(f"cluster_heatmap: 行数 {len(m)} 超过聚类上限 {MAX_CLUSTER_ROWS}"
                          "（可加 --downsample 2000 等距采样后重试）")
+    elif chart_type == "lollipop":
+        fatal.extend(validate_lollipop(data))
     return fatal, warns
 
 
@@ -2292,6 +2474,8 @@ def alt_extra(chart_type, data, title=""):
     if chart_type == "funnel":
         n = len(data.get("studies", data.get("effects", [])) or [])
         return f"{t}漏斗图，含 {n} 个研究的效应值散点、DerSimonian-Laird 合并效应线与 95% 伪置信漏斗线。"
+    if chart_type == "lollipop":
+        return lollipop_alt(data, t)
     if chart_type == "galbraith":
         n = len(data.get("studies", data.get("effects", [])) or [])
         return (f"{t}Galbraith 径向图，{n} 个研究按精度（1/SE）与标准化效应排布，"
@@ -2367,6 +2551,8 @@ def make_caption(chart_type, data, title=""):
                  "Venn diagram of set intersections (region labels = counts, not area-proportional)."),
         "cluster_heatmap": ("聚类热图：行/列按 Ward 层次聚类重排，颜色映射数值（见色条）。",
                             "Clustered heatmap: rows/columns reordered by Ward linkage; color maps values."),
+        "lollipop": (f"棒棒糖图展示 {_n('values')} 项排序数值：细杆自基线引出、端点圆标值。",
+                     f"Lollipop chart of {len(data.get('values') or [])} sorted values: stems from baseline with endpoint dots."),
     }
     zh, en = T.get(chart_type, (f"{chart_type} 图。", f"{chart_type} figure."))
     if title:

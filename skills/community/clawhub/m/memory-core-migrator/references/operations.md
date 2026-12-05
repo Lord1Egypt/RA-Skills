@@ -73,6 +73,10 @@ cgroup so it survives the restart.
 
 ## Cutover gates
 
+The CLI does not perform this procedure. It does not change
+`plugins.slots.memory`, restart OpenClaw, or disable plugins. An operator
+follows the checklist by hand after reviewing dry-run evidence.
+
 Proceed only when all are true:
 
 - verified backup and manifest SHA recorded;

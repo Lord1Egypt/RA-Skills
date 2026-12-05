@@ -1,0 +1,59 @@
+{
+ "_chart_type": "calibration",
+ "_command": "python3 scripts/gen_figure.py -t calibration -d templates/46-calibration-pbc.json -o cal_pbc.pdf --journal nejm --verify",
+ "_note": "数据：R survival::pbc（730 天死亡 logistic 模型，与 44 号同源）。8 等量分箱；观测率+Wilson 近似 95%CI；Hosmer-Lemeshow p=卡方(df=6) 精确计算。",
+ "_insight": "校准曲线读『预测概率是否兑现』。误用警示：分箱数影响形态（8 等量为惯例）；H-L 检验小样本效力不足（如实报 p 值即可）；校准好≠判别好（配 ROC）。要点：nejm 预设；对角理想线自动。",
+ "predicted": [
+  0.01,
+  0.017,
+  0.022,
+  0.03,
+  0.041,
+  0.065,
+  0.142,
+  0.533
+ ],
+ "observed": [
+  0.026,
+  0.026,
+  0.0,
+  0.026,
+  0.026,
+  0.077,
+  0.128,
+  0.553
+ ],
+ "ci_lo": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.023,
+  0.395
+ ],
+ "ci_hi": [
+  0.075,
+  0.075,
+  0.0,
+  0.075,
+  0.075,
+  0.161,
+  0.233,
+  0.711
+ ],
+ "n": [
+  39,
+  39,
+  39,
+  39,
+  39,
+  39,
+  39,
+  38
+ ],
+ "hl_p": 0.8645,
+ "x_label": "模型预测概率",
+ "y_label": "实际观测率"
+}

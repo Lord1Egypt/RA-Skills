@@ -1,7 +1,7 @@
 ---
 name: postonce
-description: Publish or schedule social posts, inspect delivery, and manage automatic crossposting through a connected PostOnce MCP server. Use when the user wants to send content to their PostOnce accounts or configure a PostOnce workflow.
-version: "0.3.0"
+description: Crosspost and autopost social posts through a connected PostOnce MCP server. Publish or schedule to every account, set up autopost workflows between accounts, and inspect delivery. Use when the user wants to send content to their PostOnce accounts or configure a PostOnce workflow.
+version: "0.3.1"
 license: MIT-0
 metadata:
   author: PostOnce
@@ -58,7 +58,7 @@ Check drafts against these before calling `create_post`, because the server chan
 - **Text over a platform's limit is cut off**, with no ellipsis and no error. Write each platform's copy within its limit (use `content_override` per target) instead of relying on one long `content`.
 - **Extra or mixed media is dropped, not rejected.** Where a platform takes one media type per post, the first type wins and the rest are left out; items past the platform's maximum are left out. Send only what each destination accepts.
 - **Hashtags past a platform's cap are removed** (for example 30 on Instagram, 5 on TikTok).
-- **Some platforms need media.** Instagram, TikTok and YouTube posts without media are rejected at `create_post`; Pinterest fails at publish time. Text-only posts work on X, Threads, Bluesky, LinkedIn and Facebook.
+- **Some platforms need media.** Instagram, TikTok and YouTube posts without media are rejected at `create_post`; Pinterest fails at publish time. Text-only posts work on X, Threads, Bluesky, LinkedIn, Facebook, Telegram, Nostr and Farcaster. Farcaster takes images but not video.
 - **Useful `platform_options`:** YouTube `title` (up to 100 characters; otherwise the first line of the content), `description` and `privacy` (`public`, `unlisted`, `private`); TikTok `publish_mode` (`direct` or `draft`) and `privacy`; Pinterest `boardId` and `link` (both optional); `ai_generated` on Instagram, TikTok and YouTube. Read the current tool schema for the full list.
 - **Not available through this server:** Instagram and Facebook Stories, reply chains or polls on X, Threads and Bluesky, first comments, analytics, reading comments, and editing or deleting posts that are already live. Say so plainly instead of approximating.
 

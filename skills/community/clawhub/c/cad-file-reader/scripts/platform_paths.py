@@ -153,7 +153,10 @@ def _oda_parents(plat: str, env: dict[str, str], home: Path) -> list[Path]:
             home / "Applications" / "ODAFileConverter.app" / "Contents" / "MacOS",
         ]
     if plat == "linux":
-        return [Path("/opt/ODAFileConverter"), Path("/opt/ODA"), Path("/opt")]
+        # ~/.local/bin 与 ~/.local/share/oda-file-converter 是 cad_oda_install 的落点
+        # （AppImage 直接放 bin，缺 FUSE 时解包到 share 用 AppRun）
+        return [Path("/opt/ODAFileConverter"), Path("/opt/ODA"), Path("/opt"),
+                home / ".local" / "bin", home / ".local" / "share" / "oda-file-converter"]
     local = _local(env.get("LOCALAPPDATA"), home)
     pf = Path(env.get("ProgramFiles") or "C:/Program Files")
     pf86_str = env.get("ProgramFiles(x86)")
@@ -265,7 +268,9 @@ def known_dirs(name: str, platform_hint: str | None = None) -> list[Path]:
             dirs.insert(0, Path("/opt/homebrew/bin"))
         else:
             dirs.insert(0, Path("/usr/bin"))
-        dirs.append(Path("/tmp/libredwg_install/bin"))
+        # 曾经把 /tmp/libredwg_install/bin 列在这里，已移除：这是**可执行文件搜索目录**，
+        # 而 /tmp 全局可写，本地任何进程都能预置一个同名 dwg2dxf，我们找到就会执行它。
+        # 需要临时装的 LibreDWG 请装到 ~/.local/bin 或 /usr/local/bin。
         return dirs
 
     if canonical == "odafileconverter":

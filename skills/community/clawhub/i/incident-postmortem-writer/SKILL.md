@@ -1,7 +1,7 @@
 ---
 name: incident-postmortem-writer
-version: 1.0.0
-description: Structure a blameless incident postmortem from rough notes: timeline, impact, root cause, and follow-ups with owners. Use after any outage, security event, failed automation or costly mistake.
+version: 1.0.1
+description: "Structure a blameless incident postmortem from rough notes: timeline, impact, root cause, and follow-ups with owners. Use after any outage, security event, failed automation or costly mistake."
 ---
 
 # Incident Postmortem Writer

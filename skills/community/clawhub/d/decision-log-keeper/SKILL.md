@@ -1,7 +1,7 @@
 ---
 name: decision-log-keeper
-version: 1.0.0
-description: Keep a decision log that future-you can actually use: decision, context, alternatives, and the revisit trigger. Use for any project or team making non-trivial choices.
+version: 1.0.1
+description: "Keep a decision log that future-you can actually use: decision, context, alternatives, and the revisit trigger. Use for any project or team making non-trivial choices."
 ---
 
 # Decision Log Keeper

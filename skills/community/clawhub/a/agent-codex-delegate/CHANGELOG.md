@@ -2,7 +2,13 @@
 
 All notable changes to this skill.
 
-## [Unreleased]
+## 0.1.4
+
+- Require a verified Codex binary and explicit approval for workspace writes.
+- Use ephemeral sessions and keep logs and output inside the target repository.
+- Remove unrestricted execution and the repository-check bypass.
+
+## 0.1.3 and earlier
 
 ### Added
 - Initial release of codex-delegate skill

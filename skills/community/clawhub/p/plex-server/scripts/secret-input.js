@@ -5,8 +5,8 @@
  * Resolution order for a secret:
  *   1. environment variable
  *   2. stdin, only when the caller passed an explicit --*-stdin flag and stdin is not a terminal
- *      (a terminal would echo the secret); only the first line is read
- *   3. no-echo prompt, only when stdin is an interactive terminal
+ *      (a terminal would display the secret as it is typed); only the first line is read
+ *   3. hidden prompt (typed characters are not shown), only when stdin is an interactive terminal
  * Anything else fails fast with a SecretInputError, so a non-interactive caller (an agent)
  * never hangs waiting for input. Secrets are never read from argv, never echoed, never logged.
  */
@@ -47,7 +47,7 @@ function readStdinFirstLine(input = process.stdin) {
 }
 
 /**
- * Prompt on stderr and read a line from the terminal without echoing it.
+ * Prompt on stderr and read a line from the terminal without showing the typed characters.
  *
  * Escape sequences are parsed with a small state machine that survives across chunks, so an
  * arrow key split over two reads is still ignored. CSI (ESC [ ...) and SS3 (ESC O x) sequences
@@ -144,7 +144,7 @@ async function resolveSecret({ envName, useStdin, promptText, missingHelp,
   const fromEnv = env[envName];
   if (!isBlank(fromEnv)) return { value: fromEnv, source: 'env' };
   if (useStdin) {
-    // A terminal would echo what is typed; the hidden prompt is the way to type a secret.
+    // A terminal would display what is typed; the hidden prompt is the way to type a secret.
     if (input.isTTY) {
       throw new SecretInputError('The stdin option expects piped input, not a terminal. '
         + 'Run the command without it to get a hidden prompt.');

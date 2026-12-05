@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — 2026-12-02
+
+The agent reads each round itself.
+
+- The skill no longer tells the agent to hand the wait for a round to a subagent. The agent you are working with calls `wait_for_round` and reads the round: the models' reactions first, then the answers where they matter.
+- The skill now covers asking a single model as well as running a panel. Its description and "When to use" section say when each fits.
+- The skill no longer says a round's web link opens on its reactions. The link opens a panel round on its Takeaway card.
+
 ## 0.10.1 — 2026-11-24
 
 Skill notes for mumo MCP server 1.6.0.

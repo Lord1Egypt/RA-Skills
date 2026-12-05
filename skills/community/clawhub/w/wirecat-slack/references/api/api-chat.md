@@ -2,6 +2,19 @@
 
 # Slack API: chat
 
+## Contents
+
+- `delete`
+- `delete-scheduled-message`
+- `get-permalink`
+- `me-message`
+- `post-ephemeral`
+- `post-message`
+- `schedule-message`
+- `scheduled-messages-list`
+- `unfurl`
+- `update`
+
 ## `slk api chat delete [options]`
 
 - What: chat\_delete — destructive (POST /chat.delete)

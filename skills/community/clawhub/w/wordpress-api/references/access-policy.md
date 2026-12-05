@@ -1,13 +1,13 @@
-# WordPress.com access policy
+# WordPress access policy
 
-An access policy limits which endpoints WordPress.com connections may call through Maton. WordPress.com doesn't offer a choice of OAuth scopes, so an access policy is the way to narrow a connection. Change it only when the user asks; see the Connections section of SKILL.md. Also at https://docs.maton.ai/wordpress#permissions.
+An access policy limits which endpoints WordPress connections may call through Maton. WordPress doesn't offer a choice of OAuth scopes, so an access policy is the way to narrow a connection. Change it only when the user asks; see the Connections section of SKILL.md. Also at https://docs.maton.ai/wordpress#permissions.
 
-## Read-only access policy
+## Read-only access policy (WordPress.com, `OAUTH2`)
 
 The rules the Maton console saves when the user picks **Read** for WordPress.com: its 211 read-only endpoints. Endpoints Maton has found to return credentials, start jobs, or spend credits are left out; a few reads that can change state or return a secret depending on their parameters stay in, and their descriptions say how. Save them as `policy.json` and pass `--access-policy-file policy.json` to `maton connection create` or `maton connection update`; trim or extend them when the user wants narrower or wider access.
 
 ```bash
-maton connection create wordpress --access-policy-file policy.json
+maton connection create wordpress --method OAUTH2 --access-policy-file policy.json
 maton connection update {connection_id} --access-policy-file policy.json
 ```
 
@@ -225,6 +225,141 @@ maton connection update {connection_id} --access-policy-file policy.json
     {"method": "GET", "path": "rest/v1.1/videos/{id}/chapters"},
     {"method": "GET", "path": "rest/v1.1/videos/{id}/playlist/{id}"},
     {"method": "GET", "path": "rest/v1.1/videos/{id}/poster"}
+  ],
+  "deny": []
+}
+```
+
+## Read-only access policy (self-hosted WordPress, `BASIC`)
+
+The rules the Maton console saves when the user picks **Read** for self-hosted WordPress: its 118 read-only endpoints. Endpoints Maton has found to return credentials, start jobs, or spend credits are left out; a few reads that can change state or return a secret depending on their parameters stay in, and their descriptions say how. Save them as `policy.json` and pass `--access-policy-file policy.json` to `maton connection create` or `maton connection update`; trim or extend them when the user wants narrower or wider access.
+
+```bash
+maton connection create wordpress --method BASIC --access-policy-file policy.json
+maton connection update {connection_id} --access-policy-file policy.json
+```
+
+```json
+{
+  "allow": [
+    {"method": "GET", "path": "wp-json"},
+    {"method": "GET", "path": "wp-json/wp/v2"},
+    {"method": "GET", "path": "wp-json/wp/v2/search"},
+    {"method": "GET", "path": "wp-json/wp/v2/statuses"},
+    {"method": "GET", "path": "wp-json/wp/v2/statuses/{status}"},
+    {"method": "GET", "path": "wp-json/wp/v2/types"},
+    {"method": "GET", "path": "wp-json/wp/v2/types/{type}"},
+    {"method": "GET", "path": "wp-json/wp/v2/view-config"},
+    {"method": "GET", "path": "wp-json/wp/v2/posts"},
+    {"method": "GET", "path": "wp-json/wp/v2/posts/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/posts/{id}/autosaves"},
+    {"method": "GET", "path": "wp-json/wp/v2/posts/{parent}/autosaves/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/posts/{parent}/revisions"},
+    {"method": "GET", "path": "wp-json/wp/v2/posts/{parent}/revisions/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/pages"},
+    {"method": "GET", "path": "wp-json/wp/v2/pages/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/pages/{id}/autosaves"},
+    {"method": "GET", "path": "wp-json/wp/v2/pages/{parent}/autosaves/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/pages/{parent}/revisions"},
+    {"method": "GET", "path": "wp-json/wp/v2/pages/{parent}/revisions/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/media"},
+    {"method": "GET", "path": "wp-json/wp/v2/media/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/comments"},
+    {"method": "GET", "path": "wp-json/wp/v2/comments/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/categories"},
+    {"method": "GET", "path": "wp-json/wp/v2/categories/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/tags"},
+    {"method": "GET", "path": "wp-json/wp/v2/tags/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/taxonomies"},
+    {"method": "GET", "path": "wp-json/wp/v2/taxonomies/{taxonomy}"},
+    {"method": "GET", "path": "wp-json/wp/v2/users"},
+    {"method": "GET", "path": "wp-json/wp/v2/users/me"},
+    {"method": "GET", "path": "wp-json/wp/v2/users/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/users/{user_id}/application-passwords"},
+    {"method": "GET", "path": "wp-json/wp/v2/users/{user_id}/application-passwords/introspect"},
+    {"method": "GET", "path": "wp-json/wp/v2/users/{user_id}/application-passwords/{uuid}"},
+    {"method": "GET", "path": "wp-json/wp/v2/menu-items"},
+    {"method": "GET", "path": "wp-json/wp/v2/menu-items/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/menu-items/{id}/autosaves"},
+    {"method": "GET", "path": "wp-json/wp/v2/menu-items/{parent}/autosaves/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/menu-locations"},
+    {"method": "GET", "path": "wp-json/wp/v2/menu-locations/{location}"},
+    {"method": "GET", "path": "wp-json/wp/v2/menus"},
+    {"method": "GET", "path": "wp-json/wp/v2/menus/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/navigation"},
+    {"method": "GET", "path": "wp-json/wp/v2/navigation/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/navigation/{id}/autosaves"},
+    {"method": "GET", "path": "wp-json/wp/v2/navigation/{parent}/autosaves/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/navigation/{parent}/revisions"},
+    {"method": "GET", "path": "wp-json/wp/v2/navigation/{parent}/revisions/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/block-directory/search"},
+    {"method": "GET", "path": "wp-json/wp/v2/block-patterns/categories"},
+    {"method": "GET", "path": "wp-json/wp/v2/block-patterns/patterns"},
+    {"method": "GET", "path": "wp-json/wp/v2/block-renderer/**"},
+    {"method": "POST", "path": "wp-json/wp/v2/block-renderer/**"},
+    {"method": "GET", "path": "wp-json/wp/v2/block-types"},
+    {"method": "GET", "path": "wp-json/wp/v2/block-types/{namespace}"},
+    {"method": "GET", "path": "wp-json/wp/v2/block-types/{namespace}/{name}"},
+    {"method": "GET", "path": "wp-json/wp/v2/blocks"},
+    {"method": "GET", "path": "wp-json/wp/v2/blocks/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/blocks/{id}/autosaves"},
+    {"method": "GET", "path": "wp-json/wp/v2/blocks/{parent}/autosaves/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/blocks/{parent}/revisions"},
+    {"method": "GET", "path": "wp-json/wp/v2/blocks/{parent}/revisions/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/icon-collections"},
+    {"method": "GET", "path": "wp-json/wp/v2/icon-collections/{slug}"},
+    {"method": "GET", "path": "wp-json/wp/v2/icons"},
+    {"method": "GET", "path": "wp-json/wp/v2/icons/**"},
+    {"method": "GET", "path": "wp-json/wp/v2/icons/{collection}"},
+    {"method": "GET", "path": "wp-json/wp/v2/pattern-directory/patterns"},
+    {"method": "GET", "path": "wp-json/wp/v2/wp_pattern_category"},
+    {"method": "GET", "path": "wp-json/wp/v2/wp_pattern_category/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/global-styles/themes/**"},
+    {"method": "GET", "path": "wp-json/wp/v2/global-styles/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/global-styles/{parent}/revisions"},
+    {"method": "GET", "path": "wp-json/wp/v2/global-styles/{parent}/revisions/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/template-parts"},
+    {"method": "GET", "path": "wp-json/wp/v2/template-parts/**"},
+    {"method": "GET", "path": "wp-json/wp/v2/template-parts/lookup"},
+    {"method": "GET", "path": "wp-json/wp/v2/templates"},
+    {"method": "GET", "path": "wp-json/wp/v2/templates/**"},
+    {"method": "GET", "path": "wp-json/wp/v2/templates/lookup"},
+    {"method": "GET", "path": "wp-json/wp/v2/themes"},
+    {"method": "GET", "path": "wp-json/wp/v2/themes/**"},
+    {"method": "GET", "path": "wp-json/wp/v2/font-collections"},
+    {"method": "GET", "path": "wp-json/wp/v2/font-collections/**"},
+    {"method": "GET", "path": "wp-json/wp/v2/font-families"},
+    {"method": "GET", "path": "wp-json/wp/v2/font-families/{font_family_id}/font-faces"},
+    {"method": "GET", "path": "wp-json/wp/v2/font-families/{font_family_id}/font-faces/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/font-families/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/sidebars"},
+    {"method": "GET", "path": "wp-json/wp/v2/sidebars/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/widget-types"},
+    {"method": "GET", "path": "wp-json/wp/v2/widget-types/{id}"},
+    {"method": "POST", "path": "wp-json/wp/v2/widget-types/{id}/encode"},
+    {"method": "POST", "path": "wp-json/wp/v2/widget-types/{id}/render"},
+    {"method": "GET", "path": "wp-json/wp/v2/widgets"},
+    {"method": "GET", "path": "wp-json/wp/v2/widgets/{id}"},
+    {"method": "GET", "path": "wp-json/wp/v2/settings"},
+    {"method": "GET", "path": "wp-json/wp/v2/plugins"},
+    {"method": "GET", "path": "wp-json/wp/v2/plugins/**"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1/directory-sizes"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1/tests/authorization-header"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1/tests/background-updates"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1/tests/dotorg-communication"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1/tests/https-status"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1/tests/loopback-requests"},
+    {"method": "GET", "path": "wp-json/wp-site-health/v1/tests/page-cache"},
+    {"method": "GET", "path": "wp-json/wp-block-editor/v1"},
+    {"method": "GET", "path": "wp-json/wp-block-editor/v1/export"},
+    {"method": "GET", "path": "wp-json/oembed/1.0"},
+    {"method": "GET", "path": "wp-json/oembed/1.0/embed"},
+    {"method": "GET", "path": "wp-json/wp-abilities/v1"},
+    {"method": "GET", "path": "wp-json/wp-abilities/v1/abilities"},
+    {"method": "GET", "path": "wp-json/wp-abilities/v1/abilities/**"},
+    {"method": "GET", "path": "wp-json/wp-abilities/v1/categories"},
+    {"method": "GET", "path": "wp-json/wp-abilities/v1/categories/{slug}"}
   ],
   "deny": []
 }

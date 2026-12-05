@@ -310,3 +310,13 @@ kernel.org 文档为主：
 - [crash rd help](https://crash-utility.github.io/help_pages/rd.html): `rd -r` writes an output file; the wrapper permits only a hexadecimal address and bounded count.
 - [crash dis help](https://crash-utility.github.io/help_pages/dis.html): the wrapper permits symbol-only disassembly, without expressions or arbitrary options.
 - [crash startup source](https://github.com/crash-utility/crash/blob/master/main.c): documents `--no_crashrc` and startup file handling. The wrapper disables crash rc files and rejects local/home GDB init files.
+
+## Agent platform subagent references (v1.6.0)
+
+These shaped `references/parallel-analysis.md`. Field names and limits change; verify against the current page before copying a template.
+
+- [Claude Code skills and subagents](https://code.claude.com/docs/en/skills): `context: fork`, `agent`, subagent `skills` preloading, description and line-count guidance.
+- [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents.md): `.codex/agents/*.toml` fields; subagents inherit the parent's sandbox and approvals.
+- [Antigravity skills](https://antigravity.google/docs/skills/): skill locations and the shared 20,000-token customization budget.
+- [OpenClaw sub-agents](https://github.com/openclaw/openclaw/blob/main/docs/tools/subagents.md): `sessions_spawn`, `context: "fork"`, spawn-depth and tool restrictions.
+- [ClawHub skill format](https://github.com/openclaw/clawhub/blob/main/docs/skill-format.md): `metadata.openclaw` keys and bundle limits.

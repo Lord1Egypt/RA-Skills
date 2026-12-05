@@ -22,6 +22,8 @@ import uuid
 import advise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+CREW_PY = os.path.abspath(__file__)
+TRANSCRIPT_CMD = "python3 %s transcript" % shlex.quote(CREW_PY)
 PANE = os.path.join(HERE, "pane.zsh")
 STATE = ".crew.json"
 ITERM = "/Applications/iTerm.app"
@@ -605,9 +607,9 @@ def codex_window(thread, state=None):
     return where(here[0]) if here else (None, None)
 
 
-def codex_intro_thread(d, state, m):
-    """Thread a freshly spawned codex member is on, found by the intro we sent it."""
-    head = "[crew] 你是协作组「%s」的 agent，名称 %s。" % (state["group"], m["name"])
+def codex_intro_thread(d, head):
+    """Thread a freshly opened codex pane in `d` is on, found by the first sentence of
+    the message we sent it."""
     for tid, cwd in codex_db("select id, cwd from threads where first_user_message like ? "
                              "order by created_at_ms desc limit 5", head + "%"):
         if os.path.realpath(cwd) == os.path.realpath(d):
@@ -774,7 +776,7 @@ def pane_command(session, d, argv):
 
 def agent_argv(m, resume):
     sid, model, effort = m.get("session_id"), m.get("model"), m.get("effort")
-    a = m["agent"]
+    a, readonly = m["agent"], bool(m.get("review"))
     if a == "claude":
         argv = ["claude"]
         if resume and sid:
@@ -785,6 +787,12 @@ def agent_argv(m, resume):
             argv += ["--model", model]
         if effort:
             argv += ["--effort", effort]
+        if readonly:
+            # plan mode cannot edit; without ExitPlanMode it cannot leave plan mode on
+            # its own. "=" keeps these variadic flags from swallowing later arguments.
+            argv += ["--permission-mode", "plan",
+                     "--disallowedTools=ExitPlanMode,Edit,Write,NotebookEdit",
+                     "--allowedTools=Bash(%s *)" % TRANSCRIPT_CMD]
         return argv
     if a == "codex":
         argv = ["codex"] + (["resume", sid] if resume and sid else [])
@@ -792,7 +800,9 @@ def agent_argv(m, resume):
             argv += ["-m", model]
         if effort:
             argv += ["-c", "model_reasoning_effort=" + effort]
-        if not m.get("sandbox"):
+        if readonly:
+            argv += ["-s", "read-only", "-a", "never"]
+        elif not m.get("sandbox"):
             argv += ["-s", "danger-full-access", "-a", "never"]
         # tool calls run in a shared daemon; this is how crew.py learns who is calling
         argv += ["-c", 'shell_environment_policy.set.CREW_MEMBER="%s"' % m["name"]]
@@ -804,6 +814,8 @@ def agent_argv(m, resume):
             argv += ["--model", model + "-" + effort if effort else model]
         if effort:
             argv += ["--effort", effort]
+        if readonly:
+            argv += ["--mode", "plan"]
         return argv
     die("未知 agent：" + a)
 
@@ -1065,7 +1077,12 @@ def intro_text(state, m, main_reachable):
               % dq(os.path.abspath(__file__)))
         if not main_reachable:
             t += "main 目前不在 tmux 中，收不到消息，它会主动读取你的窗格。"
-    t += "以 [from 名称] 开头的输入来自组员。"
+        t += ("和组员直接对接，不必经 main 转：交接、发现、复现、修法直接发给负责的人；"
+              "需要 main 知道的结论用 --cc main 抄送一句"
+              "（例：send --to review --cc main --summary \"v3 已交复核\" \"……\"）；"
+              "需要用户或 main 决定的事仍先问 main。")
+    t += ("以 [from 名称 时:分] 开头的输入来自组员，时间是发出时间；"
+          "排队晚到的旧消息与更新的消息矛盾时，以更新的为准。")
     if m["agent"] == "agy":
         # registers this agy's language server so messages can skip the input box
         t += ("现在先运行一次：python3 %s whoami，再只回复：%s 就绪。"
@@ -1079,7 +1096,9 @@ REREGISTER = ("[crew] 窗口已恢复。请运行一次 python3 %s whoami 重新
               "然后只回复：已登记，不要做别的。")
 
 
-def cmd_spawn(args):
+def open_group(args, allow_guest=False):
+    """(dir, state, caller, its tmux session, its tty). Creates the group, with the
+    caller as main, when the directory has none. A guest is refused unless allowed."""
     d = os.path.abspath(args.dir) if args.here else find_dir(args.dir)
     state = load(d)
     group = state["group"] if state else group_name(d)
@@ -1099,18 +1118,70 @@ def cmd_spawn(args):
             "name": "main", "agent": agent, "model": model, "effort": effort,
             "session_id": calling_session_id(agent, pid),
             "session": who_sess or group + "-main", "split": None}]}
-    else:
+    elif not (allow_guest and who == "guest"):
         sync_main(state, who, args, d)
+    return d, state, who, who_sess, who_tty
 
-    name = args.name
+
+def new_session(state, name):
+    """tmux session name for a new member `name`; refuses taken or invalid names."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
         die("名称只能用小写字母、数字和连字符：" + name)
     if member(state, name):
         die("组里已有名为 %s 的 agent。" % name)
-    session = group + "-" + name
+    session = state["group"] + "-" + name
     if alive(session):
         die("tmux 会话 %s 已存在（不在本组记录里）。先确认它是什么，再 tmux kill-session -t %s。"
             % (session, session))
+    return session
+
+
+def launch(d, state, m, src_tty, direction, intro):
+    """Open member m in a pane split from src_tty, record it, wait until it is ready,
+    send it `intro` and learn its session id. Returns (tty, status, argv)."""
+    argv = agent_argv(m, resume=False)
+    cwd = m.get("cwd") or d
+    tty = osa(SPLIT, src_tty, direction, pane_command(m["session"], cwd, argv))
+    if tty == "NOTFOUND":
+        die("在 iTerm2 里找不到 tty 为 %s 的窗格。" % src_tty)
+
+    for _ in range(20):
+        if alive(m["session"]):
+            break
+        time.sleep(0.5)
+    else:
+        die("窗格已打开但 tmux 会话没有起来（命令可能立即退出）。手动运行查看报错：%s"
+            % " ".join(argv))
+
+    state["members"].append(m)
+    store(d, state)
+    status = wait_ready(m["session"])
+    if status == "ready":
+        type_when_clear(m, intro)
+        head = intro.split("。")[0] + "。"
+        for _ in range(30):
+            time.sleep(1)
+            sid = live_session_id(m) or (
+                codex_intro_thread(cwd, head) if m["agent"] == "codex" else None)
+            if sid:
+                m["session_id"] = sid
+                break
+        store(d, state)
+    return tty, status, argv
+
+
+def quota_warning(agent, model):
+    b = advise.bottleneck(agent, model, advise.quota([agent], installed=installed))
+    if b and b["remaining"] < advise.load_roles()["policy"].get("min_quota", 20):
+        return "%s 只剩 %.0f%%%s。可用 advise 看替代模型。" % (
+            b["label"], b["remaining"], "，%s 重置" % b["resets"] if b["resets"] else "")
+    return None
+
+
+def cmd_spawn(args):
+    d, state, who, who_sess, who_tty = open_group(args)
+    name = args.name
+    session = new_session(state, name)
 
     model, effort = args.model, args.effort
     if args.agent == "agy":
@@ -1147,40 +1218,11 @@ def cmd_spawn(args):
          "session": session, "split": {"from": src, "dir": direction}}
     if args.agent == "codex":
         m["sandbox"] = args.sandbox
-    argv = agent_argv(m, resume=False)
-    tty = osa(SPLIT, src_tty, direction, pane_command(session, d, argv))
-    if tty == "NOTFOUND":
-        die("在 iTerm2 里找不到 tty 为 %s 的窗格。" % src_tty)
-
-    for _ in range(20):
-        if alive(session):
-            break
-        time.sleep(0.5)
-    else:
-        die("窗格已打开但 tmux 会话没有起来（命令可能立即退出）。手动运行查看报错：%s"
-            % " ".join(argv))
-
-    state["members"].append(m)
-    store(d, state)
-    status = wait_ready(session)
-    if status == "ready":
-        main_sess = member(state, "main")["session"]
-        type_when_clear(m, intro_text(state, m, alive(main_sess)))
-        for _ in range(30):
-            time.sleep(1)
-            sid = live_session_id(m) or (
-                codex_intro_thread(d, state, m) if m["agent"] == "codex" else None)
-            if sid:
-                m["session_id"] = sid
-                break
-        store(d, state)
-    warn = None
-    b = advise.bottleneck(args.agent, model, advise.quota([args.agent], installed=installed))
-    if b and b["remaining"] < advise.load_roles()["policy"].get("min_quota", 20):
-        warn = "%s 只剩 %.0f%%%s。可用 advise 看替代模型。" % (
-            b["label"], b["remaining"], "，%s 重置" % b["resets"] if b["resets"] else "")
+    intro = intro_text(state, m, alive(member(state, "main")["session"]))
+    tty, status, argv = launch(d, state, m, src_tty, direction, intro)
     done(name=name, session=session, tty=tty, status=status, command=" ".join(argv),
-         session_id=m["session_id"], state_file=os.path.join(d, STATE), quota_warning=warn,
+         session_id=m["session_id"], state_file=os.path.join(d, STATE),
+         quota_warning=quota_warning(args.agent, model),
          note=None if status == "ready" else "agent 未就绪：用 read 查看窗格内容并处理。")
 
 
@@ -1208,6 +1250,8 @@ def cmd_send(args):
             reply = "（回复：crew send --dir %s --to %s）" % (home, hwho)
         elif sess:
             who = sess
+    if (member(state, who) or {}).get("review"):
+        die("你是只读审阅者，不能给其他 agent 发消息。把意见写在自己的窗格里，由用户决定是否转达。")
     m = member(state, args.to)
     if not m:
         die("没有成员 %s。现有：%s" % (args.to, "、".join(x["name"] for x in state["members"])))
@@ -1222,12 +1266,87 @@ def cmd_send(args):
             and tid != me.get("session_id"):
         me["session_id"] = tid
         store(d, state)
-    text = "[from %s]%s %s" % (who, reply, args.message)
+    stamp = time.strftime("%H:%M")
+    text = "[from %s %s]%s %s" % (who, stamp, reply, args.message)
+    ccs = []
+    for name in dict.fromkeys(args.cc):          # keep order, drop repeats
+        c = member(state, name)
+        if not c:
+            die("没有成员 %s（--cc）。现有：%s" % (name, "、".join(x["name"] for x in state["members"])))
+        if c["name"] not in (m["name"], who):
+            ccs.append(c)
     via = deliver(d, state, m, text)
-    done(sent_to=m["name"], sender=who, via=via,
+    summary = " ".join((args.summary or args.message).split())
+    if len(summary) > CC_CHARS:
+        summary = summary[:CC_CHARS - 1] + "…"
+    cc_via = {}
+    for c in ccs:
+        if not alive(c["session"]):
+            cc_via[c["name"]] = "not_in_tmux"
+            continue
+        cc_via[c["name"]] = deliver(d, state, c, "[cc from %s %s → %s] %s"
+                                    % (who, stamp, m["name"], summary))
+    log_message(d, who, m["name"], [k for k, v in cc_via.items() if v != "not_in_tmux"], via,
+                args.summary or args.message)
+    done(sent_to=m["name"], sender=who, via=via, cc=cc_via or None,
          note={"queued": "%s 的输入框里有内容或正在打字，消息已排队，空出来后自动发送"
                          "（最多等 %d 分钟）。" % (m["name"], WAIT_MAX // 60),
-               "left_in_box": "对方正好在打字：消息已放进输入框但没按回车，由对方确认发送。"}.get(via))
+               "left_in_box": "对方正好在打字：消息已放进输入框但没按回车，由对方确认发送。"}.get(via),
+         cc_note=("抄送对象不在 tmux 中，没送到：%s" % "、".join(
+             k for k, v in cc_via.items() if v == "not_in_tmux"))
+         if "not_in_tmux" in cc_via.values() else None)
+
+
+MESSAGES = os.path.join(".crew", "messages.jsonl")
+CC_CHARS = 200
+LOG_KEEP = 2000
+
+
+def log_message(d, sender, to, cc, via, text):
+    """One line per send in <project>/.crew/messages.jsonl, so main can see who told whom
+    what without relaying it. Only the first line of the message, clipped, is kept."""
+    p = os.path.join(d, MESSAGES)
+    head = (text.strip().splitlines() or [""])[0]
+    row = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "from": sender, "to": to,
+           "cc": cc, "via": via, "head": head[:CC_CHARS]}
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        if os.path.getsize(p) > LOG_KEEP * 600:  # rarely: keep the newest LOG_KEEP lines
+            with open(p, encoding="utf-8") as f:
+                keep = f.readlines()[-LOG_KEEP:]
+            with open(p, "w", encoding="utf-8") as f:
+                f.writelines(keep)
+    except OSError:
+        pass
+
+
+def load_messages(d, n, name=None):
+    try:
+        with open(os.path.join(d, MESSAGES), encoding="utf-8") as f:
+            rows = [json.loads(x) for x in f if x.strip()]
+    except (OSError, ValueError):
+        return []
+    if name:
+        rows = [r for r in rows if name in (r.get("from"), r.get("to")) or name in (r.get("cc") or [])]
+    return rows[-n:] if n > 0 else rows
+
+
+def message_line(r):
+    cc = (" cc " + ",".join(r["cc"])) if r.get("cc") else ""
+    return "  %s  %s → %s%s：%s" % (r.get("at", "")[11:16], r.get("from"), r.get("to"), cc, r.get("head", ""))
+
+
+def cmd_log(args):
+    d, state = need_state(args)
+    rows = load_messages(d, args.n, args.with_)
+    if not args.text:
+        done(messages=rows)
+        return
+    print("最近 %d 条组内消息%s" % (len(rows), ("（涉及 %s）" % args.with_) if args.with_ else ""))
+    for r in rows:
+        print(message_line(r))
 
 
 TASKS = os.path.join(".crew", "tasks.json")
@@ -1413,6 +1532,9 @@ def live_model(m):
     return ("%s %s" % hits[-1]) if hits else None
 
 
+BOARD_MESSAGES = 5
+
+
 def cmd_board(args):
     d, state = need_state(args)
     tasks = load_tasks(d)
@@ -1423,6 +1545,7 @@ def cmd_board(args):
         drift = bool(live and m.get("model") and m["model"].replace("gpt-", "").lower()
                      not in live.lower().replace("gpt-", ""))
         rows.append({"name": m["name"], "agent": m["agent"], "model": m.get("model"),
+                     "review_of": (m.get("review") or {}).get("of"),
                      "live_model": live, "model_changed": drift,
                      "state": busy_state(m), "now": t.get("now", ""), "next": t.get("next", []),
                      "updated": t.get("updated", "")})
@@ -1437,9 +1560,10 @@ def cmd_board(args):
         b = advise.bottleneck(r["agent"], r["model"], q) if q else None
         r["quota"] = {"remaining": b["remaining"], "label": b["label"],
                       "resets": b.get("resets")} if b else None
+    recent = load_messages(d, BOARD_MESSAGES)
     if not args.text:
         done(group=state["group"], dir=d, members=rows, flow=load_flow(d).get("steps"),
-             quota=q or None)
+             recent_messages=recent or None, quota=q or None)
         return
     print("%s（%s）" % (state["group"], d))
     for r in rows:
@@ -1447,14 +1571,19 @@ def cmd_board(args):
         if r["quota"]:
             qs = " · 额度 %.0f%%%s" % (r["quota"]["remaining"],
                                        " ⚠" if r["quota"]["remaining"] < 20 else "")
-        print("\n● %s  [%s · %s %s%s]  %s" % (r["name"], r["state"], r["agent"], r["model"] or "",
-                                              qs, ("更新于 " + r["updated"]) if r["updated"] else "未登记任务"))
+        role = " · 只读审阅 %s" % r["review_of"] if r["review_of"] else ""
+        print("\n● %s  [%s · %s %s%s%s]  %s" % (r["name"], r["state"], r["agent"], r["model"] or "",
+                                                role, qs, ("更新于 " + r["updated"]) if r["updated"] else "未登记任务"))
         if r["model_changed"]:
             print("  ⚠ 模型被换了：配置 %s，窗格里是 %s" % (r["model"], r["live_model"]))
         print("  现在：%s" % (r["now"] or "—"))
         for i, n in enumerate(r["next"], 1):
             print("  排期 %d：%s" % (i, n))
     print_flow(load_flow(d))
+    if recent:
+        print("\n最近消息（全部用 log 查看）")
+        for r in recent:
+            print(message_line(r))
     if q:
         print("\n剩余额度（本机读取）")
         for a in sorted(q):
@@ -1565,7 +1694,7 @@ def cmd_restore(args):
 
     opened = []
     for m in state["members"]:
-        cmd = pane_command(m["session"], d, agent_argv(m, resume=True))
+        cmd = pane_command(m["session"], m.get("cwd") or d, agent_argv(m, resume=True))
         if m["name"] == "main":
             osa(WINDOW, cmd)
         else:
@@ -1592,227 +1721,544 @@ def cmd_restore(args):
     done(action="restored", members=opened)
 
 
-# ---------- panel: anonymous multi-round review ----------
-# <project>/.crew/panel/<id>/
-#   panel.json            round counter + member -> letter map (main must not read it early)
-#   topic.md
-#   drafts/<member>/      what each member writes (1-position.md, 2-review.md, 3-final.md)
-#   board/<round>/<X>.md  the same files, published under the member's letter
-#   map.md                main's synthesis: consensus, live disagreements, minority positions
+# ---------- transcript / review: one agent reads another's conversation ----------
+# `review` opens a read-only agent next to the target's pane and hands it the target's
+# conversation, exported to <project>/.crew/review/<reviewer>/transcript.md. Each CLI
+# keeps its own log; the readers below turn all three into the same Markdown:
+#   claude  <config dir>/projects/<cwd>/<session>.jsonl
+#   codex   <CODEX_HOME>/sessions/YYYY/MM/DD/rollout-*-<thread>.jsonl (item_completed events,
+#           falling back to raw response items in older logs)
+#   agy     ~/.gemini/antigravity-cli/brain/<conversation>/.system_generated/logs/transcript_full.jsonl
+# A reader yields events: ("user", text, time) starts a turn; ("say", text) is the agent's
+# reply; ("call", tool, input) and ("result", tool, output, failed) are tool use;
+# ("note", text) is anything else worth knowing (compaction, system messages).
 
-PANEL_DIR = os.path.join(".crew", "panel")
-ROUNDS = [("positions", "1-position.md", "独立立场"),
-          ("reviews", "2-review.md", "互评"),
-          ("final", "3-final.md", "修正")]
+REVIEW_DIR = os.path.join(".crew", "review")
+TOOL_CHARS = 1500   # tool output kept per call (head and tail)
+CALL_CHARS = 800    # tool input kept per call
+EFFORT_ORDER = ["low", "medium", "high", "xhigh", "max", "ultra"]
+REVIEW_FLOOR = "high"
+AGY_HOME = os.path.expanduser("~/.gemini/antigravity-cli")
+MAIN_ARG = ("command", "cmd", "CommandLine", "file_path", "path", "Path", "AbsolutePath",
+            "pattern", "url", "Url", "query", "Query", "description")
+CODEX_INJECTED = re.compile(r"\s*(<(environment_context|user_instructions|turn_aborted|"
+                            r"permissions instructions|skills_instructions|user_shell_command)>"
+                            r"|# AGENTS\.md instructions)")
+READONLY = {
+    "claude": "plan 模式：不能改文件（Edit / Write 已禁用），其他命令要你在它的窗格里批准",
+    "codex": "read-only 沙箱：写文件和联网的命令会被拦下",
+    "agy": "plan 模式：会改动东西的命令要你先批准",
+}
 
 
-def panel_load(d, pid):
-    base = os.path.join(d, PANEL_DIR)
-    if pid:
-        roots = [os.path.join(base, pid)]
+def claude_home():
+    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+
+
+def codex_home():
+    return os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+
+
+def transcript_file(agent, sid):
+    """The CLI's own log of conversation `sid`, or None."""
+    if not sid or not re.fullmatch(r"[0-9A-Za-z-]+", sid):
+        return None
+    if agent == "claude":
+        hits = glob.glob(os.path.join(claude_home(), "projects", "*", sid + ".jsonl"))
+    elif agent == "codex":
+        hits = glob.glob(os.path.join(codex_home(), "sessions", "*", "*", "*",
+                                      "rollout-*-%s.jsonl" % sid)) \
+            + glob.glob(os.path.join(codex_home(), "archived_sessions", "rollout-*-%s.jsonl" % sid))
+    elif agent == "agy":
+        logs = os.path.join(AGY_HOME, "brain", sid, ".system_generated", "logs")
+        hits = [p for p in (os.path.join(logs, "transcript_full.jsonl"),
+                            os.path.join(logs, "transcript.jsonl")) if os.path.exists(p)][:1]
     else:
-        roots = sorted(glob.glob(os.path.join(base, "*")),
-                       key=lambda r: os.path.getmtime(r) if os.path.isdir(r) else 0)[-1:]
-    for root in roots:
-        try:
-            with open(os.path.join(root, "panel.json")) as f:
-                return root, json.load(f)
-        except Exception:
-            pass
-    die("没有找到评议（%s）。先运行 panel start。" % (pid or "尚未开始过"))
+        return None
+    return max(hits, key=os.path.getmtime) if hits else None
 
 
-def panel_store(root, p):
-    path = os.path.join(root, "panel.json")
-    with open(path + ".tmp", "w") as f:
-        json.dump(p, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-    os.replace(path + ".tmp", path)
+def jsonl(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                o = json.loads(line)
+            except ValueError:
+                continue  # a line still being written, or damaged
+            if isinstance(o, dict):
+                yield o
 
 
-def draft_path(root, name, rnd):
-    return os.path.join(root, "drafts", name, ROUNDS[rnd][1])
+def clip(text, n):
+    text = text or ""
+    if len(text) <= n:
+        return text
+    head, tail = text[:n * 2 // 3], text[-(n // 3):]
+    return "%s\n…（中间省略 %d 字，原长 %d 字）…\n%s" % (
+        head, len(text) - len(head) - len(tail), len(text), tail)
 
 
-def board_dir(root, rnd):
-    return os.path.join(root, "board", ROUNDS[rnd][0])
-
-
-def submitted(path):
-    """Non-empty and untouched for a few seconds, so a file mid-write does not count."""
+def compact(x):
+    if isinstance(x, str):
+        return x
     try:
-        st = os.stat(path)
-    except OSError:
+        return json.dumps(x, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return str(x)
+
+
+def tool_args(x):
+    """A tool call's input as one readable string, its main argument first."""
+    if not isinstance(x, dict):
+        return compact(x)
+    for k in MAIN_ARG:
+        if isinstance(x.get(k), str):
+            rest = {a: b for a, b in x.items() if a != k}
+            return x[k] + ("\n" + compact(rest) if rest else "")
+    return compact(x)
+
+
+def no_reminders(text):
+    return re.sub(r"<system-reminder>.*?</system-reminder>", "", text or "", flags=re.S).strip()
+
+
+def claude_text(c):
+    if isinstance(c, str):
+        return c
+    out = []
+    for b in c or []:
+        if isinstance(b, dict) and b.get("type") == "text":
+            out.append(b.get("text") or "")
+        elif isinstance(b, dict) and b.get("type") == "image":
+            out.append("[图片]")
+    return "\n".join(out)
+
+
+def claude_user(text):
+    """What the user typed: injected reminders dropped, slash commands shown as typed."""
+    text = no_reminders(re.sub(r"<local-command-caveat>.*?</local-command-caveat>", "",
+                               text, flags=re.S))
+    cmd = re.search(r"<command-name>(.*?)</command-name>", text, re.S)
+    if cmd:
+        args = re.search(r"<command-args>(.*?)</command-args>", text, re.S)
+        return (cmd.group(1).strip() + " " + (args.group(1).strip() if args else "")).strip()
+    return text
+
+
+def claude_typed(o):
+    """A prompt the user typed (not a tool result, not injected)."""
+    if o.get("type") != "user" or o.get("isMeta") or o.get("isCompactSummary"):
         return False
-    return st.st_size > 0 and time.time() - st.st_mtime > 3
+    c = (o.get("message") or {}).get("content")
+    return isinstance(c, str) or not any(isinstance(b, dict) and b.get("type") == "tool_result"
+                                         for b in c or [])
 
 
-def panel_prompt(root, p, pm, rnd):
-    head = "[crew panel %s] 第 %d 轮 · %s。" % (p["id"], rnd + 1, ROUNDS[rnd][2])
-    out = draft_path(root, pm["name"], rnd)
-    tail = "写完后在本窗格回复“已提交”，不要给组员发消息。"
-    if rnd == 0:
-        return (head + "议题见 %s 。请独立思考，把你自己的立场写成 Markdown 保存到 %s 。"
-                "这一轮不要读取其他组员的窗格或文件，也不要和组员讨论。"
-                "之后会匿名公开，文中不要透露你是哪个模型、叫什么名字。"
-                "建议包含：核心判断、理由和证据、你最不确定的地方、什么证据会让你改主意。"
-                % (os.path.join(root, "topic.md"), out) + tail)
-    if rnd == 1:
-        return (head + "所有立场已匿名公开在 %s ，你的是 %s.md。读完其他每一份，把评议保存到 %s 。"
-                "对每一份分别写：最强的反对意见、值得借鉴的点；最后写你仍然不同意的地方。"
-                "只按论据评判，不要统计有多少份持同一观点，不要猜测或提及作者身份，也不要透露自己的身份。"
-                % (board_dir(root, 0), pm["alias"], out) + tail)
-    return (head + "所有评议已匿名公开在 %s （文件名是评议者的代号，你的立场代号是 %s）。"
-            "读完后把最终立场保存到 %s 。开头写“变更说明”：逐条列出改了什么、是哪条论据让你改的；"
-            "以及哪些反对意见你听了仍然坚持、理由是什么。完全不改也可以，但要写明理由。"
-            "只因论据改变立场，不因持某观点的人多。变更说明之后写完整的最终立场。"
-            % (board_dir(root, 1), pm["alias"], out) + tail)
+def claude_branch(rows):
+    """The lines of the conversation as it stands, in file order. Claude Code keeps a
+    tree: parallel tool calls hang off each other as sibling branches (keep them), while
+    a rewind or a resent prompt leaves the old prompt and what followed it on a branch
+    nobody continues (drop it). The current path is walked back from the newest message;
+    a compaction boundary links on through logicalParentUuid, so the history from before
+    compaction stays. A side branch is dropped only when it starts with a typed prompt."""
+    by_id = {o["uuid"]: o for o in rows if isinstance(o.get("uuid"), str)}
 
+    def up(o):
+        return by_id.get(o.get("parentUuid") or o.get("logicalParentUuid"))
+    leaf = next((o for o in reversed(rows) if o.get("uuid") in by_id
+                 and o.get("type") in ("user", "assistant") and not o.get("isSidechain")), None)
+    path, o = set(), leaf
+    while o is not None and o["uuid"] not in path:
+        path.add(o["uuid"])
+        o = up(o)
+    verdict = {u: True for u in path}
 
-def panel_send(state, root, p, rnd):
-    failed = []
-    d = os.path.dirname(os.path.dirname(os.path.dirname(root)))  # <d>/.crew/panel/<id>
-    for pm in p["members"]:
-        if pm["name"] == "main":
-            continue  # main takes part via --with-main; its task is returned in the report
-        m = member(state, pm["name"])
-        if m and alive(m["session"]):
-            deliver(d, state, m, panel_prompt(root, p, pm, rnd))
+    def kept(o):
+        seen, ids, x = [], set(), o
+        while x is not None and x["uuid"] not in verdict and x["uuid"] not in ids:
+            seen.append(x)
+            ids.add(x["uuid"])
+            x = up(x)
+        if x is not None and x["uuid"] in verdict and x["uuid"] not in path:
+            v = verdict[x["uuid"]]           # joins a side branch already judged
         else:
-            failed.append(pm["name"])
-    return failed
+            # leaves the current path here (or is a tree of its own, like a first
+            # prompt that was sent again): the branch's first line decides
+            v = not (seen and claude_typed(seen[-1]))
+        for s in seen:
+            verdict[s["uuid"]] = v
+        return v
+    return [o for o in rows if o.get("uuid") in by_id and kept(o)]
 
 
-def panel_progress(root, p):
-    rnd = p["round"]
-    if rnd >= len(ROUNDS):
-        return []
-    return [{"name": pm["name"], "submitted": submitted(draft_path(root, pm["name"], rnd))}
-            for pm in p["members"]]
+def claude_events(path):
+    names = {}
+    for o in claude_branch(list(jsonl(path))):
+        if o.get("isSidechain"):
+            continue
+        t, msg = o.get("type"), o.get("message") or {}
+        if t == "system" and o.get("subtype") == "compact_boundary":
+            yield ("note", "上下文在这里被压缩，之后 agent 只看得到摘要")
+        elif t == "user" and not o.get("isMeta"):
+            c = msg.get("content")
+            if o.get("isCompactSummary"):
+                yield ("note", "压缩摘要：" + clip(claude_text(c), 3000))
+                continue
+            if isinstance(c, str):
+                c = [{"type": "text", "text": c}]
+            texts, results = [], False
+            for b in c or []:
+                if not isinstance(b, dict):
+                    continue
+                if b.get("type") == "tool_result":
+                    results = True
+                    yield ("result", names.get(b.get("tool_use_id"), ""),
+                           no_reminders(claude_text(b.get("content"))), bool(b.get("is_error")))
+                elif b.get("type") == "text":
+                    texts.append(claude_user(b.get("text") or ""))
+                elif b.get("type") == "image":
+                    texts.append("[图片]")
+            text = "\n".join(x for x in texts if x)
+            if text and results:
+                yield ("note", "随工具结果一起送给 agent 的文字：" + clip(text, 1000))
+            elif text:
+                yield ("user", text, o.get("timestamp"))
+        elif t == "assistant":
+            for b in msg.get("content") or []:
+                if not isinstance(b, dict):
+                    continue
+                if b.get("type") == "text" and (b.get("text") or "").strip():
+                    yield ("say", b["text"])
+                elif b.get("type") == "tool_use":
+                    names[b.get("id")] = b.get("name") or ""
+                    yield ("call", b.get("name") or "?", tool_args(b.get("input")))
 
 
-def panel_report(root, p, **kw):
-    rnd = p["round"]
-    rows = panel_progress(root, p)
-    mine = [pm for pm in p["members"] if pm["name"] == "main"]
-    if mine and rnd < len(ROUNDS):
-        kw["main_task"] = panel_prompt(root, p, mine[0], rnd)
-    done(id=p["id"], dir=root,
-         round=rnd + 1 if rnd < len(ROUNDS) else None,
-         phase=ROUNDS[rnd][2] if rnd < len(ROUNDS) else "汇总",
-         members=rows, all_submitted=all(r["submitted"] for r in rows), **kw)
+def codex_events(path):
+    """Tool use comes from the raw response items, which hold every call. The tidier
+    item_completed events skip some (a command the sandbox refused leaves no
+    CommandExecution), and a reviewer must not take a missing result for a made-up one.
+    User messages come from item_completed when the log has them: raw user items also
+    carry injected context (AGENTS.md, environment)."""
+    rows = list(jsonl(path))
+
+    def item(o):
+        p = o.get("payload") or {}
+        if o.get("type") == "event_msg" and p.get("type") == "item_completed":
+            return p.get("item") or {}
+        return None
+    typed = any((item(o) or {}).get("type") == "UserMessage" for o in rows)
+    for o in rows:
+        it, p = item(o), o.get("payload") or {}
+        if it is not None:
+            if it.get("type") == "UserMessage" and typed:
+                yield ("user", "\n".join(b.get("text") or "" if b.get("type") == "text" else "[图片]"
+                                         for b in it.get("content") or [] if isinstance(b, dict)),
+                       o.get("timestamp"))
+            elif it.get("type") == "ContextCompaction":
+                yield ("note", "上下文在这里被压缩，之后 agent 只看得到摘要")
+            continue
+        if o.get("type") != "response_item":
+            continue
+        pt = p.get("type")
+        if pt == "message" and p.get("role") in ("user", "assistant"):
+            parts = [b.get("text") or "" for b in p.get("content") or []
+                     if isinstance(b, dict) and b.get("type") in ("input_text", "output_text")]
+            if p["role"] == "assistant" and "".join(parts).strip():
+                yield ("say", "\n".join(parts))
+            elif p["role"] == "user" and not typed:
+                text = "\n".join(x for x in parts if not CODEX_INJECTED.match(x)).strip()
+                if text:
+                    yield ("user", text, o.get("timestamp"))
+        elif pt in ("function_call", "custom_tool_call", "local_shell_call"):
+            yield ("call", p.get("name") or pt,
+                   p.get("arguments") or p.get("input") or compact(p.get("action")))
+        elif pt in ("function_call_output", "custom_tool_call_output"):
+            out = p.get("output")
+            if isinstance(out, list):
+                out = "\n".join(b.get("text") or "" for b in out if isinstance(b, dict))
+            elif isinstance(out, dict):
+                out = out.get("content") or compact(out)
+            out = re.sub(r"^Script completed\nWall time [^\n]*\nOutput:\n", "", str(out or ""))
+            yield ("result", "", out, False)
+        elif pt == "agent_message":
+            text = " ".join(b.get("text") or "" for b in p.get("content") or []
+                            if isinstance(b, dict) and b.get("type") == "input_text")
+            yield ("note", "子 agent 消息 %s → %s（正文加密，未导出）：%s"
+                   % (p.get("author"), p.get("recipient"), clip(text, 200)))
 
 
-def need_main(state):
-    who = caller(state, state["group"])[0]
-    if who != "main":
-        die("评议由 main 主持，%s 是参评成员，不能执行这个命令。" % who)
+def agy_events(path):
+    for o in jsonl(path):
+        t, c = o.get("type"), o.get("content") or ""
+        if t == "USER_INPUT":
+            hit = re.search(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", c, re.S)
+            yield ("user", hit.group(1) if hit else c, o.get("created_at"))
+        elif t == "PLANNER_RESPONSE":
+            if c.strip():
+                yield ("say", c)
+            for tc in o.get("tool_calls") or []:
+                if isinstance(tc, dict):
+                    yield ("call", tc.get("name") or "?", tool_args(tc.get("args")))
+        elif t == "GENERIC":
+            body = "\n".join(l for l in c.splitlines()
+                             if not re.match(r"(Created|Completed) At: ", l))
+            yield ("result", "", body, o.get("status") not in ("DONE", None))
+        elif t == "SYSTEM_MESSAGE":
+            # the preamble names the tag too; the message is inside the last one
+            body = c.rsplit("<SYSTEM_MESSAGE>", 1)[-1].split("</SYSTEM_MESSAGE>")[0].strip()
+            yield ("note", "系统消息：" + clip(body, 800))
+        elif c.strip():
+            yield ("note", "%s：%s" % (t, clip(c, 300)))
 
 
-def cmd_panel_start(args):
-    d, state = need_state(args)
-    need_main(state)
-    if args.topic_file:
-        with open(args.topic_file) as f:
-            topic = f.read()
+def transcript_cwd(agent, path):
+    """Directory the conversation started in, when its log records one."""
+    if agent not in ("claude", "codex"):
+        return None
+    for o in jsonl(path):
+        if agent == "claude" and isinstance(o.get("cwd"), str):
+            return o["cwd"]
+        if agent == "codex" and o.get("type") in ("session_meta", "turn_context"):
+            c = (o.get("payload") or {}).get("cwd")
+            if isinstance(c, str):
+                return c
+    return None
+
+
+def fenced(text):
+    f = "`" * max([3] + [len(r) + 1 for r in re.findall(r"`{3,}", text)])
+    return ["", f, text, f]
+
+
+def render(events, start, tool_chars):
+    """(number of turns, Markdown of turns start..end). A turn opens with a user message."""
+    turns, cur = [], None
+    for ev in events:
+        if ev[0] == "user" and cur and cur["user"] is not None and not cur["items"]:
+            cur["user"] += "\n\n" + ev[1]  # several messages before the agent answered
+            continue
+        if ev[0] == "user":
+            cur = {"user": ev[1], "at": ev[2], "items": []}
+            turns.append(cur)
+            continue
+        if cur is None:
+            cur = {"user": None, "at": None, "items": []}
+            turns.append(cur)
+        cur["items"].append(ev)
+    out = []
+    for i, t in enumerate(turns, 1):
+        if i < start:
+            continue
+        out += ["", "## 第 %d 轮" % i]
+        if t["user"] is not None:
+            when = "（%s）" % local_time(t["at"]) if t["at"] else ""
+            out += ["", "**用户**%s：" % when, ""] + \
+                   ["> " + l for l in (t["user"].strip() or "（空）").splitlines()]
+        for ev in t["items"]:
+            if ev[0] == "say":
+                out += ["", "**agent**：", "", ev[1].strip()]
+            elif ev[0] == "call":
+                body = clip((ev[2] or "").strip(), CALL_CHARS)
+                out += ["", "- 调用 `%s`" % ev[1]] + (fenced(body) if body else [])
+            elif ev[0] == "result":
+                body = clip((ev[2] or "").strip(), tool_chars)
+                out += ["", "  结果%s：" % ("（出错）" if ev[3] else "")] + fenced(body or "（无输出）")
+            elif ev[0] == "note":
+                out += [""] + ["> （%s）" % l if k == 0 else "> " + l
+                               for k, l in enumerate(ev[1].strip().splitlines())]
+    return len(turns), "\n".join(out)
+
+
+def export_transcript(agent, sid, label, start=1, tool_chars=TOOL_CHARS):
+    src = transcript_file(agent, sid)
+    if not src:
+        die("找不到 %s 会话 %s 的对话记录。" % (agent, sid))
+    reader = {"claude": claude_events, "codex": codex_events, "agy": agy_events}[agent]
+    n, body = render(reader(src), start, tool_chars)
+    cwd = transcript_cwd(agent, src)
+    span = ("第 %d–%d 轮（共 %d 轮）" % (start, n, n) if n >= start
+            else "第 %d 轮之后没有新内容（共 %d 轮）" % (start - 1, n))
+    head = ["# 对话记录：%s" % label, "",
+            "- agent：%s，会话 %s" % (agent, sid),
+            "- 工作目录：%s" % (cwd or "未知"),
+            "- 原始记录：%s" % src,
+            "- 导出于 %s：%s" % (time.strftime("%Y-%m-%d %H:%M"), span),
+            "- 每轮从一条用户消息开始；以 [from 名称 …] 或 [cc from …] 开头的用户消息来自其他 agent。"
+            "工具输出超过 %d 字时只保留开头和结尾，全文在原始记录里；思考过程没有导出。" % tool_chars]
+    return {"source": src, "cwd": cwd, "turns": n, "text": "\n".join(head) + "\n" + body + "\n"}
+
+
+def own_session_id(agent, pid):
+    if agent == "agy" and os.environ.get("ANTIGRAVITY_CONVERSATION_ID"):
+        return os.environ["ANTIGRAVITY_CONVERSATION_ID"]
+    return calling_session_id(agent, pid)
+
+
+def member_session_id(m):
+    return (live_session_id(m) if alive(m["session"]) else None) or m.get("session_id")
+
+
+def cmd_transcript(args):
+    if args.session_id:
+        if not args.agent:
+            die("--session-id 要和 --agent 一起用。")
+        agent, sid, label = args.agent, args.session_id, args.session_id
+    elif args.of:
+        d, state = need_state(args)
+        t = member(state, args.of) or die("没有成员 " + args.of)
+        agent, sid, label = t["agent"], member_session_id(t), args.of
     else:
-        topic = args.topic
-    if not topic or not topic.strip():
-        die("需要 --topic 或 --topic-file。")
-    names = ([n.strip() for n in args.members.split(",") if n.strip()] if args.members
-             else [m["name"] for m in state["members"] if m["name"] != "main"])
-    if args.with_main and "main" not in names:
-        names.append("main")
-    for n in names:
-        m = member(state, n)
-        if not m:
-            die("没有成员 " + n)
-        if n != "main" and not alive(m["session"]):
-            die("%s 不在 tmux 中，无法参加评议。" % n)
-    if len(set(names)) != len(names) or len(names) < 2:
-        die("评议至少需要 2 个不重复的成员（建议 3 个以上）。当前：%s" % ("、".join(names) or "无"))
-    if len(names) > 26:
-        die("最多 26 个成员。")
-    pid = args.id or time.strftime("%Y%m%d-%H%M%S")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", pid):
-        die("评议 ID 只能用字母、数字、点、下划线、连字符：" + pid)
-    root = os.path.join(d, PANEL_DIR, pid)
-    if os.path.exists(root):
-        die("评议 %s 已存在。" % pid)
-    letters = [chr(ord("A") + i) for i in range(len(names))]
-    random.SystemRandom().shuffle(letters)
-    p = {"id": pid, "created": time.strftime("%Y-%m-%d %H:%M:%S"), "round": 0, "dropped": [],
-         "members": [{"name": n, "alias": a} for n, a in zip(names, letters)]}
-    for n in names:
-        os.makedirs(os.path.join(root, "drafts", n))
-    with open(os.path.join(root, "topic.md"), "w") as f:
-        f.write(topic.rstrip() + "\n")
-    panel_store(root, p)
-    failed = panel_send(state, root, p, 0)
-    panel_report(root, p, not_delivered=failed,
-                 next="panel wait 等全部提交，然后 panel next 公开并进入互评。")
+        agent, pid = calling_agent()
+        if not agent:
+            die("在调用链上没有找到 claude / codex / agy；用 --of 或 --agent 加 --session-id 指定会话。")
+        sid, label = own_session_id(agent, pid), "当前会话"
+    if not sid:
+        die("读不到会话 ID。")
+    # stdout only: reviewers run this under read-only rules, so it must never write
+    sys.stdout.write(export_transcript(agent, sid, label, args.start, args.tool_chars)["text"])
 
 
-def cmd_panel_status(args):
-    d, state = need_state(args)
-    root, p = panel_load(d, args.id)
-    panel_report(root, p)
+def pick_model(agent, model):
+    """(agent, model, supported efforts or None) for the model the user named."""
+    opts = [o for o in all_options() if not agent or o["agent"] == agent]
+    hits = [o for o in opts if o["model"] in (model, split_agy(model)[0])]
+    kinds = sorted({o["agent"] for o in hits})
+    if len(kinds) > 1:
+        die("模型 %s 在 %s 里都有，用 --agent 指定。" % (model, "、".join(kinds)))
+    if hits:
+        return hits[0]["agent"], hits[0]["model"], hits[0]["efforts"]
+    if agent in ("claude", "codex"):  # a full id outside the menu, e.g. claude-opus-5-5
+        return agent, model, None
+    die("不认识模型 %s。可选：%s（models --all 列出全部）。"
+        % (model, "、".join(o["model"] for o in opts)))
 
 
-def cmd_panel_wait(args):
-    d, state = need_state(args)
-    root, p = panel_load(d, args.id)
-    t0 = time.time()
-    while time.time() - t0 < args.timeout:
-        if all(r["submitted"] for r in panel_progress(root, p)):
-            break
-        time.sleep(5)
-    panel_report(root, p)
+def review_effort(asked, efforts):
+    """(effort, the lower effort asked for if it was raised): never below REVIEW_FLOOR."""
+    rank = EFFORT_ORDER.index
+    e, raised = asked or REVIEW_FLOOR, None
+    if rank(e) < rank(REVIEW_FLOOR):
+        raised, e = e, REVIEW_FLOOR
+    if efforts and e not in efforts:
+        ok = sorted((x for x in efforts if x in EFFORT_ORDER and rank(x) >= rank(REVIEW_FLOOR)),
+                    key=rank)
+        if not ok:
+            die("这个模型没有 %s 或更高的 effort（可选：%s），不适合做审阅。"
+                % (REVIEW_FLOOR, "、".join(efforts)))
+        if asked and not raised:
+            die("这个模型不支持 effort %s。可选：%s" % (e, "、".join(ok)))
+        e = ok[0]
+    return e, raised
 
 
-def cmd_panel_next(args):
-    d, state = need_state(args)
-    need_main(state)
-    root, p = panel_load(d, args.id)
-    rnd = p["round"]
-    if rnd >= len(ROUNDS):
-        die("三轮已结束。读 %s 写 map.md，然后 panel reveal。" % board_dir(root, 2))
-    pending = [r["name"] for r in panel_progress(root, p) if not r["submitted"]]
-    if pending:
-        if not args.force:
-            die("还没提交：%s。等它们写完；确定要放弃这些成员就加 --force。" % "、".join(pending))
-        if len(p["members"]) - len(pending) < 2:
-            die("加 --force 后剩余成员不足 2 个，无法继续。")
-        p["dropped"] += [{"name": n, "round": rnd + 1} for n in pending]
-        p["members"] = [pm for pm in p["members"] if pm["name"] not in pending]
-    out = board_dir(root, rnd)
-    os.makedirs(out, exist_ok=True)
-    for pm in p["members"]:
-        shutil.copyfile(draft_path(root, pm["name"], rnd), os.path.join(out, pm["alias"] + ".md"))
-    p["round"] = rnd + 1
-    panel_store(root, p)
-    if p["round"] < len(ROUNDS):
-        failed = panel_send(state, root, p, p["round"])
-        panel_report(root, p, published=out, dropped=pending, not_delivered=failed)
-        return
-    done(id=p["id"], dir=root, phase="汇总", published=out, dropped=pending,
-         read=[board_dir(root, 0), board_dir(root, 1), out],
-         write=os.path.join(root, "map.md"),
-         next="只读 board/ 下的匿名文件，写出 map.md，然后 panel reveal 揭晓代号。")
+def free_name(state, base):
+    name, k = base, 2
+    while member(state, name) or alive(state["group"] + "-" + name):
+        name, k = "%s-%d" % (base, k), k + 1
+    return name
 
 
-def cmd_panel_reveal(args):
-    d, state = need_state(args)
-    need_main(state)
-    root, p = panel_load(d, args.id)
-    if not args.force and not submitted(os.path.join(root, "map.md")):
-        die("还没有 %s。先完成汇总再揭晓，避免身份影响判断。" % os.path.join(root, "map.md"))
-    rows = []
-    for pm in sorted(p["members"], key=lambda x: x["alias"]):
-        m = member(state, pm["name"]) or {}
-        rows.append({"alias": pm["alias"], "name": pm["name"], "agent": m.get("agent"),
-                     "model": m.get("model"), "effort": m.get("effort")})
-    done(id=p["id"], dir=root, authors=rows, dropped=p.get("dropped", []))
+def review_text(state, m, target, x, path, focus, refresh):
+    t = m["review"]
+    return (
+        "[crew review] 你是「%s」组的审阅者 %s，只读。" % (state["group"], m["name"])
+        + "任务：审阅 %s（%s）的对话，找出幻觉和没有根据的说法，在本窗格给用户写评估意见。"
+        % (target, t["agent"] + (" · " + t["model"] if t.get("model") else ""))
+        + "对话已导出到 %s（%d 轮，工具输出过长处已截断，全文见文件开头写的原始记录）。" % (path, x["turns"])
+        + "它的工作目录是 %s，可以读里面的文件、运行只读命令来核实它说过的话。" % m["cwd"]
+        + "规则：不修改任何文件，不运行会改变状态的命令，不给任何 agent 发消息，"
+          "也不在 %s 的窗格里输入；意见只写在本窗格，由用户决定是否采纳。" % target
+        + "检查：1. 事实断言（文件、代码、命令输出、版本、数据）和对话里的工具结果、你自己核实的结果是否一致；"
+          "2. 有没有编造不存在的文件、函数、参数、链接或结果；"
+          "3. 结论有没有证据支撑，有没有把猜测说成已验证；"
+          "4. 用户的要求有没有被漏掉或悄悄改掉。"
+        + ("用户特别怀疑：%s。" % focus if focus else "")
+        + "输出：先给总体判断（可信 / 部分可信 / 有严重问题），再逐条写：第几轮、原话、问题、"
+          "证据（文件路径、命令和输出）、建议的更正，分清已核实和推测。没发现问题就直说，不要凑数。"
+          "对话很长时先看用户最初的要求和最近几轮；最后一轮里让 crew 开审阅者的那条指令不用审。"
+        + "以后用户让你看新进展时，运行 %s --from %d 读取最后一轮及之后的内容。"
+        % (refresh, max(x["turns"], 1))
+        + "用原对话里用户使用的语言作答。现在开始。")
+
+
+def target_cwd(x, t, pid, d):
+    """(directory the reviewed agent works in, where that was read from)."""
+    if x["cwd"] and os.path.isdir(x["cwd"]):
+        return x["cwd"], "对话记录"
+    if t and alive(t["session"]):  # agy logs no directory; its pane knows
+        rc, out = tmux("display-message", "-p", "-t", "=" + t["session"] + ":",
+                       "#{pane_current_path}")
+        if rc == 0 and os.path.isdir(out):
+            return out, "它的 tmux 窗格"
+    if pid:
+        for l in run("lsof", "-a", "-d", "cwd", "-p", str(pid), "-Fn")[1].splitlines():
+            if l.startswith("n") and os.path.isdir(l[1:]):
+                return l[1:], "它的进程"
+    if t and t.get("cwd"):
+        return t["cwd"], "组记录"
+    return d, "组目录（没读到原 agent 的工作目录）"
+
+
+def cmd_review(args):
+    d, state, who, who_sess, who_tty = open_group(args, allow_guest=True)
+    if args.of:
+        t = member(state, args.of)
+        if not t:
+            die("没有成员 %s。现有：%s" % (args.of, "、".join(x["name"] for x in state["members"])))
+        target, t_agent, t_model, pid = t["name"], t["agent"], t.get("model"), None
+        sid = member_session_id(t)
+        if t["name"] == who:
+            agent, pid = calling_agent()
+            sid = own_session_id(agent, pid) or sid
+        t_tty = client_tty(t["session"]) or (who_tty if t["name"] == who else None)
+    else:
+        agent, pid = calling_agent()
+        if not agent:
+            die("在调用链上没有找到 claude / codex / agy；用 --of 指定要审阅的成员。")
+        t = member(state, who) if who != "guest" else None
+        target = who if t else agent      # a session outside the group is named by its CLI
+        t_agent, sid = agent, own_session_id(agent, pid)
+        t_model = t.get("model") if t else None
+        t_tty = (client_tty(t["session"]) if t else None) or who_tty
+    if not sid:
+        die("读不到 %s 当前的会话 ID，没法导出它的对话。" % target)
+
+    rv_agent, rv_model, efforts = pick_model(args.agent, args.model)
+    effort, raised = review_effort(args.effort, efforts)
+    name = args.name or free_name(state, "review-" + target)
+    session = new_session(state, name)
+    src_name = args.split_from or target
+    if args.split_from:
+        s = member(state, args.split_from) or die("没有成员 " + args.split_from)
+        t_tty = client_tty(s["session"]) or (who_tty if s["name"] == who else None)
+    if not t_tty:
+        die("%s 的窗格当前不可见，无法在旁边分屏。可用 --from 指定别的成员的窗格。" % src_name)
+
+    x = export_transcript(t_agent, sid, "%s（%s）" % (target, t_agent))
+    path = os.path.join(d, REVIEW_DIR, name, "transcript.md")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(x["text"])
+    cwd, cwd_from = target_cwd(x, t, pid, d)
+    direction = args.split or "v"
+    refresh = "%s --agent %s --session-id %s" % (TRANSCRIPT_CMD, t_agent, sid)
+    m = {"name": name, "agent": rv_agent, "model": rv_model, "effort": effort,
+         "session_id": str(uuid.uuid4()) if rv_agent == "claude" else None,
+         "session": session, "cwd": cwd,
+         "split": {"from": src_name if member(state, src_name) else "main", "dir": direction},
+         "review": {"of": target, "agent": t_agent, "model": t_model, "session_id": sid,
+                    "transcript": path}}
+    intro = review_text(state, m, target, x, path, args.focus, refresh)
+    tty, status, argv = launch(d, state, m, t_tty, direction, intro)
+    done(name=name, session=session, tty=tty, status=status,
+         reviewer="%s %s · effort %s" % (rv_agent, rv_model, effort),
+         effort_raised=("要求的 effort %s 低于审阅下限，已改为 %s。" % (raised, effort))
+         if raised else None,
+         readonly=READONLY[rv_agent], target=target, target_session=sid, turns=x["turns"],
+         transcript=path, cwd=cwd, cwd_from=cwd_from, refresh=refresh, command=" ".join(argv),
+         quota_warning=quota_warning(rv_agent, rv_model),
+         note=None if status == "ready" else "审阅者未就绪：用 read 查看窗格内容并处理。")
 
 
 def main():
@@ -1865,9 +2311,19 @@ def main():
     s = sub.add_parser("send", help="message another member")
     s.add_argument("--to", required=True)
     s.add_argument("message")
+    s.add_argument("--cc", action="append", default=[], metavar="NAME",
+                   help="also send NAME a one-line copy (usually main); repeat for several")
+    s.add_argument("--summary", help="the one line the --cc copy carries (default: the message, clipped)")
     s.add_argument("--typed", action="store_true", help=argparse.SUPPRESS)  # 1.4.0, now a no-op
     s.add_argument("--dir", default=os.getcwd())
     s.set_defaults(fn=cmd_send)
+
+    s = sub.add_parser("log", help="recent messages between members (who told whom what)")
+    s.add_argument("--n", type=int, default=20, help="how many, newest last; 0 for all")
+    s.add_argument("--with", dest="with_", metavar="NAME", help="only messages from, to or copied to NAME")
+    s.add_argument("--text", action="store_true", help="readable lines instead of JSON")
+    s.add_argument("--dir", default=os.getcwd())
+    s.set_defaults(fn=cmd_log)
 
     s = sub.add_parser("flush", help=argparse.SUPPRESS)  # detached deliverer of queued messages
     s.add_argument("--to", required=True)
@@ -1928,34 +2384,37 @@ def main():
     s.add_argument("--force", action="store_true")
     s.set_defaults(fn=cmd_restore)
 
-    s = sub.add_parser("panel", help="anonymous multi-round review among members")
-    ps = s.add_subparsers(dest="panel_cmd", required=True)
-    q = ps.add_parser("start", help="open a panel and ask for independent positions")
-    q.add_argument("--topic")
-    q.add_argument("--topic-file")
-    q.add_argument("--members", help="comma-separated; default: every member except main")
-    q.add_argument("--with-main", action="store_true",
-                   help="main also takes part under a random letter, writing drafts/main/")
-    q.add_argument("--id", help="default: timestamp")
-    q.set_defaults(fn=cmd_panel_start)
-    q = ps.add_parser("status")
-    q.set_defaults(fn=cmd_panel_status)
-    q = ps.add_parser("wait", help="block until everyone submitted this round, or timeout")
-    q.add_argument("--timeout", type=int, default=540)
-    q.set_defaults(fn=cmd_panel_wait)
-    q = ps.add_parser("next", help="publish this round anonymously and start the next")
-    q.add_argument("--force", action="store_true", help="drop members who have not submitted")
-    q.set_defaults(fn=cmd_panel_next)
-    q = ps.add_parser("reveal", help="letter -> member map, once map.md is written")
-    q.add_argument("--force", action="store_true")
-    q.set_defaults(fn=cmd_panel_reveal)
-    for q in ps.choices.values():
-        if q.get_default("fn") is not cmd_panel_start:
-            q.add_argument("--id", help="default: the most recent panel")
-        q.add_argument("--dir", default=os.getcwd())
+    s = sub.add_parser("review", help="open a read-only agent that reviews a conversation "
+                                      "(default: the caller's) and comments in its own pane")
+    s.add_argument("--model", required=True, help="reviewer model, as in the models output")
+    s.add_argument("--agent", choices=AGENTS, help="default: the CLI that offers --model")
+    s.add_argument("--effort", choices=EFFORT_ORDER,
+                   help="default and minimum: %s" % REVIEW_FLOOR)
+    s.add_argument("--of", metavar="MEMBER", help="review this member instead of the caller")
+    s.add_argument("--focus", help="what the user suspects, passed to the reviewer")
+    s.add_argument("--name", help="default: review-<target>")
+    s.add_argument("--from", dest="split_from", help="member whose pane to split (default: the target)")
+    s.add_argument("--split", choices=["v", "h"], help="default: v (side by side)")
+    s.add_argument("--main-model", help="model id of the calling main agent")
+    s.add_argument("--main-effort", help="effort of the calling main agent")
+    s.add_argument("--here", action="store_true",
+                   help="use this directory's group even if a parent directory has one")
+    s.add_argument("--dir", default=os.getcwd())
+    s.set_defaults(fn=cmd_review)
+
+    s = sub.add_parser("transcript", help="a conversation as Markdown (what a reviewer reads); "
+                                          "default: the caller's own")
+    s.add_argument("--of", metavar="MEMBER")
+    s.add_argument("--agent", choices=AGENTS)
+    s.add_argument("--session-id")
+    s.add_argument("--from", dest="start", type=int, default=1, help="first turn to print")
+    s.add_argument("--tool-chars", type=int, default=TOOL_CHARS,
+                   help="tool output kept per call (default %d)" % TOOL_CHARS)
+    s.add_argument("--dir", default=os.getcwd())
+    s.set_defaults(fn=cmd_transcript)
 
     args = p.parse_args()
-    if args.fn is not cmd_flush:
+    if args.fn not in (cmd_flush, cmd_transcript):  # transcript must not write anything
         register_agy(args)
     args.fn(args)
 

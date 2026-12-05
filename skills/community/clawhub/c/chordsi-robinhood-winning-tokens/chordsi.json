@@ -1,0 +1,40 @@
+{
+ "order": 62,
+ "name": "Robinhood Chain Winning Tokens",
+ "category": "markets",
+ "summary": "Where traders made and lost the most on Robinhood Chain today, stock tokens marked, and when a few wallets took it all.",
+ "icon": "M8 4h8v5a4 4 0 0 1-8 0Z M8 6H5v1a3 3 0 0 0 3 3 M16 6h3v1a3 3 0 0 1-3 3 M12 13v4 M9 20h6 M9.8 17h4.4l.8 3H9Z",
+ "tile": "#0C0E0B",
+ "ink": "#836EF9",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/rh/tokens/pnl",
+  "GET /v1/rh/token/{address}/pnl",
+  "GET /v1/rh/stocks"
+ ],
+ "also": [
+  "robinhood-token-pnl",
+  "robinhood-top-traders",
+  "robinhood-trader-score",
+  "robinhood-early-buyers"
+ ],
+ "keywords": [
+  "robinhood",
+  "robinhood chain",
+  "rh",
+  "stock tokens",
+  "memes",
+  "pnl",
+  "profit",
+  "loss",
+  "winning tokens",
+  "losing tokens",
+  "traders",
+  "realized",
+  "who made money"
+ ],
+ "example": {
+  "ask": "Which Robinhood Chain tokens made traders money today?",
+  "run": "python3 scripts/robinhood_winning_tokens.py --limit 10"
+ }
+}

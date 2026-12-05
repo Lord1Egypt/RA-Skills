@@ -4,7 +4,7 @@ display_name: "Deep Search Engine（深度搜索与验证引擎）"
 description: "中文互联网深度搜索与验证引擎：多通道扫描（Google News RSS site: 定向、百度搜索、搜狗微信、 媒体池三路扫描、海外 GDELT/GNews EN/HN）+ 三要素全文验证（标题+发布日期+正文指纹）， 输出带置信度分级的可核验结论（findings JSON）。输入目标内容/事件指纹/媒体名，输出验证过的条目。 适用：传播监测、发布核验、转载追踪、首发溯源、事实存在性验证、内容扩散面盘点。 不适用：单次简单事实查询（直接 WebSearch 即可）、订阅式源抓取（daily-brief 主流程）、登录墙后内容。 Multi-channel deep search & verification engine for the Chinese internet: channel-matrix scanning + three-element full-text verification (title + date + fingerprint), outputs confidence-graded verifiable findings. Triggers: 深度搜索, 传播监测, 发布核验, 转载追踪, 通稿监测, 首发溯源, deep search, verify publication, publication tracking, syndication tracking."
 description_zh: "中文互联网深度搜索与验证引擎"
 description_en: "Deep Search and Verification Engine"
-version: "0.4.2"
+version: "0.4.3"
 agent_created: true
 category: "Search / Verification"
 license: "MIT"
@@ -148,6 +148,7 @@ python fingerprint_check.py --url <URL> --subject <主体名> --window <起:止>
 | 页面 HTTP 200 但正文极短（<500 字节） | 多半是 302 跳首页或被反爬拦截，不是「内容为空」。看 `url_effective` 是否等于请求 URL |
 | 脚本网络超时 | 重试 1 次；连续失败换 curl 手工执行同查询，交叉验证后再判断 |
 | 内容疑似被删（404/标题在快照但正文空） | 标注「疑似已删除」，保留检索存档说明；删稿本身是监测发现，记录留档 |
+| 同一 URL 在两次抓取间改了标题 | 保留两次抓取的标题与时间戳，按「改标题版」重新判定，不沿用上一次的 PASS 结论 |
 
 ## Output Format
 

@@ -1,6 +1,6 @@
 ---
 name: x402-compute
-version: 1.42.0
+version: 1.42.1
 description: |
   This skill should be used when the user asks to "provision GPU instance",
   "integrate agent pods over an API", "create pods for my customers",
@@ -248,6 +248,7 @@ reference you need).
 | **"use my Coding sandbox from my terminal"**, "connect to my coding sandbox", "SSH into my coding sandbox", "open my sandbox in VS Code / Cursor", "run a command in my coding sandbox", "OpenAI-compatible key for my coding agent" | **`singularity sandbox`** CLI (`connect`/`ssh-config`/`ssh`/`exec`/`files`/`key`) or `POST /pods/{id}/coding/terminal` / `coding/ssh` + `/pods/v1` exec/files/keys | **`references/coding-sandbox.md`** |
 | **"deploy a Pi pod"**, "HermPod", "pod with my own AI key and fallbacks", "Venice / 0G / OpenRouter key on a pod" | `agent_pod.py deploy` (`agent_id` `pi` / `hermes`) or `/pods/v1` (`engine` `pipod` / `hermpod`, `ai.fallbacks`) | **`references/agent-pods-api.md`** |
 | **"integrate agent pods into my product"**, "pods over an API key", "create pods for my customers", "pod webhooks / events", "no wallet, just an API key" | `curl` / `PodsClient` (both SDKs) → `/pods/v1` | **`references/agent-pods-api.md`** |
+| **"coding sandboxes for my users"**, "sandboxes for platforms", "embeddable coding sandbox", "pay-as-you-go sandbox API" | `curl` / `POST /pods/v1/sandboxes` | **`references/sandboxes-for-platforms.md`** |
 | **"back up my agent"**, "restore/migrate my agent", "agent vault", "snapshot my agent's memory" | **`npx @singularity-layer/agentvault`** (`login`, `backup --all`, `restore`) | **`references/agent-vault.md`** |
 | **"fine-tune a model"**, "train a model on my data", "Training Lab", "start a training run", "train over x402" | `scripts/train_x402.py run` (no account, x402) or `POST /training/runs` with an API key (`training:write`) | **`references/training.md`** |
 | **"buy a training dataset"**, "generate fine-tuning data", "make me a JSONL dataset", "synthetic training data for my model" | `POST /datasets/x402/synth` (402 → pay → poll) or the MCP dataset tools | **`references/datasets.md`** |
@@ -935,6 +936,7 @@ For full endpoint details, see:
 - [references/agent-pods.md](references/agent-pods.md) — Agent Pods (deploy `POST /pods`, manage, wallet, and the OpenAI-compatible adapter: `sk-sglpod-int-*` keys + `/v1/chat/completions`)
 - [references/agent-pods-api.md](references/agent-pods-api.md): the **`/pods/v1` API-key surface** for building ON pods rather than clicking them: idempotent create, lifecycle actions, tasks, connectors, wallet, backups, an account **event log** and **signed webhooks**, plus engines (`clawpod`, `hermpod`, `pipod`), BYOK with fallbacks, and the **Sandbox** (exec, files, ports, clone). Use it when the caller holds an `x402c_…` key and no wallet; `agent-pods.md` remains the signature/OWS path.
 - [references/coding-sandbox.md](references/coding-sandbox.md): use a **Coding sandbox** (Claude Code, Codex, OpenCode or Pi on its own computer) from anywhere: `singularity sandbox` CLI, real SSH (ssh, scp, port forwarding, VS Code / Cursor Remote-SSH), the terminal WebSocket, exec/files, and an OpenAI-compatible key for its coding agent
+- [references/sandboxes-for-platforms.md](references/sandboxes-for-platforms.md): **coding sandboxes for your platform**: create sandboxes for your own users over `/pods/v1/sandboxes`, tag them with your customer id, pay as you go ($0.012/awake hour + $1.50/month disk), monthly caps per platform and per user, webhooks, embedded terminal with no branding
 - [references/grid-anthropic-messages.md](references/grid-anthropic-messages.md): Anthropic-compatible `/v1/messages`, `count_tokens`, Anthropic-shaped `/v1/models`, Claude Code setup
 - [references/node-operator.md](references/node-operator.md) — run a grid node (provide compute, earn)
 - [references/openwallet-ows.md](references/openwallet-ows.md)

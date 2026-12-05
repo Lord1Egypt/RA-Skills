@@ -1,6 +1,6 @@
 # Apps added with EXTRA_PACKAGES
 
-These apps aren't in the standard VM. They were verified in VMs built with `EXTRA_PACKAGES` between 2026-11-16 and 2026-11-17 (Inkscape 1.2, Audacity 3.4, Kdenlive 23.08, pygame 2.5). The general rules, the error table and the file-dialog steps are in [DESKTOP.md](DESKTOP.md).
+These apps aren't in the standard VM (an Ubuntu computer's: `EXTRA_PACKAGES` adds Ubuntu packages, and a macOS computer has none). They were verified in VMs built with `EXTRA_PACKAGES` between 2026-11-16 and 2026-11-17 (Inkscape 1.2, Audacity 3.4, Kdenlive 23.08, pygame 2.5). The general rules, the error table and the file-dialog steps are in [DESKTOP.md](DESKTOP.md).
 
 ## Inkscape
 

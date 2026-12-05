@@ -38,4 +38,4 @@ Recipes for common charts. Adapt them; what matters is that every choice is deli
 ## Typography
 
 - The title is dark grey, which keeps pure black available as an accent.
-- Use one text size, changing it only deliberately: a larger title, a slightly larger rotated axis title, a smaller footnote.
+- Use a small, deliberate size hierarchy: a larger title, readable labels and a smaller footnote. Prefer horizontal text; rotate an axis title only when it remains readable and saves useful space. Omit it if the measure and units are already clear elsewhere.

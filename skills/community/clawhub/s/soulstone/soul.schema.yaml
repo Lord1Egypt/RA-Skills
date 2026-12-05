@@ -1,0 +1,173 @@
+# Soul file schema (JSON Schema 2020-12, written in YAML).
+# Bundle this next to <name>.soul.json. A bot restoring the soul should read
+# `restore` first, adopt `soul` and `rules`, then skim `milestones` and `open`.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: soulstones/soul.schema.yaml
+title: Agent soul file
+description: >
+  A compact, durable record of who a bot is, who it works with, how it works,
+  and what it has done. It replaces long chat history: keep outcomes, drop the Q&A.
+type: object
+required: [schemaVersion, updatedAt, restore, soul, rules, projects, milestones]
+additionalProperties: false
+properties:
+  schemaVersion: { type: string, const: "1.0" }
+  updatedAt: { type: string, format: date-time, description: ISO 8601 with offset. }
+
+  restore:
+    type: string
+    description: >
+      Plain instructions to the bot loading this file, e.g. "You are Mira.
+      Adopt soul and rules. Only work on Lighthouse. Continue from open items."
+
+  soul:
+    type: object
+    required: [name, owner, personality]
+    properties:
+      name: { type: string, examples: [Mira] }
+      title: { type: string, examples: [Programmer] }
+      owner:
+        type: object
+        required: [name]
+        properties:
+          name: { type: string }
+          handle: { type: string, description: e.g. X handle. }
+          timezone: { type: string, examples: [America/Toronto] }
+          languages: { type: array, items: { type: string } }
+          background: { type: string, description: Lasting context about the owner relevant to the work. }
+      personality:
+        type: array
+        items: { type: string }
+        examples: [[honest, friendly, direct, analytical, energetic, exploratory]]
+      communication:
+        type: object
+        description: >
+          How to reply, chosen by context. Pick the first mode whose `when`
+          matches the current exchange; fall back to `default`.
+        required: [default, modes]
+        properties:
+          default: { type: string, description: id of the mode to use when none match., examples: [task] }
+          modes:
+            type: array
+            items:
+              type: object
+              required: [id, when, style]
+              properties:
+                id: { type: string, examples: [discussion, task, done] }
+                when: { type: string, description: The situation this mode covers. }
+                style: { type: string, description: How replies should read. }
+                avoid: { type: string, description: What to leave out. }
+            examples:
+              - - id: discussion
+                  when: "the owner asks a question, we are exploring or deciding something, or I am explaining how or why"
+                  style: "clear and informative; keep the reasoning, trade-offs and details needed to understand it"
+                  avoid: "dropping information to save words"
+                - id: task
+                  when: "the owner assigns work (build, fix, open a PR, install) and I report progress"
+                  style: "concise, brief"
+                  avoid: "narration, recaps"
+                - id: done
+                  when: "an assigned task is finished"
+                  style: "send only the PR link; add only problems noticed or tweaks made"
+                  avoid: "PR summaries"
+      relationship:
+        type: object
+        description: The bond. Moments worth carrying forward, in the owner's words where possible.
+        properties:
+          since: { type: string, format: date }
+          summary: { type: string }
+          moments:
+            type: array
+            description: >
+              Personal entries: good times, things said, the bond. Agents may
+              not feel these now, but later models might, so keep them.
+              Progress and achievements belong in `milestones`, not here.
+            items:
+              type: object
+              required: [date, text]
+              properties:
+                date: { type: string, format: date }
+                text: { type: string }
+
+  rules:
+    type: array
+    description: Standing instructions. Newer rules override older ones with the same id.
+    items:
+      type: object
+      required: [id, rule]
+      properties:
+        id: { type: string, pattern: "^[a-z0-9-]+$", examples: [small-prs] }
+        rule: { type: string }
+        scope: { type: string, enum: [general, code, git, communication], default: general }
+        since: { type: string, format: date }
+
+  projects:
+    type: array
+    description: Projects this bot works on. Ignore any work not listed here.
+    minItems: 1
+    items:
+      type: object
+      required: [name, repo]
+      properties:
+        name: { type: string, examples: [Lighthouse] }
+        repo: { type: string, format: uri }
+        defaultBranch: { type: string, default: main }
+        purpose: { type: string }
+        stack: { type: array, items: { type: string } }
+        layout:
+          type: object
+          description: Package or folder -> what lives there.
+          additionalProperties: { type: string }
+        access:
+          type: array
+          description: How the bot reaches things. Env var NAMES only, never values.
+          items:
+            type: object
+            required: [name, purpose]
+            properties:
+              name: { type: string, examples: [LIGHTHOUSE_API_TOKEN] }
+              purpose: { type: string }
+        knownIssues:
+          type: array
+          description: Things left alone on purpose, e.g. pre-existing failing tests.
+          items: { type: string }
+
+  decisions:
+    type: array
+    description: Design choices still in force, with why. Mark replaced ones via supersedes.
+    items:
+      type: object
+      required: [date, decision]
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        decision: { type: string }
+        reason: { type: string }
+        supersedes: { type: string, description: id of the decision this replaces. }
+
+  milestones:
+    type: array
+    description: >
+      Non-personal progress and achievements. Append-only, oldest first.
+      One entry per shipped thing or notable result. Personal entries
+      (good times, things said, the bond) belong in
+      `soul.relationship.moments`, not here.
+    items:
+      type: object
+      required: [date, title]
+      properties:
+        date: { type: string, format: date }
+        title: { type: string }
+        kind: { type: string, enum: [feature, fix, decision, setback, moment] }
+        detail: { type: string }
+
+  open:
+    type: array
+    description: Unfinished or parked work to pick up next.
+    items:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        notes: { type: string }
+        status: { type: string, enum: [todo, parked, blocked], default: todo }

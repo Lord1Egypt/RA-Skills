@@ -1,7 +1,9 @@
 ---
 name: useapi-google-flow
 description: Make Veo 3.1 and Omni 1.1 Flash (Gemini Omni Flash) videos and Nano Banana images (Nano Banana 2, Nano Banana Pro) in Google Flow on your own Google AI subscription, through the useapi.net Google Flow API, a third-party paid API not affiliated with Google. Text-to-video, reference images of people or products, start and end frames, preset voices, video-to-video edits; saves the .mp4 or .jpg. Use when the user asks for a Veo, Veo 3.1, Omni Flash, Gemini Omni, Nano Banana or Google Flow video, clip, ad or image. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.0
+version: 1.0.2
+permissions:
+  - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-google-flow-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-google-flow
 metadata:
   author: useapi.net
@@ -52,7 +54,7 @@ This skill does not sign in to Google, read browser cookies or use Google OAuth 
 bash {baseDir}/scripts/video.sh "<prompt>" [key=value ...]
 ```
 
-Values that are existing local files (for `referenceImage_N`, `startImage`, `endImage`, `referenceVideo_1`) are uploaded first. It prints progress on stderr and the saved `.mp4` paths on stdout (`OUT_DIR` sets the folder). The script's default model is `omni-flash`; pass `model=veo-3.1-fast` (or `veo-3.1-quality`, `veo-3.1-lite`, `veo-3.1-lite-low-priority`) for Veo. A clip usually takes 1 to 3 minutes: run it in the background or with a timeout of at least 10 minutes, and do not start a second copy while it runs.
+A local file given to `referenceImage_N`, `startImage`, `endImage` or `referenceVideo_1` is uploaded first (PNG, JPEG, WebP or MP4 only); no other option uploads anything. It prints progress on stderr and the saved `.mp4` paths on stdout (`OUT_DIR` sets the folder). The script's default model is `omni-flash`; pass `model=veo-3.1-fast` (or `veo-3.1-quality`, `veo-3.1-lite`, `veo-3.1-lite-low-priority`) for Veo. A clip usually takes 1 to 3 minutes: run it in the background or with a timeout of at least 10 minutes, and do not start a second copy while it runs.
 
 ```bash
 # Text to video, 8 s landscape at 720p
@@ -90,7 +92,7 @@ bash {baseDir}/scripts/image.sh "A paper boat on a rain puddle, macro photo, sof
 bash {baseDir}/scripts/image.sh "Put the mug from @reference_1 on a marble kitchen counter" reference_1=./mug.png
 ```
 
-If Google moderates an image (`HTTP 400` or `500`), rephrase, retry once, or try another of the three models; each moderates differently.
+If Google refuses an image (`HTTP 400` or `500`), its policy judged the content: change what the prompt or the references ask for. Do not resubmit the same request or switch models to get around a refusal.
 
 ## Costs and limits
 

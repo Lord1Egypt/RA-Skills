@@ -2,7 +2,7 @@
 
 # Linear API: cycle
 
-## `linear api cycle [options]`
+## `lnr api cycle [options]`
 
 - What: Finds a cycle by its UUID or team-and-number identifier, such as ENG°12, including archived cycles. Use cycles with a team filter to discover a team’s cycles.
 - Call: `query cycle`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api cycle-archive [options]`
+## `lnr api cycle-archive [options]`
 
 - What: Archives a cycle and removes its current issues from it. The issues themselves are not archived. An inherited cycle must be managed through its parent team. Requires permission to manage the team.
 - Call: `mutation cycleArchive`, effect: destructive
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api cycle-create [options]`
+## `lnr api cycle-create [options]`
 
 - What: Unsupported. This mutation always returns an error; cycles are generated from the team’s cycle settings.
 - Call: `mutation cycleCreate`, effect: write, deprecated
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api cycle-shift-all [options]`
+## `lnr api cycle-shift-all [options]`
 
 - What: Shifts an upcoming cycle and every later cycle in the team by the same number of days. Local times are preserved in the team’s time zone, and the team’s cycle start day is updated. Use this when moving the schedule as a whole; it requires permission to manage the team.
 - Call: `mutation cycleShiftAll`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api cycle-start-upcoming-cycle-today [options]`
+## `lnr api cycle-start-upcoming-cycle-today [options]`
 
 - What: Starts the upcoming cycle as of midnight today. Completes the previous cycle if it has not yet ended. Only the next upcoming (not yet started) cycle for the team can be started. Requires permission to manage the team.
 - Call: `mutation cycleStartUpcomingCycleToday`, effect: write
@@ -63,7 +63,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api cycle-update [options]`
+## `lnr api cycle-update [options]`
 
 - What: Updates a cycle’s name, description, or schedule and returns the resulting cycle. Date changes can shorten adjacent cycles to prevent overlap. You cannot change an active cycle’s start or a completed cycle’s dates, or edit inherited cycles directly. Requires permission to manage the team.
 - Call: `mutation cycleUpdate`, effect: write
@@ -76,7 +76,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api cycles [options]`
+## `lnr api cycles [options]`
 
 - What: All cycles accessible to the user.
 - Call: `query cycles`, effect: read

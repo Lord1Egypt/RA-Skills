@@ -1,0 +1,197 @@
+{
+  "pool_version": 2,
+  "generator": "build_anchors.py",
+  "anchor_count": 20,
+  "families": [
+    "A1_inversions",
+    "A2_collatz",
+    "A3_gcd",
+    "B1_lattice",
+    "B2_base37",
+    "B3_ineq",
+    "B4_coinchange"
+  ],
+  "anchors": [
+    {
+      "family": "A1_inversions",
+      "seed": 20261129,
+      "pool": "A",
+      "kind": "code",
+      "input_sha256": "8574bacf954eefe7282c7206e5146759fcf21b89fa4f9cc0c448894d4df65721",
+      "ref": "429",
+      "ref_sha256": "2d1007980f49215311f7f1012e84f99b801eb5daeca04dedea3ada41cc45353b"
+    },
+    {
+      "family": "A2_collatz",
+      "seed": 20261130,
+      "pool": "A",
+      "kind": "answer",
+      "input_sha256": "abe60b93d50ea54908b5314ba9a7431965feb3c5bfbcfdcb4d506c90b4192082",
+      "ref": "101",
+      "ref_sha256": "16dc368a89b428b2485484313ba67a3912ca03f2b2b42429174a4f8b3dc84e44"
+    },
+    {
+      "family": "A3_gcd",
+      "seed": 20261201,
+      "pool": "A",
+      "kind": "answer",
+      "input_sha256": "1ff928176b3157397b8bb09ac95a9dc9e874124755440467fdfd7a2da4ecdba5",
+      "ref": "443",
+      "ref_sha256": "6d05621ab7cb7b4fb796ca2ffbe1a141e0d4319d3deb6a05322b9de85d69b923"
+    },
+    {
+      "family": "B1_lattice",
+      "seed": 20261202,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "93bb39a6cbec692efb9b3e177d5468d76a4d5633fc9d95077acd09f7c91fde05",
+      "ref": "311496878311103321137536291518809134027240",
+      "ref_sha256": "c30daac0d2eeca0d09a827da751140126fd053812e6fb4e12625db84e8485675"
+    },
+    {
+      "family": "B2_base37",
+      "seed": 31337,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "629b63f1571c51af4dcb7b1d413e2115686312d9180c25381d903dd28b3018a9",
+      "ref": "U9XLJDOKL7",
+      "ref_sha256": "bea9de6149045fd4fd721e2b4bc1f30863304a6afa25616360cff2ab1621c9ca"
+    },
+    {
+      "family": "B3_ineq",
+      "seed": 42,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "1feda16dc1a79f7dcba8a57d2948d2c05036341418132e740bb24e66d505e4d3",
+      "ref": "432",
+      "ref_sha256": "98f1f17f9a73ccfe3e25940add8d9ce9bf05513104cacb84f2f1185bf5886a84"
+    },
+    {
+      "family": "B4_coinchange",
+      "seed": 7,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "7b4af8bf1138a273950b3e558bcd4e647dfd14ad68d9a07d091c26f31a11f85f",
+      "ref": "3194",
+      "ref_sha256": "2eab8676deafcd2510a31613085a1242fb15f413789aa73787d541aae745818d"
+    },
+    {
+      "family": "A1_inversions",
+      "seed": 99,
+      "pool": "A",
+      "kind": "code",
+      "input_sha256": "0a84cab88eaa185012c937c795d8c699d97b3115d0315ded7a3b11f4f848971d",
+      "ref": "344",
+      "ref_sha256": "02e6295d8f522840f09b5194b3f023799ad6ed3306d9296005787e792224df20"
+    },
+    {
+      "family": "A2_collatz",
+      "seed": 12345,
+      "pool": "A",
+      "kind": "answer",
+      "input_sha256": "01191e47d39416a792c33fa485c60d28fb0133b69c9d8e362eeaccde1ca6cb16",
+      "ref": "78",
+      "ref_sha256": "349c41201b62db851192665c504b350ff98c6b45fb62a8a2161f78b6534d8de9"
+    },
+    {
+      "family": "A3_gcd",
+      "seed": 54321,
+      "pool": "A",
+      "kind": "answer",
+      "input_sha256": "267fb97bba3d52ae1b5d17ff97551d0c48ef5d3b50bc5bece83a1625e36b4f53",
+      "ref": "886",
+      "ref_sha256": "000f21ac06aceb9cdd0575e82d0d85fc39bed0a7a1d71970ba1641666a44f530"
+    },
+    {
+      "family": "B1_lattice",
+      "seed": 20261129,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "31f0793abe5f8fca28034d099e785283dc87c29790e61830fe7de49a5d073014",
+      "ref": "3218959557293069695825496284821467129607123621602012360874730820",
+      "ref_sha256": "bff0ab390be6f0b23e1eb303c0a8b80b7a6eb3b8c2590c2a5f4ca6e4c920d240"
+    },
+    {
+      "family": "B2_base37",
+      "seed": 20261130,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "99bad3da4f1b33ced631728da54cb7f556ce58f2f5ada9bf902894db183c1d1c",
+      "ref": "DBQOZF08DV",
+      "ref_sha256": "f33f9c139cd3c254beace1c9c7543a999887af719a353d08864ca1391d8b3cd1"
+    },
+    {
+      "family": "B3_ineq",
+      "seed": 20261201,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "c3f289ebfd6f17e9d4ec3ffeff2c44f4d538a2ee59f0c9422a4b3500482060ea",
+      "ref": "477",
+      "ref_sha256": "6e82b8197ce29396936a07b1eb951c88650a2fc0fe1201a51b15b6ca8a73318a"
+    },
+    {
+      "family": "B4_coinchange",
+      "seed": 20261202,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "084b8324f75c1dec1b86c0d142b333c8b49ce9d77af3ea30de62706da5b7708c",
+      "ref": "3900",
+      "ref_sha256": "d82e950a6d46a5846afae57c4f69ae3a40c08de1c258b11839e6587b90511e42"
+    },
+    {
+      "family": "A1_inversions",
+      "seed": 31337,
+      "pool": "A",
+      "kind": "code",
+      "input_sha256": "8aad41c7d0636bb399811ed5dc3a9f35d60c2d50a810d0aa1f3bb31f7d6f984f",
+      "ref": "416",
+      "ref_sha256": "67e0bdb7b6c549d4fa834d0f6848ce6a3a12e07de9cea949ad41932bd5881bc4"
+    },
+    {
+      "family": "A2_collatz",
+      "seed": 42,
+      "pool": "A",
+      "kind": "answer",
+      "input_sha256": "d46d85035ad2ff5cd37ef2db2280653ccd8ec65afa9a8e9f18636002928b25ad",
+      "ref": "145",
+      "ref_sha256": "be47addbcb8f60566a3d7fd5a36f8195798e2848b368195d9a5d20e007c59a0c"
+    },
+    {
+      "family": "A3_gcd",
+      "seed": 7,
+      "pool": "A",
+      "kind": "answer",
+      "input_sha256": "61ff4b82a36c66fa61c77e4917fd12cee23ab4dc2832eb156422e0eb93e3522f",
+      "ref": "149",
+      "ref_sha256": "05ada863a4cf9660fd8c68e2295f1d35b2264815f5b605003d6625bd9e0492cf"
+    },
+    {
+      "family": "B1_lattice",
+      "seed": 99,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "3b1b700757ec99ae5e0973ef61541c3eb81d88041e68ef07369e9e7132ccec31",
+      "ref": "7100914963664526468708719733897977646652734384426953257282444623810533473588848661639162696819618890903756507897711891706374095232864643128082095035345849552271648587773771256818472556000",
+      "ref_sha256": "9f7b6940d442551faceb00a8a64d28246335a7b9209b9aae6d12f860cc948535"
+    },
+    {
+      "family": "B2_base37",
+      "seed": 12345,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "dfde82c33838ac379826859805c6acee1622c0958d4db28ca1ec8d353e5bf26e",
+      "ref": "J5XVVLLFTJ",
+      "ref_sha256": "2af353f8e2e15b4837f9780b71c556816093409d49d087cf33f25c8f170be6c6"
+    },
+    {
+      "family": "B3_ineq",
+      "seed": 54321,
+      "pool": "B",
+      "kind": "answer",
+      "input_sha256": "e8f01a7f34d31b7a64d892f916f98a8525d0ab656516ae8555e678ca8cbfbd50",
+      "ref": "514",
+      "ref_sha256": "b027feeb60b70f0d34ece10aead660113cf06408da4c6477c7b2606839475de4"
+    }
+  ],
+  "manifest_sha256": "7ad7df34b17abf8b1bdae1850d8be39ab1afb873104c4df6fd3a24155f4c9563"
+}

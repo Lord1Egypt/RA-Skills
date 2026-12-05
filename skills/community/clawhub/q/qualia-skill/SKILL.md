@@ -1,241 +1,136 @@
 ---
 name: qualia
-description: "Fine-tune robot foundation models (VLA, vision-language-action) on cloud GPUs: pi0, pi0.5 (π0.5), GR00T N1.5, ACT, SmolVLA, SARM reward models. Robotics and robot training with LeRobot-format HuggingFace datasets. Launch, monitor, and cancel fine-tune jobs from the CLI. Agent-native: --json output and stable exit codes."
-version: 2.1.1
+description: "Robot data curation before training, with Qualia. Upload LeRobot v2.1/v3 folders or ROS 2 MCAP sessions, or import a Hugging Face dataset. Qualia sorts the episodes into tasks, runs free signal checks on every one (NaN values, stuck joints, frozen streams, jerk, idle, dropped frames) and a paid VLM check that says why and when an episode failed its task. Keep or reject episodes, pin a version, download it as LeRobot v3, LeRobot v2.1 or MCAP. Drives the official qualia CLI."
+version: 3.0.4
 metadata:
   openclaw:
     emoji: "🤖"
-    homepage: https://qualiastudios.dev
+    homepage: https://docs.qualia.dev
     requires:
       env:
         - QUALIA_API_KEY
       bins:
-        - python3
+        - qualia
     primaryEnv: QUALIA_API_KEY
     envVars:
       - name: QUALIA_API_KEY
         required: true
-        description: Qualia API key from app.qualiastudios.dev (Settings -> API Keys). Account needs credits to launch training jobs.
+        description: Qualia API key from app.qualia.dev (Settings > Account > API keys); it acts as the person who made it.
+      - name: QUALIA_BASE_URL
+        required: false
+        description: "The API: https://api.qualia.dev. The skill sets it when it is missing."
+      - name: HF_TOKEN
+        required: false
+        description: Only for private or gated Hugging Face imports; read from the environment, never passed on the command line.
+    install:
+      - id: uv
+        kind: uv
+        package: qualia-cli
+        bins:
+          - qualia
+        label: Install the Qualia CLI (uv)
 ---
 
 # Qualia
 
-Fine-tune Vision-Language-Action (VLA) models for robotics on cloud GPUs.
+Curate robot data before training: upload it, let Qualia check every episode, keep or reject episodes, pin a version, download it.
 
-## Install and setup
-
-### Install from ClawHub / OpenClaw
-
-Use the short slug:
+## Setup
 
 ```bash
-openclaw skills install qualia-skill
+curl -s https://docs.qualia.dev/cli/overview.md | grep -m2 "tool install"   # the install line the platform wants today
+uv tool install qualia-cli        # exactly as that line says (it may pin a version); or pip install qualia-cli
+export QUALIA_API_KEY="..."       # app.qualia.dev: Settings > Account > API keys > New key (shown once)
+export QUALIA_BASE_URL="https://api.qualia.dev"
+qualia version && qualia auth whoami --json   # the account, workspace, role and scope the key acts as
 ```
 
-If `@fabbe1999/qualia-skill` or `fabbe1999/qualia-skill` fails, retry with `qualia-skill`. Some OpenClaw installer versions only resolve the short slug even though the public ClawHub URL is `https://clawhub.ai/fabbe1999/qualia-skill`.
+- A client that does not match the platform fails only at upload, so install what the docs say, not just the newest package.
+- If `QUALIA_BASE_URL` is not set, set it as above before the first command.
+- In OpenClaw the key goes under `skills.entries.qualia` (`apiKey`, or `env`) in `~/.openclaw/openclaw.json`.
+- The key acts as the person who made it. No command needs an account id. Never print, log or echo the key.
 
-### Configure API key
+## Output, exit codes, waits
 
-1. Sign up at [app.qualiastudios.dev](https://app.qualiastudios.dev/)
-2. Create an API key (Settings -> API Keys)
-3. Set the env var for local shell use:
-   ```bash
-   export QUALIA_API_KEY="your-api-key"
-   ```
+Most commands take `--json`: stdout is then JSON only (`auth status` has none; use `auth whoami --json`). `<dataset>` is the receipt's `.dataset_id`, or an `.items[]` `.slug` from `qualia dataset list --json`; a display name does not resolve. Every command takes `--help`. Exit 0 success; 1 failed or refused, reason on stderr; 2 wrong arguments; 3 (`dataset upload` only) the bytes are kept but no episode could be read: check the folder is LeRobot v2.1, LeRobot v3 or ROS 2 MCAP.
 
-For OpenClaw, prefer configuring the key in `~/.openclaw/openclaw.json` so agent runs receive it:
+Wait in short polls, a minute or two apart, never one long blocking call: preparation takes 3 to 15 minutes, a VLM run a few more.
 
-```json5
-{
-  skills: {
-    entries: {
-      qualia: {
-        enabled: true,
-        env: {
-          QUALIA_API_KEY: "your-api-key"
-        }
-      }
-    }
-  }
-}
+## Before you start
+
+Before the upload, ask the user for what you can't know:
+
+- **Where the data is:** a local folder, or a Hugging Face dataset: `qualia dataset import-hf org/name <commit> my-name --source-format lerobot_v3 --yes --json`. The commit is the 40-character `sha` field of `https://huggingface.co/api/datasets/org/name`; the format is `codebase_version` in the repo's `meta/info.json` (v3.0: `lerobot_v3`, v2.1: `lerobot_v2_1`).
+- **What the robot should do, and what counts as success and failure**, in their words; if they have none, propose some from the task string. The VLM check judges episodes against exactly this.
+- **What they want out:** which format, and whether only the episodes that passed.
+
+Money and rulings:
+
+- **The VLM check costs credits, and on the platform default Qualia starts it by itself when preparation ends,** judged against whatever Task preparation linked: a similar Task already in the account, or a draft it wrote (against a draft, failures are only notes). Before the upload, ask the user whether Qualia may do that. Unless they said yes, switch it off for the dataset as the first command after the upload or import returns: `qualia check policy-set <dataset> --graph off`; preparation takes minutes, so this comes first. Link the user's Task before preparation ends: preparation does not move episodes you linked. Then run `qualia check estimate`, tell the user the number, and start one run capped at it once they agree.
+- **The estimate is a ceiling** and the only figure to quote: the run reserves it and charges only what it uses, often far less. A `--max-cost` below the estimate can leave episodes unread; for a smaller bill, estimate and check fewer episodes (`--filter` or `--max-episodes N`, on both commands).
+- **Bulk rulings:** before a `keep` or `reject` with `--filter`, count the matches (`qualia dataset summary <dataset> --filter '...' --json`, `.episodeCount`), tell the user the number and why, and wait for a yes.
+- **Never delete datasets** unless the user asks for exactly that.
+- On your own you may upload, wait, read results, estimate, and pin and download what the user asked for.
+
+## The path: upload to download
+
+```sh
+qualia dataset upload ./data my-data --standalone --json > receipt.json   # .dataset_id; a dataset of its own
+qualia check policy-set <dataset> --graph off      # first, unless the user agreed to the automatic paid run
+# for the VLM check: the user's Task, linked before preparation ends
+qualia task create task.yaml --name "Pour coffee" --json   # the file below; .name is the Task
+qualia task publish <task>
+qualia dataset assign-task -d <dataset> --task <task> --label "<task string>" --filter 'task = "<task string>"'
+# wait, then read what the checks found
+qualia dataset preparation <dataset> --json        # .state: poll until SUCCEEDED (FAILED: tell the user)
+qualia dataset checks list <dataset> --json        # .freeChecksPending: poll until false once preparation SUCCEEDED (it turns true again then)
+qualia dataset episodes <dataset> --filter 'child_count = 0' -n 1000 --json   # .episodes[]: .index (the user's), .name (the id rulings take), .state, .openIssueCodes, .noteCodes
+qualia dataset issues list <dataset> --filter 'state = OPEN' -n 1000 --json   # every problem: .episode .code .blocks .text (why) .timeSeconds (when)
+qualia check estimate <dataset> --json             # .credits, the ceiling
+qualia check run <dataset> --max-cost <credits> --json   # after the user agreed; poll qualia check runs --dataset <dataset> --json (.checkRuns[].state)
+qualia dataset checks findings <dataset> --check graph.evaluate -n 1000 --json   # every VLM verdict, passes too: they stand once listed, even while the run reads RUNNING
+# rule, freeze, download
+qualia dataset keep <dataset> --filter 'state = KEPT AND judged = true' --reason "passed the check"   # the VLM passes; or name episodes
+qualia dataset reject <dataset> --filter 'open_issue_codes:"graph_outcome"' --reason "failed the check"   # any .code from the issues list
+qualia dataset version-preview <dataset> --json > preview.json   # .preview.name; .preview.episodeCount
+qualia dataset pin <dataset> 1.0 --preview <preview-name>
+qualia dataset download <dataset>:1.0 ./out --format lerobot_v3 --labels   # or lerobot_v2_1, mcap_ros2; ./out must not exist yet
 ```
 
-Notes for agents:
-- The skill name is `qualia`, even though the ClawHub install slug is `qualia-skill`.
-- `openclaw skills install` places files in the workspace `skills/` folder. Start a fresh agent turn/session after installing so skills are reloaded.
-- If the skill is installed but inactive, check `skills.entries.qualia.enabled` is not `false` and `QUALIA_API_KEY` is available.
+The Task file (`task.yaml`): one sentence for the robot, and the user's success and failure in plain words.
 
-## Verify your install
-
-First thing after setup, run the self-test:
-
-```bash
-python3 {baseDir}/scripts/qualia.py doctor
+```yaml
+promptTemplate: pour the coffee into the cup
+success: The coffee ends up in the cup and nothing spills
+failure: Coffee spills on the table or the cup tips over
 ```
 
-It checks the API key, auth/connectivity (`/v1/credits`), and the models endpoint. Exit 0 means everything works. Add `--json` for machine-readable results.
+- One Task per task string, each linked with its own `assign-task` line; `--label` keeps the episodes' task string, which training reads. Name a Task (32 characters at most) unlike any raw task string: publishing links every unlinked episode in the workspace whose label equals its name. Settle the wording before you link: a link keeps the Task revision it was made with, and running `assign-task` again does not move it (`qualia dataset relink-task --help` does, and reruns the checks).
+- The free checks run on every upload and nothing switches them off. An issue with `.blocks` true keeps its episode from being KEPT until someone rules; the rest are notes. Read `.blocks`, not the code: the same code can be either. While the checks run, episodes read `checks_pending`.
+- `qualia dataset episodes <dataset> --filter 'judged = false'` lists the episodes the VLM check never read and nobody ruled on. Their state can still be KEPT: KEPT alone is not a verdict.
+- A keep closes the episode's open issues and counts as a verdict. Keep only episodes with no blocking issue and, if the user wanted the VLM check, a VLM pass (a pass does not clear a stuck joint), or episodes the user chose. Leave unread episodes unruled, and tell the user.
+- What a version holds: until anyone keeps or rejects an episode, every episode whose state is KEPT. After the first keep or reject, only the episodes someone kept; `--include kept` on `version-preview` adds those nobody ruled on whose state is KEPT. Read `.preview.episodeCount` before you pin.
+- `--labels` adds each episode's rulings and verdicts to the download (`meta/qualia/labels.jsonl`). LeRobot video comes back AV1, encoded again; `--format original` gives the files as uploaded.
+- The Python SDK, robots, grippers, trims, splits, handheld (UMI) data and daily batches: see the docs below.
 
-## Machine-readable output
-
-Every command accepts a global `--json` flag. In JSON mode, stdout carries exactly one JSON object or array and nothing else. Errors are emitted on stdout as `{"error": {"code": <int>, "message": "...", "details": ...}}` with the matching exit code.
-
-```bash
-python3 {baseDir}/scripts/qualia.py --json credits
-# {"balance": 90784}
-```
-
-Prefer `--json` when driving the CLI programmatically; parse stdout, branch on exit code.
-
-## Exit codes
-
-| Code | Meaning |
-|------|---------|
-| 0 | Success |
-| 1 | Generic/unknown failure |
-| 2 | Usage error (bad arguments, unknown command) |
-| 3 | Auth error (HTTP 401/403 or missing `QUALIA_API_KEY`) |
-| 4 | Insufficient credits (HTTP 402) |
-| 5 | Validation error (bad camera mapping, hyperparams, or dataset; HTTP 400/422) |
-| 6 | Not found (HTTP 404) |
-| 7 | Connection/network error |
-
-## When Someone Asks to Train a Model
-
-They probably won't give you everything upfront. Here's what you need and how to get it:
-
-1. **Dataset**: ask for their HuggingFace dataset ID (e.g. `your-org/your-dataset`)
-2. **Model type**: if they don't specify, run `models` and help them choose:
-   - Quick prototyping → suggest ACT (fast, no base model needed)
-   - Production quality → suggest π0.5 or π0
-   - Humanoid robots → suggest GR00T N1.5
-   - Resource-conscious → suggest SmolVLA
-3. **Training duration**: if unspecified, suggest 2 to 4 hours for a first run
-4. **Camera mapping**: run `dataset-keys` on their dataset, then `models` to see required slots, and map them automatically. Confirm with the user before launching.
-
-If the user already has a project, use it. Otherwise create one.
-
-## When Things Go Wrong
+## When things go wrong
 
 | Symptom | Likely cause | Fix |
-|---------|-------------|-----|
-| Job stuck at `credit_validation` | Insufficient credits | Run `credits`, tell user to top up |
-| Fails at `dataset_preprocessing` | Bad camera mapping or invalid dataset | Re-check `dataset-keys` output, verify mapping |
-| Fails at `instance_booting` | GPU capacity issue | Try a different instance type or region |
-| Job failed with no clear error | Check phase events | Run `status <job_id>` and read the event messages |
+|---|---|---|
+| Every call is refused as unauthenticated | The key is missing, expired (90 days by default), revoked, or from another environment | `qualia auth whoami --json`; the user makes a new key in the dashboard |
+| A paid run the user did not approve is running | The policy was not switched off | `qualia status cancel <check>/<run id>` (from `qualia check runs --dataset <dataset>`), and tell the user |
+| `check estimate` says no episode is linked | No Task is linked to the episodes yet | Link the user's Task with `assign-task`, or wait for preparation |
+| A VLM run is refused for what it would spend | The account cannot cover the run's ceiling | Fewer episodes (`--filter`, `--max-episodes N`), or the user raises the plan or spend cap in the dashboard |
+| A version preview holds 0 episodes | Someone ruled, and nobody kept any | Keep the good episodes, or preview with `--include kept` |
 
-Always run `status <job_id>` and share the full phase history with the user when debugging.
+## What stays with the user
 
-## Quick Start
+In the dashboard: signing in and making keys, the plan, card and spend cap, buying credits (a key can only redeem a voucher), and creating or deleting an organization. Training isn't on plans yet: to request access, write to [support@qualia.dev](mailto:support@qualia.dev).
 
-```bash
-# See what models are available (always check, new ones are added regularly)
-python3 {baseDir}/scripts/qualia.py models
+## Docs
 
-# Check GPU options and pricing
-python3 {baseDir}/scripts/qualia.py instances
+Start with `--help`. For more:
 
-# Check your credit balance
-python3 {baseDir}/scripts/qualia.py credits
-```
-
-## Train a Model
-
-```bash
-# 1. Discover image keys in your dataset
-python3 {baseDir}/scripts/qualia.py dataset-keys your-org/your-dataset
-
-# 2. Create a project
-python3 {baseDir}/scripts/qualia.py project-create "My Robot"
-
-# 3. Launch training
-python3 {baseDir}/scripts/qualia.py finetune <project_id> <vla_type> your-org/your-dataset 4 \
-  '{"cam_1": "observation.images.top"}' \
-  --model <base_model_id> \
-  --name "My run"
-
-# 4. Monitor
-python3 {baseDir}/scripts/qualia.py status <job_id>
-```
-
-**Notes:**
-- Run `models` first to see which VLA types require `--model` and which don't
-- Camera mappings map model slots (from `models`) to dataset image keys (from `dataset-keys`)
-- **Smart camera mapping:** The API returns generic slot names (`cam_1`, `cam_2`, `cam_3`) but the underlying models have a specific input order. Map semantically using these known orders:
-  - **π0.5 / π0:** `cam_1` = base/overview camera, `cam_2` = left wrist/arm, `cam_3` = right wrist/arm
-  - **GR00T N1.5:** `cam_1` = base/overview camera, `cam_2` = left wrist/arm, `cam_3` = right wrist/arm
-  - **ACT / SmolVLA:** `cam_1` = primary camera, `cam_2`/`cam_3` = secondary views
-  - Fuzzy-match dataset keys to these roles: `context_camera` or `base_0` → `cam_1`; `left_wrist` ≈ `left_arm` → `cam_2`; `right_wrist` ≈ `right_arm` → `cam_3`
-- Omit `--model` for types that don't support custom models
-- **Estimate cost before launching:** run `instances` to get credits/hr, multiply by hours. Tell the user the estimated cost before confirming.
-- Dataset IDs on HuggingFace are **case-sensitive**, double-check the exact ID
-
-## Manage Jobs & Projects
-
-```bash
-python3 {baseDir}/scripts/qualia.py projects                     # List projects and jobs
-python3 {baseDir}/scripts/qualia.py status <job_id>              # Job status and phase history
-python3 {baseDir}/scripts/qualia.py cancel <job_id>              # Cancel a running job
-python3 {baseDir}/scripts/qualia.py project-delete <project_id>  # Delete a project
-```
-
-## Custom Hyperparameters
-
-```bash
-# Get defaults
-python3 {baseDir}/scripts/qualia.py hyperparams <vla_type> [model_id]
-
-# Validate overrides
-python3 {baseDir}/scripts/qualia.py hyperparams-validate <vla_type> '{"learning_rate": 1e-4}'
-
-# Use in training
-python3 {baseDir}/scripts/qualia.py finetune ... --hyper-spec '{"learning_rate": 1e-4, "num_epochs": 50}'
-```
-
-## Finetune Flags
-
-| Flag | Description |
-|------|-------------|
-| `--model <id>` | Base model ID (required for some VLA types) |
-| `--name <str>` | Job display name |
-| `--instance <id>` | GPU instance type |
-| `--region <name>` | Cloud region |
-| `--batch-size <n>` | Batch size (1-512, default 32) |
-| `--hyper-spec '<json>'` | Custom hyperparameters |
-| `--rabc <model_path>` | Enable RA-BC with SARM reward model (HF path) |
-| `--rabc-image-key <k>` | Image key for reward annotations |
-| `--rabc-head-mode <m>` | RA-BC head mode (e.g. sparse) |
-
-## RA-BC (Reward-Aware Behavior Cloning)
-
-Use a trained SARM reward model to weight training samples. Supported on smolvla, pi0, pi05.
-
-```bash
-python3 {baseDir}/scripts/qualia.py finetune \
-  <project_id> pi0 your-org/your-dataset 4 \
-  '{"cam_1": "observation.images.top"}' \
-  --model lerobot/pi0 \
-  --rabc your-org/sarm-reward-model \
-  --rabc-image-key observation.images.top \
-  --rabc-head-mode sparse
-```
-
-## Job Phases
-
-`queuing → credit_validation → instance_booting → instance_activation → instance_setup → dataset_preprocessing → training_running → model_uploading → completed`
-
-Terminal: `completed`, `failed`, `cancelled`
-
-## Live Docs
-
-For the latest models, endpoints, and capabilities, always check the live documentation:
-
-- **LLM context:** [docs.qualiastudios.dev/llms.txt](https://docs.qualiastudios.dev/llms.txt)
-- **API reference:** [dev-docs.qualiastudios.dev/api/reference](https://dev-docs.qualiastudios.dev/api/reference)
-- **SDK:** [docs.qualiastudios.dev/sdk/overview](https://docs.qualiastudios.dev/sdk/overview/)
-- **Guides:** [docs.qualiastudios.dev/global/guides](https://docs.qualiastudios.dev/global/guides/)
-
-## Links
-
-- Platform: https://app.qualiastudios.dev
-- Docs: https://docs.qualiastudios.dev
-- API: https://api.qualiastudios.dev (auth via `X-API-Key` header)
+- Agent guide (every step and its traps): [docs.qualia.dev/global/guides/agents.md](https://docs.qualia.dev/global/guides/agents.md)
+- Every page, as a list: [docs.qualia.dev/llms.txt](https://docs.qualia.dev/llms.txt)
+- Dashboard: [app.qualia.dev](https://app.qualia.dev)

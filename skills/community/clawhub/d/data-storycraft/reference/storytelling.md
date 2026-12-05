@@ -33,6 +33,10 @@ Write the headlines first, reorder them until the flow is logical, then use them
 
 Repetition helps the message stick: summary, body, recap (the book calls it "Bing, Bang, Bongo").
 
+## Recurring reports and iteration
+
+For a recurring report, keep the full lookup detail in an appendix and add story pages up front with what changed and what action follows. Sketch the headlines before rendering; compare variants by changing one thing at a time. Frame critique around context, visual choice, clutter, focus, design and story.
+
 ## Writing style
 
 The book borrows Kurt Vonnegut's advice, paraphrased here: care about the subject, keep it simple, cut sentences that add nothing, sound like yourself, and be patient with the reader.

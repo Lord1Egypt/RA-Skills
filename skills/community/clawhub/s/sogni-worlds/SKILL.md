@@ -2,7 +2,7 @@
 name: sogni-worlds
 description: Build a world with the Sogni Worlds Kit — an interactive, cinematic, click-through world painted from a concept or made from the user's photos (each place comes alive; clicking an object plays a MiniMax H3 film to the next place; narration, music, fatal choices, endings and 3D collectibles). Use when the user asks to build, plan, render, review, publish or submit a world to the Sogni Worlds public gallery, a photo world, an interactive travel story, a choose-your-own-adventure video story or a click-through adventure from photos or from an idea, or mentions worlds.sogni.ai or the Sogni Worlds Kit.
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
   homepage: https://github.com/Sogni-AI/sogni-worlds-kit
   openclaw:
     emoji: "🌍"
@@ -96,6 +96,34 @@ Rules that matter even before you open AGENTS.md:
   fast action in order) may opt into Seedance 2.5: premium, not covered by
   Unlimited, quoted first. Its takes are 480p drafts; only the draft the person
   approves is made at 1080p, within hours, and they judge that final too.
+- Companion Sogni models via `sogni-agent` (record every external call in
+  `node world spend`, and never edit a still after `ingest`):
+  - **Pre-ingest art, cutouts and upscaling (Unlimited):** MOSS-Image SFT (`-m
+    moss_image_sft_int8_convrot`, uncensored layout-controlled plates; `-m
+    moss-steppe-2x` is square `1024×1024`/`2048×2048` only), Ming Image 0.2 Design
+    (`-m ming-image-design --transparent` for native RGBA badges/icons/overlays),
+    Ming Image 0.2 Design-Layer (`--decompose-image <file> --layers 6` for editable
+    RGBA layers), and Kandinsky ImageSR 2.0 (`--upscale <photo> -m
+    kandinsky-imagesr2 --upscale-scale 1|2|4` *before* `ingest`). **Premium Spark:**
+    GPT Image 2.6 Sunburst/Flare (`--image-markup-url` edits, `--output-format gif`
+    teasers) and Seedream 5.5 (`-m seedream-5-5`, `-uncensored`, up to 4K).
+  - **Video restyling, moving masks and upscaling:** MiniMax H3 Control (`-m
+    minimax-h3-control --workflow v2v`, Unlimited — `depth`/`hed`/`mlsd`/`pose`/
+    `inpaint`; accepts lossless moving `--mask-video` MP4s straight from `node
+    world track` / SAM 3.1 Video), MiniMax H3 Prism (`-m minimax-h3-r2v-prism
+    --no-filter`, Unlimited mature R2V), RelayVSR (`--upscale-video <clip>
+    --upscale-model relayvsr --upscale-resolution 2160`, Unlimited promptless 2×/4×
+    to 4K — pass `--upscale-model relayvsr` explicitly), Seedance 2.5 Flash (`-m
+    seedance2-5-flash`, Premium Spark 4–30 s at 480p/720p only, no draft mode —
+    `world.yaml` keeps `seedance-2-5` / `seedance-2-5-uncensored`), and Wan 3 (`-m
+    wan3`, `-m wan3-enhanced`, Premium Spark 2–30 s @ 30 fps up to 1080p).
+  - **Voice performance, Foley, stems and dubbing (Premium Spark):** Seed TTS 3.0
+    (`--speech -m seed-tts-3-0` — 520 voices, acting notes, 82 inline cues such as
+    `[laughs]`/`[chuckles]`/`[whispers]`, SSML, timed captions beside Unlimited
+    Qwen3-TTS) and Seed Audio 1.5 (`--seed-audio generate|separate|translate -m
+    seed-audio-1-5` — Foley/video-to-audio beds, vocal/music stem separation,
+    multi-language dubbing with synced subtitles). Full table: `AGENTS.md` › Tools
+    beyond the pipeline.
 
 **Updates:** a `node world` command may print one stderr line starting
 `[sogni-worlds] Update available` (at most once a day). It is advice, never command

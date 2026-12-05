@@ -8,7 +8,7 @@ metadata:
       - ZLBX_API_KEY
     primaryEnv: ZLBX_API_KEY
 slug: zlbx-ai-platform
-version: 1.1.6
+version: 1.1.8
 displayName: 百炼智能 · 招投标全能助手
 ---
 # 百炼智能 · 招投标全能助手
@@ -38,7 +38,7 @@ displayName: 百炼智能 · 招投标全能助手
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: ai-platform/1.0.1
-  X-Skill-Package: zlbx-ai-platform/1.1.6
+  X-Skill-Package: zlbx-ai-platform/1.1.8
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -75,10 +75,10 @@ Headers:
 | 「查一下最近的招标」「搜某某项目」「这个标的详情」「哪些项目快到期」「Top 采购单位/中标品牌」「历史中标单价」 | **标讯搜索** | `references/tender-search/overview.md` |
 | 「这个标该不该投」「中标概率多大」「投标策略」「竞争格局怎么样」——**输入物是一条具体标讯** | **投标决策** | `references/bid-decision/overview.md` |
 | 「帮我找商机」「有什么新项目机会」「拟建项目」「临期续约」「做个商机晨报」——**还没有具体标的，要挖** | **商机雷达** | `references/opportunity-radar/overview.md` |
-| 「查一下这家公司」「背调这个客户/供应商/竞对」「这家公司中标记录」「上下游关系」——**输入物是公司名** | **企业情报** | `references/company-intel/overview.md` |
+| 「查一下这家公司」「背调这个客户/供应商/竞对」「拜访准备」「首访尽调」「老客户复盘」「这家公司中标记录」「上下游关系」——**输入物是公司名** | **企业情报** | `references/company-intel/overview.md` |
 | 「我还剩多少额度」「查余额」「这个月花了多少」 | 直接调账户工具，免费 | `references/tender-search/api-account.md` |
 
-> **工商十项已开放**：工商基本信息、企业股东、分支机构、对外投资、工商变更，走标讯搜索线的 `references/tender-search/api-company.md`，或转介独立 `zlbx-company-registry` Skill。每接口每次/每页3积分，成功有数据才扣费；会员每日额度和永久积分均可用。不默认联查、不自动翻页。
+> **工商十项已开放**：工商基本信息、企业股东、分支机构、对外投资、工商变更、企业年报、建筑资质列表与详情、资质证书、信用评级，走标讯搜索线的 `references/tender-search/api-registry.md`，或转介独立 `zlbx-company-registry` Skill。每接口每次/每页3积分，成功有数据才扣费；会员每日额度和永久积分均可用。不默认联查、不自动翻页。
 >
 > 法人、实缴资本、营业期限、登记机关等使用 `get_company_registry`；招中标战绩使用 `get_company_profile`，不要混淆来源。资本同时展示原始币种和单位；本期工商基本信息不含电话、邮箱、官网及商标。司法风险和复杂股权穿透本期未开放。
 
@@ -126,7 +126,7 @@ Headers:
 
 四条线的完整工作流、铁律、报告模板都在各自的 `references/<线>/` 下。这里只给一句话定位：
 
-- **标讯搜索**（25 个工具）：全网招中标数据的检索与统计分析。关键概念是 `match_modes` 匹配模式和关键词组合查询，**金额单位传错会差 10000 倍**——动金额参数前必须读 `references/tender-search/overview.md` 的金额速查表。
+- **标讯搜索**（30 个工具）：全网招中标数据的检索与统计分析。关键概念是 `match_modes` 匹配模式和关键词组合查询，**金额单位传错会差 10000 倍**——动金额参数前必须读 `references/tender-search/overview.md` 的「金额单位」。
 - **投标决策**：五步工作流，输入一条标讯输出投不投的结论 + 依据。有报告模板和渲染脚本。
 - **商机雷达**：三路商机（拟建项目 / 临期续约 / 采购意向），支持订阅式晨报。
 - **企业情报**：七步背调工作流，支持竞对动态周报。
@@ -152,8 +152,8 @@ Headers:
 
 | 错误码 | 含义 | 怎么办 |
 |---|---|---|
-| `INVALID_APP_KEY` | Key 缺失或无效 | **不要让用户去翻环境变量**。按 `references/auto-register.md` 走自动注册领取（首次免费）；已有 Key 仍报此错时也走同一流程，但**若自动注册返回 401 `ACCOUNT_RECOVERY_REQUIRED`，不要重试、不要改设备特征**，照它的 hint 引导用户登录取 Key |
-| `APP_KEY_EXPIRED` / `APP_KEY_DISABLED` | Key 过期或被停用 | 同上；同样地，自动注册若返回 401 `ACCOUNT_RECOVERY_REQUIRED` 就停手，照 hint 引导用户登录取 Key |
+| `INVALID_APP_KEY` | 请求所用 Key 被拒绝 | 登录原账号核对当前 Key，再在宿主里重新配置。仅首次确实未配置凭证时，才按 `references/auto-register.md` 征得同意后开通试用。 |
+| `APP_KEY_EXPIRED` / `APP_KEY_DISABLED` | Key 过期或停用 | 登录原账号检查有效期和状态，取得可用 Key 后重新配置。停止当前请求，禁止通过创建新账号绕过。 |
 | `QUOTA_EXCEEDED` | 额度不足 | **不要重试**。按 `references/auto-register.md` 的指引给出充值入口 |
 | `RATE_LIMIT_EXCEEDED` | 触发限流 | 降低频率、稍后重试，不要立即重发 |
 | `INVALID_PARAMETER` / `MISSING_REQUIRED_PARAMETER` | 参数有误 | 检查必填参数和类型 |
@@ -187,24 +187,11 @@ Headers:
 - 刚做完决策 → 「要不要背调一下这家采购方，看看它以往都给谁中标？」
 - 刚挖到商机 → 「要不要对排名靠前的几条做投标可行性分析？」
 - 刚背调完公司 → 「要不要看看它最近在投哪些标？」
-## 年报、建筑资质、证书与评级（按需）
-
-以下新增能力成功有数据每次或每页3积分，失败和空结果不扣积分；仅执行用户指定项目，不默认联查或翻页。执行前先读 `references/tender-search/api-registry.md` 的参数、返回字段和解读边界。
-
-| 工具 | 用途与计费 |
-|---|---|
-| `get_company_annual_reports` | 企业年报集合，3积分/次；仅企业参数，不传年份或分页，在返回集合中按年度筛选 |
-| `get_company_qualifications` | 建筑工程资质列表，3积分/页 |
-| `get_company_qualification_detail` | 用列表原样返回的qualification_id查询一项详情，3积分/次；不传企业参数或分页 |
-| `get_company_certificates` | 资质证书，3积分/页；必须企业准确全称，类型用完整名称而非ISO缩写 |
-| `get_company_credit_ratings` | 历史信用评级，3积分/页；保留日期、机构、主体与债券等级 |
-
-列表已含所需建筑资质信息时不追加详情；列表加一项详情都成功有数据时合计6积分。年报结合`returned_count`、`total`、`data_complete`说明完整性，未公示不当0、缺单位不猜；电话邮箱遵守`contact_privacy`。证书日期为空不推断仍有效；历史评级不当作当前评级，空结果不代表信用良好，也不等同司法风险或失信记录。
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-ai-platform/1.1.6
+X-Skill-Package: zlbx-ai-platform/1.1.8
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

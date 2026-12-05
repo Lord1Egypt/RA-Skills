@@ -215,8 +215,18 @@ x402_call() {
           return 2 ;;
       esac
       local asking
-      asking=$(jq -r "$amounts | .[0]" "$work/accepts.json")
-      if [ "$asking" -gt "$max_amount" ]; then
+      asking=$(jq -r "$amounts | .[0] | tostring" "$work/accepts.json")
+      case "$asking" in
+        ''|*[!0-9]*)
+          echo "refusing: the endpoint asks an amount that is not a whole number" >&2
+          echo "of raw units ($asking). Nothing has been signed." >&2
+          return 1 ;;
+      esac
+      # Compared as digit strings, never with [ -gt ]: an amount past Bash's
+      # 64-bit range makes the test error out, and an erroring condition
+      # would skip the refusal instead of taking it.
+      local a="${asking#"${asking%%[!0]*}"}" m="${max_amount#"${max_amount%%[!0]*}"}"
+      if [ "${#a}" -gt "${#m}" ] || { [ "${#a}" -eq "${#m}" ] && [[ "$a" > "$m" ]]; }; then
         echo "refusing: the endpoint asks $asking raw units, over your" >&2
         echo "--max-amount-raw of $max_amount. Nothing has been signed." >&2
         return 1

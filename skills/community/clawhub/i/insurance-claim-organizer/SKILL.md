@@ -1,7 +1,7 @@
 ---
 name: insurance-claim-organizer
-version: 1.0.0
-description: Organize an insurance claim: incident record, document checklist, timeline, and follow-up tracker. Use after any loss, damage, or medical event with a claim attached.
+version: 1.0.1
+description: "Organize an insurance claim: incident record, document checklist, timeline, and follow-up tracker. Use after any loss, damage, or medical event with a claim attached."
 ---
 
 # Insurance Claim Organizer

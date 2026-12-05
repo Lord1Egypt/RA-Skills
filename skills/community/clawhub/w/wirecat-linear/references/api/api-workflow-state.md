@@ -2,7 +2,7 @@
 
 # Linear API: workflow-state
 
-## `linear api workflow-state [options]`
+## `lnr api workflow-state [options]`
 
 - What: An issue status by UUID, including archived statuses.
 - Call: `query workflowState`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api workflow-state-archive [options]`
+## `lnr api workflow-state-archive [options]`
 
 - What: Archives an unused status so it is no longer available for new issues. First move or archive every active issue in that status. You must be able to manage the team, and cannot archive reserved or inherited statuses or the last active status of a type.
 - Call: `mutation workflowStateArchive`, effect: destructive
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api workflow-state-create [options]`
+## `lnr api workflow-state-create [options]`
 
 - What: Add an issue status to a team. Requires permission to manage the team; inherited workflows cannot be edited directly.
 - Call: `mutation workflowStateCreate`, effect: write
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api workflow-state-update [options]`
+## `lnr api workflow-state-update [options]`
 
 - What: Update a status’s name, color, description, or position. Requires permission to manage the team. Reserved and inherited statuses cannot be changed.
 - Call: `mutation workflowStateUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api workflow-states [options]`
+## `lnr api workflow-states [options]`
 
 - What: Issue statuses from teams the caller can access, with cursor pagination and optional filters.
 - Call: `query workflowStates`, effect: read

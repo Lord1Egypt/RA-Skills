@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>绩效报表</title>
+    <script>
+      window.__CSO_PERFORMANCE_REPORT__ = window.__CSO_PERFORMANCE_REPORT__ || null;
+    </script>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #e5e6eb;
+        color: #303133;
+        font: 14px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      main { width: 1168px; margin: 24px auto; }
+      .page {
+        width: 1168px;
+        height: auto;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        padding: 0 40px 24px;
+        overflow: visible;
+      }
+      .cover-band { position: relative; margin: 0 -40px 8px; padding: 48px 40px 32px; overflow: hidden; }
+      .cover-wash {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(17, 170, 211, 0.18), transparent 28%),
+          radial-gradient(circle at 88% 12%, rgba(21, 109, 245, 0.16), transparent 26%),
+          linear-gradient(180deg, #f4f9ff 0%, #fff 42%);
+      }
+      .position-box {
+        position: relative;
+        height: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .pdf-name {
+        width: 740px;
+        height: auto;
+        line-height: 1.2;
+        padding: 18px 24px;
+        border-radius: 12px;
+        font-size: 48px;
+        font-weight: 700;
+        margin: 0 0 30px;
+        color: #fff;
+        text-align: center;
+        background: linear-gradient(90deg, #11aad3 0%, #1572f3 32%, #156df5 61.5%, #10a8d3 100%);
+      }
+      .pdf-time {
+        height: auto;
+        line-height: 1.3;
+        margin: 0 0 20px;
+        font-size: 28px;
+        font-weight: 700;
+        color: #165dff;
+      }
+      .accounts {
+        display: grid;
+        gap: 30px;
+        width: 986px;
+        padding: 20px 16px;
+        border-radius: 12px;
+        background: #f1f3f9;
+      }
+      .account-item { display: flex; justify-content: center; align-items: center; gap: 10px; }
+      .account-item .account-name { width: 160px; line-height: 28px; font-weight: 600; color: #303133; word-break: break-all; }
+      .avatar-wrap { position: relative; flex-shrink: 0; }
+      .avatar-wrap img, .account-avatar {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        object-fit: cover;
+        background: #f2f3f5;
+        display: block;
+      }
+      .video-item .account-avatar { width: 40px; height: 40px; }
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 90px;
+        border-bottom: 1px solid #dcdfe6;
+      }
+      .type-name { display: flex; align-items: center; gap: 6px; font-size: 26px; font-weight: 600; color: #303133; white-space: nowrap; }
+      .account-count { display: flex; align-items: center; gap: 10px; font-size: 16px; color: #303133; }
+      .avatar-list { display: flex; align-items: center; }
+      .avatar-list .avatar-wrap { margin-left: -25px; }
+      .avatar-list .avatar-wrap:first-child { margin-left: 0; }
+      .table-time { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+      .bold-text { font-size: 20px; font-weight: 600; color: #303133; }
+      .time { font-size: 16px; color: #606266; }
+      .page-body { overflow: visible; }
+      .page-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 0 46px;
+        margin-top: auto;
+        border-top: 1px solid #dcdfe6;
+      }
+      .footer-side { flex: 1 0 0; }
+      .footer-brand { display: flex; justify-content: flex-end; }
+      .footer-brand svg { width: 175px; height: 20px; }
+      .page-info { display: flex; align-items: flex-end; }
+      .page-current, .page-split { font-size: 20px; color: #303133; }
+      .page-size { font-size: 16px; color: #303133; }
+      .page-body > .model-item:first-child .data-title { margin-top: 0; }
+      .data-title { display: flex; align-items: center; padding: 12px 0; margin-top: 28px; }
+      .title-left { display: flex; flex-direction: column; gap: 6px; }
+      .title-text { color: #303133; font-size: 16px; font-weight: 600; }
+      .title-desc { color: #606266; }
+      .red-point { color: red; }
+      .alert {
+        margin: 15px 0 16px;
+        padding: 8px 16px;
+        background: #e8efff;
+        border-radius: 4px;
+        color: #303133;
+        line-height: 20px;
+      }
+      .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .card {
+        display: flex;
+        gap: 10px;
+        height: 112px;
+        padding: 16px;
+        border-radius: 6px;
+        border: 1px solid #dcdfe6;
+      }
+      .card-icon { width: 20px; height: 20px; flex-shrink: 0; }
+      .card-right { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; min-width: 0; }
+      .card .label { color: #303133; }
+      .card .value { color: #303133; font-size: 24px; font-weight: 700; }
+      .ratio { height: 20px; line-height: 20px; padding: 0 6px; border-radius: 6px; background: #f7f8fa; }
+      .flat { color: #606266; }
+      .up { color: #00b42a; }
+      .down { color: #f53f3f; }
+      .trend-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 60px 45px; }
+      .item-title { display: flex; align-items: center; gap: 10px; }
+      .item-label { font-size: 14px; color: #606266; }
+      .item-value { font-size: 16px; font-weight: 700; color: #303133; }
+      .chart { width: 100%; display: block; }
+      .trend-grid .chart { height: 340px; }
+      .bar-chart { height: 480px; }
+      .chart-note { margin: 0 0 8px; color: #606266; }
+      .hbars { display: flex; flex-direction: column; gap: 30px; }
+      .item-desc { display: flex; justify-content: space-between; }
+      .item-name { margin-bottom: 4px; color: #303133; }
+      .item-num { font-size: 16px; font-weight: 600; color: #303133; }
+      .track { position: relative; height: 30px; border-radius: 2px; background: #e8efff; }
+      .fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2px; background: #165dff; }
+      .video-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; color: #303133; }
+      .video-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        height: 640px;
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid #dcdfe6;
+        background: #fff;
+        overflow: hidden;
+      }
+      .account-info { display: flex; align-items: center; gap: 10px; }
+      .account-avatar { width: 40px; height: 40px; }
+      .account-right { display: flex; flex-direction: column; gap: 4px; padding-right: 40px; overflow: hidden; }
+      .account-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .publish-time { color: #303133; }
+      .video-title { height: 60px; line-height: 20px; overflow: hidden; word-break: break-all; }
+      .cover-box { position: relative; height: 308px; border-radius: 10px; background: #000; overflow: hidden; }
+      .cover-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+      .video-duration {
+        position: absolute;
+        left: 10px;
+        bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 22px;
+        padding: 0 4px;
+        border-radius: 18px;
+        background: rgba(48, 49, 51, 0.7);
+        font-size: 12px;
+        color: #fff;
+      }
+      .video-statistics {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        height: 152px;
+        padding: 20px 0;
+        border-radius: 10px;
+        background: #f7f8fa;
+      }
+      .count-item { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+      .count-value { font-size: 20px; font-weight: 700; }
+      .count-key { color: #606266; }
+      .item-rank, .item-rank-badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 0 0 0 10px;
+        background: #edeff2;
+        color: #303133;
+      }
+      .item-rank-badge { right: 10px; width: 30px; height: 40px; border-radius: 0 0 4px 4px; color: #fff; font-weight: 700; }
+      .rank-1 { background: #febf5d; }
+      .rank-2 { background: #c5ccd6; }
+      .rank-3 { background: #e8a87c; }
+      .pie-chart { width: 530px; height: 480px; margin: 0 auto; }
+      .cloud { height: 360px; display: flex; flex-wrap: wrap; gap: 25px; align-items: center; justify-content: center; align-content: center; overflow: hidden; }
+      .cloud-word { font-weight: 600; line-height: 1; }
+      table { width: 100%; border-collapse: collapse; border: 1px solid #ebeef5; }
+      th, td { text-align: left; padding: 8px 12px; border: 1px solid #ebeef5; color: #303133; vertical-align: top; }
+      th { font-weight: 400; background: #f7f8fa; }
+      .user-time { color: #606266; margin: 4px 0 0; }
+      .empty { color: #909399; }
+      .note { margin-top: 8px; color: #606266; }
+      @media print {
+        body { background: #fff; }
+        main { width: 1168px; margin: 0; }
+        .page { margin: 0; height: auto; overflow: visible; break-after: auto; break-inside: avoid; page-break-after: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="report"></main>
+    <script>
+      (function () {
+        var report = window.__CSO_PERFORMANCE_REPORT__;
+        var root = document.getElementById("report");
+
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text != null) node.textContent = text;
+          return node;
+        }
+
+        var currentGroup = "作品数据分析";
+        var queue = [];
+
+        function section(title, desc) {
+          var box = el("div", "model-item");
+          var head = el("div", "data-title");
+          var left = el("div", "title-left");
+          left.appendChild(el("div", "title-text", title));
+          if (desc) left.appendChild(el("div", "title-desc", desc));
+          head.appendChild(left);
+          box.appendChild(head);
+          queue.push({ group: currentGroup, kind: "model", box: box });
+          return box;
+        }
+
+        function empty(box) {
+          box.appendChild(el("p", "empty", "无数据"));
+        }
+
+        function formatNumber(value) {
+          var num = Number(value);
+          if (!Number.isFinite(num)) return value == null || value === "" ? "—" : String(value);
+          return num.toLocaleString("zh-CN");
+        }
+
+        function ratioText(value) {
+          var num = Number(value);
+          if (!num) return "- 环比无变化";
+          if (num > 0) return "↑ 环比增加 " + num + "%";
+          return "↓ 环比下降 " + (-num) + "%";
+        }
+
+        function ratioClass(value) {
+          var num = Number(value);
+          if (!num) return "flat";
+          return num > 0 ? "up" : "down";
+        }
+
+        function fansWord(media) {
+          return media === "YouTube" ? "订阅" : "粉丝";
+        }
+
+        function playWord(media) {
+          return media === "YouTube" ? "观看次" : "播放";
+        }
+
+        function coreLabel(name, media) {
+          var fans = fansWord(media);
+          var map = {
+            Works: "视频发布数",
+            TotalFans: "总" + fans + "数",
+            Fans: "新增" + fans + "数",
+            Play: playWord(media) + "数",
+            Digg: "点赞数",
+            Comment: "评论数",
+            FullPlay: "完播数",
+          };
+          return map[name] || name;
+        }
+
+        var trendColours = {
+          Works: { color: "#7666f8", area: "rgba(118, 102, 248, 0.4)" },
+          Play: { color: "#24BCFF", area: "rgba(36, 188, 255, 0.4)" },
+          Digg: { color: "#165DFF", area: "rgba(22, 93, 255, 0.4)" },
+          FullPlay: { color: "#FF5A3E", area: "rgba(255, 90, 62, 0.4)" },
+        };
+
+        function cardIcon(name) {
+          var tone = {
+            Works: ["#F5F3FF", "#7666F8"],
+            TotalFans: ["#EBF3FF", "#5097FF"],
+            Fans: ["#EBF3FF", "#5097FF"],
+            Play: ["#E9FBFF", "#24BCFF"],
+            Digg: ["#F5F3FF", "#7666F8"],
+            Comment: ["#FFEFEB", "#FF5A3E"],
+          }[name] || ["#F5F3FF", "#165DFF"];
+          return '<svg class="card-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="' + tone[0] + '"/><circle cx="10" cy="10" r="3.2" fill="' + tone[1] + '"/></svg>';
+        }
+
+        function findCore(list, name) {
+          if (!Array.isArray(list)) return null;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].name === name) return list[i];
+          }
+          return null;
+        }
+
+        var svgNS = "http://www.w3.org/2000/svg";
+
+        function seriesPoints(data) {
+          if (!Array.isArray(data) || data.length === 0) return [];
+          return data.map(function (item, index) {
+            if (item && typeof item === "object") {
+              var raw = item.value != null ? item.value : item.count != null ? item.count : item.videoCount;
+              return {
+                label: String(item.date || item.name || item.itemName || index + 1),
+                value: Number(raw) || 0,
+              };
+            }
+            return { label: String(index + 1), value: Number(item) || 0 };
+          });
+        }
+
+        function axisLabel(text) {
+          var value = String(text || "");
+          var date = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (date) return date[2] + "-" + date[3];
+          if (/^\d{1,2}$/.test(value)) return value.padStart(2, "0") + ":00";
+          return value.length > 10 ? value.slice(0, 10) : value;
+        }
+
+        function allZero(points) {
+          return points.every(function (point) { return !point.value; });
+        }
+
+        function svgEl(tag, attrs) {
+          var node = document.createElementNS(svgNS, tag);
+          Object.keys(attrs || {}).forEach(function (key) {
+            node.setAttribute(key, attrs[key]);
+          });
+          return node;
+        }
+
+        function chartFrame(width, height, className) {
+          var svg = svgEl("svg", { class: className || "chart", viewBox: "0 0 " + width + " " + height });
+          return svg;
+        }
+
+        function dashedGrid(svg, pad, width, height, max) {
+          var plotH = height - pad.t - pad.b;
+          var base = pad.t + plotH;
+          var ticks = max === 0 ? [0] : [0, max / 2, max];
+          ticks.forEach(function (tick) {
+            var y = max === 0 ? base : pad.t + plotH - (tick / max) * plotH;
+            svg.appendChild(svgEl("line", {
+              x1: pad.l,
+              y1: y,
+              x2: width - pad.r,
+              y2: y,
+              stroke: "#e5e6eb",
+              "stroke-dasharray": tick === 0 ? "0" : "4 4",
+            }));
+            var label = svgEl("text", { x: pad.l - 8, y: y + 4, "text-anchor": "end", fill: "#A8ABB2", "font-size": "12" });
+            label.textContent = formatNumber(Math.round(tick * 10) / 10);
+            svg.appendChild(label);
+          });
+          return base;
+        }
+
+        function drawBars(points, color) {
+          var width = 1040;
+          var height = 480;
+          var pad = { l: 56, r: 20, t: 28, b: 36 };
+          var svg = chartFrame(width, height, "chart bar-chart");
+          var max = 0;
+          points.forEach(function (point) {
+            if (point.value > max) max = point.value;
+          });
+          var plotW = width - pad.l - pad.r;
+          var plotH = height - pad.t - pad.b;
+          var base = dashedGrid(svg, pad, width, height, max);
+          var slot = plotW / Math.max(points.length, 1);
+          var barW = points.length > 16 ? Math.max(4, slot * 0.55) : 26;
+          var step = points.length <= 8 ? 1 : Math.ceil(points.length / 8);
+          points.forEach(function (point, index) {
+            var h = max === 0 ? 0 : (point.value / max) * plotH;
+            if (point.value > 0) h = Math.max(h, 5);
+            var x = pad.l + index * slot + (slot - barW) / 2;
+            svg.appendChild(svgEl("rect", {
+              x: x.toFixed(1),
+              y: (base - h).toFixed(1),
+              width: barW.toFixed(1),
+              height: h.toFixed(1),
+              fill: color || "#165DFF",
+            }));
+            if (point.value > 0 && points.length <= 16) {
+              var valueText = svgEl("text", {
+                x: (x + barW / 2).toFixed(1),
+                y: (base - h - 6).toFixed(1),
+                "text-anchor": "middle",
+                fill: "#303133",
+                "font-size": "12",
+                "font-weight": "600",
+              });
+              valueText.textContent = number2w(point.value);
+              svg.appendChild(valueText);
+            }
+            if (index % step === 0 || index === points.length - 1) {
+              var text = svgEl("text", {
+                x: (pad.l + index * slot + slot / 2).toFixed(1),
+                y: height - 10,
+                "text-anchor": "middle",
+                fill: "#606266",
+                "font-size": "12",
+              });
+              text.textContent = axisLabel(point.label);
+              svg.appendChild(text);
+            }
+          });
+          return svg;
+        }
+
+        function smoothLine(coords) {
+          if (!coords.length) return "";
+          var d = "M" + coords[0].x.toFixed(1) + " " + coords[0].y.toFixed(1);
+          for (var i = 0; i < coords.length - 1; i++) {
+            var p0 = coords[i === 0 ? i : i - 1];
+            var p1 = coords[i];
+            var p2 = coords[i + 1];
+            var p3 = coords[i + 2] || p2;
+            var c1x = p1.x + (p2.x - p0.x) / 6;
+            var c1y = p1.y + (p2.y - p0.y) / 6;
+            var c2x = p2.x - (p3.x - p1.x) / 6;
+            var c2y = p2.y - (p3.y - p1.y) / 6;
+            d += " C" + c1x.toFixed(1) + " " + c1y.toFixed(1) + " " + c2x.toFixed(1) + " " + c2y.toFixed(1) + " " + p2.x.toFixed(1) + " " + p2.y.toFixed(1);
+          }
+          return d;
+        }
+
+        function drawLine(points, colour) {
+          var tone = typeof colour === "string" ? { color: colour, area: colour } : (colour || { color: "#165DFF", area: "rgba(22, 93, 255, 0.4)" });
+          var width = 500;
+          var height = 340;
+          var pad = { l: 48, r: 16, t: 30, b: 28 };
+          var svg = chartFrame(width, height, "chart");
+          var max = 0;
+          points.forEach(function (point) {
+            if (point.value > max) max = point.value;
+          });
+          var plotW = width - pad.l - pad.r;
+          var plotH = height - pad.t - pad.b;
+          var base = dashedGrid(svg, pad, width, height, max);
+          var scale = max === 0 ? 1 : max;
+          var stepX = points.length === 1 ? 0 : plotW / (points.length - 1);
+          var coords = points.map(function (point, index) {
+            return {
+              x: pad.l + index * stepX,
+              y: pad.t + plotH - (point.value / scale) * plotH,
+            };
+          });
+          if (coords.length) {
+            var line = smoothLine(coords);
+            var area = line + " L" + coords[coords.length - 1].x.toFixed(1) + " " + base + " L" + coords[0].x.toFixed(1) + " " + base + " Z";
+            svg.appendChild(svgEl("path", { d: area, fill: tone.area, "fill-opacity": "0.9" }));
+            svg.appendChild(svgEl("path", { d: line, fill: "none", stroke: tone.color, "stroke-width": "2" }));
+            var dotStep = points.length <= 12 ? 1 : Math.ceil(points.length / 8);
+            coords.forEach(function (point, index) {
+              if (index % dotStep !== 0 && index !== coords.length - 1) return;
+              svg.appendChild(svgEl("circle", { cx: point.x.toFixed(1), cy: point.y.toFixed(1), r: "3", fill: tone.color }));
+            });
+          }
+          var labelStep = points.length <= 8 ? 1 : Math.ceil(points.length / 8);
+          points.forEach(function (point, index) {
+            if (index % labelStep !== 0 && index !== points.length - 1) return;
+            var text = svgEl("text", {
+              x: coords[index].x.toFixed(1),
+              y: height - 8,
+              "text-anchor": "middle",
+              fill: "#A8ABB2",
+              "font-size": "12",
+            });
+            text.textContent = axisLabel(point.label);
+            svg.appendChild(text);
+          });
+          return svg;
+        }
+
+        function mountSeries(box, points, kind, color) {
+          if (!points.length) {
+            empty(box);
+            return;
+          }
+          if (allZero(points)) {
+            box.appendChild(el("p", "chart-note", "本期各点均为 0"));
+          }
+          box.appendChild(kind === "line" ? drawLine(points, color) : drawBars(points, color));
+        }
+
+        function mountShareBars(box, rows) {
+          if (!rows.length) {
+            empty(box);
+            return;
+          }
+          var max = 0;
+          rows.forEach(function (row) {
+            if (row.value > max) max = row.value;
+          });
+          if (max <= 0) max = 1;
+          var list = el("div", "hbars");
+          rows.forEach(function (row) {
+            var line = el("div", "bar-item");
+            var desc = el("div", "item-desc");
+            desc.appendChild(el("span", "item-name", row.name));
+            desc.appendChild(el("span", "item-num", row.text));
+            line.appendChild(desc);
+            var track = el("div", "track");
+            var fill = el("div", "fill");
+            fill.style.width = Math.max(0, Math.min(100, (row.value / max) * 100)) + "%";
+            if (row.color) fill.style.background = row.color;
+            track.appendChild(fill);
+            line.appendChild(track);
+            list.appendChild(line);
+          });
+          box.appendChild(list);
+        }
+
+        function pieSlice(cx, cy, r0, r1, start, end, color) {
+          var large = end - start > Math.PI ? 1 : 0;
+          var p = function (radius, angle) {
+            return (cx + radius * Math.cos(angle)).toFixed(2) + " " + (cy + radius * Math.sin(angle)).toFixed(2);
+          };
+          return svgEl("path", {
+            d: "M " + p(r1, start) + " A " + r1 + " " + r1 + " 0 " + large + " 1 " + p(r1, end)
+              + " L " + p(r0, end) + " A " + r0 + " " + r0 + " 0 " + large + " 0 " + p(r0, start) + " Z",
+            fill: color,
+            stroke: "#fff",
+            "stroke-width": "2",
+          });
+        }
+
+        function drawPie(rows) {
+          var svg = svgEl("svg", { class: "chart pie-chart", viewBox: "0 0 530 480" });
+          var total = 0;
+          rows.forEach(function (row) { total += row.value; });
+          if (total <= 0) total = 1;
+          var cx = 210;
+          var cy = 240;
+          var angle = -Math.PI / 2;
+          rows.forEach(function (row) {
+            var sweep = (row.value / total) * Math.PI * 2;
+            if (sweep <= 0) return;
+            if (rows.length === 1 || sweep >= Math.PI * 2 - 0.001) {
+              svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 120, fill: row.color || "#165DFF" }));
+              svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 72, fill: "#fff" }));
+              return;
+            }
+            svg.appendChild(pieSlice(cx, cy, 72, 120, angle, angle + sweep, row.color || "#165DFF"));
+            angle += sweep;
+          });
+          rows.forEach(function (row, index) {
+            var y = 180 + index * 36;
+            svg.appendChild(svgEl("rect", { x: 390, y: y - 12, width: 14, height: 14, rx: 2, fill: row.color || "#165DFF" }));
+            var legend = svgEl("text", { x: 412, y: y, fill: "#303133", "font-size": "14" });
+            legend.textContent = row.name + " " + row.text;
+            svg.appendChild(legend);
+          });
+          return svg;
+        }
+
+        function mountPie(box, rows) {
+          if (!rows.length) {
+            empty(box);
+            return;
+          }
+          box.appendChild(drawPie(rows));
+        }
+
+        function mountCloud(box, rows, color) {
+          if (!rows.length) {
+            empty(box);
+            return;
+          }
+          var max = 0;
+          rows.forEach(function (row) {
+            if (row.value > max) max = row.value;
+          });
+          if (max <= 0) max = 1;
+          var cloud = el("div", "cloud");
+          rows.forEach(function (row) {
+            var word = el("span", "cloud-word", row.name);
+            word.style.fontSize = (12 + Math.round(38 * (row.value / max))) + "px";
+            word.style.color = color || "#165DFF";
+            cloud.appendChild(word);
+          });
+          box.appendChild(cloud);
+        }
+
+        var durationName = {
+          "15s": "时长≤15s",
+          "15_30s": "15s<时长≤30s",
+          "30_60s": "30s<时长≤60s",
+          "1_2m": "60s<时长≤2m",
+          "2_5m": "2m<时长≤5m",
+          "5m+": "时长>5m",
+        };
+
+        function pick(row, keys) {
+          for (var i = 0; i < keys.length; i++) {
+            if (row[keys[i]] != null && row[keys[i]] !== "") return row[keys[i]];
+          }
+          return null;
+        }
+
+        function addTable(box, headers, rows) {
+          if (rows.length === 0) {
+            empty(box);
+            return;
+          }
+          var table = el("table");
+          var head = el("tr");
+          headers.forEach(function (header) {
+            head.appendChild(el("th", "", header));
+          });
+          table.appendChild(head);
+          rows.forEach(function (row) {
+            var tr = el("tr");
+            row.forEach(function (cell) {
+              tr.appendChild(el("td", "", cell));
+            });
+            table.appendChild(tr);
+          });
+          box.appendChild(table);
+        }
+
+        function addNotes(box, title) {
+          var notes = report.narrative && report.narrative.notes;
+          if (!Array.isArray(notes)) return;
+          notes.forEach(function (note) {
+            if (note && note.title === title && note.text) {
+              box.appendChild(el("p", "note", note.text));
+            }
+          });
+        }
+
+        function dateParts(value) {
+          var text = String(value || "").slice(0, 10);
+          var matched = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (!matched) return null;
+          return { y: matched[1], mo: matched[2], d: matched[3] };
+        }
+
+        function coverRange() {
+          var start = dateParts(report.meta.start);
+          var end = dateParts(report.meta.end);
+          if (!start || !end) return [report.meta.start, report.meta.end].filter(Boolean).join("-");
+          return start.y + "." + start.mo + "." + start.d + "-" + end.y + "." + end.mo + "." + end.d;
+        }
+
+        function headerRange() {
+          var start = dateParts(report.meta.start);
+          var end = dateParts(report.meta.end);
+          if (!start || !end) return coverRange();
+          return start.y + "年" + start.mo + "月" + start.d + "日 - " + end.y + "年" + end.mo + "月" + end.d + "日";
+        }
+
+        function methodText(method) {
+          if (method === "Day") return "日";
+          if (method === "Week") return "周";
+          if (method === "Moth" || method === "Month") return "月";
+          return method || "";
+        }
+
+        function number2w(value) {
+          var num = Number(value);
+          if (!Number.isFinite(num)) return "0";
+          if (num >= 10000) return (num / 10000).toFixed(2) + "w";
+          return String(num);
+        }
+
+        function safeUrl(value) {
+          var text = String(value || "");
+          if (!/^https?:\/\//i.test(text)) return "";
+          return text;
+        }
+
+        function pad2(value) {
+          return value < 10 ? "0" + value : String(value);
+        }
+
+        function formatDuration(seconds) {
+          var total = Math.max(0, Math.floor(Number(seconds) || 0));
+          var hours = Math.floor(total / 3600);
+          var minutes = Math.floor((total % 3600) / 60);
+          var remain = total % 60;
+          if (hours > 0) return hours + ":" + pad2(minutes) + ":" + pad2(remain);
+          return pad2(minutes) + ":" + pad2(remain);
+        }
+
+        function publishText(value) {
+          var unix = Number(value);
+          if (!unix) return "";
+          var date = new Date(unix * 1000);
+          if (Number.isNaN(date.getTime())) return "";
+          return "发布于 " + date.getFullYear() + "/" + pad2(date.getMonth() + 1) + "/" + pad2(date.getDate()) + " " + pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+        }
+
+        function videoBox(slice, offset, total) {
+          var box = el("div", "model-item");
+          var head = el("div", "data-title");
+          var left = el("div", "title-left");
+          left.appendChild(el("div", "title-text", "视频明细（共" + total + "个）"));
+          left.appendChild(el("div", "title-desc", "所选日期范围内已发布的所有视频明细。"));
+          head.appendChild(left);
+          box.appendChild(head);
+          if (!slice.length) {
+            empty(box);
+            return box;
+          }
+          var grid = el("div", "video-grid");
+          slice.forEach(function (item, index) {
+            var row = item || {};
+            var card = el("div", "video-item");
+            var rank = offset + index + 1;
+            var badge = el("span", rank <= 3 ? "item-rank-badge rank-" + rank : "item-rank", String(rank));
+            card.appendChild(badge);
+            var account = el("div", "account-info");
+            var avatarUrl = safeUrl(pick(row, ["avatar", "Avatar"]));
+            if (avatarUrl) {
+              var avatar = el("img", "account-avatar");
+              avatar.src = avatarUrl;
+              avatar.alt = "";
+              account.appendChild(avatar);
+            }
+            var names = el("div", "account-right");
+            names.appendChild(el("div", "account-name", String(pick(row, ["mediaCustomerName", "MediaCustomerName"]) || "—")));
+            var published = publishText(pick(row, ["publishTime", "PublishTime"]));
+            if (published) names.appendChild(el("div", "publish-time", published));
+            account.appendChild(names);
+            card.appendChild(account);
+            card.appendChild(el("div", "video-title", String(pick(row, ["title", "name"]) || "—")));
+            var cover = el("div", "cover-box");
+            var coverUrl = safeUrl(pick(row, ["cover", "Cover"]));
+            if (coverUrl) {
+              var coverImg = el("img", "cover-img");
+              coverImg.src = coverUrl;
+              coverImg.alt = "";
+              cover.appendChild(coverImg);
+            }
+            cover.insertAdjacentHTML("beforeend", '<svg class="play-icon" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="rgba(0,0,0,0.6)"/><path d="M20 16.5v15l12-7.5-12-7.5z" fill="#fff"/></svg>');
+            var duration = Number(pick(row, ["duration", "Duration"]));
+            if (duration > 0) cover.appendChild(el("span", "video-duration", formatDuration(duration)));
+            card.appendChild(cover);
+            var stats = el("div", "video-statistics");
+            var finish = pick(row, ["playFinishRatio"]);
+            var finishText = finish == null ? "0%" : (Number(finish) <= 1 ? (Number(finish) * 100).toFixed(2) : String(finish)) + "%";
+            [
+              ["播放数", number2w(pick(row, ["playCount", "play"]))],
+              ["点赞数", number2w(pick(row, ["diggCount", "digg", "likeCount"]))],
+              ["平均观看时长", (Number(row.playAvgTime) ? Number(row.playAvgTime).toFixed(0) : "0") + "s"],
+              ["完播率%", finishText],
+            ].forEach(function (pair) {
+              var cell = el("div", "count-item");
+              cell.appendChild(el("span", "count-value", pair[1]));
+              cell.appendChild(el("span", "count-key", pair[0]));
+              stats.appendChild(cell);
+            });
+            card.appendChild(stats);
+            grid.appendChild(card);
+          });
+          box.appendChild(grid);
+          return box;
+        }
+
+        function avatarNode(url, size) {
+          var wrap = el("span", "avatar-wrap");
+          wrap.style.width = size + "px";
+          wrap.style.height = size + "px";
+          var img = el("img", "account-avatar");
+          img.width = size;
+          img.height = size;
+          img.alt = "";
+          img.src = safeUrl(url) || "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#dcdfe6"/><circle cx="20" cy="16" r="7" fill="#fff"/><path d="M8 34c2-6 6-9 12-9s10 3 12 9" fill="#fff"/></svg>');
+          wrap.appendChild(img);
+          return wrap;
+        }
+
+        function pageHeader(name) {
+          var head = el("div", "page-header");
+          var type = el("div", "type-name");
+          type.insertAdjacentHTML("afterbegin", '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M11.25 0H6.67L1.25 20h4.58L11.25 0z" fill="#165DFF"/><path d="M18.75 7.5h-4.58L11.25 20h4.58L18.75 7.5z" fill="#0FC6C2"/></svg>');
+          type.appendChild(el("span", "", name));
+          head.appendChild(type);
+          var accounts = accountChips();
+          var count = el("div", "account-count");
+          if (accounts.length) {
+            var list = el("div", "avatar-list");
+            accounts.slice(0, 5).forEach(function (account) {
+              list.appendChild(avatarNode(account.avatar, 40));
+            });
+            count.appendChild(list);
+            count.appendChild(el("div", "", accounts.length === 1 ? accounts[0].name : "...共" + accounts.length + "个账号"));
+          }
+          head.appendChild(count);
+          var time = el("div", "table-time");
+          time.appendChild(el("span", "bold-text", "内容运营数据报表"));
+          time.appendChild(el("span", "time", headerRange()));
+          head.appendChild(time);
+          return head;
+        }
+
+        function pageFooter() {
+          var foot = el("div", "page-footer");
+          foot.appendChild(el("span", "footer-side"));
+          foot.appendChild(el("span", "page-info"));
+          var brand = el("span", "footer-side footer-brand");
+          brand.innerHTML = '<svg viewBox="0 0 175 20" aria-label="Siluzan"><text x="0" y="16" fill="#165DFF" font-size="16" font-weight="700" font-family="Arial, sans-serif">Siluzan</text></svg>';
+          foot.appendChild(brand);
+          return foot;
+        }
+
+        function accountChips() {
+          var works = report.sections && Array.isArray(report.sections.works) ? report.sections.works : [];
+          var seen = {};
+          var chips = [];
+          works.forEach(function (item) {
+            if (!item) return;
+            var name = String(pick(item, ["mediaCustomerName", "MediaCustomerName"]) || "").trim();
+            var id = pick(item, ["mediaCustomerId", "MediaCustomerId"]) || name;
+            if (!id || !name || seen[id]) return;
+            seen[id] = true;
+            chips.push({ name: name, avatar: pick(item, ["avatar", "Avatar"]) || "" });
+          });
+          if (chips.length) return chips;
+          return String(report.meta.accountLabel || "").split(/[,，]/).map(function (name) {
+            return { name: name.trim(), avatar: "" };
+          }).filter(function (item) { return item.name; });
+        }
+
+        function fitPrintPage() {
+          function apply() {
+            var sheet = root.querySelector(".page");
+            var height = Math.ceil(sheet ? sheet.offsetHeight : root.scrollHeight);
+            var node = document.getElementById("cso-print-page");
+            if (!node) {
+              node = document.createElement("style");
+              node.id = "cso-print-page";
+              document.head.appendChild(node);
+            }
+            node.textContent = "@page { size: 1168px " + height + "px; margin: 0; }";
+          }
+          apply();
+          window.addEventListener("load", apply);
+          window.addEventListener("beforeprint", apply);
+          Array.prototype.forEach.call(root.querySelectorAll("img"), function (img) {
+            if (!img.complete) img.addEventListener("load", apply);
+          });
+        }
+
+        function renderSheets() {
+          var sheet = el("section", "page");
+          sheet.setAttribute("data-range", [report.meta.start, report.meta.end].filter(Boolean).join(" "));
+          var cover = el("div", "cover-band");
+          cover.appendChild(el("div", "cover-wash"));
+          var box = el("div", "position-box");
+          box.appendChild(el("h1", "pdf-name", report.meta.title || "视频运营数据报表"));
+          box.appendChild(el("div", "pdf-time", coverRange()));
+          var accounts = accountChips();
+          if (accounts.length) {
+            var row = el("div", "accounts");
+            var columns = accounts.length < 4 ? accounts.length : 4;
+            row.style.gridTemplateColumns = "repeat(" + columns + ", 1fr)";
+            var fontSize = accounts.length >= 4 ? "16px" : "20px";
+            var avatarSize = accounts.length === 1 ? 100 : accounts.length < 4 ? 68 : 46;
+            accounts.slice(0, 12).forEach(function (account) {
+              var chip = el("div", "account-item");
+              chip.appendChild(avatarNode(account.avatar, avatarSize));
+              var name = el("div", "account-name", account.name);
+              name.style.fontSize = fontSize;
+              chip.appendChild(name);
+              row.appendChild(chip);
+            });
+            box.appendChild(row);
+          }
+          cover.appendChild(box);
+          sheet.appendChild(cover);
+          var body = el("div", "page-body");
+          var lastGroup = "";
+          queue.forEach(function (item) {
+            if (item.group !== lastGroup) {
+              body.appendChild(pageHeader(item.group));
+              lastGroup = item.group;
+            }
+            if (item.kind === "videos") {
+              var works = item.works || [];
+              body.appendChild(videoBox(works, 0, works.length));
+              return;
+            }
+            body.appendChild(item.box);
+          });
+          sheet.appendChild(body);
+          sheet.appendChild(pageFooter());
+          root.appendChild(sheet);
+          fitPrintPage();
+        }
+
+        if (!report || !report.meta) {
+          root.appendChild(el("p", "empty", "报告数据未注入"));
+          return;
+        }
+
+        var media = report.meta.media || "";
+
+        var sections = report.sections || null;
+        if (!sections) {
+          var missing = section("数据");
+          missing.appendChild(el("p", "empty", "未附带 report fetch 的拉取结果"));
+          renderSheets();
+          return;
+        }
+
+        var operation = sections.operation && typeof sections.operation === "object" ? sections.operation : {};
+        var core = Array.isArray(operation.coreData) ? operation.coreData.slice() : [];
+        if (sections["total-fans"] != null && !findCore(core, "TotalFans")) {
+          core.push({ name: "TotalFans", value: sections["total-fans"] });
+        }
+        var coreBox = section("核心指标", "所选社交账号的关键核心指标数据。");
+        coreBox.insertBefore(el("div", "alert", "统计数据涵盖账户的全部数据，增量数据（趋势表现）仅在授权后进行统计"), coreBox.firstChild);
+        var order = ["Works", "TotalFans", "Fans", "Play", "Digg", "Comment"];
+        var cards = el("div", "cards");
+        order.forEach(function (name) {
+          var item = findCore(core, name) || {};
+          var card = el("div", "card");
+          card.insertAdjacentHTML("beforeend", cardIcon(name));
+          var right = el("div", "card-right");
+          right.appendChild(el("div", "label", coreLabel(name, media)));
+          right.appendChild(el("div", "value", number2w(item.value)));
+          if (name !== "TotalFans") {
+            right.appendChild(el("div", "ratio " + ratioClass(item.incrementRate), ratioText(item.incrementRate)));
+          }
+          card.appendChild(right);
+          cards.appendChild(card);
+        });
+        coreBox.appendChild(cards);
+        addNotes(coreBox, "核心指标");
+
+        var trendBox = section("趋势表现", "所选日期范围内，社交账号视频作品的趋势表现。");
+        var grain = methodText(report.meta.method);
+        if (grain) {
+          var trendRight = el("div", "title-right", "数据按" + grain + "汇总");
+          trendRight.style.marginLeft = "auto";
+          trendRight.style.color = "#606266";
+          trendBox.querySelector(".data-title").appendChild(trendRight);
+        }
+        var trendGrid = el("div", "trend-grid");
+        var trendCount = 0;
+        ["Works", "Play", "Digg", "FullPlay"].forEach(function (name) {
+          var item = findCore(core, name) || {};
+          var points = seriesPoints(item.trendDatas);
+          if (points.length === 0) return;
+          trendCount += 1;
+          var block = el("div", "trend-item");
+          var title = el("div", "item-title");
+          title.appendChild(el("span", "item-label", coreLabel(name, media)));
+          title.appendChild(el("span", "item-value", number2w(item.value)));
+          if (item.incrementRate != null) {
+            title.appendChild(el("span", "ratio " + ratioClass(item.incrementRate), ratioText(item.incrementRate)));
+          }
+          block.appendChild(title);
+          mountSeries(block, points, "line", trendColours[name]);
+          trendGrid.appendChild(block);
+        });
+        if (trendCount === 0) empty(trendBox);
+        else trendBox.appendChild(trendGrid);
+        addNotes(trendBox, "趋势表现");
+
+        var topicBox = section("话题标签云", "从已发布视频中提取的标签（以#开头），使用频率越高，字号显示越大。");
+        var topics = Array.isArray(sections["hot-topic"]) ? sections["hot-topic"].slice(0, 50) : [];
+        mountCloud(topicBox, topics.filter(function (item) {
+          return item && item.topic;
+        }).map(function (item) {
+          return {
+            name: "#" + String(item.topic).replace(/^#/, ""),
+            value: Number(item.count) || 0,
+            text: formatNumber(item.count),
+          };
+        }));
+
+        queue.push({
+          group: currentGroup,
+          kind: "videos",
+          works: (Array.isArray(sections.works) ? sections.works : []).slice(0, 30),
+        });
+
+        var durationBox = section("视频时长分布", "所选日期范围内，所发布视频的时长分布。");
+        var durations = Array.isArray(sections["video-duration"]) ? sections["video-duration"] : [];
+        mountShareBars(durationBox, durations.filter(function (item) {
+          return item && (Number(item.videoCount) > 0 || Number(item.rate) > 0);
+        }).map(function (item) {
+          var rate = Number(item.rate) || 0;
+          return {
+            name: durationName[item.itemName] || String(item.itemName || "—"),
+            value: rate,
+            text: rate + "%（" + formatNumber(item.videoCount) + "个）",
+          };
+        }));
+        addNotes(durationBox, "视频时长分布");
+
+        var publishBox = section("视频发布时间分布", "所选日期范围内视频发布时间分布。（*所显示时间为北京时间）");
+        var publishDesc = publishBox.querySelector(".title-desc");
+        if (publishDesc) publishDesc.innerHTML = '所选日期范围内视频发布时间分布。（<span class="red-point">*</span>所显示时间为北京时间）';
+        var publishItems = sections["video-distribution"] && Array.isArray(sections["video-distribution"].items)
+          ? sections["video-distribution"].items
+          : Array.isArray(sections["video-distribution"]) ? sections["video-distribution"] : [];
+        mountSeries(publishBox, seriesPoints(publishItems), "bar", "#165DFF");
+        addNotes(publishBox, "视频发布时间分布");
+
+        currentGroup = fansWord(media) + "受众分析";
+        if (media !== "YouTube") {
+          var visitBox = section("主页访问人数", "所选日期范围内，主页访问人数。");
+          mountSeries(visitBox, seriesPoints(sections["homepage-visit"]), "bar", "#0FC6C2");
+          addNotes(visitBox, "主页访问");
+        }
+
+        var fansBox = section("总" + fansWord(media) + "数", "所选日期范围内，总" + fansWord(media) + "数变化。");
+        mountSeries(fansBox, seriesPoints(sections["fans-trend"]), "bar", "#165DFF");
+        addNotes(fansBox, "粉丝趋势");
+
+        var newFansBox = section("新增" + fansWord(media) + "数", "所选日期范围内，新增" + fansWord(media) + "数变化。");
+        mountSeries(newFansBox, seriesPoints(sections["new-fans-trend"]), "bar", "#165DFF");
+        addNotes(newFansBox, "新增粉丝趋势");
+
+        var fans = sections["fans-analysis"] && typeof sections["fans-analysis"] === "object" ? sections["fans-analysis"] : {};
+        var genderName = { Male: "男性", Female: "女性", Other: "其他" };
+        var genderColor = { Male: "#165dff", Female: "#0fc6c2", Other: "#ff7d00" };
+        var genderBox = section(fansWord(media) + "性别比例", "所选账号的" + fansWord(media) + "性别构成。");
+        mountPie(genderBox, (Array.isArray(fans.genderGroup) ? fans.genderGroup : []).map(function (item) {
+          return {
+            name: genderName[item.name] || String(item.name || "—"),
+            value: Number(item.value) || 0,
+            text: (Number(item.value) || 0) + "%",
+            color: genderColor[item.name] || "#165dff",
+          };
+        }));
+        addNotes(genderBox, "粉丝画像");
+
+        if (media !== "TikTokBusinessAccount") {
+          var ageBox = section(fansWord(media) + "年龄段分布", "所选账号的" + fansWord(media) + "年龄构成。");
+          mountShareBars(ageBox, (Array.isArray(fans.ageGroup) ? fans.ageGroup : []).map(function (item) {
+            return {
+              name: String(item.name || "—"),
+              value: Number(item.value) || 0,
+              text: (Number(item.value) || 0) + "%",
+            };
+          }));
+        }
+
+        var countries = Array.isArray(fans.majorContryGroup) ? fans.majorContryGroup : [];
+        countries = countries.filter(function (item) { return Number(item && item.value) > 0; }).slice(0, 10);
+        var countryBox = section("国家/地区分布", "所选账号的" + fansWord(media) + "国家与地区构成。");
+        mountShareBars(countryBox, countries.map(function (item) {
+          return {
+            name: String(item.name || "—").split("/")[0],
+            value: Number(item.value) || 0,
+            text: (Number(item.value) || 0) + "%",
+          };
+        }));
+
+        currentGroup = "互动情况分析";
+        var commentBox = section("评论数量", "所选日期范围内的评论数量变化。");
+        var comment = sections["comment-trend"] && typeof sections["comment-trend"] === "object" ? sections["comment-trend"] : {};
+        if (comment.currentPeriodCount != null || comment.previousPeriodCount != null) {
+          commentBox.appendChild(el(
+            "p",
+            "chart-note",
+            "本期 " + formatNumber(comment.currentPeriodCount) + "，上期 " + formatNumber(comment.previousPeriodCount) + "，环比 " + ratioText(comment.amountOfIncrease),
+          ));
+        }
+        mountSeries(commentBox, seriesPoints(comment.trends), "bar", "#FF8A16");
+        addNotes(commentBox, "评论趋势");
+
+        var wordBox = section("评论热词Top10", "从已发布视频评论中提取的热词，出现频率越高，字号显示越大。");
+        var words = Array.isArray(sections["hot-comment-word"]) ? sections["hot-comment-word"] : [];
+        mountCloud(wordBox, words.filter(function (item) {
+          return item && item.word;
+        }).slice(0, 10).map(function (item) {
+          return { name: String(item.word), value: Number(item.count) || 0, text: formatNumber(item.count) };
+        }), "#FF8A16");
+        addNotes(wordBox, "热门评论词");
+
+        var topBox = section("评论列表详情", "展示最新十条评论详情。");
+        var comments = Array.isArray(sections["comment-top10"]) ? sections["comment-top10"] : [];
+        addTable(
+          topBox,
+          ["用户", "时间", "内容"],
+          comments.slice(0, 10).map(function (item) {
+            var row = item || {};
+            var time = row.createTime ? axisLabel(new Date(Number(row.createTime) * 1000).toISOString().slice(0, 10)) : "—";
+            return [
+              String(row.commentUserName || "—"),
+              time,
+              String(row.content || "—"),
+            ];
+          }),
+        );
+        addNotes(topBox, "评论 Top10");
+        renderSheets();
+      })();
+    </script>
+  </body>
+</html>

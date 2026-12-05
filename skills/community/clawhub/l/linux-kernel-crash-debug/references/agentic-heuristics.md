@@ -8,10 +8,10 @@ Interactive commands (like a plain `crash` session REPL) will cause the Agent's 
 **Mandate:** Always use the provided `scripts/agent-crash.sh` wrapper script instead of calling `crash` directly.
 ```bash
 # General Syntax
-./scripts/agent-crash.sh -k /path/to/vmlinux -c /path/to/vmcore <macro_or_command>
+bash "$SKILL_DIR/scripts/agent-crash.sh" -k /path/to/vmlinux -c /path/to/vmcore <macro_or_command>
 
 # Example: bounded offline memory read
-./scripts/agent-crash.sh -k vmlinux -c vmcore read-memory ffff880123456789 128
+bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore read-memory ffff880123456789 128
 ```
 
 Before interpreting output, follow `evidence-first-workflow.md`: record dump
@@ -23,9 +23,14 @@ Nonzero crash/timeout process statuses are propagated with bounded diagnostics.
 A zero exit status alone does not prove command-level success: inspect errors
 and warnings, and keep unreadable or missing evidence unknown.
 
-## 2. Upstream Verification (The Hacker Instinct)
-Before diving into assembly, a seasoned kernel developer checks for known fixes.
-- If `scripts/agent-crash.sh -k vmlinux -c vmcore triage` reveals a `kernel BUG at fs/pipe.c:120!`, the Agent should parse the signature and first sanitize the signature (remove hostnames, customer identifiers, paths, addresses, credentials, and proprietary modules), then search official upstream sources or use local `git grep` on the Linux kernel to see if this has already been fixed. A matching report is a candidate; compare the affected code and build before applying its conclusion.
+## 2. Local Upstream Verification
+
+If `triage` reports a `kernel BUG at fs/pipe.c:120!`, use `git grep` or
+`git log` in a trusted local kernel checkout to locate the assertion and
+changes to it. Compare the code path and build before treating a matching
+record as a candidate fix. If you lack the matching source or history, state
+which file, release, or commit needs checking and continue with the evidence
+on hand. Follow the [offline evidence rules](evidence-first-workflow.md#8-phase-e--known-fix-and-regression-verification).
 
 ## 3. High-Level Macro Workflows (1:1 Case Mapping)
 
@@ -71,9 +76,9 @@ When inspecting a corrupted pointer or structure:
 
 ## 6. Fallback Strategy
 If high-level macros leave an evidence gap, use only the wrapper's restricted primitives:
-- `./scripts/agent-crash.sh -k vmlinux -c vmcore read-memory <hex-address> <count>` (1..256 words).
-- `./scripts/agent-crash.sh -k vmlinux -c vmcore backtrace <numeric-pid>`.
-- `./scripts/agent-crash.sh -k vmlinux -c vmcore disassemble <kernel-symbol>`.
+- `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore read-memory <hex-address> <count>` (1..256 words).
+- `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore backtrace <numeric-pid>`.
+- `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore disassemble <kernel-symbol>`.
 
 The unrestricted `run` operation is removed. Do not bypass this boundary with direct crash/GDB input, shell escapes, command files, or extensions. For an unsupported operation such as structure-list traversal, document the missing evidence and hand the exact offline query to an authorized human. Both files must be readable regular files; use an unprivileged account without local/home `.gdbinit`. Keep dumps and output protected. Timeout/truncation are resource limits, not an OS sandbox.
 

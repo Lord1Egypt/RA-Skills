@@ -223,3 +223,30 @@
 ## 地区
 
 地区编号与规范完整名称统一见 `area.json`；使用本地 `area` 解析一个或多个地区，仅 `resolved` 的参数可查询。调用规则见 [地区](../SKILL.md#地区)。
+
+## 积分消耗类型
+
+用于 points-consumption / points-details 的 capabilityCodes，字符串枚举数组，最多20项；不含积分权益查询。
+
+| 编码 | 名称 |
+| --- | --- |
+| `BID_SEARCH` | 标讯搜索 |
+| `BID_DETAIL` | 标讯详情 |
+| `SEARCH_COMPANY` | 公司搜索 |
+| `BID_FULL_TEXT` | 标讯正文 |
+| `BID_ATTACHMENTS` | 标讯附件 |
+| `BID_TIMELINE` | 项目进展时间线 |
+| `PUBLIC_BID_DETAIL` | 标讯可视化页面 |
+| `SOURCE_URL` | 公告原文链接 |
+| `PURCHASE_SEARCH` | 采购意向搜索 |
+| `PURCHASE_DETAIL` | 采购意向详情 |
+| `EXPIRING_SEARCH` | 临期项目搜索 |
+| `EXPIRING_DETAIL` | 临期项目详情 |
+| `ENTERPRISE_BUSINESS_INFO` | 企业工商信息 |
+| `ENTERPRISE_PARTNERS` | 企业合作供应商 |
+| `ENTERPRISE_AREA_DISTRIBUTION` | 企业采购地区分布 |
+| `ENTERPRISE_PRINCIPALS` | 企业合作甲方 |
+| `ENTERPRISE_WINNING_AREA_DISTRIBUTION` | 企业中标地区分布 |
+| `ENTERPRISE_CO_BIDDER_COMPETITORS` | 企业同项目竞标对手 |
+| `ENTERPRISE_POTENTIAL_COMPETITORS` | 企业潜在竞争对手 |
+| `ENTERPRISE_CONTACTS` | 企业联系电话 |

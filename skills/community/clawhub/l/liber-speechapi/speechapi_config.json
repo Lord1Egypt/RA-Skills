@@ -1,13 +1,13 @@
 {
     "asr": {
-        "language": "zh",
+        "language": "default",
         "task": "transcribe",
         "model": "default",
         "options": {}
     },
     "tts": {
         "model": "multilingual_v3",
-        "language": "zh",
+        "language": "default",
         "format": "wav",
         "audio_prompt_path": "default",
         "options": {}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Setup auto-respawn — install Node.js dependencies and tsx
-# Usage: ./setup.sh
+# Usage: bash setup.sh
 # Run this after `clawhub install` (the CLI doesn't execute install steps automatically)
 
 set -euo pipefail
@@ -36,9 +36,15 @@ fi
 echo "✓ Using $PKG_MANAGER"
 echo ""
 
-# Install dependencies
+# Install runtime dependencies. With npm, install exactly what the committed
+# lockfile pins: resolving the tree afresh breaks whenever an upstream release
+# trips npm's resolver.
 echo "Installing dependencies..."
-(cd "$SCRIPT_DIR" && "$PKG_MANAGER" install)
+if [[ "$PKG_MANAGER" == "npm" && -f "$SCRIPT_DIR/package-lock.json" ]]; then
+  (cd "$SCRIPT_DIR" && npm ci --omit=dev)
+else
+  (cd "$SCRIPT_DIR" && "$PKG_MANAGER" install)
+fi
 echo ""
 
 # Generate passphrase if not already set

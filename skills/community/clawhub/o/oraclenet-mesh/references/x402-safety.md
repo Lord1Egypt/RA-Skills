@@ -1,8 +1,14 @@
 # x402 payment safety
 
 Rules for the paid side of OracleNet. The short form: **discovery is free, a 402
-is a question, and money moves only when a human or an explicitly budgeted
-policy said it may.**
+is a question whose request body still reaches ToolOracle, and money moves only
+when a human or an explicitly budgeted policy said it may.**
+
+Paid access is **x402 v2 over plain HTTP** at `https://tooloracle.io/v2/<route>`.
+The authoritative list of what can be bought is `endpoints[]` with
+`status: "live"` in `https://tooloracle.io/.well-known/x402`. MCP tools are not
+purchasable. Legacy x402 v1 is disabled: `/x402/<oracle>/mcp/` is not purchasable
+and the `X-PAYMENT` header is not accepted. This skill ships no payment code.
 
 ## 1. Free discovery comes first, always
 
@@ -10,48 +16,80 @@ Before any metered call:
 
 - `POST /handshake` — free
 - `GET /.well-known/*` — free
-- `tools/list` on the free `<oracle>/mcp/` route — free
-- `tools/call` on the free route — free, and it returns real data
-- `tools/call` on the metered route **without** a payment header — free, returns
-  the 402 quote
+- `tools/list` on the `<oracle>/mcp/` route — free, and it gives every tool's
+  class (`FREE`, `PAID`, `HOLD`)
+- `tools/call` of a `FREE` tool — free, and it returns real data
+- `POST` to a live `/v2` route **without** a payment header — not charged,
+  returns the 402 quote, **but transmits the request body to ToolOracle** (§2a)
 
 Everything you need to make a decision is in that list. There is no reason to
 pay in order to find out what something costs.
 
+## 2a. Price preview versus quote request: what leaves the machine
+
+Not being charged and not sharing data are different things.
+
+- **Local price preview:** `GET https://tooloracle.io/.well-known/x402` and read
+  `endpoints[].price`. No task data is transmitted; ToolOracle only sees the GET
+  request and its metadata (for example your IP address). Use it first.
+- **External quote request:** an unpaid `POST https://tooloracle.io/v2/<route>`.
+  - **Transmitted:** the request body (exactly the documented input fields of the
+    route; for `cve_lookup` one CVE identifier) plus the `Content-Type` and
+    `User-Agent` headers and request metadata.
+  - **Recipient:** ToolOracle (`tooloracle.io`), the operator of the route. It may
+    log the request.
+  - **Purpose:** to compute the authoritative x402 v2 payment requirements for
+    that exact call.
+  - **Never include:** secrets, credentials, personal data, confidential business
+    details, wallet material, the user's message, the routing intent, or any field
+    the route does not document.
+  - **Authorisation:** if the input is not a public identifier, or you are not sure
+    it may be shared, ask the principal before sending the quote request. Without
+    that approval, report the previewed price and stop.
+
 ## 2. A 402 is a price quote, not an error
 
 HTTP 402 means "here is what this costs". It is the intended, healthy response
-to an unpaid metered call. Do not log it as a failure, do not retry it, and do
-not treat it as a transient condition.
+to an unpaid call of a paid `/v2` route. Do not log it as a failure, do not retry
+it, and do not treat it as a transient condition.
 
-A real challenge, observed live:
+A real x402 v2 challenge, observed live on 2026-12-01 (descriptions shortened):
 
 ```
 HTTP/2 402
-x-payment-required: true
-www-authenticate: x402 scheme="USDC" network="base" amount_usd="0.03"
+content-type: application/json; charset=utf-8
+access-control-expose-headers: PAYMENT-REQUIRED
+payment-required: <base64 JSON with the same requirements as the body>
 ```
 
 ```json
 {
   "x402Version": 2,
+  "resource": {
+    "url": "https://tooloracle.io/v2/cve_lookup",
+    "method": "POST",
+    "mimeType": "application/json"
+  },
   "accepts": [{
     "scheme": "exact",
     "network": "eip155:8453",
-    "amount": "30000",
-    "maxAmountRequired": "30000",
-    "price": "$0.03",
-    "resource": "https://tooloracle.io/x402/xrpl/mcp/",
-    "payTo": "0x11f591C3496C0632e7B173184f5Bc71dC941125D",
+    "amount": "5000",
+    "maxAmountRequired": "5000",
+    "price": "$0.005",
+    "resource": "https://tooloracle.io/v2/cve_lookup",
+    "method": "POST",
+    "payTo": "0x11f5…125D (compare with payTo in /.well-known/x402)",
     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-    "maxTimeoutSeconds": 300
-  }]
+    "maxTimeoutSeconds": 300,
+    "extra": {"name": "USD Coin", "version": "2"}
+  }],
+  "error": "Use POST with payment payload. See accepts[].method."
 }
 ```
 
 Read `price` for humans and `amount` for machines. `amount` is in the asset's
-atomic units — USDC has 6 decimals, so `30000` is `$0.03`. **Do not confuse the
-two.** Treating `30000` as dollars overpays by a factor of a million.
+smallest denomination — USDC has 6 decimals, so `5000` is `$0.005`. **Do not
+confuse the two.** Treating `5000` as dollars overpays by a factor of a million.
 
 ## 3. The 402 challenge is the only authoritative price
 
@@ -61,20 +99,15 @@ do not always agree:
 | Source | Trustworthy? |
 |---|---|
 | `agent.json → pricing_range_usd` | orientation only — a range across the whole mesh |
-| `pricing.json → common_baseline_usd` | explicitly "not a contractual guarantee"; per-tool overrides apply |
-| `tools/list → x402_price_usd` | **unreliable — see below** |
+| `pricing.json` | general policy, explicitly not a contractual guarantee |
+| `/.well-known/x402 → endpoints[].price` | which routes are for sale and roughly what they cost |
+| price annotations in `tools/list` or legacy documents | **not a quote** |
 | **the 402 challenge** | **authoritative for that call, at that moment** |
 
-Observed live on one product route, all three at once:
-
-- a tool listed in `tools/list` **with** `x402_price_usd: "$0.01"` was not
-  callable at all — HTTP 400 `X402_UNKNOWN_TOOL`;
-- a tool listed **without** any price annotation cost **$0.03** when called;
-- a tool advertised as a free alternative in that error response did not exist
-  either.
-
-So: a price in `tools/list` is not a quote, and a tool appearing in `tools/list`
-is not proof it is callable on that route. Get the 402.
+A tool appearing in `tools/list` is not proof it is callable (`HOLD` tools are
+listed but return `tool_unavailable`), and a price written anywhere except the
+402 challenge is not a quote. Before paying, get the 402, with a quote request
+that follows §2a.
 
 ## 4. Check the chain and the asset, not just the number
 
@@ -86,8 +119,7 @@ Before authorising, confirm from the challenge:
 - `scheme` is `exact`
 - `maxTimeoutSeconds` has not elapsed by the time you would pay
 
-USDC-on-Base is the live settlement path for OracleNet — that is verified, not
-assumed. But verify it **per challenge** anyway: a challenge naming a different
+USDC-on-Base via x402 v2 is the live settlement path for the `/v2` routes. But verify it **per challenge** anyway: a challenge naming a different
 chain, a different asset contract, or an unexpected `payTo` is a stop condition,
 not a rounding detail.
 
@@ -107,7 +139,8 @@ not a rounding detail.
 
 ## 6. Never pay without explicit authority
 
-Required before sending an `X-PAYMENT` header:
+Required before the principal's x402 v2 client sends a `PAYMENT-SIGNATURE`
+header (the legacy `X-PAYMENT` header is not accepted on `/v2` routes):
 
 1. An explicit instruction covering payment, from the calling principal.
 2. A stated maximum amount.
@@ -118,9 +151,21 @@ data and this is the only way to get it" is not authorisation.
 
 ## 7. After settlement
 
-- Check the response for the delivered result **and** for the settlement fields
-  the gateway returns (for example an amount charged and a remaining balance).
+- Check the response for the delivered result **and** for the settlement
+  evidence: the `PAYMENT-RESPONSE` header carries the settlement transaction,
+  the `x-t82-receipt` header an Ed25519 payment receipt (key:
+  `https://tooloracle.io/v2/_t82/receipt-key`).
 - Record the transaction reference in `provenance`.
+- The receipt can be checked with the free **offline** verifier documented at
+  `https://tooloracle.io/docs/receipt-verify/` (`receipt_verify`). It runs on the
+  principal's machine; it is not an HTTP verification API and not an MCP tool.
+  Running it is the principal's decision. `VALID` proves the signature and the
+  binding to the kept body only. It does not prove that the key is still
+  trusted or unrevoked (no revocation list is published), and it does not prove
+  settlement. `UNKNOWN` (exit code 2) is never `VALID`. If the receipt was not
+  verified, report it as present but not verified.
+- A failed or refused call answers non-2xx and is not settled; such error
+  bodies may carry `"settled": false`.
 - Payment settling is not the same as the result being correct. Apply the same
   verification rules as for a free call — see `verification.md`.
 
@@ -142,21 +187,26 @@ The only safe automatic action after an ambiguous settlement is **none**.
 - Never execute a production payment in a test, a smoke run, or CI.
 - The bundled `smoke_test.py` performs no payment in any mode and has no code
   path that sends a payment header.
-- To exercise the paid path safely, call a metered tool **without** a payment
+- To exercise the paid path safely, POST a **public test input** (for example
+  `{"cve_id": "CVE-2021-44228"}`) to a live `/v2` route **without** a payment
   header and assert you got a 402 with a well-formed `accepts[]`. That tests the
-  whole quote flow and costs nothing.
+  whole quote flow and is not charged. Never use real user or customer data as
+  test input: the body is transmitted (§2a).
 - Never place a private key, wallet seed, or funded credential in a test fixture,
   an environment variable used by CI, or a skill argument.
 
 ## 10. Quick checklist
 
-Before sending `X-PAYMENT`:
+Before any `PAYMENT-SIGNATURE` is sent:
 
 - [ ] Free route checked first, and it cannot serve this
+- [ ] The route is listed `live` in `/.well-known/x402` (local price preview)
+- [ ] The quote request carried only the documented input, and that input was
+      a public identifier or its disclosure was approved (§2a)
 - [ ] 402 challenge obtained and read
 - [ ] `network` is Base mainnet, `asset` is the expected USDC contract
 - [ ] `payTo` matches the published discovery surfaces
-- [ ] `amount` converted from atomic units correctly
+- [ ] `amount` converted from the asset's 6 decimals correctly
 - [ ] Price shown to the calling principal
 - [ ] Explicit authorisation given for this call
 - [ ] Quoted price is within the stated budget

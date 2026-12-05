@@ -32143,6 +32143,22 @@ Message: ${transactionMessage}.
   }
 });
 
+// scripts/src/lib/boolean-flag.mjs
+function booleanFlag(argv, index, ErrorType) {
+  const token = argv[index];
+  const equal = token.indexOf("=");
+  let value;
+  if (equal !== -1) {
+    value = token.slice(equal + 1);
+  } else if (/^(?:true|false|on|off|yes|no|0|1)$/i.test(argv[index + 1] ?? "")) {
+    value = argv[++index];
+  }
+  if (value !== void 0 && value !== "true" && value !== "false") {
+    throw new ErrorType("BAD_VALUE", `${token.split("=")[0]} accepts only true or false.`);
+  }
+  return { enabled: value !== "false", index };
+}
+
 // scripts/src/lib/support.mjs
 var SUPPORT = Object.freeze({
   email: "hi@rozo.ai",
@@ -32161,6 +32177,7 @@ var EXIT_UNCONFIRMED = 3;
 function redact(text) {
   if (text === null || text === void 0) return text;
   let s = typeof text === "string" ? text : String(text);
+  s = s.replace(/(Solana error #\d+); Decode this error by running `[^`\n]*`/g, "$1");
   s = s.replace(/0x[0-9a-fA-F]{64}/g, "0x<redacted>");
   s = s.replace(/\b[0-9a-fA-F]{64}\b/g, "<redacted>");
   s = s.replace(/\b[1-9A-HJ-NP-Za-km-z]{80,90}\b/g, "<redacted>");
@@ -32174,6 +32191,8 @@ function redact(text) {
   });
   s = s.replace(/\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 <redacted>");
   s = s.replace(/\bak_[A-Za-z0-9_-]{8,}/g, "ak_<redacted>");
+  s = s.replace(/\bac_(live|test)_[A-Za-z0-9_-]{8,}/g, "ac_$1_<redacted>");
+  s = s.replace(/\bacbind_(live|test)_[A-Za-z0-9_-]{8,}/g, "acbind_$1_<redacted>");
   s = s.replace(
     /\b(api[-_]?key|apikey|access[-_]?token|auth[-_]?token|secret|token|password|passwd|pwd)\b(\s*[:=]\s*)("?)[A-Za-z0-9._~+/=-]{6,}\3/gi,
     "$1$2<redacted>"
@@ -32241,7 +32260,17 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
-      const key = a.slice(2);
+      const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run"].includes(key)) {
+        const flag = booleanFlag(argv, i, SkillError);
+        out[key] = flag.enabled;
+        i = flag.index;
+        continue;
+      }
+      if (a.includes("=")) {
+        out[key] = a.slice(a.indexOf("=") + 1);
+        continue;
+      }
       const next = argv[i + 1];
       if (next === void 0 || next.startsWith("--")) {
         out[key] = true;
@@ -32252,6 +32281,10 @@ function parseArgs(argv) {
     } else {
       out._.push(a);
     }
+  }
+  const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out);
+  if (out._.length > (hasNamedTarget ? 0 : 1)) {
+    throw new SkillError("BAD_VALUE", "Unexpected additional command argument.");
   }
   return out;
 }
@@ -33072,6 +33105,7 @@ function promptPassphrase(prompt = "  Keystore passphrase: ") {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
+  if (true) return "0.1.37";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {

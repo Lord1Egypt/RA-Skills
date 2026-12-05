@@ -127,7 +127,9 @@ class PurchaseMatchScopesTests(unittest.TestCase):
     def test_invalid_refine_leaves_original_snapshot_unchanged(self):
         snapshot = self.seed([2])
         before = copy.deepcopy(r.load_snapshot(snapshot['session_id'], snapshot['result_set_id']))
-        for scopes in INVALID:
+        # None clears the filter in refine; its successful request and preserved
+        # filters/page size are covered by test_announcement_access.py.
+        for scopes in (value for value in INVALID if value is not None):
             with self.subTest(scopes=scopes):
                 result, calls = self.call(['refine', *self.ref(snapshot), '--query-json', json.dumps({'matchScopes': scopes})])
                 self.assert_blocked(result, calls)

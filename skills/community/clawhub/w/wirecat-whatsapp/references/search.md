@@ -5,6 +5,9 @@ the previous answer.
 
 ## Search
 
+When `wcat` is installed, `wcat search all '<a few words>' --compact` comes first: it searches WhatsApp together with
+every other source. What follows is wa's own search, for when wcat is missing or the owner asks for wa alone.
+
 - **Start with `wa personal search messages`**: the WhatsApp messages on this machine. For a natural question or
   uncertain wording, use
   `wa personal search messages 'deposit paid?' --discover`; inspect the messages, not the first score.

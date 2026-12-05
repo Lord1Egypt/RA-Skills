@@ -1,6 +1,6 @@
 # 错误码参考
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/errors.md`；源码版本 0.3.9，提交 `c8cc5ff89a1f`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/errors.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 错误码是 Flydb 的稳定契约。CLI 会将异常映射为退出码，自动化系统可按错误码分类处理；消息中的脚本名、语句序号和行号用于定位问题。`--json` 模式下错误码进入 `error.code` 字段，schema 见 [JSON 输出参考](json-output.md)。
 
@@ -54,3 +54,5 @@
 | `3` | 锁冲突或锁超时 |
 | `4` | 配置错误 |
 | `5` | 用户中断（SIGINT；`--json` 下不保证输出信封） |
+
+在线服务命令 `remote` 使用相同的退出码范围。服务拒绝参数、身份或修订时返回 4，网络或一般任务错误返回 1，远程校验任务失败或写入后的核验未通过返回 2，等待超时返回 1 并保留任务编号。

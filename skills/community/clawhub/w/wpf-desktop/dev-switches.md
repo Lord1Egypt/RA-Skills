@@ -108,10 +108,12 @@ void Shot(string name, Func<Window> make, Action<Window>? tweak = null)
 
 ### 截图的盲区
 
-布局与 DPI 验收使用产品支持的最小工作区、混合缩放副屏、长译文与 RTL、深浅主题，并构造受影响的条件性字段状态；切换显示器或窗口形态后复验。
+按本机 `desktop-app-style` 选择改动对应的窗口验收场景。WPF 的 DPI 与布局检查还要覆盖受影响的混合缩放副屏、RTL 和条件性字段。切换显示器或窗口形态后复验。
 
 - harness 设置 `w.MaxHeight` 会掩盖应用缺少运行时封顶的问题。另走正常开窗路径，覆盖显示器探测成功与失败。
 - `RenderTargetBitmap` / `PrintWindow` 能画出屏外内容；PNG 完整不证明可点击。将主按钮的屏幕 rect 与所在显示器的 `rcWork` 比较，确认标题栏和操作区可达。
+- 窄窗跨 DPI 复验用实际显示缩放，例如 100% 和受支持的 200%。每次记录窗口的 `ActualWidth` / `ActualHeight`、`VisualTreeHelper.GetDpi` 和该屏幕的 `rcWork`。排查原生命中或窗口边界时，可另用 `GetDpiForWindow` 核对 HWND 的 DPI。相同的外窗 DIP 尺寸也要逐档确认内容区实际布局。
+- 打开会占用空间的工具栏、查找替换或条件字段，测量正文或编辑区实际可见高度，再检查可见行数、滚动及关键按钮能否操作。报告每个已测缩放和窗口状态，注明未测项。
 - 源码扫描只是线索，需结合绑定、祖先约束与实际布局，不能只匹配辅助函数名或按截图数量判断覆盖。
 
 布局修法见 [小屏对话框](pitfalls.md#对话框在小屏上确定按钮跑到任务栏底下)和[长译文控件](pitfalls.md#德语界面上控件被挤没)。
@@ -149,6 +151,12 @@ ReleaseDC(IntPtr.Zero, dc);
 ```
 
 对照 `SHOW` 和 `ContentRendered` 时间戳，定位白帧发生的阶段。优先在应用进程内布置探针；外部屏幕采样需确认目标窗口确实可见，避免采到遮挡窗口。查询 GDI 对象时检查 `GetObject` 的返回值，跨进程查询失败不能把未写入的结构体当成有效结果。
+
+## 键盘焦点探针
+
+首次从窗口进入焦点链，后续从当前聚焦元素调用 `MoveFocus`。按到达顺序记录焦点，遇到循环、离开目标窗口或无法继续时停止。用已知包含多个 Tab 停靠点的窗口自检，确认探针能到达第二站及后续站点。离屏窗口未能取得键盘焦点时，标记顺序未测得，视觉树扫描只提供结构信息。
+
+导出 TSV 时，让表头独占一行，并按列定义重新解析结果。检查首条数据未与表头粘连，且能读出实际遍历的停靠点顺序。
 
 ## 从外部驱动 UI 做验证
 
@@ -207,7 +215,7 @@ VSTest 示例：
 dotnet test tests/Xxx.Core.Tests -c Release --logger "trx;LogFileName=results.trx"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 [xml]$result = Get-Content tests/Xxx.Core.Tests/TestResults/results.trx
-if ([int]$result.TestRun.ResultSummary.Counters.total -lt 1) { throw 'No tests discovered' }
+if ([int]$result.TestRun.ResultSummary.Counters.executed -lt 1) { throw 'No tests executed' }
 ```
 
 检查运行是否完整结束及错误／跳过原因；宿主初始化失败可能使部分测试未执行，即使失败数为零也不能判绿。需要前台的真实发键测试抢不到前台时记为跳过；窗口构造或离屏截图不替代接收端验证。
@@ -219,6 +227,10 @@ if ([int]$result.TestRun.ResultSummary.Counters.total -lt 1) { throw 'No tests d
 若 XAML 在测试里报图标或字典资源找不到，而应用内正常，先检查相对 pack URI 的解析程序集。测试入口程序集与应用程序集不同；可使用明确的 `/Assembly;component/...` 引用，或在测试项目以相同资源路径链接已有资源。不要生成另一份图标掩盖路径问题，也不要为了加载资源启动完整生产 App 的自启、钩子与配置流程。
 
 测试编辑器要走真实保存路径，再把结果写到隔离文件并重读。复制、嵌套排序等变更同时验证结构关系和执行轨迹，单纯断言列表长度看不出父引用错位。共享模型被另一个入口修改时，还要检查已经构造的行 ViewModel 是否更新。
+
+## 设置回归：回填与保存
+
+修改设置页的初始化、绑定、刷新或保存时，逐项核对保存入口读取的控件或属性都有对应的回填。回归用隔离配置预置至少一个非默认值，例如已开启的「启动时检查更新」。打开真实设置页，验证其显示，只改另一项并触发正常保存，再从磁盘重读，确认两项都符合预期。应用有异步回填时，在编辑期间完成一次回读，确认回读只更新自己的字段，保留用户正在编辑的值。自启另见[设置页与状态回读](startup.md#设置页与状态回读)。
 
 ## 多语言资源：检查承诺完整翻译的语种
 

@@ -2,6 +2,8 @@
 
 These rules were verified on Cua Driver 0.52.1 (rechecked on 0.53.0), Ubuntu 24.04 XFCE on Xorg, from 2026-11-15 to 2026-11-18. Where they differ from Cua Driver's general skill pack, these win: that pack is written for a user's own machine. Browser choice, Chrome and page-level mode: [BROWSER.md](BROWSER.md). Inkscape, Audacity, Kdenlive, games and other added apps: [EXTRA-APPS.md](EXTRA-APPS.md).
 
+**Which notes:** `health_report` says which system the computer runs. On an **Ubuntu** computer, this file. On a **macOS** computer, [MACOS-DESKTOP.md](MACOS-DESKTOP.md) first: Reading, Acting, Pixels, the error table and Verifying below hold there too (the driver and the hub are the same), and the rest of this file (the desktop, the apps) is Ubuntu's.
+
 ## The desktop
 
 - **Screen and layout.** One display, 1920×1080. The XFCE panel runs across the top (27 px) and a launcher dock sits at the bottom.
@@ -186,6 +188,11 @@ End each task, and each checkpoint that matters, with the cheapest check that pr
   - Thunar runs as a daemon the driver didn't start, so `kill_app` refuses it.
 - **xfce4-terminal:** its text isn't in the tree. Read command output with `metacomputer sh`, or from a screenshot.
 - **Closing apps.** Prefer each app's own Close or Quit control. Use `kill_app` only if the app is stuck.
+
+### macOS
+
+A macOS computer's notes are their own file: [MACOS-DESKTOP.md](MACOS-DESKTOP.md) (Safari, TextEdit, Finder, Cmd
+shortcuts, menus with the app in front, which apps the driver can end, its owner's approvals, what's off-limits).
 
 ## Recording and evidence
 

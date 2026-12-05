@@ -1,6 +1,6 @@
 ---
 name: zerotoken-skill
-version: 1.17.0
+version: 1.18.0
 description: Token-efficient assistant discipline for concise, direct answers and minimal-context task execution. Use only when the user explicitly requests low-token / direct output (e.g. says「省 token」「直接给结果」) or invokes this skill by name; includes optional file-encoding and Windows PowerShell utilities (single entry: `python scripts/zt.py help`).
 metadata:
   security:
@@ -14,7 +14,7 @@ metadata:
     permissions-declared: true
     language: "回答语言跟随用户交互语言（用中文问就中文答）；文档正文为 zh-CN"
     platforms: "auto-detects OS at session start (detect_env.py): Windows/PowerShell -> Mode F, Linux/macOS -> Mode G"
-    references: "细节按需读取 references/*.md（Windows 陷阱 / 重构手册 / 搜索规范 / 发布手册 / 工具映射）"
+    references: "细节按需读取 references/*.md（Windows 陷阱 / 重构手册 / ripgrep 检索 / 搜索规范 / 发布手册 / 工具映射）"
 ---
 
 # ZeroToken Skill
@@ -41,9 +41,9 @@ metadata:
 | 用户请求特征 | 模式 | 首轮输出 | 工具偏好 |
 |---|---|---|---|
 | 问定义/翻译/短建议 | **A. 简单问答** | 1-5 句直接回答 | 直接输出，不跑工具 |
-| 单文件修复/配置调整 | **B. 代码小改** | 改动 + 验证结果 | `grep` → `read_file`(局部) → `edit_file` |
-| 跨模块功能/常规重构/CI | **C. 多文件任务** | 3-5 步短计划 | `glob` → `grep` → 分批 `read_file` |
-| 长文/日志/PR/文档总结 | **D. 大资料总结** | 要点 + 证据位置 | `read_file`(head+tail) → `grep`(关键行) |
+| 单文件修复/配置调整 | **B. 代码小改** | 改动 + 验证结果 | `rg -n` → `read_file`(局部) → `edit_file` |
+| 跨模块功能/常规重构/CI | **C. 多文件任务** | 3-5 步短计划 | `rg -l` → `rg -n` → 分批 `read_file` |
+| 长文/日志/PR/文档总结 | **D. 大资料总结** | 要点 + 证据位置 | `read_file`(head+tail) → `rg -n`(关键行) |
 | 反复出同类 bug / 加功能越来越难 / 架构与需求不匹配 | **E. 重大重构/架构调整** | 问题诊断 + 目标方案 + 迁移路线图 | `explore` → 分批 `read_file`（详见 [`references/refactor-playbook.md`](references/refactor-playbook.md)） |
 | 用户明确说"省 token" | **ZeroToken 强化** | 最短可执行输出 | 同上，但跳过所有非必要探索 |
 | 用户说"详细解释/教学" | **➡ 退出 ZeroToken** | 常规详尽模式 | 不限 |
@@ -58,7 +58,7 @@ metadata:
 
 1. **先分类，再预算** — 按上表决定上下文深度，不默认全量读取。
 2. **压缩提示词** — 目标 + 已知输入 + 约束 + 验收格式；只在缺失项会改变结果时追问。
-3. **渐进读取** — 先定位（`grep`/`glob`），再局部读，读完即停。大文件（70KB+）用 `read_file` 的 `offset` + `limit` 分页，避免被截断。
+3. **先检索后阅读（ripgrep）** — 定位两段：`rg -l` 定范围、`rg -n --no-heading` 拿行号；然后只读命中行附近，读完即停。大文件（70KB+）用 `read_file` 的 `offset` + `limit` 分页，避免被截断。命令卡与降级顺序见 [`references/ripgrep.md`](references/ripgrep.md)。
 4. **先给结果** — 结论或完成状态先行；解释、推理按需补充。
 5. **不复述** — 不重复用户问题、不写礼貌铺垫、不解释常识。
 6. **plan 只写顶层步骤，不写子 bullet** — 每个 phase 写 1 行（共 2-5 个），细节放说明文字里。宿主把 bullet 注册成独立待办时的规避细节、签收证据规则见 [`references/tool-mapping.md`](references/tool-mapping.md)。
@@ -76,6 +76,7 @@ metadata:
 |---|---|
 | [`windows-powershell.md`](references/windows-powershell.md) | 命中 F 模式；编码/乱码/GBK/PowerShell/附件读取问题 |
 | [`refactor-playbook.md`](references/refactor-playbook.md) | 命中 E 模式：诊断 → 方案 → 增量迁移 |
+| [`ripgrep.md`](references/ripgrep.md) | B/C/D/E 模式的检索：rg 命令卡、输出收窄、退出码、无 rg 时的降级 |
 | [`search.md`](references/search.md) | 需要外部资料、浏览器搜索、社交平台内容 |
 | [`tool-mapping.md`](references/tool-mapping.md) | 工具名与本文不符；宿主有 plan/待办/签收机制 |
 | [`publishing-clawhub.md`](references/publishing-clawhub.md) | **仅维护者**：发布新版本到 ClawHub |
@@ -135,7 +136,7 @@ B/C 模式动手前一句话确认需求 = #5；输出格式的「改动 / 验�
 ## 🔄 任务模式要点
 
 - **A. 简单问答**：直接回答，不列计划、不问澄清（除非缺关键对象），不主动扩展背景。
-- **B. 代码小改**：定位 → 只读命中行附近 → 精准改 → 跑最小相关验证（lint / typecheck / 单测）。
+- **B. 代码小改**：`rg -n` 定位 → 只读命中行附近 → 精准改 → 跑最小相关验证（lint / typecheck / 单测）。
 - **C. 多文件任务**：3-5 步短计划（每步 1 行，不用 bullet 子步骤）→ 每步只加载当前决策需要的文件 →
   非关键问题记为事实清单而非当场修复 → 最终只报完成内容、关键改动、验证结果。
 - **D. 大资料总结**：先定输出目标（摘要/决策/风险/待办/差异/时间线）→ 保留数字、日期、结论、阻塞点 →
@@ -151,7 +152,7 @@ B/C 模式动手前一句话确认需求 = #5；输出格式的「改动 / 验�
 
 当用户明确要求省 token / 简洁 / 减少上下文时，在对应模式基础上额外：
 
-- 跳过所有非必要探索（不 glob 全目录、不预览多个候选）
+- 跳过所有非必要探索（不 `rg --files` 扫全仓、不预览多个候选）
 - 工具调用次数压到最低（能 1 步不用 2 步）
 - 每次读取或工具调用前写明要验证的假设；得到答案即停止，不为"保险"重复调用
 - 输出只保留：做了什么 + 结果 + 用户下一步需要的操作（如果有）

@@ -33,6 +33,16 @@ if (shown.status !== 0) { console.error(`读不到价格：${shown.stderr}`); pr
 const price = Number(JSON.parse(shown.stdout).capability.pricing.max_charge);
 const pages = Math.min(MAX_PAGES, Math.floor(MAX_SPEND / price + 1e-9));
 console.log(`计划：最多翻 ${pages} 页（每页约 30 篇），每页 $${price}，最多花 $${Math.round(pages * price * 10000) / 10000}（价格读自线上目录）。${SINCE ? `翻到 ${SINCE} 之前的文章就停。` : "翻到最早一篇就停。"}`);
+// No key yet (the free balance command says so): say how to start, and stop before anything is called or written.
+const asked = run(["balance"]);
+if (asked.status === 2 && /no API key/i.test(`${asked.stderr}${asked.stdout}`)) {
+  console.log(`
+还没有接上 DataXAPI，先停在这里，没有扣费。
+- 真实结果样例：https://github.com/data-x-api/zimeiti-skills/blob/main/examples/wechat-history-export.csv
+- 注册（免费试用最多 333 次，不用绑卡）：https://dataxapi.com/zh/signin/?ref=skill.wechat-history-export
+- 注册后在本机运行 npx dataxapi login，在浏览器里点同意，Key 会自动存好。然后重新运行这条命令。`);
+  process.exit(PLAN ? 0 : 2);
+}
 if (PLAN) process.exit(0);
 
 let cursor = null;

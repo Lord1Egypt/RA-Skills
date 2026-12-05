@@ -65,7 +65,13 @@ export function parseMemCardSpec(title) {
   if (reads.length) read_mbs = Math.max(...reads);
 
   return {
-    capacity_gb, bus, speed_class, uhs_class, video_class, app_class, read_mbs,
+    capacity_gb,
+    bus,
+    speed_class,
+    uhs_class,
+    video_class,
+    app_class,
+    read_mbs,
     tier: speedTier({ uhs_class, video_class, app_class, bus }),
   };
 }
@@ -80,14 +86,23 @@ export function speedTier({ uhs_class, video_class, app_class, bus }) {
   const v = video_class ?? 0;
   const u = uhs_class ?? 0;
   const a = app_class ?? 0;
-  if (bus === "UHS-II" || v >= 60) return { rank: 4, label: "V60+ / UHS-II", note: "Overkill for a Pi; for 6K/8K video capture" };
+  if (bus === "UHS-II" || v >= 60)
+    return { rank: 4, label: "V60+ / UHS-II", note: "Overkill for a Pi; for 6K/8K video capture" };
   if (v >= 30 || u >= 3) {
     return a >= 2
-      ? { rank: 3, label: "V30 · A2", note: "Fast sustained write AND high random IOPS — best for an OS disk" }
+      ? {
+          rank: 3,
+          label: "V30 · A2",
+          note: "Fast sustained write AND high random IOPS — best for an OS disk",
+        }
       : { rank: 2, label: "V30 / U3", note: "Fast sustained write; fine for 4K video" };
   }
   if (a >= 1 || u >= 1 || (video_class ?? 0) >= 10) {
-    return { rank: 1, label: "U1 / A1", note: "Everyday tier: fine for storage, modest for running an OS" };
+    return {
+      rank: 1,
+      label: "U1 / A1",
+      note: "Everyday tier: fine for storage, modest for running an OS",
+    };
   }
   return { rank: 0, label: "unmarked", note: "No class markings in the title — treat as unknown" };
 }

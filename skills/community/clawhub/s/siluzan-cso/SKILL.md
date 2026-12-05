@@ -5,7 +5,7 @@ description: >-
   (1) **文案生成与改稿**：选题、爆款拆解、新写成稿（公众号、小红书、**视频口播/字幕/配音/分镜脚本**、博客、改稿润色、评论区回复等）须走 `three-lib-content-workflow/content-writer.workflow.md`；**热点/资讯生成选题**见 `topic-selection.md`；**单轨 / 多轨**（多轨默认 2 篇、可增减，可主动推断）见 `multi-track.md`；**禁止**直接成稿或聊天润色。
   **视频脚本 vs 发布 Caption**：口播/字幕/分镜走 content-writer；上传发布框 Caption 走 `overseas-b2b-social-post`。
   (2) **人设管理**：运营账号人设卡（styleGuide）；反推/查询/保存。
-  (3) **发布与运营**（YouTube/TikTok/Instagram/LinkedIn/X/Facebook）：OAuth、**账号分组**、发布、任务/重试、upload、**extract-cover**、planning、报表。
+  (3) **发布与运营**（YouTube/TikTok/Instagram/LinkedIn/X/Facebook）：OAuth、**账号分组**、发布、任务/重试、upload、**extract-cover**、planning、**营销日历**、报表。
   (4) **RAG 知识库**：品牌/产品问答与写稿事实依据。
   **海外 B2B 社媒贴文/Caption**：走独立 skill `overseas-b2b-social-post`，不在本 skill 文案流程内。
   **高频误路由**：写文案禁联网代替 rag query；发布/截封面须调 CLI。
@@ -18,7 +18,7 @@ metadata:
   product: CSO
   exclude_skill: siluzan-tso
   platforms: YouTube,TikTok,Instagram,LinkedIn,X,Facebook
-  domains: copywriting,persona,publish,account-ops,rag,planning,reporting
+  domains: copywriting,persona,publish,account-ops,rag,planning,calendar,reporting
   trigger_keywords: >-
     写文案,写稿,内容创作,出内容,脚本,口播,公众号,博客,外链,引流页,配文,标题,选题,爆款,改稿,润色,
     两版,双版本,多版,多轨,AB稿,对比稿,差异化,各出一版,几个方向,审稿,
@@ -27,13 +27,13 @@ metadata:
     发布,publish,上传,upload,封面,extract-cover,截取封面,任务,task,重试,失败,
     账号分组,运营账号,媒体账号,OAuth,authorize,list-accounts,绑定,授权过期,Token失效,
     评论区,回复文案,页面链接,web-pages,任务管理,
-    RAG,知识库,rag,素材库,绩效,粉丝,播放,report,planning,内容规划,站内信
+    RAG,知识库,rag,素材库,绩效,粉丝,播放,本期,阅读数,账号数据,账号总览,平台账号数据,账号获赞,频道播放,主页获赞,总视频数,总播放量,图文,report,planning,内容规划,站内信,营销日历,节日,展会,营销节点,calendar
   not_for: >-
     广告账户,广告投放,余额,消耗,统计,开户,关键词出价,Google Ads,Bing Ads,Yandex,TSO,siluzan-tso,MCC,BC,BM;
     海外 B2B 社媒贴文/Caption（走 overseas-b2b-social-post）
   when_to_use: >-
     用户要在丝路赞 CSO 写内容、管人设 styleGuide、向社交媒体运营账号发布、查企业 RAG、
-    上传素材/截封面、查发布任务或运营报表、管理账号分组时使用。
+    上传素材/截封面、查发布任务或运营报表、查营销日历、管理账号分组时使用。
   anti_patterns: >-
     写文案/视频脚本：须 Read content-writer.workflow.md；禁止 web_search 代替 rag query。
     海外社媒贴文/Caption：勿进 content-writer，用 overseas-b2b-social-post。
@@ -67,7 +67,7 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 
 ## 可执行的操作范围
 
-- **只读**：查询媒体账号列表、账号分组、运营报表、发布任务状态、人设列表、RAG 知识库检索、AI 内容规划详情
+- **只读**：查询媒体账号列表、账号分组、账号数据本期增量、运营报表、发布任务状态、人设列表、RAG 知识库检索、AI 内容规划详情、营销日历
 - **写入**（需用户确认）：上传素材、提交发布任务、创建/更新账号分组、生成 AI 内容规划、站内信回复
 - **本地文件操作**：`extract-cover` 在本地截取视频帧并输出图片文件；`workflow validate` 在本地校验文案文件（字数限制 / 内部内容泄漏）；`init` 将 Skill 文件写入 AI 助手目录
 
@@ -79,7 +79,7 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | ------------------------- | ------------------------------------------------------------ |
 | `SILUZAN_API_KEY`         | 从环境变量读取 API Key（优先级高于 config.json，CI/CD 推荐） |
 | `SILUZAN_AUTH_TOKEN`      | 从环境变量读取 JWT Token（优先级高于 config.json）           |
-| `SILUZAN_DATA_PERMISSION` | 从环境变量读取数据权限标识（优先级高于 config.json）         |
+| `SILUZAN_DATA_PERMISSION` | 显式指定 Datapermission。未设置时，CLI 从权限菜单的账号列表读取，与网页账号管理同一范围 |
 
 ---
 
@@ -103,7 +103,7 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | `siluzan-cso init`                                                                 | Skill 文件初始化（写入 AI 助手目录）                                                                                                                                                                   | `references/setup.md`         |
 | `siluzan-cso update`                                                               | 更新 CLI 版本并刷新 Skill 文件                                                                                                                                                                         | `references/setup.md`         |
 | `siluzan-cso authorize --media-type <平台>`                                        | 发起媒体账号 OAuth 授权                                                                                                                                                                                | `references/authorize.md`     |
-| `siluzan-cso list-accounts`                                                        | 列出媒体账号，获取账号 ID / 数据总览                                                                                                                                                                   | `references/list-accounts.md` |
+| `siluzan-cso list-accounts`                                                        | 账号列表明细，获取账号 ID。作品累计和平台账号接口指标分开，单行不是全公司合计                                                                                                                         | `references/list-accounts.md` |
 | `siluzan-cso persona list`                                                         | 拉取 CSO 人设列表。**请先阅读详细文档，规范操作，避免误用。**                                                                                                                                          | `references/persona.md`       |
 | `siluzan-cso rag list`                                                             | 列出知识库文件夹；`--rag-only` 仅已建索引；`--folder-id` 查指定文件夹下的子库                                                                                                                          | `references/rag.md`           |
 | `siluzan-cso rag query`                                                            | 知识库向量检索；**`--partition wiki` 或 `default`**（默认 `default`；写稿与须贴库作答时优先 **wiki**，不足再 **default**）；`-q` 含空白时多词分检合并；`--folder-id` / `--tags` 见 `references/rag.md` | `references/rag.md`           |
@@ -112,7 +112,11 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | `siluzan-cso extract-cover -f <video> -p <平台>`                                   | 从视频截取封面帧                                                                                                                                                                                       | `references/extract-cover.md` |
 | `siluzan-cso publish -c config.json`                                               | 提交多平台发布任务                                                                                                                                                                                     | `references/publish.md`       |
 | `siluzan-cso task list/detail/item`                                                | 查看任务状态 / 处理失败 / 重试                                                                                                                                                                         | `references/task.md`          |
-| `siluzan-cso report fetch --media <平台>`                                          | 运营报表（核心指标 / 视频排行 / 趋势）                                                                                                                                                                 | `references/report.md`        |
+| `siluzan-cso report overview`                                                      | 账号总览。作品累计和粉丝合计；单平台另含账号接口合计及已获取账号数。不是本期增量                                                                                                                     | `references/report.md`        |
+| `siluzan-cso report period`                                                    | 账号数据本期增量（本期阅读数 / 本期获赞数 / 本期播放量）                                                                                                                                               | `references/report.md`        |
+| `siluzan-cso report fetch --media <平台>`                                          | 绩效报表拉数（核心指标 / 视频排行 / 趋势）。不是本期卡片                                                                                                                                               | `references/report.md`        |
+| `siluzan-cso report render --data <json> --snapshot-dir <目录>`                    | 绩效报表固定 HTML。版式在模板里，不重写网页                                                                                                                                                           | `references/report.md`        |
+| `siluzan-cso calendar`                                                             | 营销日历：节日、展会、大促节点。按地区和日期查询，不编造节点                                                                                                                                           | `references/calendar.md`      |
 | `siluzan-cso planning ...`                                                         | AI 内容规划：生成、监控、详情、导出                                                                                                                                                                    | `references/planning.md`      |
 | —（网页端）                                                                        | CSO web端全部页面 URL                                                                                                                                                                                  | `references/web-pages.md`     |
 
@@ -128,10 +132,15 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | 截取视频封面                                                                                                 | `references/extract-cover.md`                                                      |
 | 文案写完落盘后校验字数 / 检查内部内容泄漏                                                                    | `references/validate-content.md`                                                   |
 | 查发布记录 / 处理失败                                                                                        | `references/task.md`                                                               |
-| 查账号数据 / 运营报表                                                                                        | `references/report.md`                                                             |
+| 查账号总览的作品累计（账号数、总视频数、总粉丝数、总播放量、图文阅读）                               | `references/report.md`（`report overview`）                                            |
+| 查平台账号接口合计（TikTok 账号获赞、YouTube 频道播放和公开视频、Facebook 主页获赞、Instagram 正在关注和账号作品数） | `references/report.md`（`report overview --media`）                               |
+| 查单个账号的平台账号接口指标                                                                 | `references/list-accounts.md`                                                      |
+| 查本期账号数据（本期阅读数、本期获赞数、本期播放量）                                                     | `references/report.md`（`report period`）                                              |
+| 查绩效报表 / 作品排行 / 粉丝趋势，或要一份固定版式的绩效报表                                                 | `references/report.md`（`report fetch`，固定版式再 `report render`）                   |
 | 查找账号 ID 或账号详情                                                                                       | `references/list-accounts.md`                                                      |
 | 账号 Token 失效 / 重新授权                                                                                   | `references/authorize.md`                                                          |
 | 管理账号分组                                                                                                 | `references/account-group.md`                                                      |
+| 查营销日历 / 节日 / 展会 / 大促节点                                                                          | `references/calendar.md`                                                           |
 | AI 内容规划                                                                                                  | `references/planning.md`                                                           |
 | 需要给用户提供后台页面链接                                                                                   | `references/web-pages.md`                                                          |
 | 拉取人设 / styleGuide（写稿前）/ 保存人设                                                                    | `references/persona.md`                                                            |
@@ -148,8 +157,12 @@ publish ──需要账号字段──► list-accounts
 publish ──需要素材 ID──► upload ──需要封面──► extract-cover
 publish ──提交后查状态──► task ──失败重授权──► authorize
 
-report ──需要 mediaCustomerId──► list-accounts
+report overview ──账号总览累计──► getOverviewSummary
+report period ──本期增量──► GetIncrementalData
+report fetch ──绩效报表──► list-accounts（只要 mediaCustomerId）
+report render ──固定 HTML──► report fetch --json-out
 account-group ──需要 mediaCustomerId──► list-accounts
+用户要按营销节点排期 ──选定节点的 name──► calendar
 
 rag query ──需要知识库 ID──► rag list（按用户意图自动选择）
 ```
@@ -247,7 +260,7 @@ siluzan-cso rag query -q "产品 卖点 故事" --tags "产品资产库" --parti
 
 - 主动更新（详情请读取 `references/setup.md`）。
 - **破坏性操作必须用户确认**：涉及写入/修改/删除的操作（发布、上传、分组变更等），执行前必须明确告知用户操作内容并获得确认。
-- **只读操作可自主执行**：查询类命令（`list-accounts`、`report fetch`、`task list`、`config show` 等）可直接执行，无需额外确认。
+- **只读操作可自主执行**：查询类命令（`list-accounts`、`calendar`、`report period`、`report fetch`、`task list`、`config show` 等）可直接执行，无需额外确认。
 - 禁止提供虚假信息，比如web端连接就必须确认 `references/web-pages.md` 中存在才能提供给用户
 
 ---

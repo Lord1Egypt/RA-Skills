@@ -59,6 +59,38 @@
 # 状态: 已结束
 ```
 
+## 直播方式
+
+直播方式是频道的推流方式（接口字段 `streamType`），后台「新建直播」「批量新建」和频道设置里的叫法对应如下：
+
+| 后台的「直播方式」 | `--stream-type` | 说明 |
+|------|------|------|
+| 直播 | `client` | 客户端推流。新建出来的频道都是这一种 |
+| 伪直播 | `disk` | 用录制好的视频以直播形式播放 |
+| 拉流直播 | `pull` | 从 `--pull-url <拉流地址>` 拉流，可用 `--pull-stream-time <13位毫秒时间戳>` 指定开始拉流的时间 |
+| 音频直播 | `audio` | 只有声音 |
+
+`channel create` 和 `channel batch-create` 建出来的都是 `client`：公开的创建接口没有这个字段，批量新建也一样。要换成伪直播，建完后对每个频道切换一次：
+
+```bash
+# 切成伪直播，再读回 streamType
+<CLI> stream type-update -c <频道ID> --stream-type disk --force
+<CLI> channel get -c <频道ID> -o json
+
+# 改回普通直播
+<CLI> stream type-update -c <频道ID> --stream-type client --force
+
+# 批量新建两场，其中第一场要伪直播：先一次建完，再单独切它
+<CLI> channel batch-create --channels-json '[{"name":"批次一","newScene":"alone","template":"portrait_alone","linkMicLimit":1},{"name":"批次二","newScene":"topclass","template":"topclass"}]' --force -o json
+<CLI> stream type-update -c <第一场的频道ID> --stream-type disk --force
+```
+
+- `channel batch-create --channels-json` 是 JSON 数组，每个元素是一场直播，字段和 `channel create` 的接口参数同名：`name`、`newScene`、`template` 必填，可选 `linkMicLimit`（连麦人数）等；一次最多 30 场。`-o json` 返回 `{"success": true, "result": [...]}`，`result` 数组里每场的 `channelId` 就是频道号。
+- 接口成功和失败都返回空字符串，命令打印的 `Stream type updated successfully` 不能当证据。切换后用 `channel get -c <频道ID> -o json` 读 `streamType`，是 `disk` 才算切过去。
+- 直播过程中不能修改直播方式（接口约束）。
+- `--stream-type` 只收 `client`、`pull`、`thirdpull`、`disk`、`audio`，其它值在发请求前就被拒：`stream type must be one of: client, pull, thirdpull, disk, audio`（退出码 1）。
+- 切到伪直播只改推流方式，要播的视频另外配置：`stream disk-video add`，`stream disk-video list` 查看。
+
 ## 直播状态
 
 ### 单次状态查询

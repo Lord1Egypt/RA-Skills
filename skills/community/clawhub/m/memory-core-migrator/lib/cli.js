@@ -6,7 +6,7 @@ import { RunState } from "./state.js";
 import { formatMigratorError, migratorError } from "./errors.js";
 
 const COMMANDS = new Set(["preflight", "normalize", "audit", "render", "run-init", "approve"]);
-const VERSION = "0.1.0-rc.4";
+const VERSION = "0.1.0-rc.5";
 
 function usage() {
   return [
@@ -16,6 +16,9 @@ function usage() {
     "normalize, audit, and render writes also require --state and --approval.",
     "run-init --apply creates only a local run-state file. approve --apply issues one local token.",
     "Neither command writes memory, exports, or OpenClaw databases.",
+    "Production cutover is not automated. This CLI does not change plugins.slots.memory,",
+    "enable or disable plugins, restart OpenClaw, or retire a backend.",
+    "Cutover is a manual operator checklist in SKILL.md and docs/recipes.md.",
     "",
     "Common options:",
     "  --dry-run                         Explicit no-write mode (default)",
@@ -24,9 +27,9 @@ function usage() {
     "  --approval <token>                Exact one-use approval required with --apply",
     "",
     "Audit and accounting options:",
-    "  --max-comparisons <integer>       Comparison budget (default: 10000)",
-    "  --approximate-threshold <0..1>    Similarity threshold (default: 0.9)",
-    "  --require-complete-approximate    Exit 2 when approximate audit is truncated",
+    "  --max-comparisons <integer>       Max token-Jaccard candidates to score (default: 10000)",
+    "  --approximate-threshold <0..1>    Token-Jaccard threshold (default: 0.9)",
+    "  --require-complete-approximate    Exit 2 when that candidate scan is truncated",
     "  --expected-total <integer>        Require an exact accepted-record count",
     "  --json-errors                     Emit structured errors to stderr as JSON",
   ].join("\n");
@@ -206,10 +209,7 @@ export async function main(argv = process.argv.slice(2), {
       const report = auditRecords(records, { approximateThreshold, maxComparisons });
       report.input_summary = inputSummary;
       if (report.approximate_comparisons.truncated) {
-        const comparisonMessage = `approximate audit truncated; compared `
-          + `${report.approximate_comparisons.performed}/`
-          + `${report.approximate_comparisons.total_candidates} candidate pairs `
-          + `(coverage ${report.approximate_comparisons.coverage})`;
+        const comparisonMessage = report.approximate_comparisons.coverage_statement;
         if (jsonErrors) {
           stderr.write(`${JSON.stringify({
             code: "AUDIT_TRUNCATED_WARNING",

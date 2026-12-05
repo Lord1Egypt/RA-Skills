@@ -1,6 +1,6 @@
 # ============================================================
 # hekouwang-terminal-skill — 推荐 .zshrc 模板
-# 顺序很重要：omz → znap/插件 → starship → CLI 套件 →
+# 顺序很重要：omz → 可选插件 → starship → CLI 套件 →
 #             syntax-highlighting(倒数第二) → iTerm2 integration(最后)
 # 私有内容（SSH 别名 / 代理 / 公司配置）放 ~/.zshrc.local，永不进 git
 #
@@ -24,13 +24,10 @@ ZSH_THEME=""          # prompt 交给 starship，主题留空
 plugins=(git)         # 保持精简；可选追加: sudo extract
 source $ZSH/oh-my-zsh.sh
 
-# ---- 2. Znap 插件管理器 + zsh-autocomplete（可选重型补全）---
-zstyle ':znap:*' repos-dir ~/.zsh-plugins
-[[ -r ~/.zsh-plugins/znap/znap.zsh ]] ||
-    git clone --depth 1 -- \
-        https://github.com/marlonrichert/zsh-snap.git ~/.zsh-plugins/znap
-source ~/.zsh-plugins/znap/znap.zsh
-znap source marlonrichert/zsh-autocomplete
+# ---- 2. zsh-autocomplete（可选重型补全；只加载本机已有安装）---
+if [[ -r ~/.zsh-plugins/marlonrichert/zsh-autocomplete/zsh-autocomplete.plugin.zsh ]]; then
+  source ~/.zsh-plugins/marlonrichert/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+fi
 
 # ---- 3. zsh-autosuggestions（灰色幽灵提示）------------------
 [ -f "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ] && \
@@ -58,24 +55,11 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 export PATH="$PATH:$HOME/.local/bin"
 
 # locale（防 SSH 远程乱码）
-export LC_ALL=en_US.UTF-8
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
 
-# ---- 6. Homebrew 调优（国内镜像）----------------------------
+# ---- 6. Homebrew 调优 ---------------------------------------
 export HOMEBREW_AUTO_UPDATE_SECS=3600
-# ⚠️ 2026-07-23 换掉阿里云：那个 homebrew 镜像已基本停更（API 里 uv 还停在 0.7.6，
-#    实际已 0.11.31，新版 bottle 全缺）。而 Homebrew 6.x 的表现是**下载成功却装不上** ——
-#    镜像 404 → 回退官方 ghcr.io 下载成功 → 但缓存文件名哈希按**镜像 URL** 算 →
-#    pour 时按镜像哈希找文件 → 找不到 → 硬失败，重试多少次都卡同一处。
-#    换中科大（本机实测 API 33.5MB/5.1s，比清华快一倍多）。
-export HOMEBREW_BOTTLE_DOMAIN=https://mirrors.ustc.edu.cn/homebrew-bottles
-export HOMEBREW_API_DOMAIN=https://mirrors.ustc.edu.cn/homebrew-bottles/api
-# PyPI 这行阿里云实测仍正常，未动
-export HOMEBREW_PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
-# 判镜像有没有停更（跟 brew info uv 对不上就是滞后）。官方 API，执行前可先审阅：
-#   curl -s "$HOMEBREW_API_DOMAIN/formula/uv.json" -o /tmp/uv.json
-#   # 已保存到：/tmp/uv.json
-#   python3 -c "import json;print(json.load(open('/tmp/uv.json'))['versions']['stable'])"
-# 应急绕开、不动配置：env -u HOMEBREW_BOTTLE_DOMAIN -u HOMEBREW_API_DOMAIN brew upgrade
+# 国内镜像只在 CN=1 ./scripts/install.sh 的当次安装进程启用，不写入持久 shell 配置。
 
 # ---- 7. Git 短别名 ------------------------------------------
 alias gc="git commit -am "

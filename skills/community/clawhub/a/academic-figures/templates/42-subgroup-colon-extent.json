@@ -1,0 +1,37 @@
+{
+ "_chart_type": "subgroup",
+ "_command": "python3 scripts/gen_figure.py -t subgroup -d templates/42-subgroup-colon-extent.json -o subgroup_colon.pdf --journal lancet --verify",
+ "_note": "数据：R survival::colon（Lev+5FU vs 观察，死亡终点）。分层 HR=层内 PHReg；P 交互=全模型（乘积项）与简化模型似然比检验（chi2, df=1）。",
+ "_insight": "治疗效应异质性探索范式。误用警示：亚组 HR 是探索性结果——层内显著须落到交互 P；样本量小的层 CI 宽属正常。要点：单变量『侵犯范围』多层结构；lancet 预设。",
+ "subgroups": [
+  {
+   "name": "肿瘤侵犯范围",
+   "p_interaction": 1.0,
+   "levels": [
+    {
+     "name": "2 级 (n=106)",
+     "est": 0.833,
+     "ci_low": 0.401,
+     "ci_high": 1.727,
+     "p": 0.6226
+    },
+    {
+     "name": "3 级 (n=744)",
+     "est": 0.682,
+     "ci_low": 0.543,
+     "ci_high": 0.857,
+     "p": 0.001
+    }
+   ]
+  }
+ ],
+ "overall": {
+  "n": 911,
+  "est": 0.691,
+  "ci_low": 0.56,
+  "ci_high": 0.854,
+  "p": 0.0006
+ },
+ "est_label": "HR",
+ "x_label": "死亡风险 HR（Lev+5FU vs 观察，对数轴）"
+}

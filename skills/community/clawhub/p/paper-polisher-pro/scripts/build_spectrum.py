@@ -29,7 +29,9 @@ def zh_tokens(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--corpus", default=os.path.join(HERE, "..", "eval", "corpora_small", "eval_zh.jsonl"))
+    ap.add_argument("--corpus", default=os.path.join(HERE, "..", "eval", "corpora_small", "eval_zh.jsonl"),
+                help="语料 JSONL（每行一个 JSON 对象，含 text 字段；可选 label/id）；"
+                     "只接受单文件路径不接受目录（评测 R23 实锤：目录→裸 traceback）")
     ap.add_argument("--split", default="calib", choices=["calib", "test", "all"],
                     help="只用 calib 半构建频谱, test 半留给最终评测(防in-sample过拟合)")
     ap.add_argument("--min-count", type=int, default=8)

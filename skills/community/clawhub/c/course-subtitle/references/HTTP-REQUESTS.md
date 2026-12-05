@@ -2,7 +2,7 @@
 
 ## 地址和认证
 
-站点根地址 `${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}` 不带 `/api/v1`。所有下述公共 API 带 `Authorization: Bearer ${COURSE_SUBTITLE_API_KEY:-${AI_SKILLS_API_KEY}}`，缺少两个 Key 时停止。JSON 请求带 `Content-Type: application/json`，上传让客户端生成 multipart boundary。每个 POST 都带稳定、独立的 `Idempotency-Key`（建议 UUID，最多 191 字符），保存请求、Key 标识和回执供恢复；不要保存密钥正文。
+站点根地址 `${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}` 不带 `/api/v1`。所有下述公共 API 带 `Authorization: Bearer ${AI_SKILLS_API_KEY:-${COURSE_SUBTITLE_API_KEY}}`，缺少两个 Key 时停止。JSON 请求带 `Content-Type: application/json`，上传让客户端生成 multipart boundary。每个 POST 都带稳定、独立的 `Idempotency-Key`（建议 UUID，最多 191 字符），保存请求、Key 标识和回执供恢复；不要保存密钥正文。
 
 下面是结构示例，不是本次任务的真实回执。尖括号值必须替换为当前用户此前响应的真实 ID，版本数字必须替换为实际返回值；不得根据示例拼接或猜测回执。主任务 JSON 见 OPERATIONS。
 

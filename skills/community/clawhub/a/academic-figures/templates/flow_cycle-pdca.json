@@ -53,5 +53,6 @@
  "_scene": "",
  "_description": "",
  "_caption_template": "",
- "_note": "实验室质量改进环（snake 布局）：菱形判定 + CAPA 六边形 + cycle 回边——PDCA 循环范式"
+ "_note": "实验室质量改进环（snake 布局）：菱形判定 + CAPA 六边形 + cycle 回边——PDCA 循环范式",
+ "_insight": "PDCA 质量改进循环。误用警示：闭环回边（Act→Plan）是 PDCA 语义核心，不可省；四阶段名保持 Plan-Do-Check-Act 原文。要点：回边 dashed 区别于顺序流，『持续改进』一眼可见。"
 }

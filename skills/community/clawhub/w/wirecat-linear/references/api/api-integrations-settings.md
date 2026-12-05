@@ -2,7 +2,7 @@
 
 # Linear API: integrations-settings
 
-## `linear api integrations-settings [options]`
+## `lnr api integrations-settings [options]`
 
 - What: Retrieves a specific integration settings configuration by its identifier.
 - Call: `query integrationsSettings`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api integrations-settings-create [options]`
+## `lnr api integrations-settings-create [options]`
 
 - What: Creates notification preferences for a destination you can access, with edit permission required for custom views. Supply exactly one team, project, initiative, or view. Settings must not already exist for that destination and, for team settings, context view; use integrationsSettingsUpdate when they do. An app writing initiative preferences also needs initiative:write scope.
 - Call: `mutation integrationsSettingsCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api integrations-settings-update [options]`
+## `lnr api integrations-settings-update [options]`
 
 - What: Updates the event preferences on an existing integration settings record. Only supplied booleans change, and the destination stays the same. Custom-view settings require permission to edit the view; apps changing initiative settings need initiative:write scope. For older settings that combined update and comment notifications, the first edit preserves the previous comment preference independently.
 - Call: `mutation integrationsSettingsUpdate`, effect: write

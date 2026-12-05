@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2
+
+- Display pricing tables and examples in credit-v2 (1000 credits/USD).
+- Explain legacy API credit units and prevent double conversion.
+- Align final charge examples with decimal HALF_UP rounding.
+
 Skill package versions. The API contract version is separate and lives in
 `SKILL.md` as `metadata.api_version` — a skill release does not move it.
 

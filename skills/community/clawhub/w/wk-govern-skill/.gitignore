@@ -1,0 +1,11 @@
+govern.config.json
+inventory.json
+INDEX.md
+.govern.lock
+reports/
+backups/
+quarantine/
+staging/
+dist/
+__pycache__/
+*.py[cod]

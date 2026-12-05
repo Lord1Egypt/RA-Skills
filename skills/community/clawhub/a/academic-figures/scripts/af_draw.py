@@ -1246,7 +1246,10 @@ def gen_km(data, ax, theme, cjk_fp, **kwargs):
                     median_notes.append(f"{gname}: {med:g}（{clo:g}~{chi_:g}）")
                     _med_ci[0] += 1
                 else:
-                    median_notes.append(f"{gname}: {med:g}")
+                    # v8.2.3：CI 不可估（如置信带上缘随访内未跨 0.5）时显式标注原因，
+                    # 不再裸数值——评审指出「有 CI 臂与无 CI 臂混排不自明」后根修。
+                    _why = "上限不可估" if clo is not None else "不可估"
+                    median_notes.append(f"{gname}: {med:g}（95%CI {_why}）")
                 _med_ci[1] += 1
                 if median_survival is None:
                     median_survival = {}
@@ -1356,6 +1359,15 @@ def gen_km(data, ax, theme, cjk_fp, **kwargs):
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlim(left=0)
     ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle='--')
+    # v8.2.3：数据级轴标题（提供才生效，默认零变化；风险表头仍为独立文字）
+    _xl = str(data.get("x_label", "") or "")
+    _yl = str(data.get("y_label", "") or "")
+    if _yl:
+        ax.set_ylabel(_yl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_yl) else None)
+    if _xl:
+        ax.set_xlabel(_xl, fontsize=theme["font_size"],
+                      fontproperties=cjk_fp if cjk_fp and has_cjk(_xl) else None)
 
 
 def gen_roc(data, ax, theme, cjk_fp, **kwargs):
@@ -1667,6 +1679,12 @@ def gen_volcano(data, ax, theme, cjk_fp, **kwargs):
     fc_cut = float(data.get("fc_cut", 1.0))
     p_cut = float(data.get("p_cut", 0.05))
     top_n = int(data.get("top", 10))
+    hl_raw = data.get("highlight_genes")
+    if hl_raw is not None:
+        if not isinstance(hl_raw, list) or any(not isinstance(g, str) or not g.strip() for g in hl_raw):
+            raise ValueError("volcano: 'highlight_genes' 须为非空字符串列表")
+        if names is None:
+            raise ValueError("volcano: 指定 'highlight_genes' 时必须同时提供 'names' 基因名数组")
     # v7.9.0 AF35：约束违例点名违例字段与实值（原合并一句话不指认哪个参数）
     _viol = []
     if fc_cut <= 0:
@@ -1696,27 +1714,117 @@ def gen_volcano(data, ax, theme, cjk_fp, **kwargs):
         ax.scatter(xs, ys, s=sizes[c], c=colors[c], alpha=0.85 if c != "ns" else 0.7,
                    linewidths=0, zorder=3 if c != "ns" else 2)
 
+    # v8.2.1：highlight_genes 自定义靶基因高亮（无论是否在 Top-N 内均强标+深黑描边圈）
+    hl_idx = []
+    hl_set = set()
+    if hl_raw:
+        name_to_idx = {}
+        for _i, _nm in enumerate(names):
+            name_to_idx.setdefault(str(_nm), []).append(_i)
+        missing_hl = []
+        for g in hl_raw:
+            idxs = name_to_idx.get(g)
+            if idxs:
+                for _i in idxs:
+                    if _i not in hl_set:
+                        hl_set.add(_i)
+                        hl_idx.append(_i)
+            else:
+                missing_hl.append(g)
+        if missing_hl:
+            print(f"[notice] volcano: highlight_genes 未在 names 中匹配到 {missing_hl}", file=sys.stderr)
+        if hl_idx:
+            ax.scatter([l2v[i] for i in hl_idx], [yv[i] for i in hl_idx],
+                       s=38, c=[colors[cls[i]] for i in hl_idx],
+                       edgecolors="#111111", linewidths=1.15, zorder=5)
+
     # 阈值参考线
     ax.axvline(fc_cut, color="#999999", ls="--", lw=0.9, zorder=1)
     ax.axvline(-fc_cut, color="#999999", ls="--", lw=0.9, zorder=1)
     ax.axhline(sig_cut, color="#999999", ls="--", lw=0.9, zorder=1)
 
-    # 显著性 Top-N 名称标注（按 p 升序 = y 降序，确定性交错偏移）
+    # 坐标范围先定，供确定性碰撞网格避让使用（左右与顶部预留标签呼吸带）
+    x_span = (max(l2v) - min(l2v)) or 1.0
+    y_max = max(yv) if yv else 1.0
+    y_min = min(0.0, min(yv)) if yv else 0.0
+    y_span = (y_max - y_min) or 1.0
+    ax.set_xlim(min(l2v) - max(0.35, x_span * 0.12), max(l2v) + max(0.35, x_span * 0.12))
+    ax.set_ylim(y_min - y_span * 0.04, y_max + y_span * 0.14)
+
+    # 显著性 Top-N + highlight_genes 合并标注（highlight 优先占位 + 确定性二维碰撞避让）
     import matplotlib.pyplot as plt  # noqa: F401
     idx_sig = [i for i, k in enumerate(cls) if k in ("up", "down")]
     idx_sig.sort(key=lambda i: yv[i], reverse=True)
     n_up = sum(1 for k in cls if k == "up")
     n_down = sum(1 for k in cls if k == "down")
-    for rank, i in enumerate(idx_sig[:top_n]):
+    to_label = list(hl_idx) + [i for i in idx_sig[:top_n] if i not in hl_set]
+    placed = []   # [(nx0, ny0, nx1, ny1)] 归一化轴坐标占位盒
+    xlim = ax.get_xlim(); ylim = ax.get_ylim()
+    xr = (xlim[1] - xlim[0]) or 1.0
+    yr = (ylim[1] - ylim[0]) or 1.0
+    sig_pts_norm = [((l2v[k] - xlim[0]) / xr, (yv[k] - ylim[0]) / yr, k)
+                    for k in set(idx_sig) | hl_set]
+    fs_lbl = max(5.5, theme["font_size"] - 1)
+    # 候选偏移（单位 pt）：优先近侧，密集时自动错层加细灰引线
+    for rank, i in enumerate(to_label):
         if names is None:
             break
-        dx = 5 if l2v[i] >= 0 else -5
-        ax.annotate(str(names[i]), xy=(l2v[i], yv[i]),
-                    xytext=(dx, 4 + (rank % 3) * 5), textcoords="offset points",
-                    ha="left" if dx > 0 else "right",
-                    fontsize=max(5.5, theme["font_size"] - 1),
-                    color=colors[cls[i]],
-                    fontproperties=cjk_fp if cjk_fp and has_cjk(str(names[i])) else None)
+        txt = str(names[i])
+        is_hl = i in hl_set
+        side = 1 if l2v[i] >= 0 else -1
+        cands = [
+            (side * 9, 7), (side * 9, -11), (-side * 10, 9), (side * 18, 15),
+            (side * 18, -17), (-side * 16, 15), (0, 16), (-side * 16, -15),
+            (side * 26, 22), (side * 26, -23), (-side * 24, 22), (side * 14, 30),
+        ]
+        # 估算归一化占位宽/高（~0.0155/字符宽，0.055 高，留出文字周边呼吸隙）
+        bw = max(0.060, len(txt) * 0.0155 + 0.020)
+        bh = 0.056
+        px = (l2v[i] - xlim[0]) / xr
+        py = (yv[i] - ylim[0]) / yr
+        best_c, best_pen = cands[0], 1e9
+        for dx, dy in cands:
+            ha_ = "left" if dx > 0 else ("right" if dx < 0 else "center")
+            cx = px + dx * 0.0028
+            cy = py + dy * 0.0042
+            x0 = cx if ha_ == "left" else (cx - bw if ha_ == "right" else cx - bw / 2)
+            x1 = x0 + bw
+            y0, y1 = cy - bh / 2, cy + bh / 2
+            pen = 0.0
+            if x0 < 0.02 or x1 > 0.98 or y0 < 0.03 or y1 > 0.94:
+                pen += 10.0
+            # 左上角计数框保护区
+            if x0 < 0.30 and y1 > 0.88:
+                pen += 8.0
+            for (ox0, oy0, ox1, oy1) in placed:
+                ix = max(0.0, min(x1, ox1) - max(x0, ox0))
+                iy = max(0.0, min(y1, oy1) - max(y0, oy0))
+                if ix > 0 and iy > 0:
+                    pen += 60.0 * ix * iy + 3.0
+            # 避开所有显著散点（防止文字压住邻近显著基因圆点）
+            for (spx, spy, sk) in sig_pts_norm:
+                if (x0 - 0.015) <= spx <= (x1 + 0.015) and (y0 - 0.020) <= spy <= (y1 + 0.020):
+                    pen += 12.0
+            pen += (abs(dx) + abs(dy)) * 0.002
+            if pen < best_pen:
+                best_pen, best_c = pen, (dx, dy)
+        dx, dy = best_c
+        ha_ = "left" if dx > 0 else ("right" if dx < 0 else "center")
+        cx = px + dx * 0.0028
+        cy = py + dy * 0.0042
+        x0 = cx if ha_ == "left" else (cx - bw if ha_ == "right" else cx - bw / 2)
+        placed.append((x0, cy - bh / 2, x0 + bw, cy + bh / 2))
+        need_leader = is_hl or (abs(dx) > 10 or abs(dy) > 10)
+        ap = dict(arrowstyle="-", color="#666666" if is_hl else "#AAAAAA", lw=0.75 if is_hl else 0.6,
+                  shrinkA=1, shrinkB=3) if need_leader else None
+        lbl_color = "#111111" if (is_hl and cls[i] == "ns") else colors[cls[i]]
+        ax.annotate(txt, xy=(l2v[i], yv[i]),
+                    xytext=(dx, dy), textcoords="offset points",
+                    ha=ha_, va="center",
+                    fontsize=fs_lbl + (0.6 if is_hl else 0),
+                    fontweight="bold" if is_hl else "normal",
+                    color=lbl_color, arrowprops=ap, zorder=6 if is_hl else 4,
+                    fontproperties=cjk_fp if cjk_fp and has_cjk(txt) else None)
 
     # 计数事实框（纯计数，零推断）
     ax.text(0.02, 0.98, f"↑{n_up}  ↓{n_down}  ns {len(cls) - n_up - n_down}",
@@ -1731,7 +1839,6 @@ def gen_volcano(data, ax, theme, cjk_fp, **kwargs):
                   fontproperties=cjk_fp if cjk_fp and has_cjk(xl) else None)
     ax.set_ylabel(yl, fontsize=theme["font_size"],
                   fontproperties=cjk_fp if cjk_fp and has_cjk(yl) else None)
-    ax.set_xlim(min(l2v) - 0.3, max(l2v) + 0.3)
     apply_base_style(ax, theme)
 
 

@@ -1,24 +1,19 @@
 ---
 name: mongolian-ai
-description: "使用场景: 用户要求处理蒙语翻译、问答写作、OCR、语音或文档翻译时；支持传统蒙古文与西里尔蒙古文。"
+description: "使用场景: 用户要求处理蒙语翻译、问答写作、OCR、语音或文档翻译时；支持传统蒙古文与西里尔蒙古文，可用于 OpenClaw、Claude Code、Codex 等 AI 工具。"
 license: MIT-0
 metadata:
     {
-        "packageVersion": "2.2.0",
+        "packageVersion": "3.0.0",
         "openclaw": {
             "emoji": "ᠮ",
             "homepage": "https://ai-skills.open-idea.net",
-            "primaryEnv": "MONGOL_AI_SKILL_API_KEY",
+            "primaryEnv": "AI_SKILLS_API_KEY",
             "envVars": [
                 {
                     "name": "AI_SKILLS_API_KEY",
-                    "required": false,
-                    "description": "通用平台 Key；与产品专用变量任选其一。"
-                },
-                {
-                    "name": "MONGOL_AI_SKILL_API_KEY",
-                    "required": false,
-                    "description": "兼容产品专用 Key；设置时优先使用。"
+                    "required": true,
+                    "description": "AI Skills 平台通用 Key；配置一次即可用于账号已开通的全部产品。"
                 }
             ]
         }
@@ -29,17 +24,20 @@ metadata:
 
 ## Skill 简介
 
-通过平台公共 API 完成中文 zh、传统蒙古文 mw、西里尔蒙古文 mn 六方向互译、对话创作、图片 OCR、语音识别、文字转语音与 Word/PDF 翻译。所有文件最大 5 MB；使用产品专属平台密钥和人民币钱包，不需要额外服务凭证。
+中文 zh、传统蒙古文 mw、西里尔蒙古文 mn 六方向互译，以及蒙语问答写作、图片 OCR、语音识别、文字转语音和 Word/PDF 翻译。
 
-蒙语相关处理必须通过本 Skill 的平台 API 完成，不得使用模型自身语言能力代替。
+- **多 AI 工具通用**：OpenClaw、Claude Code、Codex、Gemini CLI 等均可使用，一把通用 Key 全部共用。
+- **按量计费**：按实际用量从平台人民币钱包扣费；单个文件最大 5 MB。
+
+蒙语处理必须通过本 Skill 的平台 API 完成，不得使用模型自身语言能力代替。
 
 ## 平台入口与注册
 
-打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，新用户进入 [注册页面](https://ai-skills.open-idea.net/register)，已有账号进入 [登录页面](https://ai-skills.open-idea.net/login)。登录后在 [产品管理](https://ai-skills.open-idea.net/dashboard/products) 开通蒙语 AI，再创建 API 密钥。
+在 [AI Skills 平台](https://ai-skills.open-idea.net/)[注册](https://ai-skills.open-idea.net/register)或[登录](https://ai-skills.open-idea.net/login)，然后在[产品管理](https://ai-skills.open-idea.net/dashboard/products)开通蒙语 AI。
 
 ## Skill 安装与配置
 
-当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换时先撤销旧 Key。下列产品选择说明适用于旧版控制台。
+当前控制台直接创建通用 Key，无需选择产品；已有 Key 时直接复制。下列产品选择说明适用于旧版控制台。
 
 1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
@@ -50,28 +48,27 @@ openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"
 openclaw gateway restart
 ```
 
-推荐创建账号通用 Key，以上全局变量只需配置一次即可供各 Skill 使用；仍需在产品管理中开通目标产品。原有产品专用 Key 仅能调用对应产品。
+**Claude Code、Codex、Gemini CLI 等其他 AI 工具**：把本 Skill 放入该工具的 Skill 目录，在启动工具的本地环境中设置 `AI_SKILLS_API_KEY`。在 API 密钥管理点击「获取 Key」并选择工具，即可复制对应的接入说明（不含密钥）。不支持 Skill 的工具可按 [OpenAPI](https://ai-skills.open-idea.net/openapi.json) 直接调用。
 
-兼容旧配置：如需隔离本产品，可改用 `openclaw config set env.MONGOL_AI_SKILL_API_KEY "你的平台APIKey"`，然后重启 Gateway。调用时优先读取 `MONGOL_AI_SKILL_API_KEY`，为空时读取 `AI_SKILLS_API_KEY`；两者均缺失时停止调用并引导创建密钥。不要输出、记录或要求用户在对话中粘贴完整密钥。
-
+`AI_SKILLS_API_KEY` 未配置时停止调用并引导用户配置。不要在对话中索要、输出或记录密钥；401 时停止自动重试，不改用其他 Key。
 
 ## 完成标准
 
-- 在用户已授权范围内完成请求；收到异步任务时持续轮询任务状态，按 HTTP-REQUESTS.md 的终态与等待上限停止。未规定上限时，开始轮询前设定有限等待预算；超时保留任务 ID、最后状态与查询方式，不宣称成功或失败、不重复提交。
-- 429/503 等可恢复错误按参考规则有限退避；同一逻辑请求复用原 `Idempotency-Key` 和相同输入。结果不确定或规则要求人工核对时停止自动重试；已授权范围内的安全续查无需重复确认。
-- 多文件或多步骤任务完成后逐项交付结果；部分失败、仍在处理或等待人工核对的项目分别说明，并给出下一步。
+- 付费请求带唯一 `Idempotency-Key`；429/503 有限退避，重试沿用原键、原 Key 与相同输入。结果不确定或需要人工核对时停止自动重试。
+- 异步任务轮询到终态或等待上限；超时保留任务 ID 与最后状态，不宣称成功或失败、不重复提交。
+- 多文件任务逐项交付，分别说明失败、处理中或待核对的项目。
 
 ## 参考资料
 
-按当前任务读取对应资料；无需预读全部文档。
+按任务读取，无需预读全部。
 
-- 首次配置、升级旧版或排查鉴权时：[API-KEY](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/API-KEY.md)
-- 选择语言处理接口时：[INTERFACE-ROUTING](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/INTERFACE-ROUTING.md)
-- 文本翻译时：[TRANSLATION](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/TRANSLATION.md)
-- 问答或写作时：[CHAT-COMPLETIONS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/CHAT-COMPLETIONS.md)
-- 识别蒙文图片时：[OCR](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/OCR.md)
-- 语音识别时：[ASR](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/ASR.md)
-- 语音合成时：[TTS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/TTS.md)
-- 翻译 Word/PDF 时：[DOCUMENT-TRANSLATION](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/DOCUMENT-TRANSLATION.md)
-- 调用 API 前，确认请求、响应与重试规则：[HTTP-REQUESTS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/HTTP-REQUESTS.md)
-- 执行前，确认本次授权、安全与结果解释边界：[BEHAVIOR-RULES](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/BEHAVIOR-RULES.md)
+- 配置或排查 Key：[API-KEY](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/API-KEY.md)
+- 选择接口：[INTERFACE-ROUTING](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/INTERFACE-ROUTING.md)
+- 文本翻译：[TRANSLATION](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/TRANSLATION.md)
+- 问答写作：[CHAT-COMPLETIONS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/CHAT-COMPLETIONS.md)
+- 图片 OCR：[OCR](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/OCR.md)
+- 语音识别：[ASR](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/ASR.md)
+- 文字转语音：[TTS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/TTS.md)
+- Word/PDF 翻译：[DOCUMENT-TRANSLATION](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/DOCUMENT-TRANSLATION.md)
+- 请求示例、异步任务：[HTTP-REQUESTS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/HTTP-REQUESTS.md)
+- 授权、计费与错误处理：[BEHAVIOR-RULES](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/BEHAVIOR-RULES.md)

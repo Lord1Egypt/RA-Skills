@@ -1,10 +1,11 @@
 /**
  * Check if a Stellar G-wallet has a trustline for a given asset via the Horizon API.
- * Supports USDC (default) and EURC.
+ * Supports USDC (default), EURC and USDT0.
  */
 const HORIZON_URL = "https://horizon.stellar.org";
 const ASSET_ISSUERS = {
     USDC: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    USDT0: "GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
     EURC: "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
 };
 export async function checkStellarTrustline(address, asset = "USDC") {
@@ -47,7 +48,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const addrIdx = args.indexOf("--address");
     const assetIdx = args.indexOf("--asset");
     if (addrIdx === -1) {
-        console.error("Usage: --address <stellar_g_wallet> [--asset <USDC|EURC>]");
+        console.error("Usage: --address <stellar_g_wallet> [--asset <USDC|EURC|USDT0>]");
         process.exit(1);
     }
     const asset = assetIdx !== -1 ? args[assetIdx + 1] : "USDC";

@@ -1,6 +1,6 @@
 # 请求头策略
 
-本文件定义支付 Skill `1.6.0` 已覆盖支付接口的统一请求头约束。`hfps/1.6.0` 是支付来源合同值；商户进件 Skill 的默认来源值为 `hfms/1.2.0`。
+本文件定义支付 Skill `1.7.0` 已覆盖支付接口的统一请求头约束。`hfps/1.7.0` 是支付来源合同值；商户进件 Skill 的默认来源值为 `hfms/1.2.0`。
 
 ## 目录
 
@@ -19,13 +19,13 @@
 `HUIFU_SKILL_SOURCE` 的最终上送值优先使用业务显式配置的 `<skill_source>`，不再自动拼接 `sys_id`。未显式配置时按当前请求实际加载并参与生成的 Skill 集合确定默认值；仅安装在仓库但未参与当前请求不计入：
 
 ```text
-仅支付：hfps/1.6.0
-支付 + 进件：hfps/1.6.0;hfms/1.2.0
+仅支付：hfps/1.7.0
+支付 + 进件：hfps/1.7.0;hfms/1.2.0
 ```
 
 双 Skill 顺序固定为支付、进件，中间只使用一个英文分号且不加空格；不得漏掉任一来源或重复追加。业务方显式配置 `HUIFU_SKILL_SOURCE`、`skill_source` 或 `jpt_x_skill_source` 时，HTTP 层原样透传该值，不再追加默认值。聚合支付里的 `sys_id` 由各官方 SDK 按自己的实现上送：Java Lightning SDK 会放到独立请求头 `sys_id` / `jpt-sys_id`，PHP 官方 SDK 则仍放在签名前请求体顶层字段，Python 官方 SDK 由 `MerConfig` 管理。
 
-local-sandbox `1.0.1` 的冻结 r4 快照使用 `hfps/1.3.1;sandbox/1.0.1`。官方联调或生产环境使用 `hfps/1.6.0`，不要携带 `;sandbox/...` 后缀。
+local-sandbox `1.0.1` 的冻结 r4 快照使用 `hfps/1.3.1;sandbox/1.0.1`。官方联调或生产环境使用 `hfps/1.7.0`，不要携带 `;sandbox/...` 后缀。
 
 `jpt-x-skill-source` 属于 HTTP 请求头，不属于业务报文字段本身，不要把它写进 `data`。
 
@@ -39,7 +39,7 @@ local-sandbox `1.0.1` 的冻结 r4 快照使用 `hfps/1.3.1;sandbox/1.0.1`。官
 - PHP `2.0.31` 传入 `CURLFile` 后进入独立 multipart 分支；该分支已携带 `jpt-x-skill-source`、`jpt-x-skill-huifu_id` 和 `jpt-sdk_version`，但关闭请求签名和响应验签。当前仍必须阻断，不能因请求头齐全而声称安全，也不能用手动补头、手动签名或手写 HTTP 绕过
 - 当前 Python SDK 基线会把 `MerConfig.jpt_x_skill_source` 的值透传到 `jpt-x-skill-source`
 - 当前 Python SDK 基线会从最终请求参数 `data.huifu_id` 推导 `jpt-x-skill-huifu_id`；但在字段缺失时仍发送值为空字符串的该头，不能描述为“条件省略”
-- 当前 Python SDK 的 `MerConfig` 不接收 `jpt_x_skill_huifu_id`；业务侧必须保证每次 request 对象中的 `huifu_id` 是本次真实商户号
+- 当前 Python SDK 的 `MerConfig` 不接收 `jpt_x_skill_huifu_id`；业务侧按接口定义和本次查询范围决定是否传 `data.huifu_id`
 - Python SDK 的 `jpt-sdk_version` 请求头为 `python_2.0.28`
 
 ## 托管支付请求头
@@ -155,7 +155,7 @@ Python 官方 SDK 请求头：
 1. 业务调用仍使用官方 `dg_sdk`
 2. 聚合支付核心主链路优先 `dg_sdk.Payment`；聚合对账与托管支付优先 request 类 `.post({})`
 3. 初始化 `MerConfig` 时显式传入 `jpt_x_skill_source`
-4. 每次业务 request 对象必须设置本次真实 `huifu_id`，SDK 会据此生成 `jpt-x-skill-huifu_id`
+4. 商户分润汇总必传 `upper_huifu_id`，仅在限定目标商户时传 `huifu_id`。分润明细以 `channel_id` 查询。两者省略 `huifu_id` 时，由 Python SDK 发送空值的 `jpt-x-skill-huifu_id` 请求头
 5. 差异排查时先比对本地请求头、签名串和官方 SDK 实际源码，不引入自维护 client
 
 ### 其他脚本语言或非官方调用路径

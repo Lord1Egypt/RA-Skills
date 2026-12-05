@@ -1,0 +1,40 @@
+{
+ "order": 58,
+ "name": "Robinhood Chain Big Trades",
+ "category": "tokens",
+ "summary": "Where the big money is going on Robinhood Chain now: large buys and sells per token, stock tokens marked, with tx links.",
+ "icon": "M7 20V4 M3.5 7.5 7 4l3.5 3.5 M17 4v16 M13.5 16.5 17 20l3.5-3.5",
+ "tile": "#EAE8F5",
+ "ink": "#0C0E0B",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/rh/tokens",
+  "GET /v1/tokens/trades/{address}",
+  "GET /v1/rh/stocks"
+ ],
+ "also": [
+  "robinhood-pulse",
+  "robinhood-movers",
+  "stock-tokens"
+ ],
+ "keywords": [
+  "robinhood",
+  "robinhood chain",
+  "rh",
+  "stock tokens",
+  "memes",
+  "whale",
+  "big trades",
+  "large trades",
+  "big buys",
+  "big sells",
+  "flow",
+  "nvda",
+  "weth",
+  "blockscout"
+ ],
+ "example": {
+  "ask": "Any big buys on Robinhood Chain right now?",
+  "run": "python3 scripts/robinhood_big_trades.py"
+ }
+}

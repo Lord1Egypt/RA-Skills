@@ -1,0 +1,47 @@
+{
+  "domain": "getbrandalpha.com",
+  "source": "dns_check",
+  "checked_at": "2026-12-03T00:00:00Z",
+  "inboxes": null,
+  "sent_7d": null,
+  "bounce_rate_7d": null,
+  "spam_rate_7d": null,
+  "warmup_score": null,
+  "blocklists": [],
+  "dns": {
+    "mx": {
+      "ok": true,
+      "hosts": [
+        "smtp.google.com"
+      ],
+      "error": null
+    },
+    "spf": {
+      "ok": true,
+      "record": "v=spf1 include:_spf.google.com ~all",
+      "lookups": 2,
+      "all": "~all",
+      "error": null
+    },
+    "dkim": {
+      "ok": true,
+      "selectors_found": [
+        "google"
+      ],
+      "selectors_checked": [
+        "google",
+        "s1"
+      ],
+      "error": null
+    },
+    "dmarc": {
+      "ok": true,
+      "policy": "quarantine",
+      "rua": "mailto:dmarc@getbrandalpha.com",
+      "pct": null,
+      "record": "v=DMARC1; p=quarantine; rua=mailto:dmarc@getbrandalpha.com",
+      "error": null
+    }
+  },
+  "errors": []
+}

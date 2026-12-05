@@ -1,0 +1,50 @@
+{
+ "_chart_type": "dca",
+ "_command": "python3 scripts/gen_figure.py -t dca -d templates/48-dca-pbc.json -o dca_pbc.pdf --journal nejm --verify",
+ "_note": "数据：R survival::pbc（730 天死亡 logistic 模型，与 44 号同源）。净收益=标准 Vickers 公式（TP/n − FP/n×pt/(1−pt)）精确计算；prevalence=队列真实患病率。",
+ "_insight": "决策曲线回答『用这个模型决策值不值』。误用警示：阈值概率的临床合理区间因决策而异（本例 5%-85% 全谱展示，投稿时按场景裁剪）；treat-all 参照用真实患病率。要点：nejm 预设；treat-none 基线自动。",
+ "thresholds": [
+  0.05,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.45,
+  0.5,
+  0.55,
+  0.6,
+  0.65,
+  0.7,
+  0.75,
+  0.8,
+  0.85
+ ],
+ "models": [
+  {
+   "name": "PBC 730 天死亡 logistic 模型",
+   "net_benefit": [
+    0.0778,
+    0.064,
+    0.0575,
+    0.0539,
+    0.0514,
+    0.0427,
+    0.0376,
+    0.0332,
+    0.0266,
+    0.0225,
+    0.03,
+    0.0289,
+    0.0266,
+    0.0171,
+    0.0129,
+    0.0225,
+    0.0161
+   ]
+  }
+ ],
+ "prevalence": 0.1061
+}

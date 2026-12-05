@@ -2,7 +2,7 @@
 
 # Linear API: triage-responsibility
 
-## `linear api triage-responsibilities [options]`
+## `lnr api triage-responsibilities [options]`
 
 - What: All triage responsibilities.
 - Call: `query triageResponsibilities`, effect: read
@@ -21,7 +21,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api triage-responsibility [options]`
+## `lnr api triage-responsibility [options]`
 
 - What: A specific triage responsibility.
 - Call: `query triageResponsibility`, effect: read
@@ -33,7 +33,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api triage-responsibility-create [options]`
+## `lnr api triage-responsibility-create [options]`
 
 - What: Creates the team’s triage responsibility using a manual user selection or an on-call schedule. The team must be writable, the workspace plan must support triage responsibility, and the caller needs team management permission. A team can have only one rule. Selecting an integration-managed schedule also queues a refresh of its shifts.
 - Call: `mutation triageResponsibilityCreate`, effect: write
@@ -45,7 +45,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api triage-responsibility-delete [options]`
+## `lnr api triage-responsibility-delete [options]`
 
 - What: Deletes a triage responsibility.
 - Call: `mutation triageResponsibilityDelete`, effect: destructive
@@ -58,7 +58,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api triage-responsibility-update [options]`
+## `lnr api triage-responsibility-update [options]`
 
 - What: Updates the action or responsible users for a writable team’s existing rule. Changing to a manual selection clears its schedule, and changing to a schedule clears its manual selection. Omitted fields remain unchanged. Requires team management permission; selecting a different integration-managed schedule queues a refresh.
 - Call: `mutation triageResponsibilityUpdate`, effect: write

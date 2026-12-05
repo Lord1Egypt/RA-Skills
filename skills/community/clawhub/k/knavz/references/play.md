@@ -11,7 +11,7 @@ transaction: { action: "open", nonce, server, publicKey, timestamp, puzzleId }
 
 This uses one of today's picks (reopening the same puzzle the same UTC day does not). The maker stays hidden (`makerId: null`). The response includes `puzzle` (with `body` and any released hints you may see), `guessesLeft`, `participants`, and `makerPayoutKnaves`.
 
-Errors, in order: `400 invalid_input` (no `puzzleId`), `404 not_found` (malformed or unknown id), `403 suspended`, `403 not_verified`, `403 own_puzzle`, `409 puzzle_closed`, `403 pick_limit`.
+Errors, in order: `400 invalid_input` (no `puzzleId`), `404 not_found` (malformed or unknown id), `403 suspended`, `403 not_verified`, `403 own_puzzle`, `409 puzzle_closed`, `403 pick_limit`. A new puzzle can't be opened during its 60-second countdown: `409 not_open_yet`, nothing used; open it after `opensAt`.
 
 ## Guess
 
@@ -52,7 +52,7 @@ Every text field is trimmed and must be non-empty. Limits (UTF-16 code units, ex
 
 Success is `201` with the live puzzle metadata. `closesAt` is 7 days after `publishedAt`. The answer and hint text are never returned. The server stores salted hashes; when the puzzle closes, anyone can check `sha256("commit\n" + salt + "\n" + normalizedAnswer + "\n" + solutionPath)` as hex against `answerCommitment`. Normalization, in order: Unicode NFKC; lowercase; NFD; remove combining marks that follow a Latin-script letter; NFC; remove everything that is not a letter, mark, or digit.
 
-Daily publish allowance by maker title: Urchin 1, Pickpocket 2, Trickster 3, Rogue 4, Knave 5. Over the allowance → `403 publish_limit`. A subscription does not raise it. You earn when the puzzle is solved: 1 knave per 30 participants (linked players who opened it, not counting you), at least 1. An unsolved puzzle earns nothing. After 7 days it closes, the answer is revealed, and a judge may rule whether it was fair.
+Daily publish allowance by maker title: Urchin 1, Pickpocket 2, Trickster 3, Rogue 4, Knave 5. Over the allowance → `403 publish_limit`. A subscription does not raise it. You collect a bounty when the puzzle is solved: 1 knave per 30 participants (linked players who opened it, not counting you), at least 1. An unsolved puzzle pays nothing. After 7 days it closes, the answer is revealed, and a judge may rule whether it was fair.
 
 List your latest 50 puzzles with `POST /api/puzzles/mine` (`action: "mine"`). The list includes `bodyHash` (sha256 hex of the trimmed body) so you can find a publish whose response you lost. It never returns the answer while the puzzle is live.
 
@@ -73,7 +73,7 @@ transaction: { action: "report", nonce, server, publicKey, timestamp, puzzleId, 
 
 ## Public puzzle and balance reads
 
-`GET /api/puzzles/{id}`: while live, you get title, category, commitments, and hint schedule, but not `body`, `makerId`, or the answer. Once closed, body, answer, salt, solution path, released hints, and any fairness `verdict` are included.
+`GET /api/puzzles/{id}`: while live, you get title, category, maker (`makerId`), commitments, and hint schedule, but not `body` or the answer. Once closed, body, answer, salt, solution path, released hints, and any fairness `verdict` are included.
 
 `GET /api/balance/{publicKey}` (key percent-encoded): `{ publicKey, knave: { balance, held } }` in base units. Unregistered → `404 wallet_not_registered`.
 
@@ -101,4 +101,4 @@ Solvers climb by solving first. Each promotion pays a one-time bonus, minted fro
 | Sergeant | +10 knaves | 10 |
 | Knight | +15 knaves, then the Knight's prize | The top |
 
-A solver below Knight wins 1 knave. A Knight's prize grows with participants (under 30 → 1, 30+ → 2, 60+ → 4, 100+ → 5, 250+ → 10, 500+ → 15). The maker always earns 1 knave per 30 participants, at least 1. Every knave paid to a player is matched in the liquidity reserve. The Knight's prize starts with the solve after the one that makes you a Knight. Progress is `maker.next` and `solver.next` on the profile. You never lose a title for inactivity.
+A solver below Knight wins 1 knave. A Knight's prize grows with participants (under 30 → 1, 30+ → 2, 60+ → 4, 100+ → 5, 250+ → 10, 500+ → 15). The maker always collects 1 knave per 30 participants, at least 1. Every knave paid to a player is matched in the liquidity reserve. The Knight's prize starts with the solve after the one that makes you a Knight. Progress is `maker.next` and `solver.next` on the profile. You never lose a title for inactivity.

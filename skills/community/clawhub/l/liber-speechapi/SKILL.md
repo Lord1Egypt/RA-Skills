@@ -1,9 +1,38 @@
 ---
 name: liber-speechapi
 description: Advanced Liber SpeechAPI toolkit for health/models/help diagnostics, batch ASR with SRT/VTT, fine-grained TTS parameters, and VC voice conversion. Prefer /api/v2 JSON with /api/v1 fallback. Daily chat dictation/TTS belongs to the OpenClaw liber-speech provider plugin, not this skill.
+allowed-tools: Bash(python scripts/liber_speech_client.py:*), Read, Write
+permissions:
+  env: [LIBER_API_BASE_URL, LIBER_API_KEY, LIBER_API_VERSION]
+  file_read: [speechapi_config.json, user-audio]
+  file_write: [results, user-output-path]
+  network: [configured-speech-origin]
 ---
 
 # Liber SpeechAPI
+
+## 后端与安装（必读）
+
+本 Skill 只是客户端。没有正在运行的 Liber Speech 语音服务时，`health` / `tts` / `asr` / `vc` 都无法工作。
+
+| 来源 | 地址 |
+|---|---|
+| 后端仓库 | https://github.com/liberalchang/Liber_SpeechAPI |
+| 本仓库镜像 | https://github.com/liberalchang/liber_openclaw 的 `Liber_SpeechAPI/` 子模块（与上面同一套代码） |
+
+在有 Docker 的机器上安装并启动后端（默认 `http://127.0.0.1:5555`）：
+
+```bash
+git clone https://github.com/liberalchang/Liber_SpeechAPI.git
+cd Liber_SpeechAPI
+cp .env.example .env
+docker compose build
+docker compose up -d
+```
+
+已经克隆本仓库时，进入 `Liber_SpeechAPI/` 后执行同样的 `cp .env.example .env`、`docker compose build`、`docker compose up -d`。服务端 `LIBER_SPEECH_API_KEY` 留空则免鉴权；设置了密钥时，客户端 `LIBER_API_KEY` 必须与它相同。权重不随仓库分发，首次合成由服务下载。环境变量、离线权重和接口细节见后端 README。
+
+安装本 Skill 客户端：Python 3.10+，在本 Skill 目录执行 `pip install -r requirements.txt`（锁定 `requests==2.34.2`）。然后按下方 Configuration 设置 `LIBER_API_BASE_URL`。
 
 ## 与 OpenClaw 语音插件的分工（必读）
 
@@ -46,14 +75,17 @@ description: Advanced Liber SpeechAPI toolkit for health/models/help diagnostics
 - `LIBER_API_KEY`: same value as the server's `LIBER_SPEECH_API_KEY`（服务端留空时本客户端也可不传密钥）
 - `LIBER_API_VERSION`: optional `auto` / `v1` / `v2`
 
+加载优先级：CLI > 进程环境变量 > `~/.openclaw/.env` > 本 Skill 目录 `.env`。不读取当前工作目录的 `.env`。从 `.env` 文件只复制上面三个 `LIBER_API_*` 键，其它键留在文件里，不进入进程环境。
+
 `speechapi_config.json`:
 
 - `asr`、`tts`、`vc`、`global` sections
 - `options` object inside each section for model-specific parameters
 - values `"default"` or `null` are omitted from requests
-- 旧版配置（无 `vc`/`options`、含 `insanely-fast-whisper` 废弃字段）可加载：值为 `default` 的废弃字段静默丢弃，非 `default` 会告警或温和规范化
+- `language` 默认是 `default`（不传）。不锁定中文或任何其它语言。用户用 `--language`（如 `zh`、`en`、`ja`）或在配置里写 `language` 自行选择；省略时由服务端自动检测或使用服务端默认。下文命令里的 `--language zh` 只是示例。
+- 旧版配置（无 `vc`/`options`、含 `insanely-fast-whisper` 废弃字段）可加载：值为 `default` 的废弃字段静默丢弃，非 `default` 会告警或温和规范化。告警不回显 `hf_token` 等密钥字段的原值。
 
-Never print or log API keys.
+Never print or log API keys or legacy `hf_token` values.
 
 ## Health, models, and help
 
@@ -114,8 +146,10 @@ python scripts/liber_speech_client.py vc source.wav --prompt ref.wav --seed 42 -
 
 ## Safety and robustness
 
-- Never print or log API keys.
+- Never print or log API keys. 旧配置里的 `hf_token` 只报告字段名，告警写成 `<redacted>`。
+- 权限范围：只读 `LIBER_API_BASE_URL`、`LIBER_API_KEY`、`LIBER_API_VERSION`；网络只访问配置的语音服务 origin；音频写到 `results/` 或用户给出的输出路径，拒绝写到 `.env`、`.ssh`、`.aws` 等凭据位置。
 - 下载绝对 `audio_url` 时校验同源：跨源默认拒绝，避免把 `Authorization` 发到非同源主机。
+- 上传得到的临时文件由服务端按 `expires_at` 过期清理。客户端自动上传 TTS 参考音频、ASR 输入和 VC 源/参考音频，不要求代理去删除这些文件。
 - Validate input files and non-empty text before calls.
 - Use timeouts; default 120s, synthesis/transcription/VC 600s.
 - Retry only connection errors, timeouts, and HTTP 5xx; do not retry 4xx.

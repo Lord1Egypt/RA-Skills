@@ -26,26 +26,26 @@ Official distribution:
 - license: Apache-2.0
 - runtime requirement: Node.js 22 or newer
 
-Every install command below pins the exact package version this skill was released with, `0.16.8`, which is built from the `v0.16.8` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.8`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
+Every install command below pins the exact package version this skill was released with, `0.16.10`, which is built from the `v0.16.10` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.10`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
 
 Install the CLI globally from npm:
 
 ```bash
 node --version
-npm install -g taskforce-loop-engineering@0.16.8
+npm install -g taskforce-loop-engineering@0.16.10
 loop-engineering --help
 ```
 
 For a temporary read-only invocation without a global install:
 
 ```bash
-npx -p taskforce-loop-engineering@0.16.8 loop-engineering --help
+npx -p taskforce-loop-engineering@0.16.10 loop-engineering --help
 ```
 
 For source-based development, clone the official repository and install its dependencies:
 
 ```bash
-git clone --branch v0.16.8 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
+git clone --branch v0.16.10 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
 cd taskforce-loop-engineering
 npm install
 npm run check
@@ -95,7 +95,7 @@ loop-engineering-openclaw-install \
   --confirm-install
 ```
 
-The confirmed install also creates `loop-engineering-dashboard.service` on port `4174` and couples it to `openclaw-gateway.service`. Dashboard listening defaults to local-only `127.0.0.1`. To permit Tailnet clients, pass `--dashboard-listen tailscale`; the installer resolves `tailscale ip -4`, binds only that `100.x` address, and fails closed rather than binding all interfaces. Tailnet mode relies on Tailscale ACLs/Grants and does not add application-level login. The plan must declare the selected mode before writes, and the doctor must verify the Dashboard service and gateway drop-in. Use `loop-engineering-dashboard-autostart-install --listen localhost|tailscale` only for standalone install or repair.
+The confirmed install also creates `loop-engineering-dashboard.service` on port `4174` and couples it to `openclaw-gateway.service`. Dashboard listening defaults to local-only `127.0.0.1`. To permit Tailnet clients, pass `--dashboard-listen tailscale`; the installer resolves `tailscale ip -4`, binds only that `100.x` address, and fails closed rather than binding all interfaces. Tailnet mode relies on Tailscale ACLs/Grants and does not add application-level login. The dashboard answers its address and the machine's MagicDNS names when `tailscale status --json` reports them; pass `--allowed-host name[:port]` (repeatable) for any other name used to reach it. Reruns and upgrades keep the existing listen mode and host names unless these flags are passed, and restart a running dashboard. The plan must declare the selected mode before writes, and the doctor must verify the Dashboard service and gateway drop-in. Use `loop-engineering-dashboard-autostart-install --listen localhost|tailscale` only for standalone install or repair.
 
 The installer never creates the worker agent. After installation, verify wiring before using a real task:
 
@@ -134,13 +134,13 @@ loop-engineering-hermes-install \
   --confirm-install
 
 loop-engineering-hermes-doctor \
-  --root /path/to/hermes/workspace \
-  --queue agent-tasks
+  --root /path/to/hermes/workspace
 
 loop-engineering-hermes-smoke \
-  --root /path/to/hermes/workspace \
-  --queue agent-tasks
+  --root /path/to/hermes/workspace
 ```
+
+The doctor and smoke use the queue recorded at install unless `--queue` is given. If the workspace also has the OpenClaw integration, install Hermes on its own queue (for example `--queue hermes-tasks`): the installers refuse, even with `--force`, a queue the other integration manages, and for a workspace where an earlier version put both on one queue they print the steps to separate them.
 
 The confirmed Hermes install creates the same Dashboard service and couples it to `hermes-gateway.service`. It accepts `--dashboard-listen localhost|tailscale` with the same default-local, Tailnet-only binding, fail-closed resolution, and ACL/Grant boundary as OpenClaw. The plan and doctor must expose and verify this coupling.
 
@@ -295,7 +295,7 @@ loop-engineering queue-revision-next --root <workspace> --queue <queue> --task-i
 loop-engineering queue-lineage --root <workspace> --queue <queue> --task-id <id>
 loop-engineering queue-lineage-bundle --root <workspace> --queue <queue> --task-id <id>
 loop-engineering queue-human-decision --root <workspace> --queue <queue> --task-id <id> --decision approve|request_changes|reject
-loop-engineering queue-human-input-resolve --root <workspace> --queue <queue> --gate-id <task:checkpoint> --input "<response>" [--secret-input|--non-secret-input]
+loop-engineering queue-human-input-resolve --root <workspace> --queue <queue> --gate-id <task:checkpoint> (--input "<response>" | --input-stdin | --input-file <mode-600 file>) [--secret-input|--non-secret-input]
 loop-engineering queue-terminal-notify --root <workspace> --queue <queue> (--notify-command "<command>" | --dry-run)
 loop-engineering queue-human-input-notify --root <workspace> --queue <queue> (--notify-command "<command>" | --dry-run)
 ```

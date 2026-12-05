@@ -1,6 +1,6 @@
 ---
 name: pay-per-call
-description: Call a 402-gated HTTP API and pay automatically with Stellar USDC. Handles the 402 → sign → retry loop for both MPP Router services and x402 facilitators. Triggers on "call this paid API", "pay and fetch <url>", "summarize via parallel.ai", or after `discover-mpprouter` picks a service. Reads 402 challenges in either x402 format (X-Payment header) or MPP format (mppx Credential) and signs with the same underlying Stellar key.
+description: Call a 402-gated HTTP API and pay automatically with Stellar USDC. Handles the 402 → sign → retry loop for both MPP Router services and x402 facilitators. Triggers on "call this paid API", "pay and fetch <url>", "invoke this API with Stellar USDC", or when the user asks to call a service found through discovery. Reads 402 challenges in either x402 format (X-Payment header) or MPP format (mppx Credential) and signs with the same underlying Stellar key.
 ---
 
 # pay-per-call
@@ -9,7 +9,7 @@ The "execute" step of the wallet agent. Call a paid HTTP endpoint, handle the 40
 
 ## When to trigger
 
-- After `discover-mpprouter` returns a service to call
+- After discovery, when the user explicitly requests that service’s paid invocation
 - "Call <url> and pay with stellar"
 - "Fetch this paid endpoint"
 - "Summarize https://stripe.com/docs using parallel.ai via mpprouter" (chain: discover → pay-per-call)
@@ -36,7 +36,7 @@ but the right move is to read the catalog up front.
 **Request body shape:**
 - **If you already know the schema** (e.g. from the user's prompt or
   prior context) → proceed directly.
-- **If you don't** → run `discover` first. The service's `docs` field
+- **If the user requested an MPP Router call and you need the schema**, consult its catalog. For another provider, use its supplied documentation. The service's `docs` field
   points to upstream API documentation. Read `docs.llms_txt` (preferred)
   or `docs.api_reference` to learn the correct request shape before
   paying. Sending a malformed body wastes the payment.
@@ -121,8 +121,7 @@ result. When this happens:
    Stellar address and returns headers:
    - `X-Job-Poll-Url` — the full URL to poll
    - `X-Job-Id` — the job identifier
-2. This skill automatically polls the `X-Job-Poll-Url` every 5 seconds
-   using the same Stellar credentials for identity verification.
+2. Automatic polling accepts only the paid service’s own job path on https://apiserver.mpprouter.dev, with redirects disabled. A wallet ownership proof is generated only for that job.
 3. Polling is **free** — no additional USDC is charged.
 4. Job results are available for **24 hours** after creation.
 5. The poll loop times out after 10 minutes. For longer jobs, re-run
@@ -160,9 +159,9 @@ verifies in one step. Step-by-step walkthrough:
 - ✅ **Every mainnet payment prompts. There is no persistent autopay.** Nothing is ever saved to disk that would let a later call sign silently; unattended signing must be opted into explicitly, per process.
   - `--max-auto <usd>` — session-only ceiling: payments at or below it are signed without a prompt, for this process only. Never persisted, gone when the process exits.
   - **Hard cap: `--max-auto` above `$5.00` is rejected.** A wide ceiling lets a compromised or misconfigured 402 server drain the wallet without a single prompt, so the cap is enforced by the script rather than left to the caller.
-  - `--yes` — skip confirmation entirely (dangerous on mainnet; use only in trusted automation).
-  - Every auto-signed call logs `[autopay] $X USDC → G... auto-signed (--max-auto $Y, session-only, ...)` to stderr, so unattended spending always leaves a trail.
-- ✅ **Challenge validation (opt-in).** Pass `--expect-pay-to <G...>`, `--expect-amount <USDC>`, and/or `--expect-asset <SAC>` — typically piped from `discover --pick-one --json` via its `expect` block — and the script refuses to sign a 402 whose recipient, price, or asset drifts from the catalog. Without these flags, the server's challenge is trusted; a hostile 402 can set any recipient. Treat `--expect-*` as mandatory in production.
+  - Unattended mainnet calls using `--yes` or `--max-auto` require all three independent expectations: recipient, asset and exact amount. The $5 ceiling applies to both flags. Larger payments require interactive confirmation.
+  - After a mainnet API payment credential is signed without prompting, stderr records `[autopay] signed mainnet API payment` with the active flag (`--yes` or `--max-auto`). The marker contains no wallet address, amount, key, or payment credential.
+- ✅ **Challenge validation (required for unattended mainnet).** Pass `--expect-pay-to <G...>`, `--expect-amount <USDC>`, and/or `--expect-asset <SAC>` — typically piped from `discover --pick-one --json` via its `expect` block — and the script refuses to sign a 402 whose recipient, price, or asset drifts from the catalog. Without these flags, the server's challenge is trusted; a hostile 402 can set any recipient. Treat `--expect-*` as mandatory in production.
   - `--expect-amount-tolerance <fraction>` — allow small drift (e.g. `0.01` = 1%) for services that quote ranges.
 - ❌ **Don't reuse a credential** — the HMAC binding to amount/currency/recipient is the router's defense against replay.
 

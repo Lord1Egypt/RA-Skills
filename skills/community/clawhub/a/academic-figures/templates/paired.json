@@ -1,6 +1,6 @@
 {
  "_chart_type": "paired",
- "_command": "python3 scripts/gen_figure.py -t paired -d templates/paired.json -o paired.png --stats auto",
+ "_command": "python3 scripts/gen_figure.py -t paired -d templates/paired.json -o paired.png",
  "series": {
   "术前": [
    8.2,
@@ -23,5 +23,6 @@
    7.0
   ]
  },
- "_note": "场景：同一对象干预前后两次测量（模拟数据）。逐对连线展示个体走向而非只看均值；配套 --stats auto（配对 t/Wilcoxon 自动选择）标注显著性。前后两时点以上请用 slope/line。"
+ "_note": "场景：同一对象干预前后两次测量（模拟数据）。逐对连线展示个体走向而非只看均值；差值的配对检验（配对 t / Wilcoxon 符号秩）请在统计部分报告。前后两时点以上请用 slope/line。",
+ "_insight": "配对前后图（同受试者两次测量）。误用警示：配对线严格一一对应不可交叉；差值的显著性检验（配对 t / Wilcoxon 符号秩）需在正文统计部分报告。要点：每受试者一条灰线连接前后两点，改善/恶化方向一眼可辨。"
 }

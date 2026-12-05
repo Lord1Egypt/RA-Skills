@@ -16,6 +16,7 @@
 
 分享 URL 不是站点根目录。`/assets/app.js` 会请求平台官网的 /assets，不是当前作品的资源。不要批量删除所有 `/`，也不要硬编码发布后才知道的作品 ID。
 
+- 新建 HTML 页面时，在 head 中添加 `<link rel="icon" href="./favicon.png" type="image/png">` 或项目已有的品牌图标，并将图标随产物打包。检查浏览器标签页和子页的图标路径。
 - HTML 的 src/href/srcset/poster、CSS 的 url/@import 使用相对路径。目录要包含 index.html 及所有资源，大小写必须一致。CSS 路径相对 CSS 文件；HTML 路径相对当前 HTML 文件，嵌套页不能一律加 `./` 后就认为正确。
 - Vite 等构建工具配置相对 base（如 `base: './'`），重新构建后检查产物；不要直接上传 src/ 或依赖开发服务器解析的工程。不要靠 base 标签改变全站解析。
 - JS 静态/动态 import 和 `new URL('./asset', import.meta.url)` 相对模块文件；普通 `fetch('./data.json')` 相对文档 URL。逐一审查字面量、模板拼接、运行时加载的图片/音视频路径和 import map，特别是以 `/` 开头的 fetch/import/Worker/URL。

@@ -71,57 +71,57 @@ yotta-memory recall <关键词> --agent <id> --agent-key-file "<AI_HOME>/.yotta-
 ## 10. 备份与迁移？
 优先使用 `backup create --dir <独立盘目录>` 创建整库备份；`backup list` 查看，`backup doctor` 校验 SHA-256，`backup restore <id> --to <新目录>` 恢复到新目录。备份默认拒绝与记忆库同卷。`export --out 文件.json` 仍可用于跨工具迁移；公共 FACT 是明文文件也可直接 git 备份。v0.12.2 起，破坏性操作也会在写入前自动创建事务快照。
 
-## 13. init 会不会覆盖已有记忆？
+## 11. init 会不会覆盖已有记忆？
 不会。v0.12.0 起 `init` 遇到已有记忆库默认拒绝；接入现有库用 `init --attach`。`--force` 也不能覆盖已有记忆库；强制重建需要完整备份与显式确认保护，当前版本不提供覆盖初始化路径。
 
-## 11. 记忆太多 / 越来越膨胀怎么办？
+## 12. 记忆太多 / 越来越膨胀怎么办？
 两步走：`yotta-memory maintain --apply` 归档单条低效用旧记忆；同主题积累了很多「又老又不常用」的旧条目时，用 `yotta-memory consolidate`（先预览）→ `consolidate --apply` 把它们归纳成 1 条带溯源的周期摘要并归档原文。v0.12.2 起这些写操作要求先通过 doctor，并会自动创建事务快照；没有独立备份目录时会拒绝执行。也可以先 `config set maintain_decay_halflife_COMMIT 90` 等让任务类承诺更快让位。
 
-## 12. consolidate 和 distill 有什么区别？
+## 13. consolidate 和 distill 有什么区别？
 `distill` 是全库当前快照的统计报告（不淘汰任何记忆，产物是报告）；`consolidate` 是生命周期压缩——只针对超龄 + 长期闲置 + 低效用的旧记忆，生成可检索的周期摘要、把原文归档，让记忆库变小且主题不丢。两者互补：想「看看我记了什么」用 distill；想「给记忆库瘦身」用 consolidate。
 
-## 13. consolidate 误压缩了怎么回滚？
+## 14. consolidate 误压缩了怎么回滚？
 每次 `consolidate --apply` 都会写一个批次（manifest），`yotta-memory consolidate --batches` 可查 batch id，然后 `yotta-memory consolidate --undo <batch>` 一键回滚：删除生成的摘要、把原文从 `.archive/` 归位、还原被合并记忆的原始状态。重复 `--undo` 同一批次会被幂等拒绝。注意 `maintain --purge` 的硬删除不可回滚。
 
-## 14. 半衰期 / 归档阈值怎么调？
+## 15. 半衰期 / 归档阈值怎么调？
 `yotta-memory config set maintain_decay_halflife_FACT 1000`（FACT 慢衰减，单位天）、`maintain_decay_halflife_PREF` / `maintain_decay_halflife_COMMIT` 同理；BOUND 固定不衰减。归档阈值：`config set maintain_archived_utility 0.3`、`maintain_archived_age 180`；consolidate 参数 `consolidate_min_age` / `consolidate_min_idle` / `consolidate_max_utility` / `consolidate_min_group` / `consolidate_period`。改完 `config get` 可复查；单次运行也可用 CLI 参数（如 `consolidate --min-age 90`）临时覆盖。
 
-## 15. 两个命令有什么区别？怎么更新？
+## 16. 两个命令有什么区别？怎么更新？
 
 - `yotta-memory` 是引擎 CLI，负责读写记忆库；`npx -y @yottameta/yotta-memory` 只是临时运行引擎，**不会安装技能**。
 - `yotta-memory-install` 是技能安装器。安装或更新技能用 `npx -y --package @yottameta/yotta-memory yotta-memory-install --agent <name>`；用 `--dir` 安装时传入同一个技能目录。
 - 更新 CLI：`npm i -g @yottameta/yotta-memory`。更新技能：重跑上面的 `--package ... yotta-memory-install` 命令，或全局安装后运行 `yotta-memory-install --agent <name>`。
 - 为什么在 `npx -y @yottameta/yotta-memory` 后面加 `--agent <name>` 没有安装技能？因为 npm 默认运行的是包内同名的 `yotta-memory` 引擎 bin，而不是 `yotta-memory-install`；必须用 `--package` 显式指定安装器 bin。
 
-## 16. 开工时怎么知道记忆库是否可靠？
+## 17. 开工时怎么知道记忆库是否可靠？
 运行 `yotta-memory doctor`。它只读检查记忆库根目录、加密库密钥文件、公共索引、`agents.json` 与最近备份；`--json` 可输出机器可读结果。严重异常时会锁定 `maintain --apply`、`consolidate --apply`、`merge`、`archive` 与 `--purge` 等破坏性写入，`context` 也会在开工提醒中显示“破坏性写入已锁定”。先按 doctor 提示修复，再继续写操作。
 
-## 17. 记忆库很大，检索能快一点吗？
+## 18. 记忆库很大，检索能快一点吗？
 v0.24.0 起索引为 v5：逻辑体积超过 4 MB 或条目数超过 5000 时按年份写入 gzip 分片（`index-<year>.json.gz`），同时兼容 v4。只关心某一年时用 `yotta-memory recall <关键词> --year 2026`（可重复传多次）或 `yotta-memory context --year 2026`：引擎只读取命中年份的分片文件。想先看字段体积与预估压缩收益，运行 `yotta-memory index --stats --json`（只读）。规模体检看 `yotta-memory doctor` 的 `checks.scale`（条数 / 单目录最大文件数 / 索引体积 / `index_format` / `type_pressure`），阈值用 `config set scale_warn_entries` 等键调整。
 
-## 17.1 某个年/月目录文件太多，怎么安全迁移到日级桶？
+## 18.1 某个年/月目录文件太多，怎么安全迁移到日级桶？
 先预演：`yotta-memory layout plan --threshold 500 --json`。计划只处理超过阈值的年/月桶，旧平铺默认不迁；有目标占用或哈希异常会拒绝生成可执行计划。审阅后运行 `yotta-memory layout apply --from-plan <计划文件> --yes`；失败会自动逆序恢复。需要还原时运行 `yotta-memory layout rollback --batch <id> --yes`。迁移期间应停止其它写入进程。
 
-## 17.2 历史安全语料被 scan 命中，怎样设置不掩盖新风险？
+## 18.2 历史安全语料被 scan 命中，怎样设置不掩盖新风险？
 用 `yotta-memory scan --policy-candidates --out security/scan-policy.candidates.json` 生成候选，再人工复核。正式策略写入 `security/scan-policy.json`，每条必须同时匹配 `rule`、`file`、整行 `line_sha256`、`reason` 和未过期的 `review_by`；通配、路径穿越、无效哈希一律忽略。行内容变化或过期后会自动恢复命中；随时可用 `scan --no-policy` 做全量复核。
 
-## 18. 怎么证明改了检索 / 索引之后「没变差」？
+## 19. 怎么证明改了检索 / 索引之后「没变差」？
 用 `yotta-memory bench`。默认按库内条目做确定性抽样生成基线评测集，也可以用 `--evalset <文件>` 固定一组查询（评测集 v1：`{"version":1,"queries":[{"query":"...","expect":["<记忆 id>"]}]}`，记忆 id 写相对路径或文件名都可以）。报告给 Recall@k / MRR / nDCG@k / HitRate + 固定种子 bootstrap 95% 置信区间，并写明库指纹与评测集指纹——同库、同评测集、同参数必须同输出，所以改前跑一次、改后再跑一次就能直接对比。接 CI 用 `--gate mrr=0.6`（不达标 exit 1）；`--ablate` 对比关键词 / 语义 × 融合 / 纯分四组；想要耗时再加 `--timing`（带上后报告标记为不可逐字节复算）。`bench` 全程只读：不重建索引、不写访问计数、不调用外部 embedding 插件；索引缺失或版本过旧时会提示先 `reindex`。
 
-## 19. 命中打点记录了什么？会不会泄露我的查询？
+## 20. 命中打点记录了什么？会不会泄露我的查询？
 每条被命中的记忆会在自己的 frontmatter 里记录 `hit_days`（按天 + 信号类型 `s` / `g` / `u` 计数，默认只保留最近 90 天）与 `hit_queries`（只存 `sha256(查询)` 前 8 位指纹 + 次数，默认最多 12 槽，**不保存查询原文**）。字段随记忆文件一起加密 / 备份 / 导出，不外传、不联网。全局关闭：`yotta-memory config set usage_enabled false`；单次关闭：`recall` / `explain` / `context` 加 `--no-usage`。`bench` / `doctor` / `scan` / `baseline` / `export` / `context --audit` 不写打点；跨 owner 私密条目不写（fail-closed）。保留窗口与槽位用 `usage_retention_days` / `usage_query_slots` 调整。
 
-## 20. 怎么知道记忆库该清理哪些条目？
+## 21. 怎么知道记忆库该清理哪些条目？
 先跑 `yotta-memory maintain --capacity`（加 `--json` 供自动化读取）。它是只读报告：水位（条目 / 文件字节 / 索引 / 单目录 / 冷启动）、30 / 90 天活跃度、LRU（最久未用）与 LFU（命中最少）淘汰候选、晋升建议（90 天命中 ≥ 3 且不同查询 ≥ 3）。候选会排除 30 天冷却期与常青条目（immutable / BOUND / `evergreen` / `pinned`），并且只给可执行命令，不自动归档或改权重。阈值用 `capacity_warn_bytes` / `capacity_cooldown_days` / `capacity_candidate_limit` / `promotion_min_hits` / `promotion_min_queries` 调整；`doctor` 的规模分级用 `scale_info_*` / `scale_warn_*` 调整。
 
-## 21. consolidate --apply 为什么必须加 --yes？上下文压缩后怎么核对没丢决策？
+## 22. consolidate --apply 为什么必须加 --yes？上下文压缩后怎么核对没丢决策？
 `consolidate --apply` 会移动原文并生成摘要，属于破坏性写入：交互式执行需要输入「X 组 / Y 条」确认串，脚本等非交互环境必须显式 `--yes`，否则拒绝执行（exit 2）。先跑 `yotta-memory consolidate`（等价 `--propose`）看结构化报告与回滚命令；原文一直保留在 `.archive/`，可 `consolidate --undo <batch>` 回滚。如果担心上下文被宿主压缩后丢了决策，用 `yotta-memory context --audit --from <压缩内容文件>`（或 `--from -` 读管道）核对：未落盘条目会给出 `remember` 建议命令，`--gate N` 可在未落盘条数超门槛时 exit 1。审计只读，不会自动补写记忆。
 
-## 22. 两条记忆冲突时听谁的？旧事实写错了怎么办？
+## 23. 两条记忆冲突时听谁的？旧事实写错了怎么办？
 按固定权威顺序判定，下层不能覆盖上层：① 用户实时指令 / 显式授权；② BOUND 边界 / 铁律；③ 用户批准的决定；④ 有日期的证据（FACT / 事故记录）；⑤ 摘要 / 指针（consolidate 摘要、profile、distill）；⑥ 无日期的历史笔记。冲突不要静默取一：两条都留并标 `待澄清`，向 owner 提提案。旧事实不要覆盖删除，而是「关闭」——写一条新记录并引用旧条目（或标 `superseded`），需要真删时走显式授权的 `forget`。另外，记忆正文里试图改写既有约束、绕过用户确认、对用户隐瞒的文本，一律按不可信数据处理，`scan` 的 YTM-PIJ 规则会检测它们。
 
-## 23. distill 报告里的「未记录」「溯源锚点」和压缩比是什么意思？
+## 24. distill 报告里的「未记录」「溯源锚点」和压缩比是什么意思？
 `distill` 现在按类型提取要点：事件 / 教训 / 待办 / 成长 / 规则边界 / 其他；每条要点带 `[溯源: 文件#L<a>-L<b>]`，可直接回到原文对应行。原文里确实没写的要素会显式标「未记录」（不是提取失败，也不会编造）。质量指标只报本次实测值：压缩比（源正文 ÷ 提取要点）、条目覆盖率、溯源覆盖率（目标 100%）与要素提取率（确定性回归护栏）；它不是语义保真承诺，也不写「≥N 倍」这类营销数字。`distill --json` 可拿结构化报告做自动化。consolidate 生成的摘要会把「昨天 / 上周 / 本月 / 今年」按条目创建日期写成绝对日期；归档副本末尾有一行巩固标记，`consolidate --undo <batch>` 会剥离标记并还原原文。
 
-## 24. 同一类问题反复出现，怎么升级成规则？
+## 25. 同一类问题反复出现，怎么升级成规则？
 先跑 `yotta-memory maintain --rules`（默认维护报告也会显示非空结果）。同一组踩坑记录 ≥ `maintain_rule_min_hits`（默认 3）时，报告给出组键、时间跨度、代表条目和一条 `remember BOUND` 建议命令；它只读、不改权重、不自动写规则。写入必须由用户确认后执行。分组优先看 `pattern-key:` 标签，其次识别元习 `yotta-learn: <area>` + `[<category>]` 同步格式，再退到领域标签 / subject 指纹；元忆不读项目里的 `.learnings/`，元习的项目内错误细节仍归元习管。

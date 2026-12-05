@@ -21,10 +21,7 @@ const DEFAULT_RPC_TESTNET = "https://soroban-testnet.stellar.org";
 export interface BaseConfig {
   secretFile: string;
   /**
-   * True only when --secret-file was passed. The secret loader uses this to
-   * decide whether it may look at .env files next to the secret file: naming
-   * a path is what authorises reading that directory. Without it the loader
-   * stays on files this skill owns.
+   * An explicit wallet source must resolve to precisely the named file.
    *
    * Optional so existing code that builds a BaseConfig by hand keeps type
    * checking; absent is treated as "not explicit", the safe reading.

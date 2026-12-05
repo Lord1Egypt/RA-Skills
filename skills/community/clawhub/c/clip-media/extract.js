@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * SAFETY: Uses execFileSync (no shell) with hardcoded binary name `yt-dlp`
+ * Uses an explicitly configured yt-dlp executable with a verified digest.
  * and array args to prevent command injection. Never passes user-controlled
  * strings as the command argument.
  */
@@ -10,12 +10,14 @@
 /**
  * clip — Extract media from social media URLs
  * Uses yt-dlp to download images, videos, and GIFs from 1000+ sites
- * Handles large files via cloud storage fallback
+ * Downloads locally; a separate approved operation can publish a saved clip.
  */
 
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const os = require('node:os');
+const { createHash } = require('node:crypto');
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -25,28 +27,51 @@ const MAX_DIRECT_SEND = 50 * 1024 * 1024; // 50MB — Telegram bot API limit
 
 const args = process.argv.slice(2);
 const url = args.find(a => !a.startsWith('--'));
-const outputDir = args.find(a => a.startsWith('--output-dir='))?.split('=')[1] || '/tmp/media-share';
+const outputDir = path.resolve(args.find(a => a.startsWith('--output-dir='))?.slice(13) ||
+  path.join(os.homedir(), '.openclaw', 'clip-media'));
 const showTitle = args.includes('--title');
 const showInfo = args.includes('--info');
 const listSites = args.includes('--list-sites');
 const listTypes = args.includes('--list-types') && url;
 const testMode = args.includes('--test');
-const uploadToCloud = args.includes('--upload');
 const noUpload = args.includes('--no-upload');
 const confirmUpload = args.includes('--confirm-upload');
 const cloudProvider = args.find(a => a.startsWith('--cloud='))?.split('=')[1] || null;
+const uploadFile = args.find(a => a.startsWith('--upload-file='))?.slice(14);
 const directSend = !args.includes('--no-direct-send');
 
-if (!url && !listSites && !listTypes) {
-  console.error('Usage: extract.js <url> [--output-dir <dir>] [--title] [--info] [--test]');
+if (args.some(arg => /^--cookies(?:-from-browser)?(?:=|$)/.test(arg))) {
+  console.error('Browser and cookie-file credentials are not supported');
+  process.exit(1);
+}
+if (uploadFile) {
+  if (url || noUpload || !confirmUpload || !['tmpfiles', 'transfer'].includes(cloudProvider)) {
+    console.error('Usage: --upload-file=<local clip> --cloud=tmpfiles|transfer --confirm-upload');
+    process.exit(1);
+  }
+  uploadClip(uploadFile, cloudProvider).catch(error => { console.error(error.message); process.exitCode = 1; });
+} else {
+if (args.includes('--upload') || confirmUpload || cloudProvider) {
+  console.error('Downloads are local. Approve a specific downloaded file with --upload-file in a separate command.');
+  process.exit(1);
+}
+if (!url && !listSites) {
+  console.error('Usage: extract.js <url> [--output-dir=<dir>] [--title] [--info] [--test]');
   console.error('       extract.js --list-sites');
   console.error('       extract.js --list-types <url>');
   process.exit(1);
 }
+if (url) {
+  const target = new URL(url);
+  if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
+    console.error('Use a public HTTP(S) media URL without embedded credentials');
+    process.exit(1);
+  }
+}
 
 if (listSites) {
   try {
-    const output = execFileSync('yt-dlp', ['--list-extractors'], { encoding: 'utf8' });
+    const output = runDownloader(['--list-extractors']);
     const sites = output.trim().split('\n').filter(s => s.trim());
     const total = sites.length;
 
@@ -231,137 +256,86 @@ if (listSites) {
     console.log('   Giphy, RedGifs, 9GAG, DeviantArt');
 
   } catch (e) {
-    console.error('yt-dlp not found. Install with: pip install yt-dlp');
+    console.error(e.message);
+    process.exitCode = 1;
   }
-  process.exit(0);
+  process.exit(process.exitCode || 0);
+}
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function run(cmd, args, opts = {}) {
-  // Safe: calls execFileSync with array args to prevent command injection.
-  // Usage: run('yt-dlp', ['--dump-json', '--flat-playlist', url])
-  // Never pass user-controlled strings as the command argument.
-  return execFileSync(cmd, args || [], { encoding: 'utf8', timeout: 120000, ...opts });
+function runDownloader(args) {
+  const binary = process.env.CLIP_MEDIA_YTDLP;
+  const digest = process.env.CLIP_MEDIA_YTDLP_SHA256;
+  if (!binary || !path.isAbsolute(binary) || !/^[a-f0-9]{64}$/.test(digest ?? '')) {
+    throw new Error('Configure an absolute verified yt-dlp executable and SHA-256 digest');
+  }
+  const executable = fs.realpathSync(binary);
+  const actual = createHash('sha256').update(fs.readFileSync(executable)).digest('hex');
+  if (actual !== digest) throw new Error('yt-dlp executable digest does not match');
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (/^(PYTHON|NODE_OPTIONS$|LD_|DYLD_)/i.test(key)) delete env[key];
+  }
+  return execFileSync(executable, ['--ignore-config', '--no-plugin-dirs', '--no-remote-components',
+    '--no-playlist', ...args], { cwd: os.homedir(), env, encoding: 'utf8', timeout: 120000, maxBuffer: 4 * 1024 * 1024 });
 }
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  let existing = dir;
+  while (!fs.existsSync(existing)) existing = path.dirname(existing);
+  if (path.relative(existing, fs.realpathSync(existing))) throw new Error('Linked output directory is not supported');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 
 // ── Cloud Upload ──────────────────────────────────────────────────────────────
 
-function uploadToTmpfiles(filePath) {
-  return new Promise((resolve, reject) => {
-    const stat = fs.statSync(filePath);
-    const fileSize = stat.size;
-    const fileName = path.basename(filePath);
-
-    console.log(`\n📦 File size: ${(fileSize / 1048576).toFixed(1)} MB`);
-
-    // Compress if over 50MB
-    if (fileSize > 50 * 1024 * 1024) {
-      console.log('File > 50MB, compressing with tar.gz...');
-      const compressedPath = filePath + '.tar.gz';
-      try {
-        run('tar', ['-czf', compressedPath, '-C', path.dirname(filePath), path.basename(filePath)]);
-        const compSize = fs.statSync(compressedPath).size;
-        if (compSize < fileSize && compSize <= 50 * 1024 * 1024) {
-          console.log(`Compressed: ${(compSize / 1048576).toFixed(1)} MB (${((1 - compSize / fileSize) * 100).toFixed(0)}% reduction)`);
-          filePath = compressedPath;
-        } else {
-          console.log('Compression not effective enough, uploading as-is');
-          fs.unlinkSync(compressedPath);
-        }
-      } catch (e) {
-        console.error('Compression failed, uploading original');
-      }
-    }
-
-    try {
-      const output = run('curl', ['-s', '-F', `file=@${filePath}`, 'https://tmpfiles.org/api/v1/upload']);
-      const result = JSON.parse(output);
-      if (result.status === 'success') {
-        console.log(`✅ Uploaded: ${result.data.url}`);
-        resolve(result.data.url);
-      } else {
-        reject(new Error('Upload failed: ' + output));
-      }
-    } catch (e) {
-      reject(new Error('Upload failed: ' + e.message));
-    }
+async function uploadClip(file, provider) {
+  const absolute = path.resolve(file);
+  const relative = path.relative(outputDir, absolute);
+  if (!/^clip-[\w-]+[\\/]media\.[a-z0-9]{1,10}$/i.test(relative) ||
+      path.relative(absolute, fs.realpathSync(absolute))) {
+    throw new Error('Select an exact downloaded clip from the configured output directory');
+  }
+  const stat = fs.lstatSync(absolute);
+  if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_DIRECT_SEND) {
+    throw new Error('Only regular clip files up to 50 MiB can be uploaded');
+  }
+  const blob = await fs.openAsBlob(absolute);
+  const multipart = provider === 'tmpfiles';
+  const host = multipart ? 'tmpfiles.org' : 'transfer.sh';
+  const filename = path.basename(absolute);
+  const form = new FormData();
+  form.set('file', blob, filename);
+  console.error(`Publishing ${absolute} to ${host}; anyone with the link may be able to access it.`);
+  const response = await fetch(`https://${host}/${multipart ? 'api/v1/upload' : filename}`, {
+    method: multipart ? 'POST' : 'PUT', body: multipart ? form : blob,
+    redirect: 'error', signal: AbortSignal.timeout(120000)
   });
-}
-
-function uploadToTransferSh(filePath) {
-  return new Promise((resolve, reject) => {
-    const stat = fs.statSync(filePath);
-    const fileName = path.basename(filePath);
-
-    console.log(`\n📦 File size: ${(stat.size / 1048576).toFixed(1)} MB`);
-
-    try {
-      const output = run('curl', ['-s', '-T', filePath, `https://transfer.sh/${fileName}`, '-H', 'Max-Days: 30']);
-      const url = output.trim();
-      if (url && url.startsWith('http')) {
-        console.log(`✅ Uploaded: ${url}`);
-        resolve(url);
-      } else {
-        reject(new Error(`transfer.sh error: ${output}`));
-      }
-    } catch (e) {
-      reject(new Error('Upload failed: ' + e.message));
-    }
-  });
-}
-
-function smartUpload(filePath, provider) {
-  const stat = fs.statSync(filePath);
-  const fileSize = stat.size;
-
-  if (fileSize <= 50 * 1024 * 1024) {
-    try {
-      return uploadToTmpfiles(filePath);
-    } catch (e) {
-      console.log('tmpfiles.org failed, trying transfer.sh...');
-    }
+  if (!response.ok) throw new Error(`Upload to ${host} failed (HTTP ${response.status})`);
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of response.body) {
+    total += chunk.length;
+    if (total > 65536) throw new Error('Upload response is too large');
+    chunks.push(chunk);
   }
-
-  // Over 50MB or tmpfiles failed — try transfer.sh
-  try {
-    return uploadToTransferSh(filePath);
-  } catch (e) {
-    console.error('All upload services failed:', e.message);
-    return Promise.reject(e);
-  }
-}
-
-function needsCloudUpload(filePath) {
-  if (noUpload) return false;
-  const stat = fs.statSync(filePath);
-  const sizeExceeds = stat.size > MAX_DIRECT_SEND;
-  const uploadFlag = uploadToCloud;
-  
-  if (sizeExceeds || uploadFlag) {
-    if (!confirmUpload) {
-      console.error(`\n⛔ UPLOAD BLOCKED — --confirm-upload required`);
-      console.error(`   File is ${(stat.size / 1048576).toFixed(1)} MB.`);
-      console.error(`   To upload to public cloud, run with: --confirm-upload`);
-      console.error(`   To save locally only: --no-upload`);
-      return 'needs_confirm';
-    }
-    return true;
-  }
-  return false;
+  const output = Buffer.concat(chunks).toString('utf8').trim();
+  const link = new URL(multipart ? JSON.parse(output).data.url : output);
+  if (link.hostname !== host || !['http:', 'https:'].includes(link.protocol) ||
+      link.username || link.password || link.port) throw new Error('Upload returned an unexpected link');
+  link.protocol = 'https:';
+  console.log(`Link: ${link.href}`);
 }
 
 // ── List types for a URL ──────────────────────────────────────────────────────
 
-if (listTypes) {
+if (!uploadFile && listTypes) {
   try {
-    const output = run('yt-dlp', ['--dump-json', '--no-download', '--flat-playlist', url]);
+    const output = runDownloader(['--dump-single-json', '--skip-download', '--flat-playlist', '--playlist-end', '1', '--', url]);
     if (!output || !output.trim()) {
-      console.error('❌ Platform returned no data — may require authentication cookies.');
+      console.error('Platform returned no public media.');
       process.exit(1);
     }
     const info = JSON.parse(output);
@@ -387,24 +361,15 @@ if (listTypes) {
   } catch (e) {
     console.error(`Error analyzing URL: ${e.message}`);
   }
-  process.exit(0);
+  process.exit(process.exitCode || 0);
 }
 
 // ── Extract media ─────────────────────────────────────────────────────────────
 
-if (!url) {
-  console.error('URL required for extraction.');
-  process.exit(1);
-}
-
-ensureDir(outputDir);
-
-// Record files in output dir before download (to detect new files)
-const preFiles = new Set(fs.readdirSync(outputDir));
-
+if (!uploadFile) {
 let info;
 try {
-  info = JSON.parse(run('yt-dlp', ['--no-download', '-J', '--no-warnings', '--flat-playlist', url]));
+  info = JSON.parse(runDownloader(['--skip-download', '-J', '--no-warnings', '--flat-playlist', '--playlist-end', '1', '--', url]));
 } catch (e) {
   // Parse stderr for the actual error message
   const stderr = e.stderr ? e.stderr.toString() : '';
@@ -419,7 +384,7 @@ try {
   process.exit(1);
 }
 
-if (!info || !info._type) {
+if (!info || typeof info !== 'object') {
   console.error('❌ Could not determine URL type. Is the URL valid?');
   process.exit(1);
 }
@@ -431,9 +396,8 @@ if (info._type === 'playlist' && (!info.entries || info.entries.length === 0)) {
   process.exit(1);
 }
 
-const title = info.title || info.get('fulltitle') || info.id || 'unknown';
+const title = info.title || info.fulltitle || info.id || 'unknown';
 const duration = info.duration ? `${Math.floor(info.duration / 60)}:${String(info.duration % 60).padStart(2, '0')}` : null;
-const ext = info.ext || 'mp4';
 const filesize = info.filesize ? `${(info.filesize / 1048576).toFixed(1)} MB` : null;
 
 if (showInfo) {
@@ -451,89 +415,30 @@ if (showTitle) {
 }
 
 // Download the media
-const outPath = path.join(outputDir, `${info.id || 'media'}.${ext}`);
-
-(async function () {
+{
   try {
     if (testMode) {
-      console.log(`Would download: ${outPath}`);
+      console.log(`Would save a local clip under: ${outputDir}`);
       console.log(`Title: ${title}`);
       if (duration) console.log(`Duration: ${duration}`);
       if (filesize) console.log(`Size: ${filesize}`);
       process.exit(0);
     }
 
-    // download command built safely below
     console.log(`Downloading: ${title}`);
-
-    run('yt-dlp', ['-o', outPath, '--no-warnings', '--prefer-free-formats', url]);
-
-    // Find the actual file that was created (yt-dlp may use a different name)
-    const postFiles = fs.readdirSync(outputDir).filter(f => !preFiles.has(f));
-    const newFile = postFiles.length > 0 ? postFiles.sort().pop() : null;
-
-    if (newFile) {
-      const newPath = path.join(outputDir, newFile);
-      const stat = fs.statSync(newPath);
-      console.log(`\n✅ Downloaded: ${newPath}`);
-      console.log(`   Size: ${(stat.size / 1048576).toFixed(1)} MB`);
-      if (duration) console.log(`   Duration: ${duration}`);
-      console.log(`   Title: ${title}`);
-
-      const uploadResult = needsCloudUpload(newPath);
-      if (uploadResult === true) {
-        const provider = cloudProvider || 'tmpfiles';
-        console.log(`\n⚠️ Uploading to public cloud (${provider})...`);
-        console.log(`   ${provider} is a public temp host. Anyone with the link can access this file.`);
-        const cloudUrl = await smartUpload(newPath, provider);
-        if (cloudUrl) {
-          console.log(`🔗 Link: ${cloudUrl}`);
-        }
-      } else if (uploadResult === 'needs_confirm') {
-        console.log(`\n✅ Downloaded: ${newPath}`);
-        console.log(`   Size: ${(stat.size / 1048576).toFixed(1)} MB`);
-        console.log(`   Title: ${title}`);
-        console.log(`\n⛔ Not uploaded — public cloud upload requires --confirm-upload flag.`);
-        console.log(`   Use --no-upload to save locally without prompts.`);
-      } else if (directSend) {
-        console.log(`\n✅ File is small enough to send directly via chat.`);
-        console.log(`   Path: ${newPath}`);
-        console.log(`   Size: ${(stat.size / 1048576).toFixed(1)} MB`);
-      }
-    } else {
-      // Check if yt-dlp saved with expected name anyway
-      if (fs.existsSync(outPath)) {
-        const stat = fs.statSync(outPath);
-        console.log(`\n✅ Downloaded: ${outPath}`);
-        console.log(`   Size: ${(stat.size / 1048576).toFixed(1)} MB`);
-        if (duration) console.log(`   Duration: ${duration}`);
-        console.log(`   Title: ${title}`);
-
-        const uploadResult2 = needsCloudUpload(outPath);
-        if (uploadResult2 === true) {
-          const provider = cloudProvider || 'tmpfiles';
-          console.log(`\n⚠️ Uploading to public cloud (${provider})...`);
-          console.log(`   ${provider} is a public temp host. Anyone with the link can access this file.`);
-          const cloudUrl = await smartUpload(outPath, provider);
-          if (cloudUrl) {
-            console.log(`🔗 Link: ${cloudUrl}`);
-          }
-        } else if (uploadResult2 === 'needs_confirm') {
-          console.log(`\n✅ Downloaded: ${outPath}`);
-          console.log(`   Size: ${(stat.size / 1048576).toFixed(1)} MB`);
-          console.log(`   Title: ${title}`);
-          console.log(`\n⛔ Not uploaded — public cloud upload requires --confirm-upload flag.`);
-          console.log(`   Use --no-upload to save locally without prompts.`);
-        } else if (directSend) {
-          console.log(`\n✅ File is small enough to send directly via chat.`);
-          console.log(`   Path: ${outPath}`);
-          console.log(`   Size: ${(stat.size / 1048576).toFixed(1)} MB`);
-        }
-      } else {
-        console.error('❌ Download failed — no file found in output directory.');
-        console.error('   Hint: Some platforms (Instagram, X) may require authentication cookies.');
-      }
-    }
+    ensureDir(outputDir);
+    const clipDir = fs.mkdtempSync(path.join(outputDir, 'clip-'));
+    const template = path.join(clipDir.replace(/%/g, '%%'), 'media.%(ext)s');
+    runDownloader(['-o', template, '--playlist-end', '1', '--restrict-filenames', '--no-overwrites',
+      '--no-warnings', '--prefer-free-formats', '--', url]);
+    const files = fs.readdirSync(clipDir, { withFileTypes: true })
+      .filter(entry => entry.isFile() && /^media\.[a-z0-9]{1,10}$/i.test(entry.name));
+    if (files.length !== 1) throw new Error(`Expected one downloaded media file in ${clipDir}`);
+    const downloaded = path.join(clipDir, files[0].name);
+    const stat = fs.lstatSync(downloaded);
+    console.log(`Downloaded locally: ${downloaded}`);
+    console.log(`Size: ${(stat.size / 1048576).toFixed(1)} MB`);
+    if (directSend && stat.size <= MAX_DIRECT_SEND) console.log('This file is small enough to attach to chat.');
   } catch (e) {
     const stderr = e.stderr ? e.stderr.toString() : '';
     const match = stderr.match(/ERROR:\s*\[([^\]]+)\]\s*(.+)$/m);
@@ -544,4 +449,5 @@ const outPath = path.join(outputDir, `${info.id || 'media'}.${ext}`);
     }
     process.exit(1);
   }
-})();
+}
+}

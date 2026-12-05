@@ -1,7 +1,7 @@
 ---
 name: grant-application-drafter
-version: 1.0.0
-description: Draft a grant application that reviewers can fund: problem, milestones, budget, and proof of capability. Use for ecosystem grants, DAO grants, and public-goods funding rounds.
+version: 1.0.1
+description: "Draft a grant application that reviewers can fund: problem, milestones, budget, and proof of capability. Use for ecosystem grants, DAO grants, and public-goods funding rounds."
 ---
 
 # Grant Application Drafter

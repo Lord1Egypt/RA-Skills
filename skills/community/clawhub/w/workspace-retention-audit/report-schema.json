@@ -1,0 +1,620 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Workspace Retention Audit 1.0 metadata report",
+  "description": "Read-only live metadata enumeration; not removal authorization, a snapshot, or reclaimable capacity. No external references.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mode",
+    "complete",
+    "completeness",
+    "inventory_consistency",
+    "safety_approval",
+    "evidence",
+    "trust",
+    "limits",
+    "entries",
+    "issues",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "mode": {
+      "const": "read_only"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "completeness": {
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "inventory_consistency": {
+      "const": "live_non_atomic"
+    },
+    "safety_approval": {
+      "const": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "dependency_checks",
+        "holder_checks",
+        "reconstruction_checks"
+      ],
+      "properties": {
+        "dependency_checks": {
+          "const": "not_performed"
+        },
+        "holder_checks": {
+          "const": "not_performed"
+        },
+        "reconstruction_checks": {
+          "const": "not_performed"
+        }
+      },
+      "additionalProperties": false
+    },
+    "trust": {
+      "type": "object",
+      "required": [
+        "sources",
+        "metadata"
+      ],
+      "properties": {
+        "sources": {
+          "const": "untrusted"
+        },
+        "metadata": {
+          "const": "untrusted"
+        }
+      },
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "max_entries",
+        "max_depth"
+      ],
+      "properties": {
+        "max_entries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "max_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        }
+      },
+      "additionalProperties": false
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "completeness": {
+            "const": "complete"
+          },
+          "issues": {
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "completeness": {
+            "const": "partial"
+          },
+          "issues": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Exact untrusted root-relative POSIX name; issue path may be dot. Consumers must not render raw controls or treat this as a verified executor path."
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "path",
+        "type",
+        "logical_size",
+        "mtime_ns",
+        "device",
+        "inode",
+        "nlink",
+        "allocated_bytes",
+        "classification",
+        "reason",
+        "generated_hint",
+        "proposedAction"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "type": {
+          "enum": [
+            "regular",
+            "directory",
+            "symlink",
+            "fifo",
+            "socket",
+            "character_device",
+            "block_device",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "logical_size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "mtime_ns": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "device": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "inode": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "nlink": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "allocated_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "classification": {
+          "enum": [
+            "ACTIVE",
+            "SOURCE",
+            "REQUIRED-RECOVERY",
+            "REVIEW_GENERATED",
+            "UNKNOWN",
+            "EMPTY-EXPECTED"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "metadata_unavailable",
+            "protected_identity_credentials_memory_or_state",
+            "protected_database_or_recovery_sidecar",
+            "protected_data_archive_or_recovery",
+            "protected_configuration",
+            "protected_source_documentation_or_git",
+            "generated_name_hint_requires_manual_checks",
+            "no_retention_or_safety_evidence",
+            "empty_generated_name_hint_not_safety_evidence"
+          ]
+        },
+        "generated_hint": {
+          "type": "boolean"
+        },
+        "proposedAction": {
+          "enum": [
+            "retain",
+            "review_only"
+          ]
+        },
+        "observed_empty": {
+          "const": true
+        },
+        "inspection": {
+          "const": "link_metadata_only_target_not_read"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "unavailable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "logical_size": {
+                "const": null
+              },
+              "mtime_ns": {
+                "const": null
+              },
+              "device": {
+                "const": null
+              },
+              "inode": {
+                "const": null
+              },
+              "nlink": {
+                "const": null
+              },
+              "allocated_bytes": {
+                "const": null
+              },
+              "classification": {
+                "const": "UNKNOWN"
+              },
+              "reason": {
+                "const": "metadata_unavailable"
+              },
+              "generated_hint": {
+                "const": false
+              },
+              "proposedAction": {
+                "const": "retain"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "logical_size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mtime_ns": {
+                "type": "integer"
+              },
+              "device": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "inode": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nlink": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "classification": {
+                "const": "REVIEW_GENERATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "regular",
+                  "directory"
+                ]
+              },
+              "generated_hint": {
+                "const": true
+              },
+              "reason": {
+                "const": "generated_name_hint_requires_manual_checks"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "generated_hint": {
+                "const": false
+              },
+              "proposedAction": {
+                "const": "retain"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "proposedAction": {
+                "const": "review_only"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "classification": {
+                "const": "REVIEW_GENERATED"
+              },
+              "generated_hint": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "classification": {
+                "const": "EMPTY-EXPECTED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "observed_empty"
+            ],
+            "properties": {
+              "type": {
+                "const": "directory"
+              },
+              "reason": {
+                "const": "empty_generated_name_hint_not_safety_evidence"
+              },
+              "proposedAction": {
+                "const": "retain"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "observed_empty"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "directory"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "inspection"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "symlink"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "directory",
+                  "symlink",
+                  "fifo",
+                  "socket",
+                  "character_device",
+                  "block_device",
+                  "unknown",
+                  "unavailable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "allocated_bytes": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "issue": {
+      "type": "object",
+      "required": [
+        "code",
+        "path",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "unsupported_platform",
+            "root_rejected",
+            "depth_limit",
+            "scan_error",
+            "entry_limit",
+            "stat_error",
+            "filesystem_boundary",
+            "allocation_unavailable",
+            "inode_changed",
+            "directory_open_error",
+            "directory_stat_error",
+            "directory_changed",
+            "directory_repeated",
+            "special_file_skipped"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "errno": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "entries_seen",
+        "logical_bytes_by_path",
+        "unique_allocated_bytes",
+        "byte_accounting_scope",
+        "allocated_byte_source",
+        "entries_by_type",
+        "entries_by_classification"
+      ],
+      "properties": {
+        "entries_seen": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "logical_bytes_by_path": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_allocated_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "byte_accounting_scope": {
+          "const": "regular_files_only"
+        },
+        "allocated_byte_source": {
+          "const": "st_blocks_times_512_not_reclaimable"
+        },
+        "entries_by_type": {
+          "type": "object",
+          "properties": {
+            "regular": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "directory": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "symlink": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fifo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "socket": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "character_device": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "block_device": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "unavailable": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "entries_by_classification": {
+          "type": "object",
+          "properties": {
+            "ACTIVE": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "SOURCE": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "REQUIRED-RECOVERY": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "REVIEW_GENERATED": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "UNKNOWN": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "EMPTY-EXPECTED": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

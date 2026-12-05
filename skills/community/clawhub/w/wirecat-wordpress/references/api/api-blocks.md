@@ -2,6 +2,20 @@
 
 # WordPress API: blocks
 
+## Contents
+
+- `blocks-autosaves-create`
+- `blocks-autosaves-get`
+- `blocks-autosaves-list`
+- `blocks-create`
+- `blocks-delete`
+- `blocks-get`
+- `blocks-list`
+- `blocks-revisions-delete`
+- `blocks-revisions-get`
+- `blocks-revisions-list`
+- `blocks-update`
+
 ## `wordpress api blocks-autosaves-create [options]`
 
 - What: postWpV2BlocksByIdAutosaves — write (POST /wp/v2/blocks/{id}/autosaves)

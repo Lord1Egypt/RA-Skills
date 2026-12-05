@@ -1,6 +1,6 @@
 ---
 name: schoolpass
-description: This skill should be used when the user asks about their child's school arrival/dismissal through a SchoolPass parent account. Triggers on phrases like "check SchoolPass", "when is my kid dismissed", "what's my dismissal default", "list my students in SchoolPass", "who are my pickup drivers", "any pickup changes today", "school dismissal locations", or any request to read a SchoolPass parent account.
+description: This skill should be used when the user asks about their child's school arrival/dismissal through a SchoolPass parent account. Triggers on phrases like "check SchoolPass", "when is my kid dismissed", "what's my dismissal default", "list my students in SchoolPass", "who are my pickup drivers", "any pickup changes today", "school dismissal locations", "send my kid to aftercare on Thursdays", "cancel the rest of that activity change", or any request to read or change dismissal in a SchoolPass parent account.
 ---
 
 # schoolpass-mcp
@@ -10,7 +10,7 @@ MCP server for the SchoolPass REST API used by the SchoolPass web and mobile app
 - **npm:** [npmjs.com/package/schoolpass-mcp](https://www.npmjs.com/package/schoolpass-mcp)
 - **Source:** [github.com/chrischall/schoolpass-mcp](https://github.com/chrischall/schoolpass-mcp)
 
-Parent-scoped: read tools plus a confirm-gated dismissal-change write.
+Parent-scoped: read tools plus confirm-gated dismissal-change writes (submit on one or many dates, cancel one date, cancel several dates of a series).
 
 ## Setup
 
@@ -62,8 +62,10 @@ email/password/school-code — never retry with a guess.
 | `schoolpass_list_pickup_changes(student_id, date?, view?)` | Pickup/dismissal changes for a student on a date (defaults today). `student_id` takes the name or the id, as on the calendar. |
 | `schoolpass_list_dismissal_locations(view?)` | The school's dismissal locations (car line, bus, aftercare, walkers…) with ids. |
 | `schoolpass_get_school_info(view?)` | Basic school info and per-school config. |
-| `schoolpass_submit_dismissal_change(student_id, date, change_type, …, confirmToken?)` | Submit a dismissal/arrival change (absent, early dismissal, late arrival, move to carpool/bus/location). CONFIRM-GATED: a client that can show a prompt gets one (unless `MCP_CONFIRM_ELICITATION=off`); otherwise the first call makes no change and returns a preview (the child by name, the date, the change, the exact request) plus a `confirmToken`, and only a repeat call with that token submits. Once submitted it re-reads the calendar to prove it landed (`verified:true`). `verified:false` means it WAS submitted but the re-read didn't confirm it; `submitted:"unknown"` means the request timed out and MAY have landed — in both cases never resubmit; re-read the calendar. |
+| `schoolpass_list_activities(student_id)` | The activities (aftercare, clubs, sports) this student can be dismissed to, with ids, meeting weekdays, season span and times. Per student. Pass an activity's id as `move_to_id` (or its name as `activity`) with `change_type: "activity"`. Only meeting WEEKDAYS are exposed, not specific dates (e.g. a monthly meeting) — confirm exact dates with the parent. Activities are not dismissal locations. |
+| `schoolpass_submit_dismissal_change(student_id, date \| dates \| start_date+end_date+days_of_week[+every_n_weeks], change_type, activity?, move_to_id?, …, confirmToken?)` | Submit a dismissal/arrival change (absent, early dismissal, late arrival, move to carpool/bus/location/activity) on one date, a list of up to 60 `dates`, or a recurrence expanded into explicit dates; each date is its own change. For several dates the preview lists EVERY date (warning when more than three) and any existing change it may replace; the result reports each date's status. CONFIRM-GATED: a client that can show a prompt gets one (unless `MCP_CONFIRM_ELICITATION=off`); otherwise the first call makes no change and returns a preview (the child by name, the date, the change, the exact request) plus a `confirmToken`, and only a repeat call with that token submits. Once submitted it re-reads the calendar to prove it landed (`verified:true`). `verified:false` means it WAS submitted but the re-read didn't confirm it; `submitted:"unknown"` means the request timed out and MAY have landed — in both cases never resubmit; re-read the calendar. |
 | `schoolpass_cancel_dismissal_change(student_id, date, change_series_id?, confirmToken?)` | Cancel a change for a date, returning it to default. CONFIRM-GATED the same way; the token is bound to the previewed change. |
+| `schoolpass_cancel_dismissal_changes(student_id, change_series_id, dates? \| start_date+end_date? \| keep_dates? \| all?, confirmToken?)` | Cancel several dates of ONE change series in one request. Select exactly one way: `dates` (each must be a date of the series, else `NOT_IN_SERIES`), an inclusive `start_date`/`end_date` range, `keep_dates` (cancel every remaining occurrence from today EXCEPT these — "cancel series 29791 except 2027-01-07"), or `all: true`. CONFIRM-GATED; the preview lists EVERY date it will cancel and keep — read them all to the parent. The result reports each date `cancelled`/`still-present` and each kept date `keptIntact`/`missing`; `cancelled:"unknown"` means it timed out — re-read the calendar before retrying. |
 
 ## Response shape (`view`)
 
@@ -87,7 +89,12 @@ one returns a record with holes in it that still reads like a verified answer.
 `<change> <side> — <YYYY-MM-DD or "no date"> — <default|changed>` (e.g.
 `carpool departure — 2026-11-05 — default`). It is built from the entry's
 change type, side, date and default flag only — never its description — so it
-carries no third-party text and comes unfenced. A range with no entries
+carries no third-party text and comes unfenced. The one addition: a CHANGED
+activity day ends in ` — <activity name>` (e.g. `activity departure —
+2026-12-07 — changed — Robotics Club`), looked up by the entry's `moveToId` in
+the student's activity list rather than taken from the day, and sanitized to
+letters, digits, spaces and `. , & : ' ( ) / | + -`, at most 40 characters. If
+the activity list cannot be read, the lines simply come without names. A range with no entries
 answers the single note line `-- none`.
 
 `view: "full"` returns the record untouched, photos included. There is **no
@@ -95,7 +102,7 @@ answers the single note line `-- none`.
 only alias it.
 
 **Third-party text arrives fenced.** Every read except `schoolpass_get_profile`
-(the parent's own record), and both write tools' results (their before/after
+(the parent's own record), and all three write tools' results (their before/after
 calendar snapshots) and phase-1 confirmation previews (their `currentDay` and
 `wouldCancel`, returned next to the `confirmToken`), come wrapped as
 `{ untrusted_content: true, note, … }`:
@@ -110,15 +117,18 @@ array, or that has its own `note` (the write tools' "do not resubmit" note, or a
 that, because two sibling repos leaked it into the upstream query by spreading
 the whole argument object into the request.
 
-The other four tools take no `view`:
+The other six tools take no `view`:
 
+- **`schoolpass_list_activities`** answers a list this server normalizes field
+  by field (id, name, group, weekdays, season, times), with no photo URLs left
+  for a media rule to strip.
 - **`schoolpass_whoami`** answers with seven fields this server assembles by
   name — member id, user type and its label, first and last name, email, school
   code. There is no un-projected payload left underneath for a media rule to
   act on, so a `view` here would be a parameter that decides nothing, which is
   worse than none.
-- **`schoolpass_submit_dismissal_change` and
-  `schoolpass_cancel_dismissal_change`** are writes. A write's response is a
+- **`schoolpass_submit_dismissal_change`, `schoolpass_cancel_dismissal_change`
+  and `schoolpass_cancel_dismissal_changes`** are writes. A write's response is a
   receipt — a preview, or a status plus the calendar re-read that proves the
   change landed — with nothing to strip and everything to keep.
 - **`schoolpass_healthcheck`** answers reachability and auth, separately, and
@@ -143,7 +153,7 @@ On an mcp-host gateway with context groups on, this server is a member of the
   SchoolPass slow) the argument stays a plain id and the group reports this
   source as having no subjects rather than guessing.
 - Nothing here answers what's-new or what's-due; the other reads are lookups
-  and the two dismissal-change writes are `change` (still confirm-gated — a
+  and the three dismissal-change writes are `change` (still confirm-gated — a
   group never writes for you).
 - **A compound ask** looks like "how is everyone getting home tomorrow, and
   anything due at school?": the group fans this calendar out per child for
@@ -156,8 +166,9 @@ On an mcp-host gateway with context groups on, this server is a member of the
 - **Parent scope only.** A parent token cannot reach admin routes (visitor
   management, carline operations, reports, bus routing); those return `403` with
   a hint saying so.
-- **Writes are confirm-gated.** `schoolpass_submit_dismissal_change` and
-  `schoolpass_cancel_dismissal_change` change a child's real dismissal. On a
+- **Writes are confirm-gated.** `schoolpass_submit_dismissal_change`,
+  `schoolpass_cancel_dismissal_change` and `schoolpass_cancel_dismissal_changes`
+  change a child's real dismissal. On a
   client without MCP elicitation the first call makes no change and returns a
   preview plus a `confirmToken` — always show the user the preview and get
   explicit approval before calling again with the token. The token is
@@ -168,7 +179,8 @@ On an mcp-host gateway with context groups on, this server is a member of the
   elicitation.
   `change_type` is one of absent / late_arrival / early_dismissal / carpool /
   activity / bus / virtual; `move_to_id` is a dismissal-location id
-  (schoolpass_list_dismissal_locations) or a carpool id (from the calendar).
+  (schoolpass_list_dismissal_locations), a carpool id (from the calendar), or an
+  activity id (schoolpass_list_activities; or pass the name as `activity`).
 - **Early dismissal has a latest pickup time.** `early_dismissal` needs
   `time_of_day` (24-hour `HH:MM`), and the school refuses a pickup later than
   its cutoff (read live from the school's SchoolPass settings). A later time
@@ -176,4 +188,27 @@ On an mcp-host gateway with context groups on, this server is a member of the
   `latestAllowed`; offer the user that time or a call to the school. The limit
   is on the pickup time, not on when the request is sent — submitting earlier
   in the day does not help.
+- **Activity changes: list activities first.** Before any `change_type:
+  "activity"` submit, call `schoolpass_list_activities` for THAT student (the
+  list is per student) and use the activity's exact name or id. It exposes
+  meeting weekdays and the season, not specific dates — confirm the exact dates
+  with the parent.
+- **Never submit a multi-date change without reading back every date.** A
+  `dates` list or a recurrence (`start_date`/`end_date`/`days_of_week`,
+  `every_n_weeks`) turns into one change per date. The preview lists every
+  date (and warns when there are more than three) plus any existing change on
+  those days that the new one may replace. Read the full list of dates to the
+  parent and get a yes before confirming — never summarize it as "every
+  Thursday".
+- **Cancelling "all except …": use `keep_dates`.** For "cancel series 29791
+  except January 7", call `schoolpass_cancel_dismissal_changes` with
+  `keep_dates: ["2027-01-07"]` rather than computing and passing every other
+  date yourself; the preview lists both what is cancelled and what is kept —
+  read both back. Use `dates` for a few named dates, a `start_date`/`end_date`
+  range for a span, and `all: true` only when the parent wants the whole series
+  gone.
+- **This server never uses `studentchange/addmobilechange`** (the app's own
+  create call): it expands an activity change over the activity's whole
+  schedule regardless of the dates sent. Each date is its own single-day
+  change instead.
 - **Never echo the password or a session token** into the conversation.

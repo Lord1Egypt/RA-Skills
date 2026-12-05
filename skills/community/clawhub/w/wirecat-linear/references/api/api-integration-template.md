@@ -2,7 +2,7 @@
 
 # Linear API: integration-template
 
-## `linear api integration-template [options]`
+## `lnr api integration-template [options]`
 
 - What: Retrieves a single integration template connection by its identifier.
 - Call: `query integrationTemplate`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api integration-template-create [options]`
+## `lnr api integration-template-create [options]`
 
 - What: Makes an issue template available through Slack Asks, Slack, Intercom, Zendesk, or Salesforce. Slack Asks requires permission to manage Asks, a connected intake destination, and a team template; linking the template enables triage for that team. Other supported integrations require integration-management permission and accept up to ten templates. Private-team templates are supported only by Slack Asks.
 - Call: `mutation integrationTemplateCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api integration-template-delete [options]`
+## `lnr api integration-template-delete [options]`
 
 - What: Removes a template's link to an integration or intake destination. The template itself and the integration remain available. Requires permission to manage the Asks integration for Slack Asks, or integration-management permission for other services.
 - Call: `mutation integrationTemplateDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api integration-templates [options]`
+## `lnr api integration-templates [options]`
 
 - What: All integration template connections for the workspace, linking templates to integrations.
 - Call: `query integrationTemplates`, effect: read

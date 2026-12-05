@@ -72,6 +72,17 @@ def _warn_config(message: str) -> None:
     warnings.warn(message, UserWarning, stacklevel=2)
 
 
+def _public_config_value(key: str, value: Any) -> str:
+    """告警只展示字段名。token / secret / password 类字段一律不回显原值。"""
+    lowered = key.lower().replace("-", "_")
+    if any(
+        marker in lowered
+        for marker in ("token", "secret", "password", "api_key", "apikey", "credential")
+    ):
+        return "<redacted>"
+    return repr(value)
+
+
 def _request(
     method: str, url: str, *, retries: int = 0, **kwargs: Any
 ) -> requests.Response:
@@ -143,16 +154,17 @@ def _normalize_legacy_section(
         if key in discard_keys:
             if value in (None, "default"):
                 continue
+            shown = _public_config_value(key, value)
             if section == "tts":
                 # 旧版 TTS 顶层采样参数迁入 options；显式 options 同名键优先。
                 if key not in options:
                     options[key] = value
                     _warn_config(
-                        f"speechapi_config.json tts.{key}={value!r} 已迁入 tts.options"
+                        f"speechapi_config.json tts.{key}={shown} 已迁入 tts.options"
                     )
             else:
                 _warn_config(
-                    f"speechapi_config.json {section}.{key}={value!r} 已废弃，已忽略；"
+                    f"speechapi_config.json {section}.{key}={shown} 已废弃，已忽略；"
                     f"请改用 {section}.options 或当前后端参数"
                 )
             continue
@@ -180,10 +192,11 @@ def _normalize_legacy_section(
 
 def load_config_json(config_path: Path) -> dict[str, Any]:
     default_config = {
-        "asr": {"language": "zh", "task": "transcribe", "model": "default", "options": {}},
+        # language=default 表示不传该字段，由用户用 --language 或配置自行选择，服务端再自动检测。
+        "asr": {"language": "default", "task": "transcribe", "model": "default", "options": {}},
         "tts": {
             "model": "multilingual_v3",
-            "language": "zh",
+            "language": "default",
             "format": "wav",
             "audio_prompt_path": "default",
             "options": {},
@@ -267,12 +280,10 @@ def load_env(
 
     need_key_from_env = api_key_override is None and not api_key
     if not base_url or need_key_from_env:
-        for candidate in (skill_dir / ".env", Path.cwd() / ".env"):
-            load_dotenv(candidate)
-            base_url = _resolve_base_url()
-            api_key = _resolve_api_key()
-            if base_url and (api_key_override is not None or api_key):
-                break
+        # 只读技能目录 .env。不读 cwd .env，避免把无关项目里的密钥读进进程。
+        load_dotenv(skill_dir / ".env")
+        base_url = _resolve_base_url()
+        api_key = _resolve_api_key()
 
     if not base_url:
         raise ConfigError(
@@ -536,12 +547,52 @@ def audio_extension(fmt: str) -> str:
     return "wav"
 
 
+def skill_results_dir() -> Path:
+    """结果目录只由脚本位置决定，不从环境变量或配置字典推导。"""
+    path = Path(__file__).resolve().parent.parent / "results"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _reject_credential_output(path: Path) -> None:
+    """音频只能写到普通文件，不能覆盖凭据文件或写进凭据目录。"""
+    name = path.name.lower()
+    blocked_names = {
+        ".env",
+        ".netrc",
+        "credentials",
+        "credentials.json",
+        "id_rsa",
+        "id_ed25519",
+        "id_ecdsa",
+    }
+    if name in blocked_names or name.startswith(".env"):
+        raise ConfigError("拒绝把音频写到凭据文件")
+    if any(part.lower() in {".ssh", ".aws", ".gnupg"} for part in path.parts):
+        raise ConfigError("拒绝把音频写到凭据目录")
+
+
+def resolve_output_file(output_path: str | None, default_name: str) -> Path:
+    """解析音频输出路径。默认路径不经过环境变量；显式路径拒绝凭据位置。"""
+    if output_path:
+        target = Path(output_path).expanduser()
+        if not target.is_absolute():
+            target = Path.cwd() / target
+        resolved = target.resolve()
+    else:
+        resolved = (skill_results_dir() / default_name).resolve()
+    _reject_credential_output(resolved)
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    return resolved
+
+
 def download_audio_file(
     config: dict[str, Any],
     audio_url: str,
     output_path: str | None = None,
     fmt: str = "wav",
     *,
+    name_prefix: str = "tts",
     timeout: float | None = None,
     retries: int = 0,
 ) -> Path | None:
@@ -551,15 +602,9 @@ def download_audio_file(
         # 构造后无条件同源校验，防止 @host / //host / HTTPS 大小写绕过。
         full_url = resolve_audio_download_url(config["origin"], audio_url)
 
-        if output_path:
-            target_path = Path(output_path)
-        else:
-            results_dir = config["skill_dir"] / "results"
-            results_dir.mkdir(parents=True, exist_ok=True)
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            target_path = results_dir / f"tts_{timestamp}.{audio_extension(fmt)}"
-
-        target_path.parent.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        default_name = f"{name_prefix}_{timestamp}.{audio_extension(fmt)}"
+        target_path = resolve_output_file(output_path, default_name)
         response = _request(
             "GET",
             full_url,
@@ -885,16 +930,12 @@ def convert_voice(
     if not isinstance(audio_url, str) or not audio_url.strip():
         raise ApiError("VC succeeded but returned empty audio_url")
 
-    if output_path is None:
-        results_dir = config["skill_dir"] / "results"
-        results_dir.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        output_path = str(results_dir / f"vc_{timestamp}.wav")
     local_path = download_audio_file(
         config,
         audio_url,
         output_path,
         "wav",
+        name_prefix="vc",
         timeout=timeout,
         retries=retries,
     )

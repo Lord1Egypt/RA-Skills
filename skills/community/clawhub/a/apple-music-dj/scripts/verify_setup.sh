@@ -241,7 +241,13 @@ echo ""
 
 echo "Checking API connectivity..."
 
-if [[ -n "${APPLE_MUSIC_DEV_TOKEN:-}" && -n "${APPLE_MUSIC_USER_TOKEN:-}" ]]; then
+_token_is_safe() { [[ "$1" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; }
+
+if [[ -n "${APPLE_MUSIC_DEV_TOKEN:-}" && -n "${APPLE_MUSIC_USER_TOKEN:-}" ]] \
+   && ! { _token_is_safe "$APPLE_MUSIC_DEV_TOKEN" && _token_is_safe "$APPLE_MUSIC_USER_TOKEN"; }; then
+    echo "  ✗ A token contains characters a real token never has; skipping the API check."
+    errors=$((errors + 1))
+elif [[ -n "${APPLE_MUSIC_DEV_TOKEN:-}" && -n "${APPLE_MUSIC_USER_TOKEN:-}" ]]; then
     # Verify dev token
     echo "  Verifying dev token against API..." >&2
     auth_cfg=$(mktemp "${TMPDIR:-/tmp}/am_verify_$$_XXXXXX")

@@ -1,0 +1,72 @@
+{
+  "cash": {
+    "lines": [
+      {
+        "bucket": "paid_before",
+        "amount": 4000,
+        "label": "已付定金",
+        "count": 1
+      },
+      {
+        "bucket": "today",
+        "amount": 5000,
+        "label": "税费保险",
+        "count": 1
+      },
+      {
+        "bucket": "today",
+        "amount": 101000,
+        "label": "裸车剩余款",
+        "count": 1
+      }
+    ],
+    "unquoted": []
+  },
+  "credit": {
+    "lines": [
+      {
+        "bucket": "paid_before",
+        "amount": 4000,
+        "label": "已付定金",
+        "count": 1
+      },
+      {
+        "bucket": "today",
+        "amount": 5000,
+        "label": "税费保险",
+        "count": 1
+      },
+      {
+        "bucket": "today",
+        "amount": 26000,
+        "label": "首付余款",
+        "count": 1
+      },
+      {
+        "bucket": "today",
+        "amount": 3000,
+        "label": "手续费",
+        "count": 1
+      },
+      {
+        "bucket": "future",
+        "amount": 2500,
+        "label": "月供",
+        "count": 24
+      },
+      {
+        "bucket": "future",
+        "amount": 17000,
+        "label": "单列尾款",
+        "count": 1
+      },
+      {
+        "bucket": "pending_rebate",
+        "amount": 6000,
+        "label": "尚未到账补贴",
+        "count": 1
+      }
+    ],
+    "unquoted": []
+  }
+}

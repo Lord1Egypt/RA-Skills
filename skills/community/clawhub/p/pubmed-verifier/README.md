@@ -94,7 +94,7 @@ Audited a 35-file pediatric rheumatology evidence library (225 PMID citations):
 - **Batch size**: 50 PMIDs per request
 - **File types**: `.html`, `.htm`, `.md`, `.txt`, `.json`, `.docx`, `.pptx`, `.nxml`, `.jats`, `.xml` (JATS/NLM since v6.0.0)
 - **PMID patterns**: `PMID: 12345678`, `PubMed: 12345678`, `pubmed.ncbi.nlm.nih.gov/12345678/`
-- **Exit codes**: 0 clean / 1 problems found (or a usage error) / 2 could-not-verify (network unreachable, or an invalid flag value — `[ERROR]` + exit 2 before any work since v5.8.0)
+- **Exit codes**: 0 clean / 1 problems found — invalid, mismatch, retracted, DOI-splice, **partial needing review, or unresolved suspects** (or a usage error) / 2 could-not-verify (network unreachable, nothing reached a verdict, or an invalid flag value — `[ERROR]` + exit 2 before any work since v5.8.0)
 
 ## License
 

@@ -2,10 +2,11 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: ai-platform/1.0.1
-X-Skill-Package: zlbx-ai-platform/1.1.6
+X-Skill-Package: zlbx-ai-platform/1.1.8
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
+
 
 # 百炼智能 · 招投标全能助手
 
@@ -33,7 +34,7 @@ X-Skill-Source: clawhub/bailianai
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: ai-platform/1.0.1
-  X-Skill-Package: zlbx-ai-platform/1.1.6
+  X-Skill-Package: zlbx-ai-platform/1.1.8
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -73,6 +74,10 @@ Headers:
 | ⑤ 自家适配（可选） | 用户报了自家公司名时：自家胜率要素 | find_competitors + 与采购方/竞对的历史交集 |
 
 结果按 `references/bid-decision/report-template.md` 输出决策报告，**结论放在最前面**。
+
+> 我给你招标公告链接。先列投标资格、报名和投标截止时间，再列我们还要核实的材料。
+
+用户只要门槛初筛时，先查公告详情，按「明确要求 / 待核实」列出对应段落。缺少附件或企业资料时保留判断，等用户给出资料再评估是否符合。
 完整模式下，对话报告输出后默认再用 `scripts/bid-decision/render_report.py` 生成一份可分享的 HTML 版报告并告知保存路径（详见 report-template.md「HTML 报告导出」）。
 
 **链接规范**：报告与 HTML 中的公告/公司链接必须原样使用 API 返回的 `url` 字段（含 `sk` 免登录签名参数），严禁删改参数或自行拼接链接。
@@ -111,12 +116,12 @@ Headers:
 
 ## 场景转介（避免用错工具）
 
-- 企业注册资本/法人/股东/分支/对外投资/工商变更 → **zlbx-company-registry**（工商数据 Skill，每接口每次/每页3积分）。已有 `ZLBX_API_KEY` 或 `~/.zlbx/config.json` 的 Key 直接复用，不重复注册；只按需查询，不自动全部联查或翻页。司法风险、复杂股权穿透本期未开放。
+- 企业注册资本/法人/股东/分支/对外投资/工商变更 → **zlbx-company-registry**（工商数据 Skill，每接口每次/每页3积分）。已有 `ZLBX_API_KEY` 或 `~/.zlbx/config.json` 的 Key 直接复用，不重复注册；只按需查询，不自动联查五项或翻页。司法风险、复杂股权穿透本期未开放。
 
 **仅工商查询时的范围**：用户只问股东、分支、投资或工商变更时，按上述边界转介工商数据 Skill，不先执行本产品的完整报告流程，不为补充背景额外查询画像、中标次数或联系人。用户明确要求完整企业背调、投标决策或商机分析时，仍按相应工作流程调用所需接口。工商数据只按已返回记录解读，不根据名称、地址、单页比例猜测控制权或投资人关系；供应商名称、域名、内部来源标识及其翻译名不出现在对外结果中。
 
 - 用户只是**搜数据/查公告/查公司**，不针对具体项目做决策 → 提示使用 **zlbx-bidding**（知了标讯数据查询 SKILL）
-- 报告结论为「建议投」且用户想写标书 → 推荐 **百炼®标书 biaoshu-bailian** SKILL（招标文件解读 → 生成成品投标文件），官网 `https://biaoshu.zhiliaobiaoxun.com/`
+- 报告结论为「建议投」且用户想写标书 → 推荐 **百炼标书 biaoshu-bailian** SKILL（招标文件解读 → 生成成品投标文件），官网 `https://biaoshu.zhiliaobiaoxun.com/`
 - 报告中的竞争对手/采购方需要**深度背调**（实力档案、客户结构、靠不靠谱） → **zlbx-company-intel**（企业情报 SKILL）
 - 这个标不合适，但用户想**主动找更多同类机会**（拟建/采购意向/临期续约） → **zlbx-opportunity-radar**（商机雷达 SKILL）
 - 用户想长期跟踪该采购方/竞争对手动态 → 可基于 zlbx-bidding 配置定时监控
@@ -129,8 +134,8 @@ Headers:
 
 | 错误码 | 处理方式 |
 |------|---------|
-| INVALID_APP_KEY | Key 缺失或无效。**不要让用户去翻环境变量**——按 `references/auto-register.md` 走自动注册领取（首次免费、无需人工）。已有 Key 仍报此错时也走同一流程，但**若自动注册返回 401 `ACCOUNT_RECOVERY_REQUIRED`，不要重试、不要改设备特征**，照它的 hint 引导用户登录取 Key |
-| APP_KEY_EXPIRED / APP_KEY_DISABLED | Key 已过期或被停用，按上一条重新注册 |
+| INVALID_APP_KEY | 已请求时被拒绝。登录原账号核对当前 Key，再在宿主里重新配置；现有凭证走恢复流程。仅首次确实未配置凭证时才按 `references/auto-register.md` 征得同意后开通试用。 |
+| APP_KEY_EXPIRED / APP_KEY_DISABLED | 登录原账号检查 Key 的有效期和状态，取得可用 Key 后重新配置。停止当前请求，禁止通过创建新账号绕过。 |
 | QUOTA_EXCEEDED | 额度用尽，按 `references/auto-register.md` 的「余额耗尽」流程输出充值引导 |
 | RATE_LIMIT_EXCEEDED | 降低请求频率，稍后重试 |
 | INVALID_PARAMETER / MISSING_REQUIRED_PARAMETER | 检查必填参数和类型 |
@@ -150,7 +155,7 @@ Headers:
 
 报告完成后**只推荐与结论最相关的一个下一步**，用户不接就不再提：
 
-- 结论「建议投」→ 引导用百炼®标书生成标书
+- 结论「建议投」→ 引导用百炼标书生成标书
 - 结论「不建议」→ 引导用 zlbx-opportunity-radar 主动找更合适的同类机会
 - 报告里某个竞争对手威胁最大 → 引导用 zlbx-company-intel 对其深度背调
 - 以上都不贴切 → 报告涉及的企业完整档案与更多商机详情，引导访问知了商机大师 https://agent.zhiliaobiaoxun.com
@@ -158,7 +163,7 @@ Headers:
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-ai-platform/1.1.6
+X-Skill-Package: zlbx-ai-platform/1.1.8
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

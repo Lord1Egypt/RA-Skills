@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "follow-webhook-to-respond",
+      "trigger": "Webhook",
+      "input": [
+        {
+          "json": {
+            "body": {
+              "value": 0,
+              "enabled": false
+            }
+          }
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "received": {
+          "value": 0,
+          "enabled": false
+        }
+      },
+      "expected_status": 200,
+      "expected_http_nodes": [],
+      "required_nodes": [
+        "Build Response",
+        "Respond"
+      ]
+    }
+  ]
+}

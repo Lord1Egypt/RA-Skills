@@ -60,6 +60,17 @@ function call(cap, params, maxPrice) {
 
 // ---------- 1. the videos ----------
 const listPrice = Number(priceOf(LIST).max_charge);
+// No key yet (the free balance command says so): say how to start, and stop before anything is called or written.
+const asked = run(["balance"]);
+if (asked.status === 2 && /no API key/i.test(`${asked.stderr}${asked.stdout}`)) {
+  console.log(`取一页视频列表最多 $${listPrice}（价格读自线上目录）。取到列表、知道有几条和多长以后，才能算出转文字要多少钱；加 --plan 会先算给你看。
+
+还没有接上 DataXAPI，先停在这里，没有扣费。
+- 真实结果样例：https://github.com/data-x-api/zimeiti-skills/blob/main/examples/account-videos-to-text.md
+- 注册（免费试用最多 333 次，不用绑卡）：https://dataxapi.com/zh/signin/?ref=skill.account-videos-to-text
+- 注册后在本机运行 npx dataxapi login，在浏览器里点同意，Key 会自动存好。然后重新运行这条命令。`);
+  process.exit(PLAN ? 0 : 2);
+}
 const videos = [];
 let cursor = null, listCalls = 0, stopped = "";
 while (videos.length < MAX_VIDEOS) {

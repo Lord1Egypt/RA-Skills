@@ -21,7 +21,6 @@ import sys
 
 from . import VERSION, util
 from .constants import FFMPEG_MIN_MAJOR
-from .hearing import SYNTHESIZERS, synthesizer
 from .media import drawtext_needs, probe
 from .transcript import TRANSCRIBE_MODEL
 from .util import this_python
@@ -30,10 +29,13 @@ from .util import this_python
 # one of them fails on the command that needs it, so `check` names any that are missing. drawtext is the
 # one most often missing: it needs ffmpeg built with freetype, which Homebrew's ffmpeg formula is not.
 FFMPEG_FILTERS = (
+    "aformat",
     "ametadata",
     "aresample",
     "asetnsamples",
+    "aspectralstats",
     "astats",
+    "biquad",
     "blend",
     "color",
     "crop",
@@ -42,6 +44,7 @@ FFMPEG_FILTERS = (
     "drawtext",
     "ebur128",
     "format",
+    "highpass",
     "interleave",
     "nullsink",
     "pad",
@@ -85,11 +88,6 @@ SPEECH_OTHER_WAYS = (
     "any recognizer that gives a word-timed transcript in the format `transcribe` writes (references/TOOL.md), "
     "or a transcript the person supplies in it; `scan --transcript-by` records what made it"
 )
-HEARING_ADDS = (
-    "if the agent's model takes sound as input and passes the check: what the sound is (music or not and what "
-    "kind, tone of voice, what a sound effect is), each statement marked heard by the agent"
-)
-HEARING_LACKS = "what the sound is stays not judged; times and loudness are measured either way"
 SPEECH_LACKS = (
     "the riffsheet quotes no spoken line and cannot say whether anyone speaks; it says that the speech was not "
     "transcribed, and why"
@@ -278,71 +276,11 @@ def speech_for_video(info):
     return "the video has no audio track: there is nothing to transcribe" if not info["has_audio"] else None
 
 
-def hearing_status():
-    """The hearing check's entry of `check`: whether this machine can make the check's sound. Whether the
-    agent can hear is not this machine's to report: only the check settles it."""
-    syn = synthesizer()
-    facts = [
-        f"a speech synthesizer is here to make the check's sound: {syn[0]} at {syn[1]}"
-        if syn
-        else f"no speech synthesizer is on PATH ({', '.join(SYNTHESIZERS)}), so the check's sound cannot be "
-        f"made here. macOS has say; on Linux espeak-ng is a system package (on Debian and Ubuntu, espeak-ng). "
-        f"Installing a system package changes the machine: it needs administrator rights and the person's yes, "
-        f"like any other cost",
-        "whether this agent can hear is not known here: only the check, taken after `scan`, settles it",
-    ]
-    return {
-        "id": "hearing_check",
-        "name": "hearing check",
-        "path": "`hear-check`: a voice says six random digits, the agent reports what it heard, the tool marks it",
-        "state": "ready" if syn else "missing",
-        "facts": facts,
-        "adds": HEARING_ADDS,
-        "without": HEARING_LACKS,
-        "run_time": "where measured (Apple M6, macOS `say`), making a check took 1.0 to 1.4 s and marking an "
-        "answer 0.38 to 0.61 s, one slow hash whose speed depends on the machine and on the Python's OpenSSL "
-        "or LibreSSL",
-        "cost": [],
-        "prepare": [],
-        "run_with": None,
-        "remove": [],
-        "other_ways": "none in the tool: it cannot hear; hearing is the agent's model's own",
-    }
-
-
-def hearing_for_video(info):
-    return "the video has no audio track: there is nothing to hear" if not info["has_audio"] else None
-
-
-def sound_line(hearing):
-    """The sentence riffsheet.md gives near its top on whether what the sound is was judged."""
-    st = hearing["state"]
-    if st == "passed":
-        return (
-            "Heard by the agent, which passed the hearing check for this analysis: what this file says the sound "
-            "is (music, voices, sound effects) comes from the agent's listening, and its statements under heard "
-            "are marked heard by the agent. Times and loudness are measured by the tool."
-        )
-    why = {
-        "failed": "this agent did not pass the hearing check",
-        "cannot_hear": "this agent cannot hear (at the hearing check it said it cannot open sound)",
-        "not_taken": "no hearing check was taken for this analysis",
-    }[st]
-    return (
-        f"Not judged: {why}. Nothing in this file that says what the sound is was heard: `build` lists each such "
-        "statement it finds (music, a song, a sound effect, a tone of voice and like words) as an open check. "
-        "Times and loudness are measured by the tool."
-    )
-
-
-CAPABILITIES = (
-    (speech_status, speech_for_video),
-    (hearing_status, hearing_for_video),
-)  # (status, plain exclusion for a video) per capability
+CAPABILITIES = ((speech_status, speech_for_video),)  # (status, plain exclusion for a video) per capability
 # what `check` covers, said at its end: its knowledge is this closed list
 COVERS = (
     "This report covers ffmpeg, the tool's own speech recognition path (faster-whisper with the {model} "
-    "model, in this Python or in {venv}) and whether the hearing check can be made here. It knows nothing "
+    "model, in this Python or in {venv}). It knows nothing "
     "about other tools on this machine or elsewhere (other speech recognizers, models or services): whether "
     "one would serve this analysis is for the agent to judge, and anything it costs the person is for the "
     "person to agree to."

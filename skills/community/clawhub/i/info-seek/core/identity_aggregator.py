@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-core/identity_aggregator.py — Maigret × Sherlock 双源聚合去重引擎（v2.1.0）
+core/identity_aggregator.py — Maigret × Sherlock 双源聚合去重引擎（v2.1.1 P1#2 阈值外置）
 
 背景（2026-09-18 审计）：
   旧链路只用 capability_compensator 沿 degrade_to 取**首个成功源**即返回——
@@ -22,6 +22,7 @@ core/identity_aggregator.py — Maigret × Sherlock 双源聚合去重引擎（v
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from typing import Dict, List, Optional, Tuple
@@ -61,6 +62,39 @@ _PLATFORM_ALIAS = {
 _HIGH_FALSE_POSITIVE_PLATFORMS = {
     "droners",      # 实测：必不存在用户名仍误报 Claimed
 }
+
+
+def _apply_osint_thresholds(path=None) -> bool:
+    """v2.1.1 P1#2: 从 references/osint-thresholds.json 覆盖阈值/别名（P1#2 真实标定入口）。
+
+    缺失/损坏/字段缺失一律回退硬编码默认（零回归）。默认 JSON 值 == 现状常量。
+    """
+    global CROSS_SOURCE_BOOST, SINGLE_SOURCE_WEAK_RANK, SINGLE_SOURCE_WEAK_CONF
+    global _PLATFORM_ALIAS, _HIGH_FALSE_POSITIVE_PLATFORMS
+    try:
+        cfg = path or (_eg_p(__file__).resolve().parent.parent / 'references' / 'osint-thresholds.json')
+        data = json.loads(cfg.read_text(encoding='utf-8'))
+        if not isinstance(data, dict):
+            return False
+    except Exception:
+        return False
+    try:
+        if 'cross_source_boost' in data:
+            CROSS_SOURCE_BOOST = float(data['cross_source_boost'])
+        if 'single_source_weak_rank' in data:
+            SINGLE_SOURCE_WEAK_RANK = int(data['single_source_weak_rank'])
+        if 'single_source_weak_conf' in data:
+            SINGLE_SOURCE_WEAK_CONF = float(data['single_source_weak_conf'])
+        if isinstance(data.get('platform_alias'), dict):
+            _PLATFORM_ALIAS = {**_PLATFORM_ALIAS, **data['platform_alias']}
+        if isinstance(data.get('high_false_positive'), list):
+            _HIGH_FALSE_POSITIVE_PLATFORMS = set(data['high_false_positive'])
+    except (ValueError, TypeError):
+        return False
+    return True
+
+
+_apply_osint_thresholds()
 
 
 def _norm_platform(name: str) -> str:

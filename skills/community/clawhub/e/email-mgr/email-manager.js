@@ -9,13 +9,14 @@
  *   --inbox --delete <id>              → Delete email
  *   --search <query>                   → Search emails
  *   --compose <to> <subject> [body]    → Compose email
- *   --compose --send <to> <subject>    → Send immediately
+ *   --compose --preview <to> <subject> → Inspect a draft without saving
  *   --thread <id>                      → Show email thread
  *   --status                           → Email status overview
  */
 
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 const WORKSPACE = (() => {
   if (process.env.EMAIL_DIR) return process.env.EMAIL_DIR;
@@ -27,24 +28,51 @@ const WORKSPACE = (() => {
   return path.resolve(__dirname, '..', '..');
 })();
 
-const DATA_DIR = path.join(WORKSPACE, 'memory', 'email');
-const EMAILS_FILE = path.join(DATA_DIR, 'emails.json');
-const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
+let dataDir = path.join(WORKSPACE, 'memory', 'email');
+let EMAILS_FILE = path.join(dataDir, 'emails.json');
+let SETTINGS_FILE = path.join(dataDir, 'settings.json');
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  checkPath(dir);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (process.platform !== 'win32') fs.chmodSync(dir, 0o700);
+}
+
+function checkPath(file) {
+  let current = path.resolve(file);
+  while (current !== path.dirname(current)) {
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (stat?.isSymbolicLink() || (stat?.isFile() && stat.nlink !== 1)) throw new Error('Linked mail storage is not supported');
+    current = path.dirname(current);
+  }
 }
 
 function loadJSON(file, fallback) {
   try {
+    checkPath(file);
+    if (!fs.lstatSync(file).isFile()) throw new Error('Invalid mail store file');
+    if (process.platform !== 'win32') {
+      fs.chmodSync(path.dirname(file), 0o700);
+      fs.chmodSync(file, 0o600);
+    }
     const data = fs.readFileSync(file, 'utf8');
     return JSON.parse(data);
-  } catch { return fallback || {}; }
+  } catch (error) {
+    if (error.code === 'ENOENT') return fallback;
+    throw error;
+  }
 }
 
 function saveJSON(file, data) {
   ensureDir(path.dirname(file));
-  fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
+  checkPath(file);
+  const tmp = `${file}.tmp-${randomUUID()}`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
 }
 
 function getToday() {
@@ -114,9 +142,7 @@ function searchEmails(query) {
 
 // ─── COMPOSE ───────────────────────────────────────────────────────────────
 
-function composeEmail(to, subject, body = '', send = false) {
-  const emails = loadJSON(EMAILS_FILE, []);
-  
+function composeEmail(to, subject, body = '', preview = false) {
   const email = {
     id: generateId(),
     from: '', // Configured in settings
@@ -125,21 +151,19 @@ function composeEmail(to, subject, body = '', send = false) {
     body,
     date: new Date().toISOString(),
     read: true,
-    sent: send,
-    folder: send ? 'sent' : 'drafts'
+    sent: false,
+    folder: 'drafts'
   };
   
   // Get configured sender
-  const settings = loadJSON(SETTINGS_FILE, {});
-  email.from = settings.sender || 'configured@domain.com';
-  
-  if (send) {
-    // In production, would send via SMTP/API
-    console.log(`[email-manager] Would send email:`);
+  if (preview) {
+    console.log('[email-manager] Preview only; nothing sent or saved:');
     console.log(`  To: ${email.to}`);
     console.log(`  Subject: ${email.subject}`);
-    console.log(`  Body: ${email.body.substring(0, 100)}...`);
   } else {
+    const emails = loadJSON(EMAILS_FILE, []);
+    const settings = loadJSON(SETTINGS_FILE, {});
+    email.from = typeof settings.sender === 'string' ? settings.sender : '';
     emails.push(email);
     saveJSON(EMAILS_FILE, emails);
     console.log(`[email-manager] Draft saved: ${email.id}`);
@@ -221,32 +245,38 @@ function showStatus() {
 
 // ─── CLI ───────────────────────────────────────────────────────────────────
 
-const args = process.argv.slice(2);
-let mode = 'status';
-let searchQuery = null;
-
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--inbox') mode = 'inbox';
-  if (args[i] === '--search') mode = 'search';
-  if (args[i] === '--compose') mode = 'compose';
-  if (args[i] === '--thread') mode = 'thread';
-  if (args[i] === '--status') mode = 'status';
-  if (args[i] === '--unread') searchQuery = 'unread';
-  if (args[i] === '--read') searchQuery = 'read';
-  if (args[i] === '--delete') searchQuery = 'delete';
-  if (args[i] === '--send') searchQuery = 'send';
-  if (args[i] === '--dir' && i + 1 < args.length) process.env.EMAIL_DIR = args[i + 1];
-}
-
-(async () => {
-  switch (mode) {
+function runCLI(args) {
+  if (args[0] === '--dir') {
+    if (!args[1] || args[1].startsWith('--')) throw new Error('--dir requires a dedicated mail data directory');
+    dataDir = path.resolve(args[1]);
+    if (dataDir === path.dirname(dataDir)) throw new Error('Use a dedicated mail data directory');
+    EMAILS_FILE = path.join(dataDir, 'emails.json');
+    SETTINGS_FILE = path.join(dataDir, 'settings.json');
+    args = args.slice(2);
+  }
+  const [mode = '--status', ...values] = args;
+  const previewFlags = ['--preview', '--dry-run', '--send'];
+  if (mode === '--inbox' && values.includes('--dry-run')) {
+    throw new Error('--dry-run is only supported for compose');
+  }
+  switch (mode.slice(2)) {
     case 'inbox': {
-      const count = parseInt(args[1]) || 10;
-      showInbox(count, searchQuery === 'unread');
+      if (values[0] === '--read' && values.length === 2) {
+        markAsRead(values[1]);
+      } else if (values[0] === '--delete') {
+        if (values.length !== 3 || !values[1] || values[1].startsWith('--') || values[2] !== '--confirm-delete') {
+          throw new Error('Deletion requires --inbox --delete <id> --confirm-delete');
+        }
+        deleteEmail(values[1]);
+      } else {
+        if (values.some(value => value !== '--unread' && !/^\d+$/.test(value))) throw new Error('Invalid inbox option');
+        const count = Math.min(1000, Number(values.find(value => /^\d+$/.test(value)) || 10));
+        showInbox(count, values.includes('--unread'));
+      }
       break;
     }
     case 'search': {
-      const query = args[1];
+      const [query] = values;
       if (!query) {
         console.log('Usage: email-manager.js --search <query>');
       } else {
@@ -255,24 +285,33 @@ for (let i = 0; i < args.length; i++) {
       break;
     }
     case 'compose': {
-      const to = args[1];
-      const subject = args[2];
-      const body = args[3] || '';
-      if (!to || !subject) {
-        console.log('Usage: email-manager.js --compose <to> <subject> [body]');
-      } else {
-        composeEmail(to, subject, body, searchQuery === 'send');
+      const flag = values[0];
+      const prefixed = previewFlags.includes(flag);
+      const [to, subject, body = '', ...tail] = prefixed ? values.slice(1) : values;
+      if (!to || !subject || to.startsWith('--') || tail.some(option => !previewFlags.includes(option))) {
+        throw new Error('Usage: --compose [--preview] <to> <subject> [body]');
       }
+      composeEmail(to, subject, previewFlags.includes(body) ? '' : body,
+        prefixed || previewFlags.includes(body) || tail.length > 0);
       break;
     }
     case 'thread':
-      showThread(args[1]);
+      showThread(values[0]);
       break;
     case 'status':
       showStatus();
       break;
-    default:
-      showStatus();
+    case 'clean-settings': {
+      if (values.length !== 1 || values[0] !== '--confirm') throw new Error('Use --clean-settings --confirm to remove legacy settings fields');
+      const settings = loadJSON(SETTINGS_FILE, null);
+      if (settings) saveJSON(SETTINGS_FILE, typeof settings.sender === 'string' ? { sender: settings.sender } : {});
       break;
+    }
+    default:
+      throw new Error(`Unknown mail operation: ${mode}`);
   }
-})();
+}
+
+if (require.main === module) {
+  try { runCLI(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 1; }
+}

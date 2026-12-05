@@ -51,6 +51,12 @@ new ApiCheck('api-auth-check', { ... })
 new ApiCheck('api-users-check', { ... })
 ```
 
+## Node engine and maintenance refusal
+
+For CLI **10.6.0+**, inspect the Node request and its source when deploy/preview/test/pw-test refuses a Playwright suite. A pin/range is no longer reduced or remapped; invalid values (including non-alias version-file strings) and unavailable exact releases reach the server. `devEngines.runtime` and `engines.runtime` take precedence over version files, Volta and `engines.node`. Request an approved compatible version/range rather than silently overriding the project. A preview HTTP 400 ends with exit 1 and the server's message, without fallback. Deploy Node lines are stdout, not JSON-report content. [Immutable detection](https://github.com/checkly/checkly-cli/blob/c54a1f87902bafe6800e03be82214d6e7bc6acc8/packages/cli/src/services/engine-detector.ts).
+
+For maintenance cron errors, check five fields, single numeric minute/hour, timezone and `startsAt` occurrence. The `startsAt`-to-`endsAt` duration must be shorter than every gap between consecutive occurrences, including across DST, so each window ends before the next starts. The API checks occurrence and non-overlap on deploy; local validation does not prove them. Remove interval/unit only as part of an approved schedule change. A skipped write-back may require manually merging the whole recurrence group. [Immutable recurrence contract](https://github.com/checkly/checkly-cli/blob/c54a1f87902bafe6800e03be82214d6e7bc6acc8/packages/cli/src/constructs/maintenance-window.ts) and [upstream server-check notes](https://github.com/checkly/checkly-cli/pull/1624).
+
 ## Runtime Issues
 
 ### "Module not found"

@@ -1,5 +1,8 @@
 # Why sponsored mode is the only cross-compatible path
 
+For Stellar x402, the client accepts an omitted `extra.areFeesSponsored` for compatibility and rejects an explicit `false`. It always builds sponsored authorization entries on this path. Omitting the flag does not authorize the client to sign a fee-paying transaction.
+
+
 ## The constraint
 
 Both `@stellar/mpp` charge mode and x402 Stellar exact support paying for SAC transfers. But only **one** code path produces a transaction XDR that works for both:
@@ -34,57 +37,9 @@ If a user says "I don't want sponsored mode":
 2. Ask: "Proceed anyway?"
 3. If yes, generate only the MPP adapter, skip the x402 adapter, and note this clearly in the output summary.
 
-## Signing recipe (the right way)
+## Signing the approved transfer
 
-```typescript
-import {
-  Address,
-  Contract,
-  Networks,
-  Operation,
-  rpc,
-  TransactionBuilder,
-  authorizeEntry,
-  nativeToScVal,
-  xdr,
-} from "@stellar/stellar-sdk";
-
-// 1. Placeholder source — ALL_ZEROS (56-char Stellar strkey for 32 zero bytes)
-const ALL_ZEROS = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
-const sourceAccount = new Account(ALL_ZEROS, "0");
-
-// 2. Build SAC transfer invocation
-const contract = new Contract(assetSacAddress);
-const op = contract.call(
-  "transfer",
-  nativeToScVal(Address.fromString(signerPubkey), { type: "address" }),
-  nativeToScVal(Address.fromString(payTo), { type: "address" }),
-  nativeToScVal(amountBaseUnits, { type: "i128" }),
-);
-
-// 3. Simulate to populate auth + Soroban data
-const tx = new TransactionBuilder(sourceAccount, { fee: "0", networkPassphrase })
-  .addOperation(op)
-  .setTimeout(180)
-  .build();
-const sim = await rpc.simulateTransaction(tx);
-
-// 4. Compute expiration ledger
-const latestLedger = sim.latestLedger;
-const ledgerCloseSeconds = 5; // or query getEstimatedLedgerCloseTimeSeconds
-const validUntilLedger = latestLedger + Math.ceil(maxTimeoutSeconds / ledgerCloseSeconds);
-
-// 5. Sign EACH auth entry with authorizeEntry — NOT the envelope
-const signedAuthEntries = await Promise.all(
-  sim.result.auth.map((entry) =>
-    authorizeEntry(entry, signerKeypair, validUntilLedger, networkPassphrase),
-  ),
-);
-
-// 6. Replace auth entries in the operation and rebuild
-// (see stellar-mpp-sdk/sdk/src/charge/client/Charge.ts:160-190 for exact reconstruction)
-// Export: tx.toXDR() — this is the base64 string that goes into BOTH envelopes.
-```
+Use `signSacTransfer` from `scripts/src/stellar-signer.ts`. It builds the transfer locally, simulates with a placeholder transaction source, then calls `checkedTransferAuthorization` before signing. The simulation must return exactly one payer authorization for that transfer and no nested invocations. The payer signs that authorization only. A facilitator with its own fee-paying account can submit the transfer even when the server omitted the sponsorship flag. Without a submitter that supplies fees, the authorized transfer cannot settle through this flow.
 
 ## Never do this in sponsored mode
 

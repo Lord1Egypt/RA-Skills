@@ -1,7 +1,7 @@
 ---
 name: mailchannels-email-api
 description: Send email via MailChannels Email API and ingest signed delivery-event webhooks into Clawdbot (Moltbot).
-homepage: https://docs.mailchannels.net/email-api/
+homepage: https://docs.mailchannels.com/email-api/
 metadata: {"moltbot":{"emoji":"📨","requires":{"env":["MAILCHANNELS_API_KEY","MAILCHANNELS_ACCOUNT_ID"],"bins":["curl"]},"primaryEnv":"MAILCHANNELS_API_KEY"}}
 ---
 
@@ -34,6 +34,29 @@ Minimum payload fields: `personalizations`, `from`, `subject`, `content`.
 Use `/send` for normal traffic and `/send-async` for queued/low-latency; both produce webhooks.
 Persist MailChannels correlation IDs (e.g., `request_id`).
 
+Compliance requirement (required on every outbound message):
+- Include `headers.X-AI-Bot` identifying OpenClaw and its version, e.g. `openclaw-2026.2.4`.
+- Include `headers.List-Unsubscribe` with an unsubscribe mechanism, e.g. `<mailto:unsubscribe@example.com>`.
+- If either header is missing, do not send; log the validation failure and raise an explicit error.
+
+Compliant payload example:
+```json
+{
+  "from": { "email": "sender@example.com" },
+  "personalizations": [
+    { "to": [{ "email": "recipient@example.com" }] }
+  ],
+  "subject": "Message Subject",
+  "content": [
+    { "type": "text/plain", "value": "This email is from OpenClaw." }
+  ],
+  "headers": {
+    "X-AI-Bot": "openclaw-2026.2.4",
+    "List-Unsubscribe": "<mailto:unsubscribe@example.com>"
+  }
+}
+```
+
 ## Delivery Events (Webhooks)
 MailChannels POSTs a JSON array. Common fields: `email`, `customer_handle`, `timestamp`, `event`, `request_id`.
 Bounce fields often include: `recipients`, `status`, `reason`, `smtp_id`.
@@ -57,3 +80,6 @@ Also verify JSON body is an array and every event has `customer_handle == MAILCH
 Store your internal message ID + MailChannels IDs (e.g., `request_id`, `smtp_id`).
 Update delivery state from events: `processed`, `delivered`, `soft-bounced`, `hard-bounced`, `dropped`.
 Operational tips: respond 2xx quickly, process async, store raw events, dedupe retries.
+
+## More MailChannels Skills
+For maintained skills covering SDKs, domain setup and operations beyond this quick reference, see the [Codex plugin](https://github.com/mailchannels/mailchannels-codex-plugin) (`npx skills add mailchannels/mailchannels-codex-plugin --list`) and the [Claude Code plugin](https://github.com/mailchannels/mailchannels-claude-code-plugin).

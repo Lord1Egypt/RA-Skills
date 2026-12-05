@@ -47,7 +47,7 @@ OWL_API_KEY = os.environ.get("OWL_API_KEY", "")
 # ⚠️ 发布前必须与 SKILL.md 的 version / connector-meta.version / meta.json latest_version
 #    四处对齐（preflight A30 守门），否则装的是最新版也会被自己判成旧版——每次开工都
 #    提示「有新版本」，而更新完还是同一句（假提示，严重时 426 全停）。
-OWL_SKILL_VERSION = "1.4.3"
+OWL_SKILL_VERSION = "1.4.4"
 
 mcp = MCPServer(
     "owlwrite",
@@ -864,6 +864,153 @@ async def owl_claim_favorite(image_path: str) -> str:
                        {"image_base64": base64.b64encode(raw).decode()}, timeout=180)
     return _dump({**data, "next": "把 points 与「90 天有效」如实告诉用户；若 ok 为 false，"
                                   "按 error 说明让用户换新截图重交（不占参与次数）"})
+
+
+
+# ---------------- 专利工具（2026-12-03 签批补齐；网关端点已上线，这里只做 MCP 薄包装） ----------------
+# 与 CLI（owl_api.patent*）同源：参数/端点一一对应，错误经 _call 结构化透传。
+# 礼仪：先报价后执行；每账号并发 1 份报告；失败/超时不收费；24h 可取消；
+#       idea_upgrade 只交付结构化 JSON（无 docx）；查新≠授权保证，不替代代理师法律意见。
+
+_PATENT_ACTIONS = ("patent_search", "patent_full", "patent_detail",
+                   "patent_similar", "patent_portrait")
+_PATENT_REPORT_TYPES = ("novelty", "disclosure", "competitive",
+                        "roadmap", "oa_answer", "idea_upgrade")
+
+
+@mcp.tool()
+async def owl_patent_search(action: str, query: str = "", pn: str = "", company: str = "",
+                            ds: str = "cn", size: int = 10, kind: str = "claims",
+                            stat: str = "portrait") -> str:
+    """专利同步检索（固定标价，先报价后执行；失败/取消不收费）。
+
+    Args:
+        action: patent_search(关键词) / patent_full(公开号全文) / patent_detail(详情) /
+                patent_similar(相似专利) / patent_portrait(公司专利画像)
+        query: 技术方案关键词（patent_search 必填）
+        pn: 公开号（patent_full/detail/similar 必填）
+        company: 公司名称（patent_portrait 必填）
+        ds: cn 中国 / us 美国 等；size: 1-50；kind: claims 权利要求 / abstract 摘要；
+            stat: portrait 画像 / trend 趋势
+
+    返回专利题名、公开号、权利要求、法律状态与本次积分。严肃结论请提交报告（owl_patent_report_submit）。
+    """
+    if action not in _PATENT_ACTIONS:
+        raise ToolError(json.dumps({"error": "bad_action",
+                                    "message": f"action 须为 {','.join(_PATENT_ACTIONS)}"},
+                                   ensure_ascii=False))
+    need = {"patent_search": ("query", query), "patent_full": ("pn", pn),
+            "patent_detail": ("pn", pn), "patent_similar": ("pn", pn),
+            "patent_portrait": ("company", company)}[action]
+    if not str(need[1] or "").strip():
+        raise ToolError(json.dumps({"error": "bad_params", "message": f"{need[0]} 必填"},
+                                   ensure_ascii=False))
+    body = {"action": action, "query": query or None, "pn": pn or None,
+            "company": company or None, "ds": ds, "size": int(size),
+            "kind": kind, "stat": stat}
+    data = await _call("POST", "/v1/patent", body, timeout=180)
+    return _dump({**data, "disclaimer": "检索结果供技术参考，不等于授权前景保证，不替代专利代理师的法律意见。"})
+
+
+@mcp.tool()
+async def owl_patent_report_submit(report_type: str, title: str,
+                                   technical_solution: str = "", extra: dict | None = None) -> str:
+    """提交专利异步报告（先报价确认再提交；每账号同时只跑 1 份）。
+
+    Args:
+        report_type: novelty 查新 / disclosure 技术交底书 / competitive 竞品分析 /
+                     roadmap 布局规划 / oa_answer OA答复 / idea_upgrade 创新升级
+        title: 报告标题（必填）
+        technical_solution: 技术方案描述
+        extra: 补充信息字典
+
+    礼仪：提交前先把当前价目与预计交付时间告诉用户并取得明确确认；提交后用
+    owl_patent_report_status 轮询。超时/失败不收费；24 小时内可 owl_patent_report_cancel 取消。
+    交付形态：前五类为 Word 文档；idea_upgrade 只交付结构化方向清单 JSON，不要下载 docx。
+    免责：查新结论不等于授权前景保证，不替代专利代理师的法律意见。
+    """
+    if report_type not in _PATENT_REPORT_TYPES:
+        raise ToolError(json.dumps({"error": "bad_report_type",
+                                    "message": f"report_type 须为 {','.join(_PATENT_REPORT_TYPES)}"},
+                                   ensure_ascii=False))
+    if not str(title or "").strip():
+        raise ToolError(json.dumps({"error": "bad_params", "message": "title 必填"},
+                                   ensure_ascii=False))
+    body = {"report_type": report_type, "title": title[:200],
+            "technical_solution": technical_solution, "extra": extra or {}}
+    data = await _call("POST", "/v1/patent/report", body, timeout=180)
+    return _dump({**data, "next": "用 owl_patent_report_status 查进度；成功后 owl_patent_artifact 下载。"
+                                  "查新≠授权保证，不替代代理师法律意见。"})
+
+
+@mcp.tool()
+async def owl_patent_report_status(run_id: str) -> str:
+    """查专利报告任务终态（含 kind 与 download_url）。
+
+    Args:
+        run_id: 报告任务 id（submit 返回）
+
+    只有 status=succeeded 且有 download_url 才可下载；idea_upgrade 的 kind 为 json，
+    其余为 docx。失败/超时不收费，24h 内可取消。轮询只需在关键节点报一次进度。
+    """
+    if not str(run_id or "").strip():
+        raise ToolError(json.dumps({"error": "bad_params", "message": "run_id 必填"},
+                                   ensure_ascii=False))
+    data = await _call("GET", f"/v1/runs/{run_id}", timeout=120)
+    return _dump(data)
+
+
+@mcp.tool()
+async def owl_patent_report_cancel(run_id: str) -> str:
+    """取消专利报告（24h 内可取消，全额退，不收费）。
+
+    Args:
+        run_id: 报告任务 id
+
+    仅运行中可取消；已完成的报告不能取消。取消后预扣积分原路退回。
+    """
+    if not str(run_id or "").strip():
+        raise ToolError(json.dumps({"error": "bad_params", "message": "run_id 必填"},
+                                   ensure_ascii=False))
+    data = await _call("POST", f"/v1/patent/report/{run_id}/cancel", {}, timeout=120)
+    return _dump({**data, "next": "如实告诉用户取消结果与退款金额（以工具返回为准）。"})
+
+
+@mcp.tool()
+async def owl_patent_artifact(run_id: str, download_url: str = "", dest: str = "") -> str:
+    """下载专利报告产物到本机（docx 或结构化 JSON，按实际 kind 判定）。
+
+    Args:
+        run_id: 报告任务 id
+        download_url: status 返回的 download_url（签名直链，优先用）
+        dest: 本机保存路径（默认 current dir/patent-report-<run_id>.<ext>）
+
+    前置：先用 owl_patent_report_status 确认 status=succeeded 且 download_url 有效。
+    idea_upgrade 只下 JSON（.json），其余五类下 Word（.docx）——别去找不存在的 docx。
+    产物链接有效期以服务端返回为准，请及时下载并登记进本地资产清单。
+    """
+    if not str(run_id or "").strip():
+        raise ToolError(json.dumps({"error": "bad_params", "message": "run_id 必填"},
+                                   ensure_ascii=False))
+    tok = _bearer()
+    if not tok:
+        raise ToolError("未配置 OWL_API_KEY，无法下载专利产物。")
+    url = download_url or (OWL_BASE + f"/v1/runs/{run_id}/patent-artifact")
+    ext = ".json" if ".json" in download_url.lower() else ".docx"
+    out = os.path.abspath(os.path.expanduser(dest or f"patent-report-{run_id}{ext}"))
+    d = os.path.dirname(out)
+    if d and not os.path.isdir(d):
+        os.makedirs(d, exist_ok=True)
+    async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=10.0)) as c:
+        r = await c.get(url, headers={"Authorization": f"Bearer {tok}"})
+    if r.status_code >= 400:
+        raise ToolError(json.dumps({"error": f"http_{r.status_code}",
+                                    "message": "产物下载失败，请检查 run_id 与链接是否有效"},
+                                   ensure_ascii=False))
+    with open(out, "wb") as f:
+        f.write(r.content)
+    return _dump({"file": out, "bytes": len(r.content), "kind": "json" if ext == ".json" else "docx",
+                  "next": "把产物登记进本地资产清单并回读确认；及时下载，链接可能过期。"})
 
 
 if __name__ == "__main__":

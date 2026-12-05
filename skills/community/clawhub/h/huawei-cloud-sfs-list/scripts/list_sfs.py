@@ -135,6 +135,9 @@ PREFERRED_COLUMNS = [
     "security_group_id",
 ]
 
+# ListShares responses expose the list under one of these keys depending on
+# the KooCLI/SDK version; keep the order stable so canonical `shares` wins when
+# more than one key is present.
 _SHARE_LIST_KEYS = (
     "shares",
     "file_systems",

@@ -97,6 +97,8 @@ Responses calls do not accept this model.
 | `gpt-6-sol` | — |
 | `gpt-6.1-sol` | — |
 | `gpt-6.1-terra` | — |
+| `gpt-6.2-astra` | Tools require Responses; reasoning low–max; sampling parameters unsupported |
+| `gpt-6.2-sol` | Tools require Responses; reasoning low–max; sampling parameters unsupported |
 | `gpt-6-luna` | — |
 | `text-embedding-3-large` | High-capacity vectors |
 | `text-embedding-3-small` | Efficient vectors |

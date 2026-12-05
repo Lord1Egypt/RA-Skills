@@ -5,9 +5,11 @@ health_tracker.py — Sick-Kid Medication & Symptom Tracker
 Tracks as-needed medication doses, fever readings, and symptoms for each child.
 All data stored in household/:
   health_config.json — kid profiles (name, weight) — updatable via WhatsApp
-  health_log.json    — chronological event log per child. Append-only, with
-                       one exception: log_medication(correct_assumed=True)
-                       replaces the newest assumed-amount dose in place.
+  health_log.json    — chronological event log per child. Append-only. A
+                       correction (log_medication with correct_assumed or
+                       replace_same_time) takes the old entry's place in the
+                       list but carries the old entry, unchanged, in its
+                       `corrected_from` list, so nothing recorded is lost.
 
 Privacy: this is children's health data, kept only in local files at mode 600.
 Nothing here sends it anywhere; whatever a tool returns enters the calling
@@ -344,7 +346,15 @@ def _append_event(child_key: str, event: dict,
         if child_key not in log:
             log[child_key] = []
         if replacing is not None:
+            # The correction takes the old entry's slot, so dose counts and
+            # intervals see one dose, not two. The old entry is kept, exactly
+            # as recorded, inside the correction: a wrong correction can be
+            # traced and undone, and earlier corrections stay with it.
             events = log[child_key]
+            history = list(replacing.get("corrected_from", []))
+            original = {k: v for k, v in replacing.items() if k != "corrected_from"}
+            original["corrected_at"] = datetime.now(timezone.utc).isoformat()
+            event = {**event, "corrected_from": history + [original]}
             events[events.index(replacing)] = event
         else:
             log[child_key].append(event)
@@ -1076,6 +1086,12 @@ def get_health_summary(child: str, days: int = 3) -> str:
                 else:
                     ds = ""
                 assumed = " (amount assumed)" if ev.get("dose_assumed") else ""
+                if ev.get("corrected_from"):
+                    was = ev["corrected_from"][-1]
+                    w_ml, w_mg = was.get("dose_ml"), was.get("dose_mg")
+                    was_s = (f"{w_ml:g}mL" if w_ml else f"{w_mg:g}mg" if w_mg
+                             else "no amount")
+                    assumed += f" (corrected from {was_s})"
                 lines.append(f"  {t} — {name}{ds} given{assumed}")
                 med_counts[name] = med_counts.get(name, 0) + 1
 

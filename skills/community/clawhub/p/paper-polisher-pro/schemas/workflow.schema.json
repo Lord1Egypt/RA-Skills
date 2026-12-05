@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "ppp://schemas/workflow@7",
+ "$id": "ppp://schemas/workflow@8",
  "title": "paper-polisher-pro workflow report (v7 contract)",
  "description": "pp_api.workflow / pp_workflow.py 的输出契约：端到端自查综合报告。",
  "type": "object",

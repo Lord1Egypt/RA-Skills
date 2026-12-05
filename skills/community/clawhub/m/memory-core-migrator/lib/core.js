@@ -4,8 +4,11 @@ export const SCHEMA_VERSION = 1;
 export const SECRET_KEY = /(secret|password|passwd|token|api[_-]?key|private[_-]?key|credential)/i;
 export const VECTOR_KEY = /(vector|embedding)/i;
 
+// Canonical body: LF line endings, trimmed edges, internal whitespace preserved.
+// The content hash is SHA-256 of this text. Do not collapse whitespace first;
+// that rewrites Markdown headings and fenced code before the hash is taken.
 export function canonicalText(value) {
-  return String(value).trim().split(/\s+/u).filter(Boolean).join(" ");
+  return String(value).replace(/\r\n?/gu, "\n").trim();
 }
 
 export function contentHash(text) {

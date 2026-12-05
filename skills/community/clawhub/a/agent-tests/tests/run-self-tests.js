@@ -14,6 +14,10 @@
  */
 
 const path = require('path');
+const fs = require('node:fs');
+const workspace = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'agent-tests-self-'));
+process.env.AGENT_TESTS_WORKSPACE = workspace;
+process.on('exit', () => fs.rmSync(workspace, { recursive: true, force: true }));
 
 // Load the framework's assertion engine directly
 const AT = require(path.resolve(__dirname, '..', 'agent-tests.js'));
@@ -35,7 +39,7 @@ function assert(condition, description) {
 
 function group(name, fn) {
   console.log(`\n📋 ${name}`);
-  fn();
+  return fn();
 }
 
 // ─── 1. evaluateAssertion Tests ──────────────────────────────────────────
@@ -120,7 +124,7 @@ group('Regression detection — 3 cases', () => {
 // ─── 4. CLI Integration Tests ────────────────────────────────────────────
 
 group('CLI integration — 5 cases', async () => {
-  const testDir = path.join(__dirname, 'fixtures', 'cli-test-' + Date.now());
+  const testDir = path.join(workspace, 'cli-test');
   process.env.TEST_DIR = testDir;
   
   const addResult = AT.addTest('self-test-example', 'Test prompt', 'test output');
@@ -144,8 +148,8 @@ group('CLI integration — 5 cases', async () => {
 
 // ─── 5. Error Handling Tests ─────────────────────────────────────────────
 
-group('Error handling — 2 cases', async () => {
-  const invalidDir = path.join(__dirname, 'fixtures', 'invalid-' + Date.now());
+const errorTests = group('Error handling — 2 cases', async () => {
+  const invalidDir = path.join(workspace, 'missing');
   process.env.TEST_DIR = invalidDir;
   
   const tests = AT.loadTests(invalidDir);
@@ -159,15 +163,7 @@ group('Error handling — 2 cases', async () => {
 
 // ─── Summary ──────────────────────────────────────────────────────────────
 
-console.log('\n═══════════════════════════════════════');
-console.log(`  Agent Tests Self-Test Results`);
-console.log(`  ${totalPassed}/${totalTests} tests passing`);
-console.log('═══════════════════════════════════════');
-
-if (totalPassed < totalTests) {
-  console.log('\n❌ Self-tests FAILED — do not publish until fixed');
-  process.exit(1);
-} else {
-  console.log('\n✅ All self-tests passed');
-  process.exit(0);
-}
+errorTests.then(() => {
+  console.log(`Agent Tests: ${totalPassed}/${totalTests} tests passing`);
+  if (totalPassed < totalTests) process.exitCode = 1;
+}).catch(error => { console.error(error); process.exitCode = 1; });

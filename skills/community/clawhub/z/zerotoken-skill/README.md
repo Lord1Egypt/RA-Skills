@@ -8,7 +8,7 @@
 >
 > 💬 **用不完，根本用不完，妈妈再也不用担心我缺 token 了。**
 
-[![Version](https://img.shields.io/badge/version-1.17.0-blue.svg)]()
+[![Version](https://img.shields.io/badge/version-1.18.0-blue.svg)]()
 [![License](https://img.shields.io/badge/license-GPL--3.0-green.svg)](LICENSE)
 [![Author](https://img.shields.io/badge/author-phoenixlucky-orange.svg)]()
 [![CI](https://github.com/phoenixlucky/zerotoken-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/phoenixlucky/zerotoken-skill/actions/workflows/ci.yml)
@@ -25,7 +25,7 @@
 
 <div align="center">
 
-<img src="assets/zerotoken-banner.webp" alt="ZeroToken Skill 概览" width="480">
+<img src="assets/zerotoken-banner.webp" alt="ZeroToken Skill 概览" width="900">
 
 </div>
 
@@ -80,7 +80,7 @@
 | 模式 | 典型信号 | 行为要点 | 不做什么 |
 |------|---------|---------|---------|
 | **A. 简单问答** | 定义查询、翻译、短建议 | 从已加载上下文/内置知识提取，1-3 句直接回答 | ❌ 不搜索代码库 ❌ 不加客套话 |
-| **B. 代码小改** | 单文件 bug、配置调整、重命名 | grep 定位 → 只读命中行附近 → 精准改 → 最小验证 | ❌ 不写长计划 ❌ 不重构无关代码 |
+| **B. 代码小改** | 单文件 bug、配置调整、重命名 | ripgrep 定位 → 只读命中行附近 → 精准改 → 最小验证 | ❌ 不写长计划 ❌ 不重构无关代码 |
 | **C. 多文件任务** | 新增功能、常规重构、接口变更 | 3-5 步短计划，一次加载 2-3 个文件，改一批验一批 | ❌ 不一次性加载所有文件 ❌ 不超 5 步 |
 | **D. 大资料总结** | 长文档、日志、PR 差异 | 只标记关键信息，输出「要点 + 证据位置」 | ❌ 不逐段复述 ❌ 不加无关评语 |
 | **E. 重大架构调整** | 反复同类 bug、架构不匹配 | **唯一必须先确认方案再执行**：诊断根因 → 2-3 方案 → 增量迁移 | ❌ 不跳过影响面评估 ❌ 不做不可逆大改 |
@@ -98,7 +98,7 @@
 | **⚡ Reasonix** | 原生 Skill 引擎、请求特征自动匹配模式、按模式限制工具调用范围 |
 | **🤖 Codex CLI** | 提示词纪律、先搜索后局部读取、只返回结果+验证+注意 |
 | **🦾 Cline** | A-G 决策表约束读取深度、停止条件明确、结论先行输出 |
-| **🔧 OpenCode** | 行为可预期、避免全目录 glob、短计划分批执行、减少无效往返 |
+| **🔧 OpenCode** | 行为可预期、避免全仓扫描、短计划分批执行、减少无效往返 |
 | **🧠 Hermes** | 降低每次 instruct 的 token 消耗、无装饰输出、system prompt 一次性注入 |
 | **🌐 openclaw（ClawHub）** | Skill 分发与版本托管，同一套规范跨平台复用 |
 
@@ -112,7 +112,7 @@
 **`SKILL.md`（常驻核心）**
 
 - 📐 **快速决策表** — 按请求类型匹配模式与工具链
-- 🧭 **核心原则（8 条）** — 先分类再预算、压缩提示词、渐进读取、先给结果、不复述、plan 只写顶层步骤、设置停止条件、先识别环境再选 Shell
+- 🧭 **核心原则（8 条）** — 先分类再预算、压缩提示词、先检索后阅读（ripgrep）、先给结果、不复述、plan 只写顶层步骤、设置停止条件、先识别环境再选 Shell
 - ⚔️ **AI 编程总纲（尉缭子十原则）** — 权限边界、单一指令、责任明确、执行一致
 - 📝 **精准提示词模板** — 目标 → 输入 → 约束 → 输出 → 预算
 - 🔄 **任务模式要点 (A-G)** — 每种模式的首轮行为
@@ -124,6 +124,7 @@
 |---|---|
 | [`windows-powershell.md`](references/windows-powershell.md) | F 模式：15 条已知陷阱 + 脚本工具表 + 推荐工作流 + 安全读写模板 |
 | [`refactor-playbook.md`](references/refactor-playbook.md) | E 模式：根因诊断 → 影响面 → 方案确认 → 增量迁移 → 收尾 |
+| [`ripgrep.md`](references/ripgrep.md) | 文件检索：rg 命令卡、输出收窄、退出码、无 rg 时的降级 |
 | [`search.md`](references/search.md) | 搜索资料规范：仅用已注册工具、显式授权桥、数据外发提示、禁用行为 |
 | [`tool-mapping.md`](references/tool-mapping.md) | 工具名跨宿主映射、宿主 verification 循环、plan/todo 注册行为 |
 | [`publishing-clawhub.md`](references/publishing-clawhub.md) | 维护者手册：C1-C6 发布陷阱 + 固定发布时序 |
@@ -144,6 +145,7 @@
 - ⚡ **ZeroToken 强化模式** — 更激进的压缩规则见 [SKILL.md「ZeroToken 强化模式」](SKILL.md#-zerotoken-强化模式)
 - 🚫 **何时退出 ZeroToken** — 教学/头脑风暴/深度研究自动切详尽模式，见 [SKILL.md「何时不使用 ZeroToken」](SKILL.md#-何时不使用-zerotoken)
 - 🔍 **搜索资料规范** — 已注册工具优先、抓取工具兜底，见 [`references/search.md`](references/search.md)
+- 🧭 **文件检索（ripgrep）** — `rg -l` 定范围 → `rg -n` 拿行号 → 局部读，见 [`references/ripgrep.md`](references/ripgrep.md)
 - 📜 **Unicode 安全编码规范** — 文本统一 UTF-8（`.ps1` 例外带 BOM），见 [`docs/unicode-encoding-spec.md`](docs/unicode-encoding-spec.md)
 
 ---
@@ -154,7 +156,7 @@
 |:-:|------|------|
 | 1 | **先分类，再预算** | 接到请求先确定模式，再分配 token |
 | 2 | **压缩提示词** | 用最短的精确描述代替长段落 |
-| 3 | **渐进读取** | 按需读取，不看完整文件 |
+| 3 | **先检索后阅读** | `rg -l` 定范围 → `rg -n` 取行号 → 只读命中附近 |
 | 4 | **先给结果** | 结论先行，细节随后 |
 | 5 | **不复述** | 不重复用户已说的内容 |
 | 6 | **plan 只写顶层步骤** | 避免 bullet 子步骤被 todo 系统注册为独立待办项 |

@@ -6,7 +6,7 @@ Base URL: `https://app.converly.io/api/v1`
 
 Auth: `Authorization: Bearer $CONVERLY_API_KEY` on every request. Without the CLI there is no browser login, so this path requires the key to already exist in the environment. Never echo it; use the env var in the command.
 
-The rules from SKILL.md still apply, especially: a human completes the destination connect URL, and success is only reported after verification.
+The rules from SKILL.md still apply, especially: set the site's website address first (connect links are refused until it is set), a human completes every connect URL, and success is only reported after one real test submission.
 
 Two curl rules for agents:
 
@@ -38,7 +38,7 @@ $CURL "$BASE/handoffs/{handoff_id}" -H "$AUTH"   # until status == "completed"
 $CURL "$BASE/trigger-types"
 $CURL "$BASE/destination-types"
 $CURL "$BASE/action-types?destination_type=google-ads"
-$CURL "$BASE/destinations/dest_google-ads/conversions" -H "$AUTH"
+$CURL "$BASE/destinations/dest_google-ads/conversions?site_id={site_id}" -H "$AUTH"
 
 # 5. Create, validate, publish a flow
 IDEM=$(uuidgen)
@@ -46,7 +46,7 @@ curl -sS --fail-with-body -X POST "$BASE/flows" -H "$AUTH" -H "Content-Type: app
   -H "Idempotency-Key: $IDEM" -d '{
   "site_id": "{site_id}",
   "name": "Demo requests",
-  "trigger_config": { "integrationId": "generic-form", "pageFilter": "all" },
+  "trigger_config": { "integrationId": "generic-form" },
   "actions_config": [{
     "id": "act-1",
     "integrationId": "google-ads",
@@ -56,17 +56,9 @@ curl -sS --fail-with-body -X POST "$BASE/flows" -H "$AUTH" -H "Content-Type: app
 $CURL -X POST "$BASE/flows/{flow_id}/validate" -H "$AUTH"
 $CURL -X POST "$BASE/flows/{flow_id}/publish" -H "$AUTH" -H "Idempotency-Key: $(uuidgen)"
 
-# 6. Verify destination delivery
-# The action config here must MATCH the published flow's action exactly
-# (same conversion, same enhancedConversions), or you are testing something
-# other than what will run.
-$CURL -X POST "$BASE/test-event" -H "$AUTH" -H "Content-Type: application/json" -d '{
-  "flow_id": "{flow_id}",
-  "action": { "action_id": "act-1", "integration_id": "google-ads",
-              "config": { "conversion": { "id": "123456789" }, "enhancedConversions": true } }
-}'
-
-# 7. Read conversions
+# 6. After one real form submission, find it by the email the user submitted
+#    (whether emails show in results depends on the key's permissions)
+$CURL "$BASE/events?email=person%40example.com" -H "$AUTH"
 $CURL "$BASE/events?limit=20" -H "$AUTH"
 $CURL "$BASE/events/{event_id}" -H "$AUTH"
 ```
@@ -77,4 +69,5 @@ Notes that differ from what you might assume:
 - Every POST accepts an `Idempotency-Key` header; one UUID per logical operation, reused verbatim on retries of that operation.
 - `meta-ads` is rejected as a slug; the Meta slug is `meta`.
 - `value`/`currency` nest INSIDE the `conversion` object; the enhanced conversions toggle is top level `enhancedConversions`.
+- To narrow a flow, send `trigger_config.filters` with the rules shape from `GET /trigger-types?integration_id=<tool>` (its `example_filters`). Values in angle brackets are examples and are refused.
 - Events list is a bounded snapshot (limit max 100, no cursors). Narrow with `occurred_after`, `flow_id`, `email`, `status`.

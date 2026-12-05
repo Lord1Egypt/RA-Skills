@@ -32,7 +32,7 @@ py -3 scripts\run_cad.py deps_check
 py -3 tools\gen_windows_launchers.py
 ```
 
-执行后 `scripts\` 下会出现 73 个 `.cmd`，之后就能按文档里写的方式敲
+执行后 `scripts\` 下会出现 75 个 `.cmd`，之后就能按文档里写的方式敲
 `scripts\cad_scan.cmd 图纸.dxf`，也支持双击运行。生成器认 `.sh`（完整包）和
 `.py`（本轻量包）两种来源，同一份代码在两个包里都能用。
 

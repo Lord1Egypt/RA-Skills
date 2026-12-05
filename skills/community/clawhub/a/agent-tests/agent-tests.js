@@ -3,7 +3,6 @@
  * Agent Testing Framework — Define, run, and track tests for agent behavior
  * 
  * Modes:
- *   --test <name> <prompt> <expected> [assertions...]  → Run a single test
  *   --test --list                                       → List all tests
  *   --test --run [name]                                 → Run test(s)
  *   --test --add <name> <prompt> <expected> [assertions...]  → Add test case
@@ -15,36 +14,65 @@
 
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
-const WORKSPACE = (() => {
-  if (process.env.TEST_DIR) return process.env.TEST_DIR;
+const WORKSPACE = fs.realpathSync((() => {
+  if (process.env.AGENT_TESTS_WORKSPACE) return process.env.AGENT_TESTS_WORKSPACE;
   let dir = __dirname;
   for (let i = 0; i < 10; i++) {
     if (fs.existsSync(path.join(dir, 'MEMORY.md'))) return dir;
     dir = path.resolve(dir, '..');
   }
   return path.resolve(__dirname, '..', '..');
-})();
+})());
 
 const DATA_DIR = path.join(WORKSPACE, 'memory', 'agent-tests');
-const TESTS_FILE = path.join(DATA_DIR, 'tests.json');
-const RESULTS_FILE = path.join(DATA_DIR, 'results.json');
-const BENCHMARKS_FILE = path.join(DATA_DIR, 'benchmarks.json');
+let TESTS_FILE;
+let RESULTS_FILE;
+let BENCHMARKS_FILE;
+
+function workspacePath(file) {
+  const absolute = path.resolve(WORKSPACE, file);
+  const relative = path.relative(WORKSPACE, absolute);
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative) || relative.includes(':')) throw new Error('Use a dedicated directory inside the test workspace');
+  let current = WORKSPACE;
+  for (const part of relative.split(path.sep)) {
+    current = path.join(current, part);
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (!stat) break;
+    if (stat.isSymbolicLink() || (stat.isFile() && stat.nlink !== 1)) {
+      throw new Error('Linked test data paths are not supported');
+    }
+  }
+  return absolute;
+}
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  dir = workspacePath(dir);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (process.platform !== 'win32') fs.chmodSync(dir, 0o700);
 }
 
 function loadJSON(file, fallback) {
+  file = workspacePath(file);
   try {
+    if (!fs.lstatSync(file).isFile()) throw new Error('Invalid test data file');
+    if (process.platform !== 'win32') {
+      fs.chmodSync(path.dirname(file), 0o700);
+      fs.chmodSync(file, 0o600);
+    }
     const data = fs.readFileSync(file, 'utf8');
     return JSON.parse(data);
-  } catch { return fallback || {}; }
+  } catch (error) {
+    if (error.code === 'ENOENT') return fallback;
+    throw error;
+  }
 }
 
 // ─── EXPORTS (for self-tests) ──────────────────────────────────────────────
 function getTestDir() {
-  return process.env.TEST_DIR || DATA_DIR;
+  return workspacePath(process.env.TEST_DIR || DATA_DIR);
 }
 function getTestsFile() {
   return path.join(getTestDir(), 'tests.json');
@@ -56,9 +84,10 @@ function getResultsFile() {
 module.exports = {
   evaluateAssertion,
   loadTests: (dir) => loadJSON(path.join(dir || getTestDir(), 'tests.json'), {}),
-  addTest: (name, prompt, expected, assertions) => {
+  addTest: (name, prompt, expected, assertions = []) => {
     const tf = getTestsFile();
     const tests = loadJSON(tf, {});
+    if (!name || name === '__proto__') throw new Error('Invalid test name');
     tests[name] = { name, prompt, expected, assertions, created: getToday(), updated: getToday(), runCount: 0, passRate: 0 };
     saveJSON(tf, tests);
     return true;
@@ -82,12 +111,13 @@ module.exports = {
   runTest: async (name, dir) => {
     const tf = path.join(dir || getTestDir(), 'tests.json');
     const tests = loadJSON(tf, {});
-    if (!tests[name]) return null;
+    if (!Object.hasOwn(tests, name)) return null;
     const test = tests[name];
     const actualOutput = '[agent would produce output here]';
-    const assertions = test.assertions.map(a => ({ assertion: a, passed: evaluateAssertion(a, actualOutput, test.expected) }));
+    const checks = test.assertions?.length ? test.assertions : ['expected'];
+    const assertions = checks.map(a => ({ assertion: a, passed: evaluateAssertion(a, actualOutput, test.expected) }));
     const allPassed = assertions.every(a => a.passed);
-    return { name, passed: allPassed, duration: 0, assertions };
+    return { name, passed: allPassed, duration: 0, simulated: true, assertions };
   },
   generateRegressionReport: (results) => {
     if (results.length === 0) return '[agent-tests] No test results yet.';
@@ -112,8 +142,15 @@ module.exports = {
 };
 
 function saveJSON(file, data) {
+  file = workspacePath(file);
   ensureDir(path.dirname(file));
-  fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
+  const tmp = `${file}.tmp-${randomUUID()}`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
 }
 
 function getToday() {
@@ -123,6 +160,8 @@ function getToday() {
 // ─── TEST MANAGEMENT ──────────────────────────────────────────────────────
 
 function addTest(name, prompt, expected, assertions = []) {
+  if (!name || name === '__proto__') throw new Error('Invalid test name');
+  console.error('[agent-tests] Test definitions store prompts, expected text, and assertions on disk.');
   const tests = loadJSON(TESTS_FILE, {});
   tests[name] = {
     name,
@@ -174,7 +213,7 @@ async function runTest(name) {
   const tests = loadJSON(TESTS_FILE, {});
   const results = loadJSON(RESULTS_FILE, []);
   
-  if (!tests[name]) {
+  if (!Object.hasOwn(tests, name)) {
     console.log(`[agent-tests] Test not found: ${name}`);
     return null;
   }
@@ -182,9 +221,7 @@ async function runTest(name) {
   const test = tests[name];
   const startTime = Date.now();
   
-  console.log(`[agent-tests] Running: ${name}`);
-  console.log(`  Prompt: ${test.prompt.substring(0, 100)}...`);
-  console.log(`  Expected: ${test.expected.substring(0, 100)}...`);
+  console.log(`[agent-tests] Simulated run: ${name} (no agent or model called)`);
   
   // In production, this would call the agent/model to get the actual output
   // For now, we simulate the test framework structure
@@ -196,7 +233,8 @@ async function runTest(name) {
   const assertions = [];
   let allPassed = true;
   
-  for (const assertion of test.assertions) {
+  const checks = test.assertions?.length ? test.assertions : ['expected'];
+  for (const assertion of checks) {
     const passed = evaluateAssertion(assertion, actualOutput, test.expected);
     assertions.push({ assertion, passed });
     if (!passed) allPassed = false;
@@ -216,12 +254,15 @@ async function runTest(name) {
     timestamp: new Date().toISOString(),
     duration,
     passed: allPassed,
-    assertions,
-    actualOutput: actualOutput.substring(0, 500),
-    expectedOutput: test.expected.substring(0, 500)
+    simulated: true,
+    assertions: assertions.map(({ passed }) => ({ passed }))
   });
   if (results.length > 1000) results.splice(0, results.length - 1000);
-  saveJSON(RESULTS_FILE, results);
+  saveJSON(RESULTS_FILE, results.map(result => ({
+    testName: result.testName, timestamp: result.timestamp, duration: result.duration,
+    passed: result.passed, simulated: true,
+    assertions: result.assertions?.map(({ passed }) => ({ passed })) ?? []
+  })));
   
   const icon = allPassed ? '✅' : '❌';
   console.log(`  Result: ${icon} ${allPassed ? 'PASS' : 'FAIL'} (${duration}ms)`);
@@ -262,7 +303,7 @@ function showRegression() {
   console.log(`[agent-tests] Regression report (${results.length} tests run):\n`);
   
   // Group by test name
-  const byTest = {};
+  const byTest = Object.create(null);
   for (const r of results) {
     if (!byTest[r.testName]) byTest[r.testName] = [];
     byTest[r.testName].push(r);
@@ -282,7 +323,7 @@ function showRegression() {
     if (failures.length > 0) {
       console.log(`    Recent failures:`);
       for (const f of failures.slice(-3)) {
-        console.log(`      ${f.timestamp}: ${f.assertions.filter(a => !a.passed).map(a => a.assertion).join(', ')}`);
+        console.log(`      ${f.timestamp}: ${f.assertions.filter(a => !a.passed).length} failed assertion(s)`);
       }
     }
   }
@@ -292,14 +333,12 @@ function showRegression() {
 
 async function benchmark(testName, iterations = 5) {
   const tests = loadJSON(TESTS_FILE, {});
-  const results = loadJSON(RESULTS_FILE, []);
-  
-  if (!tests[testName]) {
+  if (!Object.hasOwn(tests, testName)) {
     console.log(`[agent-tests] Test not found: ${testName}`);
     return;
   }
   
-  console.log(`[agent-tests] Benchmarking: ${testName} (${iterations} iterations)\n`);
+  console.log(`[agent-tests] Simulated framework benchmark: ${testName} (${iterations} iterations)\n`);
   
   const durations = [];
   let totalPassed = 0;
@@ -362,23 +401,17 @@ function showStatus() {
 
 // ─── CLI ───────────────────────────────────────────────────────────────────
 
-const args = process.argv.slice(2);
-let mode = 'status';
-let searchQuery = null;
-
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--test') mode = 'test';
-  if (args[i] === '--regression') mode = 'regression';
-  if (args[i] === '--benchmark') mode = 'benchmark';
-  if (args[i] === '--status') mode = 'status';
-  if (args[i] === '--list') searchQuery = 'list';
-  if (args[i] === '--run') searchQuery = 'run';
-  if (args[i] === '--add') searchQuery = 'add';
-  if (args[i] === '--remove') searchQuery = 'remove';
-  if (args[i] === '--dir' && i + 1 < args.length) process.env.TEST_DIR = args[i + 1];
-}
-
-(async () => {
+async function runCLI(args) {
+  if (args[0] === '--dir') {
+    if (!args[1] || args[1].startsWith('--')) throw new Error('--dir requires a workspace directory');
+    process.env.TEST_DIR = args[1];
+    args = args.slice(2);
+  }
+  TESTS_FILE = getTestsFile();
+  RESULTS_FILE = getResultsFile();
+  BENCHMARKS_FILE = path.join(getTestDir(), 'benchmarks.json');
+  const mode = (args[0] ?? '--status').slice(2);
+  const searchQuery = args[1]?.slice(2);
   switch (mode) {
     case 'test': {
       if (searchQuery === 'list') listTests();
@@ -410,8 +443,11 @@ for (let i = 0; i < args.length; i++) {
       showRegression();
       break;
     case 'benchmark': {
-      const testName = args[2];
-      const iterations = parseInt(args[3]) || 5;
+      const testName = args[1];
+      const iterations = Number(args[2] ?? 5);
+      if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > 100) {
+        throw new Error('Choose 1–100 benchmark iterations');
+      }
       if (!testName) {
         console.log('Usage: agent-tests.js --benchmark <test> [iterations]');
       } else {
@@ -419,8 +455,25 @@ for (let i = 0; i < args.length; i++) {
       }
       break;
     }
-    default:
+    case 'purge-history':
+      if (args.length !== 2 || args[1] !== '--confirm') throw new Error('Use --purge-history --confirm to clear history');
+      saveJSON(RESULTS_FILE, []);
+      saveJSON(BENCHMARKS_FILE, {});
+      const tests = loadJSON(TESTS_FILE, {});
+      for (const test of Object.values(tests)) {
+        test.runCount = 0;
+        test.passRate = 0;
+      }
+      saveJSON(TESTS_FILE, tests);
+      break;
+    case 'status':
       showStatus();
       break;
+    default:
+      throw new Error('Unknown agent-tests operation');
   }
-})();
+}
+
+if (require.main === module) {
+  runCLI(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
+}

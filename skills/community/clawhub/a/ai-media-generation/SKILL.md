@@ -1,11 +1,12 @@
 ---
 name: ai-media-generation
 description: >-
-  AI 媒体生成技能库：覆盖图像生成/编辑与视频生成/编辑，提供模型选型、提示词工程、参数调优、
-  批量出图的执行链路，含本地 ComfyUI 工作流与云端 API（RunComfy/Veo/MiniMax）双路线，
+  AI 媒体生成技能库：覆盖图像生成/编辑、视频生成/编辑与音频生成/转写，提供模型选型、提示词工程、参数调优、
+  批量出图的执行链路，含本地 ComfyUI 工作流与云端 API（RunComfy/Veo/MiniMax/ElevenLabs）多路线，
   并用脚本固化工作流 JSON 校验与批量媒体处理。
   触发词："AI 生图"、"文生图"、"图生视频"、"文生视频"、"AI 视频"、"ComfyUI"、"SDXL"、"FLUX"、
-  "ControlNet"、"inpaint"、"扩图"、"视频剪辑"、"图片批量处理"、"媒体生成"。
+  "ControlNet"、"inpaint"、"扩图"、"视频剪辑"、"图片批量处理"、"媒体生成"、
+  "TTS"、"语音合成"、"配音"、"音效生成"、"语音转文字"、"字幕转写"。
 agent_created: true
 metadata:
   version: 1.0.0
@@ -27,6 +28,7 @@ metadata:
 - 需要 **AI 视频**：文生视频、图生视频、视频生视频、数字人口播
 - 需要 **ComfyUI 工作流**：本地部署、workflow JSON 校验、API 自动化
 - 需要 **视频后处理**：片段拼接、转场、字幕、配乐、格式转码
+- 需要 **AI 音频**：语音合成配音、音效生成、语音转写与字幕
 - 需要 **批量媒体处理**：统一缩放/转格式/交付规格
 
 ## 能力索引（超级技能路由）
@@ -42,6 +44,7 @@ metadata:
 | 图像编辑/修图（细粒度调用） | [skills/image-editing/SKILL.md](skills/image-editing/SKILL.md) | inpainting, 扩图, ControlNet, 去背景 |
 | 视频生成（细粒度调用） | [skills/video-generation/SKILL.md](skills/video-generation/SKILL.md) | video-generation, 图生视频, 口播 |
 | 视频编辑/后期（细粒度调用） | [skills/video-editing/SKILL.md](skills/video-editing/SKILL.md) | 剪辑, 拼接, ffmpeg, 字幕, 转码 |
+| 音频生成/转写（细粒度调用） | [skills/audio-generation/SKILL.md](skills/audio-generation/SKILL.md) | TTS, 语音合成, 配音, 音效, sound-effects, 转写, diarization, edge-tts |
 | 工作流 JSON 校验（确定性脚本） | [scripts/workflow_validator.py](scripts/workflow_validator.py) | 校验, 节点图, 悬空 link |
 | 批量图片处理（确定性脚本） | [scripts/media_batch.py](scripts/media_batch.py) | 批量, 缩放, 转格式, webp |
 | Prompt 模板库（可套用） | [assets/prompt-templates.md](assets/prompt-templates.md) | prompt 模板, 负面词, 实例 |

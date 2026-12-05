@@ -35,6 +35,10 @@ from a third-party memory backend back to OpenClaw's official memory-core.
 8. Keep state and reports outside indexed memory paths.
 9. Do not enable two dreaming writers during cutover.
 10. Do not publish logs or fixtures containing user memory, credentials, channel IDs, or personal data.
+11. Do not automate production cutover. Do not change `plugins.slots.memory`,
+    enable or disable memory plugins, restart the Gateway, or retire a backend.
+    This CLI does not perform those steps. Hand the operator the manual checklist
+    and stop.
 
 ## Supported paths
 
@@ -150,9 +154,12 @@ the versioned `lancedb-official-list-beta` manifest documented in
 ```bash
 node bin/openclaw-memory-migrator.js audit --dry-run \
   --adapter canonical-v1 \
-  --input canonical/memory-records.jsonl \
-  --max-comparisons 10000
+  --input canonical/memory-records.jsonl
 ```
+
+The approximate scan scores token-Jaccard candidates. It does not run
+character-level edit distance on every pair. `--max-comparisons` (default
+10000) bounds how many of those candidates are scored.
 
 Require:
 
@@ -162,11 +169,14 @@ Require:
 - exact duplicates and approximate duplicate groups are reported;
 - secret-like metadata is rejected or redacted.
 
-Always inspect `completeness`, `approximate_comparisons.coverage`, and
-`warnings`. A truncated approximate scan is not a complete near-duplicate
-conclusion. Use `--require-complete-approximate` when completeness is a gate.
-Normal JSON remains on stdout; warnings and errors remain on stderr. Callers
-that need structured errors can add `--json-errors`.
+Always inspect `completeness`, `approximate_comparisons.coverage`,
+`approximate_comparisons.pair_space`, `coverage_statement`, and `warnings`.
+`approximate_audit_complete: true` means every token-Jaccard candidate that
+could meet the threshold was scored. It does not mean every pair was compared
+with edit distance. A truncated scan is not evidence that unscored candidates
+are unique. Use `--require-complete-approximate` when that candidate scan must
+finish. Normal JSON remains on stdout; warnings and errors remain on stderr.
+Callers that need structured errors can add `--json-errors`.
 
 Deduplication is report-only in v0.1. Never delete automatically.
 
@@ -197,46 +207,34 @@ Record top-k source, score, latency, and expected evidence. Never index the
 evaluation report as memory. Follow
 [`docs/benchmark-methodology.md`](docs/benchmark-methodology.md).
 
-### 7. Request cutover approval
+### 7. Manual production cutover (not automated)
 
-Write the proposed configuration diff, affected agents, backup SHA, manifest
-SHA, baseline, rollback commands, and maintenance window into the run report.
+Production cutover is not automated. This CLI has no cutover command. It does
+not change `plugins.slots.memory`, enable or disable plugins, restart the
+Gateway, build live indexes, or retire a backend. There is no cutover,
+rollback, promotion, or retirement approval command, and those phrases are not
+`--approval` tokens.
 
-Request exactly:
+Do not perform those production changes on behalf of this skill. Re-run
+preflight after any material change. If the evidence drifted, stop. Give the
+operator this checklist and [references/operations.md](references/operations.md),
+then stop:
 
-```text
-APPROVE CUTOVER <RUN_ID>
-```
-
-After receiving it, re-run preflight. If anything material changed, invalidate
-the approval and generate a new run.
-
-### 8. Cut over
-
-Follow [references/operations.md](references/operations.md):
-
-1. Enable memory-core and validate a staged config.
-2. Disable the old memory writer and old dreaming schedules.
-3. Change the single memory slot.
-4. Restart through the verified service owner.
-5. Confirm channel and Gateway health before indexing.
-6. Build memory-core indexes for every configured agent.
-7. Run the baseline and source-only probes.
-
-If health or recall gates fail, stop and request:
-
-```text
-APPROVE ROLLBACK <RUN_ID>
-```
-
-### 9. Soak and retire
-
-Keep source data cold and plugins disabled during the soak period. Verify
-channels, indexes, recall, dreaming output, and long-term file diffs daily.
-
-Request `APPROVE PROMOTION <RUN_ID>` before the first promotion-capable
-dreaming run. Request `APPROVE RETIRE <RUN_ID>` before uninstalling plugins.
-Retirement still preserves source data for the declared rollback window.
+1. Record the proposed configuration diff, affected agents, backup SHA,
+   manifest SHA, baseline, rollback notes, and maintenance window in the run
+   report.
+2. Confirm a verified backup, reconciled counts, reviewed Markdown, a recall
+   baseline, and that old and new dreaming writers cannot run together.
+3. The operator, outside this CLI, may enable memory-core, disable the old
+   writer, change the single memory slot, and restart through the verified
+   service owner.
+4. The operator confirms Gateway health, memory-core slot ownership, channel
+   health, and per-agent index builds before relying on recall.
+5. The operator runs the baseline and source-only probes.
+6. If health or recall fails, the operator follows the rollback checklist in
+   `references/operations.md`. This skill does not execute rollback.
+7. Soak and retirement stay manual. Keep source data in place for the declared
+   rollback window. Do not uninstall plugins from this skill.
 
 ## Report contract
 

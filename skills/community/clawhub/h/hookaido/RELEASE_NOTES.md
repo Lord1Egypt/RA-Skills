@@ -2,9 +2,16 @@
 
 ## GitHub Release Summary
 
-Recommended tag: `v2.15.4`
+Recommended tag: `v2.15.5`
 
-Skill update pinning to upstream Hookaido `v2.15.2` (first release whose MCP server works with standard clients such as Claude Code and OpenClaw), with OpenClaw Gateway integration as the primary use case, the ClawHub security audit findings fixed, and corrections to outdated or wrong guidance.
+Skill update pinning to upstream Hookaido `v2.15.3`, a security patch on top of v2.15.2 (the first release whose MCP server works with standard clients such as Claude Code and OpenClaw), with OpenClaw Gateway integration as the primary use case.
+
+## v2.15.5 - 2026-11-30
+
+Pins upstream Hookaido `v2.15.3`, a security patch release: Go 1.26.11 fixes GO-2026-6859 (HTTP/1 server crash through a `MaxBytesReader` header race, reachable from the ingress listener), and `golang.org/x/net` v0.62.0 clears two unreachable `x/net/html` advisories. Same Hookaido code as v2.15.2, no config change.
+
+- Install actions, `scripts/install_hookaido.sh`, `go install` and the documented container image point at `v2.15.3` / `ghcr.io/nuetzliches/hookaido:2.15.3@sha256:5177…6fa8`. The `sha256` values come from the signed upstream `hookaido_v2.15.3_checksums.txt`; signature, SBOM and provenance were checked with `hookaido verify-release --require-signature --require-provenance --require-sbom`.
+- MCP still requires Hookaido v2.15.2 or newer; that minimum is unchanged.
 
 ## v2.15.4 - 2026-11-02
 

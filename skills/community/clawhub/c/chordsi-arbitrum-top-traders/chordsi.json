@@ -1,0 +1,37 @@
+{
+ "order": 50,
+ "name": "Arbitrum Top Traders",
+ "category": "wallets",
+ "summary": "The last 24 hours' most profitable wallets on Arbitrum One, up to 100, bots and scam tokens left out.",
+ "icon": "M7.5 4.5h9V9a4.5 4.5 0 0 1-9 0Z M7.5 6.5H5A2.5 2.5 0 0 0 7.9 10.9 M16.5 6.5H19a2.5 2.5 0 0 1-2.9 4.4 M12 13.5V17 M8.5 20h7 M9.5 17h5v3h-5Z",
+ "tile": "#0C0E0B",
+ "ink": "#836EF9",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/chains/arbitrum/traders",
+  "GET /v1/chains/arbitrum/token/{address}/pnl"
+ ],
+ "also": [
+  "arbitrum-smart-buys",
+  "arbitrum-trader-score",
+  "wallet-pnl"
+ ],
+ "keywords": [
+  "arbitrum",
+  "arb",
+  "arbitrum one",
+  "top traders",
+  "top 100 wallets",
+  "profitable wallets",
+  "best traders",
+  "leaderboard",
+  "pnl",
+  "realized profit",
+  "roi",
+  "win rate"
+ ],
+ "example": {
+  "ask": "Top 100 wallets making money on Arbitrum today",
+  "run": "python3 scripts/arbitrum_top_traders.py"
+ }
+}

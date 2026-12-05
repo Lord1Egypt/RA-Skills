@@ -2,13 +2,17 @@
 
 Turns weekly restaurant KPIs into a plain-English financial narrative — what happened, why it matters, and what to do about it. Built for restaurant and franchise operators who need actionable financial insight, not just another spreadsheet.
 
-## Observa Edge Basic Beta
+**From the publisher — McPherson AI**
 
-Observa Edge Basic Beta is a separate, optional OpenClaw plugin from McPherson AI for local guardrails on covered tool routes. Installing this restaurant skill leaves Guard inactive. Accountless Shadow previews covered requests locally. Guard enrollment is restricted and requires approval and a separate local owner activation.
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
 
-[**Explore Observa Edge Basic Beta →**](https://mcphersonai.com/observa/edge-basic?utm_source=github&utm_medium=skill-readme&utm_campaign=observa-edge-basic-beta&utm_content=qsr-weekly-pl-storyteller)
+Build your own governance stack.
 
-*Publisher notice. The QSR skill’s behavior and data handling are unchanged.*
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
 
 ## What it does
 
@@ -39,6 +43,8 @@ The skill then produces:
 - one clear focus item for the coming week
 - trend analysis over time
 - optional monthly rollups and year-over-year comparisons
+
+By default, the skill analyzes the current report in-session. The host’s own conversation retention policy still applies. Optional history requires a verified store-specific destination and explicit consent after disclosure of access, fields, retention and deletion. You can disable history at any time. Existing records follow their disclosed retention schedule. Comparisons use available authorized figures, including figures you provide in the current session.
 
 ## Why it matters
 

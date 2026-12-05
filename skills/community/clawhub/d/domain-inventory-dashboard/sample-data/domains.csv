@@ -1,0 +1,21 @@
+domain,client,brand,purpose,status,status_since,provider,inboxes,spam_rate_7d,blocklists,registrar,registrar_account,registered_on,renews_on,auto_renew,yearly_cost,rest_until,next_action,notes
+getbrandalpha.com,,Brand A,cold_outbound,active,2026-10-14,google,5,0.008,,Namecheap,ops@brandalpha.example,2025-09-02,2027-09-02,true,12.98,,None,
+trybrandalpha.com,,Brand A,cold_outbound,active,2026-10-14,google,5,0.016,,Namecheap,ops@brandalpha.example,2025-09-02,2027-09-02,true,12.98,,None,
+brandalphahq.com,,Brand A,cold_outbound,resting,2026-11-29,smtp,50,0.312,"DBL,SURBL",Porkbun,ops@brandalpha.example,2025-11-10,2027-11-10,true,10.37,2026-12-20,"Delist, rest 21d",Listed after volume spike
+usebrandalpha.com,,Brand A,warmup_only,active,2026-11-09,smtp,50,0.098,,Porkbun,ops@brandalpha.example,2025-11-10,2027-11-10,true,10.37,,Ready Dec 7,
+brandalpha.co,,Brand A,newsletter,active,2026-08-02,workspace,1,0.000,,Cloudflare,it@brandalpha.example,2024-07-15,2027-07-15,true,9.15,,None,
+getbrandbeta.com,,Brand B,cold_outbound,active,2026-10-07,google,5,0.007,,Namecheap,ops@brandbeta.example,2025-10-01,2027-10-01,true,12.98,,None,
+brandbetamail.com,,Brand B,cold_outbound,resting,2026-11-22,smtp,50,0.493,"DBL,SURBL",Porkbun,ops@brandbeta.example,2025-11-05,2027-11-05,true,10.37,2026-12-22,Rest 30d,
+readbrandbeta.com,,Brand B,newsletter,active,2026-09-18,workspace,2,0.004,,Cloudflare,it@brandbeta.example,2025-09-18,2027-09-18,true,9.15,,None,
+hellobrandbeta.com,,Brand B,warmup_only,active,2026-11-15,microsoft,3,0.011,,GoDaddy,ops@brandbeta.example,2025-11-15,2027-11-15,false,21.99,,Ready Dec 6,
+brandbeta.io,,Brand B,brand_redirect,active,2026-03-01,,0,,,Cloudflare,it@brandbeta.example,2023-03-01,2027-03-01,true,32.00,,None,Redirects to main site
+trybrandgamma.com,,Brand C,cold_outbound,active,2026-10-07,google,5,0.006,,Namecheap,ops@brandgamma.example,2025-10-07,2027-10-07,true,12.98,,None,
+getbrandgamma.com,,Brand C,cold_outbound,set_aside,2026-11-01,google,0,,,Namecheap,ops@brandgamma.example,2025-10-07,2026-12-20,true,12.98,,Decide keep or cancel,Renews in 30 days
+brandgammahq.com,,Brand C,cold_outbound,active,2026-10-20,microsoft,4,0.021,,GoDaddy,ops@brandgamma.example,2025-10-20,2027-10-20,true,21.99,,None,
+brandgamma.net,,Brand C,brand_redirect,active,2026-01-10,,0,,,Cloudflare,it@brandgamma.example,2024-01-10,2027-01-10,true,10.11,,None,Redirects to main site
+oldbrandgamma.com,,Brand C,cold_outbound,retired,2026-09-30,smtp,0,,DBL,Porkbun,ops@brandgamma.example,2024-09-30,2026-12-28,true,10.37,,Turn off auto renew,Keep MX for replies
+getbranddelta.com,,Brand D,cold_outbound,active,2026-10-28,google,5,0.009,,Namecheap,ops@branddelta.example,2025-10-28,2027-10-28,true,12.98,,None,
+trybranddelta.com,,Brand D,cold_outbound,resting,2026-11-25,google,5,0.054,,Namecheap,ops@branddelta.example,2025-10-28,2027-10-28,true,12.98,2026-11-30,Rest overdue,Rest end date passed
+branddeltamail.com,,Brand D,warmup_only,active,2026-11-20,smtp,30,0.000,,Porkbun,ops@branddelta.example,2025-11-20,2027-11-20,true,10.37,,Ready Dec 11,
+branddelta.co,,Brand D,newsletter,set_aside,2026-10-01,workspace,1,,,Cloudflare,it@branddelta.example,2024-10-01,2027-10-01,true,9.15,,None,Paused newsletter
+usebranddelta.com,,Brand D,cold_outbound,retired,2026-08-15,google,0,,,GoDaddy,ops@branddelta.example,2024-08-15,2027-08-15,false,21.99,,None,Keep MX for replies

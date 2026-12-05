@@ -9,7 +9,7 @@
   沉淀反应）不误报。朴素词表会把它们当机器腔特征，这是本引擎的核心差异化。
 """
 
-__version__ = "5.21.0"
+__version__ = "5.22.0"
 
 import json
 import os
@@ -58,7 +58,7 @@ def _read_text_impl(path, max_mb):
     _last_encoding = None  # 每次读入清位（v4.0.0 评测 P2：防跨文件泄漏到下一次 read_text_ex）
     with open(path, "rb") as f:
         data = f.read()
-    # 编码自适应（v4.0.0，HXT completeness 评测点名「极端编码依赖外部工具导出」）：
+    # 编码自适应（v4.0.0：极端编码场景此前依赖外部工具导出，本版起包内直读）：
     # UTF-16 BOM 判定最前（UTF-16 的交错 NUL 是合法编码而非二进制特征）→
     # UTF-8 严格解码 → 二进制 NUL 拒收 → GB18030（GBK/GB2312 超集）严格解码+卫生
     # 检查——中文 Windows 记事本/旧导出的 GBK 文件直接透明转码，不再要求用户
@@ -1793,7 +1793,7 @@ def batch_state_store(state, root, fn, fp, status, row, kind=""):
     """把单文件结果写进本 kind 分区并整文件原子落盘——每文件一次，
     中断最多丢当前文件。返回落盘是否成功（失败仅提示，不抛异常）。
 
-    并发隔离（v4.0.0，PR stability 评测点名「批量并发场景无隔离」）：
+    并发隔离（v4.0.0：批量并发场景此前无隔离，本版起并发文件互不串写）：
     写入前在文件锁（.pr_batch_state.json.lock，flock 独占）内重读最新状态并
     合并本条记录——两个批处理进程跑同一目录不再互相覆盖对方的进度
     （先前是各自内存快照整文件回写，后写者抹掉先写者）。Windows 无

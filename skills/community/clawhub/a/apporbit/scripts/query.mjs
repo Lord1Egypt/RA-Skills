@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 const DEFAULT_SOURCE = "https://raw.githubusercontent.com/ivershuo/apporbit/data/v1/";
-const WEBSITE = "https://apporbit.ooxxz.com/";
+const WEBSITE = "https://apporbit.top/";
 const execFileAsync = promisify(execFile);
 const usage = `Usage: node query.mjs <command> [options]
 

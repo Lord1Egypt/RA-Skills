@@ -16,7 +16,7 @@
 | 仅明确一个公告时间端点，无其他隐含边界 | 普通项目按接口前后一个月规则补齐，日期和秒级均可 |
 | 未来三个月采购意向 | startPlanPurchaseDate/endPlanPurchaseDate，YYYY-MM，从下月起 |
 | 最近发布的采购意向 | beginTime/endTime，YYYY-MM，不用预计采购月份替代 |
-| 未来半年合同到期 | beginServiceExpireTime/endServiceExpireTime，YYYY-MM-DD 成对完整日期，不传公告时间 |
+| 未来半年合同到期 | beginServiceExpireTime/endServiceExpireTime，按用户给出的半年范围填写 YYYY-MM-DD，不传公告时间 |
 | 500 万以上 | 元 5000000；项目 beginAmount，意向 startPlanPurchaseAmount，临期 beginContractAmount |
 | 200 元以上 | 元 200，核对原话后保留，不强行抬到 10000 |
 

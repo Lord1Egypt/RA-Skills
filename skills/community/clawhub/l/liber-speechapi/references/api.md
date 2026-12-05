@@ -46,7 +46,7 @@ Response:
 {"file_id":"f_xxx","filename":"input.wav","size":1234,"sha256":"...","expires_at":"..."}
 ```
 
-Delete with `DELETE /api/v2/files/{file_id}`. The client uploads automatically for TTS reference audio, ASR input, and VC source/prompt.
+临时文件由服务端在 `expires_at` 之后过期清理。客户端会在 TTS 参考音频、ASR 输入、VC 源音频和参考音频时自动上传，不提供删除命令，也不要求代理去清理这些文件。
 
 ---
 
@@ -128,7 +128,7 @@ Qwen3-ASR fields:
 Response:
 
 ```json
-{"text":"...","chunks":[{"start":0.0,"end":1.0,"text":"..."}],"words":[],"language":"zh","model":"large-v3","meta":{}}
+{"text":"...","chunks":[{"start":0.0,"end":1.0,"text":"..."}],"words":[],"language":"<detected-or-requested>","model":"large-v3","meta":{}}
 ```
 
 `timestamps=word` adds top-level `words`. `response_format=text|srt|vtt` returns plain text instead of JSON.

@@ -139,6 +139,16 @@ async function withServer(fn) {
         .write("<body>never finishes");
       return;
     }
+    if (req.url === "/slow") {
+      const timer = setTimeout(
+        () => res
+          .writeHead(200, { "content-type": "text/html" })
+          .end(html("slow fixture")),
+        32_000,
+      );
+      res.once("close", () => clearTimeout(timer));
+      return;
+    }
     res
       .writeHead(200, { "content-type": "text/html; charset=utf-8" })
       .end(html("remote fixture"));
@@ -290,16 +300,36 @@ test("PNG transparency contains actual transparent pixels", async () => {
 });
 test("missing local assets write inspectable image but fail by default", async () => {
   const src = fixture("missing.html", html('<img src="missing-asset.png">'));
-  const r = await shot(src, "missing.png");
+  const folder = mkdtempSync(join(dir, "missing-"));
+  const render = (input, name, extra = []) =>
+    run("render.mjs", [input, join(folder, name), "--wait", "0", ...extra]);
+  const r = await render(src, "missing.png");
   bad(r);
-  assert.equal(existsSync(output("missing.png")), true);
+  await dims(join(folder, "missing.png"), 160, 80);
   // One missing asset is one problem: the local server and the browser context
   // used to report it twice, and the count said 2.
   assert.match(r.stdout, /1 resource\/runtime issue\(s\) did not load/);
   // The per-run server token is the local server's access guard; it must not
   // reach the log.
   assert.doesNotMatch(r.stderr, /https?:\/\/[a-f0-9]{16,}\.localhost/);
-  good(await shot(src, "missing-allowed.png", ["--allow-missing"]));
+  const target = join(folder, "preview.png");
+  good(await render(card, "preview.png"));
+  const original = readFileSync(target);
+
+  const retry = await render(src, "preview.png");
+  assert.equal(retry.code, 1, retry.stderr);
+  assert.deepEqual(readFileSync(target), original);
+  const diagnostics = readdirSync(folder).filter(
+    (name) => /^preview\.incomplete-[a-f0-9]+\.png$/.test(name),
+  );
+  assert.equal(diagnostics.length, 1, retry.stdout);
+  const diagnostic = join(folder, diagnostics[0]);
+  assert.ok(retry.stdout.includes(diagnostic), retry.stdout);
+  await dims(diagnostic, 160, 80);
+  assert.notDeepEqual(readFileSync(diagnostic), original);
+
+  good(await render(src, "preview.png", ["--allow-missing"]));
+  assert.notDeepEqual(readFileSync(target), original);
 });
 test("CSS, JS modules, srcset and explicit base resolve locally", async () => {
   const base = outdir("base");
@@ -453,6 +483,21 @@ test("total deadline terminates a stalled page load", async () =>
     // it is a liveness check, not a performance measurement.
     assert.ok(Date.now() - start < 10_000);
     assert.match(r.stderr, /timeout|Timeout/i);
+  }));
+test("page load and readiness markers can use a browser budget over 30 seconds", async () =>
+  withServer(async () => {
+    const src = fixture(
+      "slow-ready.html",
+      html('<div id="ready" hidden>ready</div><script>setTimeout(() => document.querySelector("#ready").hidden = false, 32000)</script>'),
+    );
+    const [navigation, marker] = await Promise.all([
+      shot(origin + "/slow", "slow-navigation.png", ["--timeout", "45000"]),
+      shot(src, "slow-ready.png", ["--timeout", "45000", "--wait-for", "#ready"]),
+    ]);
+    good(navigation);
+    good(marker);
+    await dims(output("slow-navigation.png"), 160, 80);
+    await dims(output("slow-ready.png"), 160, 80);
   }));
 test("wait-for marker and deterministic animation end state", async () => {
   const src = fixture(
@@ -717,6 +762,23 @@ test("offline closes WebSockets without connecting to the external server", asyn
     wsServer.closeAllConnections();
     await new Promise((ok) => wsServer.close(ok));
   }
+});
+test("comparison example keeps paired 16:9 screenshots inside the social card", async () => {
+  fixture(
+    "comparison-16x9.svg",
+    '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540"><rect width="960" height="540" fill="#2783de"/></svg>',
+  );
+  const template = readFileSync(join(ROOT, "comparison.example.html"), "utf8");
+  const image = '<img src="comparison-16x9.svg" width="960" height="540" alt="Example screenshot">';
+  const withScreenshots = template.replaceAll(
+    /(<\/figcaption>)[\s\S]*?(?=<\/figure>)/g,
+    "$1" + image,
+  );
+  assert.equal(withScreenshots.split(image).length, 3);
+  const source = fixture("comparison-screenshots.html", withScreenshots);
+  const name = "comparison-screenshots.png";
+  good(await shot(source, name, ["--offline"]));
+  await dims(output(name), 1280, 640);
 });
 test("browser renders the bundled responsive icon example at exact master size", async () => {
   const name = "bundled-icon.png";

@@ -1,6 +1,6 @@
 # 案例检索闸门 SOP（既有记录先查 · 强制前置）
 
-> **强制级别：硬前置闸门。** 适用于 `real-estate-filing-query` / `real-estate-absorption-rate` / `developer-group-cross-analysis` 三个 skill 的**任意"调查 / 核查 / 采集某具体楼盘、项目、开发商、城市"任务**。
+> **强制级别：硬前置闸门。** 适用于 `real-estate-risk-analyst` / `real-estate-absorption-rate` / `developer-group-cross-analysis` 三个 skill 的**任意"调查 / 核查 / 采集某具体楼盘、项目、开发商、城市"任务**。
 > **在发起任何 `WebSearch` / 平台抓取 / 财汇MCP 调用之前，必须先走本闸门。违反 = 重复劳动 = 流程失败。**
 
 ---
@@ -63,7 +63,7 @@
 
 ## 四、三 skill 调用约定
 
-- `real-estate-filing-query`：SOP 顶部已挂「Step 0 既有案例记录检索闸门」强制指针。
+- `real-estate-risk-analyst`：SOP 顶部已挂「Step 0 既有案例记录检索闸门」强制指针。
 - `real-estate-absorption-rate`：工作流第 1 步前已加「Step 0 闸门」指针。
 - `developer-group-cross-analysis`：阶段 1 采集前已加「Step 0 闸门」指针。
 

@@ -1,7 +1,7 @@
 ---
 name: auto-captions-subtitles
-description: "Generate word-by-word animated captions, Hormozi captions, karaoke subtitles, SRT/VTT transcripts, translated subtitles, and lip-synced dubbing (216 templates, 字幕). Use when adding captions, subtitles, Hormozi/MrBeast styles, karaoke text, translating video, or dubbing."
-version: 1.0.9
+description: "Generate word-by-word animated captions, Hormozi captions, karaoke subtitles, SRT/VTT transcripts, translated subtitles, and lip-synced dubbing (219 templates, 字幕). Use when adding captions, subtitles, Hormozi/MrBeast styles, keynote/editorial/podcast caption templates, karaoke text, translating video, or dubbing."
+version: 1.1.0
 author: brajendrak00068
 license: MIT
 ---
@@ -28,7 +28,7 @@ This skill calls the Levea (livecore.ai) editing service, which requires a Levea
 
 ## Tool interface
 
-Use the registered `ai-video-editor` (OpenClaw plugin) or `autonomous_edit` (MCP server) tool, or call `search_skills` / `load_skill` + `execute_action` / `execute_batch` for direct canonical control.
+Use the registered `ai-video-editor` (OpenClaw plugin) tool, or call `search_skills` / `load_skill` + `execute_action` / `execute_batch` for direct canonical control (the MCP server's default). On the MCP server, `autonomous_edit` is listed only when its environment sets `LEVEA_ENABLE_AUTONOMOUS=1`.
 
 ### Tool parameters
 
@@ -64,11 +64,11 @@ Use the registered `ai-video-editor` (OpenClaw plugin) or `autonomous_edit` (MCP
 
 ## Capabilities
 
-- Speech-to-text word timing alignment on the active timeline.
-- 216 caption templates including Hormozi, Spotlight, karaoke, word-pill, phrase lockups, and two-line podcast looks.
-- Animated word entrances and burn-aways; Latin, Indic, Arabic, Cyrillic, and Greek text.
-- Safe-zone placement that avoids covering faces and lower-third graphics.
-- Multi-language subtitle translation.
+- Speech-to-text word timing alignment on the active timeline, plus `LyricTranscriber` word-timed line alignment on musical/sung performances.
+- **219 built-in GPU caption templates** including Hormozi (`hormozi`), Spotlight (`spotlight`), karaoke (`karaoke`), in-place cumulative word reveals (`prism-pro`, `keyword-serif-swap`, `form`, `marigold-fill-caps`, `editorial-left-reveal`), two-tier keynote stacks (`keynote-italic-stack`, `amber-headline-stack`, `red-headline-stack`), condensed B-roll bars (`broll-yellow-bar`), editorial side notes (`left-notes`), and soft cinema subtitles (`analog`, `film-subtitle`).
+- Template-locked vertical anchor preservation (`position_y_locked`) and anchor-aware left/right safe-zone math (`anchor_x`) so left-aligned and mid-screen templates keep their authored placement while auto-placed captions dodge faces and lower-third graphics.
+- Animated word entrances, smooth Gaussian glow halos, directional bevel rims, and burn-aways; Latin, Devanagari/Hindi, Arabic, Hebrew, CJK, Cyrillic, and Greek text.
+- Multi-language subtitle translation and lip-synced dubbing.
 
 ## Response fields
 

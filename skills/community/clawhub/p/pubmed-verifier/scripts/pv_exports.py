@@ -710,12 +710,21 @@ def finding_ledger(results: list, stats: dict) -> dict:
                        "network_errors": stats.get("network_errors", 0)}}
 
 def readiness_summary(stats: dict) -> tuple:
-    """(ready, one-line verdict) for the report header (v2.7.0)."""
+    """(ready, one-line verdict) for the report header (v2.7.0).
+
+    v7.3.0 (marathon P1-3 / F1-3): the verdict must not dress unresolved
+    work up as clean. partial entries need human review (they already go
+    to the manual-review section of every export) and unknown entries
+    were never decided — neither may a report lead with a bare
+    "SUBMISSION READY"."""
     problems = (stats.get("invalid", 0) + stats.get("mismatch", 0)
                 + stats.get("retracted", 0) + stats.get("doi_splice", 0)
-                + stats.get("arxiv_doi_mismatch", 0))
+                + stats.get("arxiv_doi_mismatch", 0)
+                + stats.get("partial", 0)
+                + stats.get("suspect", 0))
     unverified = stats.get("network_errors", 0)
-    unknown_meta = max(0, stats.get("unknown", 0) - unverified)
+    unknown_meta = max(0, stats.get("unknown", 0) - unverified
+                       - stats.get("suspect", 0))
     if problems == 0 and unverified == 0:
         line = "SUBMISSION READY — no invalid, mismatched, retracted or DOI-spliced citations found"
         # Existence-only checks (--pmids without claims) cannot cross-verify:
@@ -736,6 +745,10 @@ def readiness_summary(stats: dict) -> tuple:
         parts.append(f"{stats['doi_splice']} DOI-spliced")
     if stats.get("arxiv_doi_mismatch"):
         parts.append(f"{stats['arxiv_doi_mismatch']} arXiv-DOI pairing mismatch")
+    if stats.get("partial"):
+        parts.append(f"{stats['partial']} partial (needs review)")
+    if stats.get("suspect"):
+        parts.append(f"{stats['suspect']} unresolved suspect(s)")
     if unverified:
         parts.append(f"{unverified} unverified (network)")
     if unknown_meta:

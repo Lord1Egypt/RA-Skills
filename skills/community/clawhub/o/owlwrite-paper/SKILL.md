@@ -4,7 +4,7 @@ slug: owlwrite-paper
 displayName: 夜猫子论文工作台（全球12亿文献支撑论文写作）
 display_name: 夜猫子论文工作台（全球12亿文献支撑论文写作）
 display_name_en: Global 12B Literature Library
-version: 1.4.3
+version: 1.4.4
 description: "论文全流程助手（夜猫子）：全球 12 亿级文献 + 中文核心期刊 + 英文 OA 核心期刊全文向量检索查准 + PatentMax 专利库 + 维普官方检测。能力：文献检索（关键词 / 向量 / 并行，按年份 / 类型 / 分类号 / 核心刊筛选）、专利检索与六类专利报告（查新、技术交底书、竞品专利、布局规划、OA 答复、创新升级；提交 / 下载 / 取消）、全文获取、引文追溯与撤稿把关、论文写作、科研配图、学校模板排版出 PDF、查重 / AIGC / 格式检测、智评评级、图像与参考文献质量核验。当用户说「写论文 / 找文献 / 查专利 / 专利查新 / 技术交底书 / 竞品专利 / 专利布局 / OA 答复 / 创新升级 / 下载专利报告 / 核心期刊 / 中文核心 / 英文核心 / 向量检索 / 语义检索 / 并行检索 / 查全查准 / 下载全文 / 查这篇引用了谁 / 引用有没有被撤稿 / 画流程图 / 画示意图 / 画数据图表 / 论文配图 / 按学校模板排版 / 论文排版 / 导出可提交的 PDF / 查重 / 测 AI 生成风险 / 查论文格式 / 论文评级 / 图有没有造假 / 参考文献对不对 / 找标准」时使用。"
 description_zh: "论文全流程助手：中英文文献检索（中文核心期刊与英文 OA 核心期刊全文向量检索、并行检索）、专利检索与六类专利报告、写初稿、按学校模板排版导出可提交的 PDF、跑查重与 AIGC 检测、核验引文，全程在对话里完成，产物自动落到本机。"
 description_en: "End-to-end paper service: bilingual literature search (Chinese core journals and English OA core journals full-text vector search, with parallel retrieval), patent search and six patent report types, drafting, school-template typesetting to a submission-ready PDF, similarity and AI-content checks, citation verification — all inside the chat."
@@ -52,7 +52,7 @@ recommends:
 
 **新用户三步**：① 注册拿 key（对话内两步 curl）→ ② `echo <api_key> | python <技能目录>/scripts/owl.py init` 保存 → ③ `owl.py doctor` 自检。**这三步不是开工前置**：没有 key 也能先按下方降级模式交付。完整注册 / 登录 / 找回流程见 `references/account-and-billing.md`；上手问答见 `references/quickstart.md`。MCP 接入配置见 `references/mcp-setup.md`。
 
-### 命令表（21 个 MCP 工具 + CLI 专属命令）
+### 命令表（26 个 MCP 工具 + CLI 专属命令）
 
 | 能力 | 命令 | MCP 对应 |
 |---|---|---|
@@ -77,10 +77,10 @@ recommends:
 | 中文全文 / 文献详情 | `owl.py fulltext <identifier>` / `owl.py article <identifier>` | `owl_fulltext` / `owl_article` |
 | 外文 OA / 引文追溯 | `owl.py oa --doi 10.xxxx/yyy` / `owl.py citations <doi> --direction cited` | `owl_oa` / `owl_citations` |
 | 活动券码 / 收藏领积分 | `owl.py campaign [--code XXXX]` / `owl.py claim-favorite <截图>` | `owl_campaign` / `owl_claim_favorite` |
-| **专利同步检索** | `owl.py patent --action patent_search --query "..."` | —（CLI/HTTP 专属，非 MCP 工具） |
-| **专利异步报告** | `owl.py patent-report --op submit --type novelty --title "..."` | —（CLI/HTTP 专属，非 MCP 工具） |
+| **专利同步检索** | `owl.py patent --action patent_search --query "..."` | `owl_patent_search` |
+| **专利异步报告** | `owl.py patent-report --op submit --type novelty --title "..."` | `owl_patent_report_submit` / `_status` / `_cancel` / `owl_patent_artifact` |
 
-**下文所有 `owl_xxx` 工具名，在命令行模式一律按本表右列对照为子命令**（如 `owl_run_status` → `owl.py status`）；正文不再重复 CLI 写法。专利能力只有 CLI/HTTP 通道，**不要向用户承诺有 `owl_patent` 这个 MCP 工具**。
+**下文所有 `owl_xxx` 工具名，在命令行模式一律按本表右列对照为子命令**（如 `owl_run_status` → `owl.py status`）；正文不再重复 CLI 写法。专利能力自 1.4.4 起已有 MCP 工具（5 个），命令行通道仍保留。
 
 ### 命令行硬规矩
 
@@ -135,7 +135,7 @@ recommends:
 |---|---|---|---|
 | 中英文文献检索（相关性重排 + 核心刊标记 + 关键词扩展） | `owl_search` | 实时报价 | 秒级 |
 | **中文核心期刊 + 英文 OA 核心期刊全文向量检索**（查准源，默认与全球库并行检索） | `owl_search` | 实时报价 | 秒级 |
-| **专利检索与专利报告**（含专利查新、技术交底书等六类） | `owl.py patent` / `owl.py patent-report`（CLI/HTTP，非 MCP 工具） | 实时报价，先报价后执行 | 检索秒级 / 报告分钟级 |
+| **专利检索与专利报告**（含专利查新、技术交底书等六类） | `owl_patent_search` / `owl_patent_report_submit`（CLI 通道同样可用） | 实时报价，先报价后执行 | 检索秒级 / 报告分钟级 |
 | 文献详情查询 | `owl_article` | 实时报价 | 秒级 |
 | 中文期刊全文下载（PDF 直链） | `owl_fulltext` | 实时报价（72 小时内同篇重取按缓存价） | 秒级 |
 | **外文 OA 免费全文** | `owl_oa` | **免费** | 秒级 |
@@ -217,9 +217,9 @@ recommends:
 
 先报价得同意再执行；`owl_typeset(file_path, mode, template_path?, entry?, pages/hanzi, title, blind?, refs_std?)` 一次调用拿结果、不用轮询（`mode=docx` 必须给 `template_path`；`blind=true` 盲审版脱敏；`refs_std` 可选 2015 / 2025 版）。返回里 `needs_confirm` 一次问完、`content_gaps` 非空**必须原样说**（没搬过去的内容藏着不说，用户交稿才发现就是骗钱）、`font_notice` 是交付必讲项。完整参数、体检单怎么讲、打包要点、失败话术与能力边界见 `references/typeset.md`。
 
-### 8. 专利查新与专利报告（CLI/HTTP 专属）
+### 8. 专利查新与专利报告（MCP + CLI 双通道）
 
-**这是 CLI/HTTP 能力，不是 MCP 工具**——说「我用专利检索命令帮你查」。用户说「查新 / 有没有人做过 / 技术交底书 / 竞品专利 / 专利布局 / OA 答复 / 创新升级 / 下载专利报告」时走这条。
+自 1.4.4 起专利已有 MCP 工具（`owl_patent_search` / `owl_patent_report_submit` / `_status` / `_cancel` / `owl_patent_artifact`），命令行通道仍保留。用户说「查新 / 有没有人做过 / 技术交底书 / 竞品专利 / 专利布局 / OA 答复 / 创新升级 / 下载专利报告」时走这条。
 
 先判断：只想看有没有类似专利 → 同步检索 `owl.py patent --action patent_search`（秒级）；要正式报告 → 异步报告（分钟级）。六类报告：`novelty` 查新 / `disclosure` 交底书 / `competitive` 竞品分析 / `roadmap` 布局规划 / `oa_answer` OA 答复（以上交付 Word）、`idea_upgrade` 创新升级（**只交付结构化方向清单 JSON，无 Word，别去下 docx**）。先报价、用户点头、再提交；每账号同时只跑一个报告，上游超时 / 失败不收费，超 24 小时自动取消全额退，用户反悔可 `--op cancel` 全额退。
 
@@ -308,6 +308,7 @@ recommends:
 > 引文核验、撤稿把关、参考文献质量检查都是本技能内置能力（§四.4、§四.3），**不要为此转介其他技能**。
 
 ## 迭代日志 (Changelog)
+- v1.4.4 (2026-12-03)：专利检索与六类专利报告现在可以直接在对话里用了，不用再切命令行；提交、查进度、取消、下载都能一步完成。余额、积分与已生成文件不受影响。
 - v1.4.3 (2026-11-27)：查检测服务支持哪些文件、能传多大、有哪些商品，现在都能在商品列表里实时查到，不用更新技能。余额、积分与已生成文件不受影响。
 - v1.4.2 (2026-11-27)：查格式支持哪些文件、单文件能传多大，现在可在商品列表里直接查到；新增研究生版论文格式检测，参考文献质量增加 MLA/APA 版；支持直接上传 WPS 文档，单文件上限提高到 80MB。余额、积分与已生成文件不受影响。
 - v1.4.1 (2026-11-27)：智评等检测报告现在一次拿到全部文件，默认打开的综合报告是正文而非说明页；余额、积分与已生成文件不受影响。

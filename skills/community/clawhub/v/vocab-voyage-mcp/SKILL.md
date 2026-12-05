@@ -1,3 +1,14 @@
+---
+name: vocab-voyage-mcp
+description: "Provides vocabulary definitions, quizzes, word lists, study plans, and context explanations for academic and test-prep exams including ISEE, SSAT, SAT, GRE,..."
+source: ClawHub
+version: 1.0.1
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# Vocab Voyage Mcp
+
 # Vocab Voyage — MCP Skill
 
 Vocabulary tutor and standardized test prep tools for **ISEE, SSAT, SAT, PSAT, GRE, GMAT, LSAT** and general academic vocabulary. Hosted MCP server — no install required.

@@ -2,7 +2,7 @@
 
 # Linear API: issue-relation
 
-## `linear api issue-relation [options]`
+## `lnr api issue-relation [options]`
 
 - What: One specific issue relation, looked up by its unique identifier.
 - Call: `query issueRelation`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-relation-create [options]`
+## `lnr api issue-relation-create [options]`
 
 - What: Creates a relationship between two issues, replacing any conflicting relation between the pair and reusing an identical one. A duplicate relation closes the source as a duplicate of the target and can move linked customer requests to the target. You must have access to both issues and any permissions required for the merge.
 - Call: `mutation issueRelationCreate`, effect: write
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-relation-delete [options]`
+## `lnr api issue-relation-delete [options]`
 
 - What: Removes a relation by its UUID. Removing a duplicate relation also runs the unmerge behavior, including moving customer requests back to the original issue when applicable.
 - Call: `mutation issueRelationDelete`, effect: destructive
@@ -40,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-relation-update [options]`
+## `lnr api issue-relation-update [options]`
 
 - What: Changes a relation’s type or the issues it connects. Omitted fields are unchanged, and an issue cannot relate to itself. Changing to or from duplicate also applies the corresponding merge or unmerge behavior.
 - Call: `mutation issueRelationUpdate`, effect: write
@@ -53,7 +53,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-relations [options]`
+## `lnr api issue-relations [options]`
 
 - What: Issue relations the caller can access, with cursor pagination.
 - Call: `query issueRelations`, effect: read

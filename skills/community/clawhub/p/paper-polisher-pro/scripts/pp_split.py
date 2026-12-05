@@ -19,3 +19,12 @@ def filter_split(records, which):
     if which == "all":
         return records
     return [r for r in records if split_of(r.get("id", "")) == which]
+
+
+if __name__ == "__main__":
+    # v7.10.0（马拉松 P2：真实文本跑本文件静默 rc=0——纯库模块被当 CLI 用）。
+    # 库模块无 CLI：显式说明而非静默结束，消除"跑了但没输出"的假安心。
+    import sys as _s
+    print("pp_split 是库模块（无 CLI）：由 build_spectrum/calibrate_v3 导入使用。"
+          "\n用法示例：from pp_split import split_of, filter_split", file=_s.stderr)
+    _s.exit(2)

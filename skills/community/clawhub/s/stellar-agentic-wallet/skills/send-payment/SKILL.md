@@ -21,17 +21,21 @@ High-level cross-chain payment from Stellar USDC. Uses Rozo's intent API so one 
 - Balance check before sending — use `stellar-balance` sub-skill first.
 - Same-chain Stellar-to-Stellar **without** cross-chain routing — it works, but a direct Classic USDC payment is cheaper and simpler; use `@stellar/stellar-sdk` directly.
 
+Ordinary USDT settlement is private beta outside this public wallet integration. USDT0 is a distinct Stellar asset on specific Rozo API routes. See [accepted currencies](https://docs.rozo.ai/start/accepted-currencies).
+
+Funding a Rozo quote requires confirming the actual source total including fees. For unattended funding, supply both `--yes` and `--max-source <USDC>` with a ceiling up to $5. A quote above that amount prompts again. The returned destination, token, amount and memo must match the request.
+
 ## Supported destinations (verified against Rozo spec)
 
 Source is always **Stellar USDC**. Destinations + chain IDs:
 
-| Chain | Chain ID | USDC | USDT |
+| Chain | Chain ID | USDC | USDT via this skill |
 |---|---|---|---|
-| Ethereum | 1 | ✅ | ✅ |
-| Arbitrum | 42161 | ✅ | ✅ |
-| Base | 8453 | ✅ | ✅ |
-| BSC (BNB Chain) | 56 | ✅ | ✅ |
-| Polygon | 137 | ✅ | ✅ |
+| Ethereum | 1 | ✅ | ❌ |
+| Arbitrum | 42161 | ✅ | ❌ |
+| Base | 8453 | ✅ | ❌ |
+| BSC (BNB Chain) | 56 | ✅ | ❌ |
+| Polygon | 137 | ✅ | ❌ |
 | Solana | 900 | ✅ | ❌ |
 | Stellar | 1500 | ✅ | ❌ |
 
@@ -72,9 +76,6 @@ If Stellar C-wallet: the Rozo response will include `receiverAddressContract` an
   --token USDC \
   --amount 10.00
 
-# USDT on Arbitrum
-./node_modules/.bin/tsx skills/send-payment/run.ts \
-  --to 0x... --chain arbitrum --token USDT --amount 25.00
 
 # To a Stellar G-wallet with trustline
 ./node_modules/.bin/tsx skills/send-payment/run.ts \
@@ -115,7 +116,7 @@ Terminal statuses:
 - ✅ **Mainnet required** — Rozo operates on pubnet only. Script errors out if `--network testnet`.
 - ✅ **Confirmation by default** — must pass `--yes` to skip the prompt.
 - ✅ **Amount range enforcement** — script rejects < $0.01 or > $10,000 before posting.
-- ✅ **Pay-out validation** — USDT on Solana/Stellar is rejected client-side with a clear error.
+- ✅ **Pay-out validation** — Private-beta USDT payouts are rejected client-side with a clear error.
 - ❌ **Do not retry on unclear failure** — if the Rozo create fails after the Stellar payment is submitted, don't re-post. Look up the payment by tx hash: `GET /payments/check?txHash=<stellar-hash>` (via a future helper).
 - ❌ **Never skip the memo** — Rozo deposit addresses are shared; the memo is how your payment gets routed to your order. Missing memo = lost funds.
 
@@ -133,7 +134,7 @@ Request body is fixed to `appId: "rozoAgent"`. `type: "exactOut"` means the reci
 
 ## Flags
 
-Pass on the command line (no env vars, no .env files):
+Pass on the command line. Without `--identity` or `--secret-file`, the `STELLAR_IDENTITY` environment variable selects a Stellar CLI identity if set. A legacy `.env` or `.env.prod` file is read only when you name it explicitly with `--secret-file`.
 
 ```
 --identity <name>          existing Stellar CLI identity to use for signing

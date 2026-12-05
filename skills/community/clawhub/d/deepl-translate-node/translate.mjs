@@ -38,26 +38,21 @@ const FLAG_LIST = "--text/-t, --target/--target-lang, --source/--source-lang, --
 function parseArgs(argv) {
   const opt = {};
   for (let i = 0; i < argv.length; i++) {
-    let a = argv[i];
-    let value;
-    const eq = a.indexOf("=");
-    if (a.startsWith("-") && eq > 0) {
-      // `--flag=value` is the form that can carry a value starting with `--`; only the
-      // space-separated form gets the "that looks like the next flag" guard.
-      value = a.slice(eq + 1);
-      a = a.slice(0, eq);
-    } else {
-      value = argv[++i];
-      if (value !== undefined && value.startsWith("--")) { fail(`${a} needs a value`); return null; }
-    }
-    if (!VALUE_FLAGS.has(a)) {
-      fail(a.startsWith("-") ? `unknown option ${a} (flags: ${FLAG_LIST})` : `unexpected argument "${a}"`);
+    const arg = argv[i];
+    const equals = arg.startsWith("-") ? arg.indexOf("=") : -1;
+    const flag = equals < 0 ? arg : arg.slice(0, equals);
+    if (!VALUE_FLAGS.has(flag)) {
+      fail(flag.startsWith("-") ? `unknown option ${flag} (flags: ${FLAG_LIST})` : `unexpected argument "${flag}"`);
       return null;
     }
-    if (value === undefined) { fail(`${a} needs a value`); return null; }
-    if (a === "--text" || a === "-t") opt.text = value;
-    else if (a.startsWith("--target")) opt.target = value;
-    else if (a.startsWith("--source")) opt.source = value;
+    const value = equals < 0 ? argv[++i] : arg.slice(equals + 1);
+    if (value === undefined || (equals < 0 && /^(?:--|-t(?:=|$))/.test(value))) {
+      fail(`${flag} needs a value`);
+      return null;
+    }
+    if (flag === "--text" || flag === "-t") opt.text = value;
+    else if (flag.startsWith("--target")) opt.target = value;
+    else if (flag.startsWith("--source")) opt.source = value;
     else opt.glossary = value;
   }
   return opt;
@@ -72,8 +67,7 @@ async function main() {
     return fail('DEEPL_API_KEY is not set. Set it first, e.g.  export DEEPL_API_KEY="your-key"  (PowerShell: $env:DEEPL_API_KEY="your-key"; persistent on Windows: setx DEEPL_API_KEY "your-key").');
   }
   if (!opt.target) return fail("--target <lang> is required (e.g. ZH, EN-US, JA).");
-  // Falsy, not just null: an empty --text has nothing to translate and would still spend a call.
-  if (!opt.text) return fail('No text provided. Use --text "..." (the whole string, newlines allowed).');
+  if (!opt.text?.trim()) return fail('No text provided. Use --text "..." (the whole string, newlines allowed).');
 
   const body = { text: [opt.text], target_lang: opt.target };
   if (opt.source) body.source_lang = opt.source;

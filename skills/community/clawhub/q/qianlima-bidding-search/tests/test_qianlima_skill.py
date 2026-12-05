@@ -3430,7 +3430,8 @@ class QianlimaSkillTests(unittest.TestCase):
         invalid_cases = [
             (
                 "search-expiring",
-                {"keywords": ["物业"], "beginServiceExpireTime": "2026-08-01"},
+                {"keywords": ["物业"], "beginServiceExpireTime": "2026-08-02",
+                 "endServiceExpireTime": "2026-08-01"},
             ),
             (
                 "search-purchase",
@@ -3722,17 +3723,13 @@ class QianlimaSkillTests(unittest.TestCase):
                 {"keywords": ["设备"], "matchScopes": [11], "currentPage": 1, "numPerPage": 2},
             )
 
-        with self.assertRaises(module.SkillError):
-            client._mock_response(
-                "POST",
-                "/api/search/expiring",
-                {
-                    "keywords": ["物业"],
-                    "beginServiceExpireTime": "2026-08-01",
-                    "currentPage": 1,
-                    "numPerPage": 2,
-                },
+        for boundary in ("beginServiceExpireTime", "endServiceExpireTime"):
+            data = client._mock_response(
+                "POST", "/api/search/expiring",
+                {"keywords": ["物业"], boundary: "2026-08-01",
+                 "currentPage": 1, "numPerPage": 2},
             )
+            self.assertIsInstance(data["list"], list)
 
         with self.assertRaises(module.SkillError):
             client._mock_response("POST", "/api/search", {"currentPage": 1, "numPerPage": 2})

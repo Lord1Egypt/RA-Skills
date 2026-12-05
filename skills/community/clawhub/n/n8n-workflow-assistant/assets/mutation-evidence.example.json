@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "positive": {
+    "workflow": "configured-workflow.json",
+    "report": "positive-graph-report.json",
+    "exit_code": 0
+  },
+  "requirements": [
+    {
+      "id": "error-http-status",
+      "required": true,
+      "status": "implemented"
+    }
+  ],
+  "mutations": [
+    {
+      "id": "wrong-error-status",
+      "workflow": "wrong-status-workflow.json",
+      "regression": {
+        "role": "correctness_regression",
+        "report": "wrong-status-graph-report.json",
+        "exit_code": 1,
+        "expected_codes": [
+          "response_status_mismatch"
+        ]
+      },
+      "positive": {
+        "workflow": "configured-workflow.json",
+        "report": "positive-graph-report.json",
+        "exit_code": 0
+      }
+    }
+  ]
+}

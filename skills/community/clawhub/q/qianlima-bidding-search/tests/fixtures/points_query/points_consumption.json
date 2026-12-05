@@ -1,0 +1,130 @@
+{
+  "code": 200,
+  "msg": "",
+  "data": {
+    "consumedPoints": 400,
+    "capabilityDetails": [
+      {
+        "capabilityCode": "BID_FULL_TEXT",
+        "capabilityName": "标讯正文",
+        "consumedPoints": 300,
+        "monthDetails": [
+          {
+            "month": "2026-08",
+            "consumedPoints": 140
+          },
+          {
+            "month": "2026-09",
+            "consumedPoints": 160
+          }
+        ],
+        "keyDetails": [
+          {
+            "apiKey": "qlm_fixture_key_A0001",
+            "consumedPoints": 150,
+            "monthDetails": [
+              {
+                "month": "2026-08",
+                "consumedPoints": 80
+              },
+              {
+                "month": "2026-09",
+                "consumedPoints": 70
+              }
+            ]
+          },
+          {
+            "apiKey": "qlm_fixture_key_B0002",
+            "consumedPoints": 150,
+            "monthDetails": [
+              {
+                "month": "2026-08",
+                "consumedPoints": 60
+              },
+              {
+                "month": "2026-09",
+                "consumedPoints": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "capabilityCode": "BID_ATTACHMENTS",
+        "capabilityName": "标讯附件",
+        "consumedPoints": 100,
+        "monthDetails": [
+          {
+            "month": "2026-08",
+            "consumedPoints": 60
+          },
+          {
+            "month": "2026-09",
+            "consumedPoints": 40
+          }
+        ],
+        "keyDetails": [
+          {
+            "apiKey": "qlm_fixture_key_A0001",
+            "consumedPoints": 50,
+            "monthDetails": [
+              {
+                "month": "2026-08",
+                "consumedPoints": 20
+              },
+              {
+                "month": "2026-09",
+                "consumedPoints": 30
+              }
+            ]
+          },
+          {
+            "apiKey": "qlm_fixture_key_B0002",
+            "consumedPoints": 50,
+            "monthDetails": [
+              {
+                "month": "2026-08",
+                "consumedPoints": 40
+              },
+              {
+                "month": "2026-09",
+                "consumedPoints": 10
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "keyDetails": [
+      {
+        "apiKey": "qlm_fixture_key_A0001",
+        "consumedPoints": 200,
+        "monthDetails": [
+          {
+            "month": "2026-08",
+            "consumedPoints": 100
+          },
+          {
+            "month": "2026-09",
+            "consumedPoints": 100
+          }
+        ]
+      },
+      {
+        "apiKey": "qlm_fixture_key_B0002",
+        "consumedPoints": 200,
+        "monthDetails": [
+          {
+            "month": "2026-08",
+            "consumedPoints": 100
+          },
+          {
+            "month": "2026-09",
+            "consumedPoints": 100
+          }
+        ]
+      }
+    ]
+  },
+  "success": true
+}

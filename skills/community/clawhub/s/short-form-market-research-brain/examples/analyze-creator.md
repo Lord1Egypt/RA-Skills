@@ -34,4 +34,4 @@ curl -X POST https://api.virlo.ai/v1/satellite/video-outlier \
 
 ## Total Cost
 
-$0.50 for creator lookup + $0.50 per video outlier analysis. A creator lookup that fails (for example, a handle that doesn't exist) is refunded in full; a video outlier check is not.
+$0.50 for creator lookup + $0.10 per video outlier analysis. A creator lookup that fails (for example, a handle that doesn't exist) is refunded in full, and so is a video outlier check that fails.

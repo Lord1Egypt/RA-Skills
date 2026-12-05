@@ -459,6 +459,68 @@ for bad in ("/etc/passwd", "../outside.json"):
 check("bench keeps a relative report path",
       str(_bench.contained("out/r.json")).endswith("out/r.json"))
 
+# ------------------------------------------- 1.2.10: the live-verify findings, 2026-11-30
+# SDI-4 (confirmed, reproduced first — geo-scan-private artifacts/2026-11-30/):
+# resolve() used to run before the symlink check, so resolve() followed the planted
+# link and is_symlink() saw only the target. Components are checked unresolved now,
+# and the open itself carries O_NOFOLLOW. EA4: timeout is a required keyword.
+with tempfile.TemporaryDirectory() as td:
+    os.chdir(td)
+    try:
+        out = Path(td, "out")
+        out.mkdir()
+        victim = out / "victim.json"
+        victim.write_text("DO-NOT-TOUCH", encoding="utf-8")
+        (out / "report.json").symlink_to("victim.json")
+        try:
+            gs._report_path("out", "report.json")
+            check("in-dir symlink report refused (SDI-4)", False)
+        except gs.ScanError:
+            check("in-dir symlink report refused (SDI-4)", True)
+        check("the victim keeps its bytes",
+              victim.read_text(encoding="utf-8") == "DO-NOT-TOUCH")
+        (out / "inner").mkdir()
+        (out / "linkdir").symlink_to("inner")
+        try:
+            gs._report_path("out", "linkdir/report.json")
+            check("symlinked path component refused (SDI-4)", False)
+        except gs.ScanError:
+            check("symlinked path component refused (SDI-4)", True)
+        outside = Path(td, "outside.json")
+        outside.write_text("DO-NOT-TOUCH", encoding="utf-8")
+        (out / "esc.json").symlink_to(outside)
+        try:
+            gs._report_path("out", "esc.json")
+            check("escaping symlink report refused (SDI-4)", False)
+        except gs.ScanError:
+            check("escaping symlink report refused (SDI-4)", True)
+        # the write-time half: a link planted AFTER the check (TOCTOU) is refused
+        # by the open itself — simulate by calling _write_report with a link path
+        (out / "raced.json").symlink_to(victim)
+        try:
+            gs._write_report(out / "raced.json", "SCAN")
+            check("O_NOFOLLOW open refuses a planted link (SDI-4)", False)
+        except gs.ScanError:
+            check("O_NOFOLLOW open refuses a planted link (SDI-4)", True)
+        check("the victim still keeps its bytes",
+              victim.read_text(encoding="utf-8") == "DO-NOT-TOUCH")
+        gs._write_report(out / "plain.json", "REPORT")
+        check("_write_report writes a normal file",
+              (out / "plain.json").read_text(encoding="utf-8") == "REPORT")
+    finally:
+        os.chdir(_here)
+
+try:
+    gs._ValidatedHTTPConnection("example.com")  # type: ignore[call-arg]  # must fail: timeout is required
+    check("http connection requires an explicit timeout (EA4)", False)
+except TypeError:
+    check("http connection requires an explicit timeout (EA4)", True)
+try:
+    gs._ValidatedHTTPSConnection("example.com")  # type: ignore[call-arg]  # must fail: timeout is required
+    check("https connection requires an explicit timeout (EA4)", False)
+except TypeError:
+    check("https connection requires an explicit timeout (EA4)", True)
+
 print(f"geo-scan {gs.__version__} guard tests: {len(checks) - len(fails)} passed, "
       f"{len(fails)} failed")
 for f in fails:

@@ -1,0 +1,11 @@
+{
+  "suiteId": "xiaozhi-suite-history",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-history-source-analyzer",
+  "subskills": [
+    "subskills/xiaozhi-history-source-analyzer/SKILL.md",
+    "subskills/xiaozhi-history-timeline-builder/SKILL.md",
+    "subskills/xiaozhi-history-essay-coach/SKILL.md"
+  ]
+}

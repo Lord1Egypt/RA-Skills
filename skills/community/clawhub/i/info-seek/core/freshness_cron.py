@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-core/freshness_cron.py — Infoseek 新鲜度 cron（v2.1.1 新增，v2.2.0 维护）
+core/freshness_cron.py — Infoseek 新鲜度 cron（v2.1.1 新增，v2.2.0 维护，mod-v2.2.1 wikidata 验证预算）
 
 定期扫描实体元数据（共 7 步）：
 1. 应用衰减（90 天半衰期）
@@ -17,6 +17,7 @@ CLI:
   python -m core.freshness_cron daemon --interval 7
 """
 
+import os
 import sys
 import time
 from pathlib import Path
@@ -24,6 +25,18 @@ from typing import List, Dict, Optional
 
 CORE_DIR = Path(__file__).parent
 sys.path.insert(0, str(CORE_DIR))
+
+
+def _wikidata_verify_budget() -> int:
+    """wikidata 冷条目验证预算上限（mod-v2.2.1 openfix）。
+
+    静态实体词典已扩至 146，逐个串行验证（生产每源 ~15s）会线性变慢甚至数十分钟。
+    冷条目存在性探测抽样即可，默认最多 20 个，env INFOSEEK_WIKIDATA_VERIFY_MAX 可调。
+    """
+    try:
+        return max(1, int(os.environ.get('INFOSEEK_WIKIDATA_VERIFY_MAX', '20') or 20))
+    except (ValueError, TypeError):
+        return 20
 
 
 def _dep_reg():
@@ -59,7 +72,7 @@ class FreshnessCron:
         if stale:
             try:
                 sync = WikidataSync()
-                for ent in stale:
+                for ent in stale[:_wikidata_verify_budget()]:
                     # Wikidata 验证（网络可用时）
                     name = ent['name']
                     if sync.verify_existence(name):
@@ -288,7 +301,7 @@ class FreshnessCron:
                 from wikidata_sync import WikidataSync
                 sync = WikidataSync()
                 results = []
-                for ent in stale:
+                for ent in stale[:_wikidata_verify_budget()]:
                     name = ent.get('name', '')
                     if name:
                         verified = await sync.verify_existence_async(name)

@@ -2,7 +2,18 @@
 
 # Linear API: document
 
-## `linear api document [options]`
+## Contents
+
+- `document`
+- `document-create`
+- `document-delete`
+- `document-unarchive`
+- `document-update`
+- `document-update-workspace-access`
+- `documents`
+- `search-documents`
+
+## `lnr api document [options]`
 
 - What: Finds a document by UUID or the short identifier used in its URL. Archived documents can also be returned if you still have access.
 - Call: `query document`, effect: read
@@ -14,7 +25,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api document-create [options]`
+## `lnr api document-create [options]`
 
 - What: Creates a document in a project, issue, or release, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
 - Call: `mutation documentCreate`, effect: write
@@ -26,7 +37,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api document-delete [options]`
+## `lnr api document-delete [options]`
 
 - What: Moves a document to the trash and archives it, including the sub-documents covered by its archive cascade. It is not permanently removed by this mutation. You must be allowed to manage the document; use documentUnarchive to restore it.
 - Call: `mutation documentDelete`, effect: destructive
@@ -40,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api document-unarchive [options]`
+## `lnr api document-unarchive [options]`
 
 - What: Restores a trashed document and its eligible sub-documents. You must be allowed to manage the restored documents. If the containing resource is archived, restore that resource first.
 - Call: `mutation documentUnarchive`, effect: write
@@ -52,7 +63,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api document-update [options]`
+## `lnr api document-update [options]`
 
 - What: Updates a document’s metadata or replaces its Markdown body. You must have edit access to the document. Supplying a different container moves the document there, which can affect access; omitted fields are left unchanged.
 - Call: `mutation documentUpdate`, effect: write
@@ -65,7 +76,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api document-update-workspace-access [options]`
+## `lnr api document-update-workspace-access [options]`
 
 - What: \[Internal\] Changes what people outside a document's teams can do with a document in a public team or in a project with a public team: edit, comment, or view. It can't be above the document's general access. Only the owner of the document, an owner of one of its teams, or a workspace admin can change it. Comment and view need an owner who can access the document.
 - Call: `mutation documentUpdateWorkspaceAccess`, effect: write
@@ -80,7 +91,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api documents [options]`
+## `lnr api documents [options]`
 
 - What: Lists documents you can access, with filters and cursor pagination. Archived documents are excluded unless includeArchived is true; access still follows each document’s location and sharing settings.
 - Call: `query documents`, effect: read
@@ -101,7 +112,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api search-documents [options]`
+## `lnr api search-documents [options]`
 
 - What: Searches accessible documents using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived documents. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
 - Call: `query searchDocuments`, effect: read

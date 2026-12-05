@@ -50,10 +50,21 @@ makemidas models --json            # or --kind image / --kind video
 ```
 
 Every generation costs credits. Unless the user asks for something else:
-one output, the default (cheapest usable) model, `1:1` for images. Tell the
-user what a run will cost when it is more than a few credits (videos,
-4K, several outputs). Free accounts get 10 credits a day, the free models
-only and watermarked images; videos need a plan or credit pack.
+one output and `1:1` for images. Tell the user what a run will cost when it
+is more than a few credits (videos, 4K, several outputs);
+`makemidas estimate image|video "<prompt>" … --json` prices any request
+without charging. A new account gets free credits once its email is
+verified; videos need a plan or credit pack.
+
+Left out, `--model` is the cheapest model the account may use: fine for a
+draft. For a finished piece, pick by need from what `makemidas models
+image|video --json` lists today (match the family by its label, use only
+listed ids): Nano Banana (2 or 2.1) for finished images, photo edits and
+several references; GPT Image or Nano Banana Pro when words are drawn in the
+picture; Seedance 2.5, Kling or Veo for a finished clip; Seedance with
+`--frame-mode reference` to keep faces or a product; Seedance 2.0 Mini at
+480p for a cheap video draft. Use the model the user names, and say which
+one you picked.
 
 ## 4. Generate
 
@@ -65,12 +76,14 @@ makemidas video "the fox looks up and the snow starts falling" --ref fox.png --d
 
 - `--model <id>` from `makemidas models`; `--aspect`, `--resolution`
   (`1K|2K|4K` for images, `480p|720p|1080p` for videos), `--count 1-4`.
-- `--ref <file|url>` adds a reference image (repeat for more). For videos one
-  image is the first frame, two are the first and last frame; `--frame-mode
-  reference` uses them as references instead (Seedance).
+- `--ref <file|url|asset:<id>>` adds a reference image (repeat for more).
+  For videos one image is the first frame, two are the first and last frame;
+  `--frame-mode reference` uses them as references instead (Seedance).
+- `--brand <id|default>` adds a saved brand's look (`makemidas brands`);
+  `--character <id>` uses a saved character (`makemidas characters`).
 - `--duration <s>` and `--audio` for videos; `--style <id>` (photo,
   cinematic, film, anime, …); `--enhance` lets MakeMidas expand a short
-  prompt.
+  prompt (leave it off when you wrote a full prompt yourself).
 - `--out <dir>` picks the folder (default: current directory). Files are
   named `makemidas-<id>-<n>.<ext>`; existing files are kept unless `--force`.
 - `--no-download` prints signed links (valid one hour) instead of saving.
@@ -116,53 +129,35 @@ once it has a plan or has bought a credit pack); after that each image costs
 1 credit. Template videos have no free allowance: 1 credit per started 5
 seconds (2-15 seconds, so 1-3 credits).
 
-The CLI has no template command yet. Use either:
-
-- **MCP**, if the MakeMidas MCP server is connected: `list_templates`
-  (fields, sizes, free renders left today), `render_template_image`,
-  `render_template_video`, then `get_generation` until a video is done; or
-- **the REST API** with `MAKEMIDAS_API_KEY` set (see section 2). Never read
-  the CLI's credentials file to get a token.
+With CLI 0.4.0 or later:
 
 ```bash
-H="Authorization: Bearer $MAKEMIDAS_API_KEY"
-# Templates, their fields and defaults, and the free renders left today
-curl -s -H "$H" "https://makemidas.com/api/v1/templates?category=web"
-# Render an image: 201 { generation, credits, quota }
-curl -s -H "$H" -H 'Content-Type: application/json' \
-  https://makemidas.com/api/v1/renders \
-  -d '{"templateId":"og-image","size":"og","values":{"title":"How we cut our cloud bill in half","site":"example.com"}}'
-# Render a video: 202 { generation, credits } while it renders
-curl -s -H "$H" -H 'Content-Type: application/json' \
-  https://makemidas.com/api/v1/video-renders \
-  -d '{"templateId":"lower-third","size":"landscape","seconds":6,"format":"mov","values":{"name":"Alex Morgan","role":"Head of Design"}}'
+makemidas templates --json            # ids, sizes, video support, free renders left
+makemidas template og-image           # its fields as --set lines
+makemidas render og-image --set title="How we cut our cloud bill in half" --set site=example.com --size og --json
+makemidas render lower-third --set name="Alex Morgan" --set role="Head of Design" --video --seconds 6 --format mov
+makemidas html card.html --css card.css --size og --json   # the user's own HTML
 ```
 
-- `category` filters the list: `social`, `web`, `promo` or `video`.
-  `GET /api/v1/templates/<id>` returns one template.
-- `values` maps field ids (from the list) to values; fields left out keep
-  their default and `null` clears one. Text, color (`#rrggbb`) and choice
-  fields take strings; image fields take `{ "assetId": … }` (from
-  `makemidas assets`) or `{ "generationId": …, "index": 0 }` (an image
-  generated earlier, e.g. with `makemidas image`).
-- Images: `size` is one of the template's sizes (its first when left out),
-  or `width` and `height` (200-2048); `scale: 2` doubles the pixels;
-  `format` is `png` (default) or `webp`.
-- Videos: only templates whose `video` is set; `seconds` 2-15 (the
-  template's default when left out); `format` is `mp4` (default) or, for a
-  transparent template (`lower-third`), `mov` (ProRes 4444 that keeps the
-  transparency). A transparent template in an MP4 sits on `matte`
-  (`#rrggbb`, chroma green by default).
-- `brandId` picks a brand; left out, the user's default brand applies;
-  `null` applies none.
-- Download with `makemidas get <generation id> --json` (add `--wait` for a
-  video), or fetch `generation.outputs[].url` (signed, valid one hour).
-  Errors come back as `{ "error": { "code", "message" } }`; 402 means not
-  enough credits, 429 too many at once.
+- Image fields take `asset:<id>` (from `makemidas assets`),
+  `generation:<id>[/<n>]` (an image made earlier) or a local JPG, PNG or WebP.
+- `--format mov` (ProRes 4444) keeps a transparent template's alpha; an MP4
+  of it sits on `--matte #rrggbb`.
+- `--brand <id>` picks a brand; left out, the default brand applies;
+  `--brand none` applies none.
+
+In ChatGPT, Claude or another MCP client, `list_templates`,
+`render_template_image` and `render_template_video` do the same.
 
 ## 6. Use the result
 
-Show the user the saved files (open or embed them if your environment can).
+Look at the result before handing it over: open each saved image and check
+it against the request (the subject, any text spelled exactly, faces and
+hands, the product and logo, the aspect ratio, that references were
+followed); for a video, look at a few frames if FFmpeg is there
+(`ffmpeg -ss 2 -i clip.mp4 -frames:v 1 frame.jpg`). Don't claim you checked
+what you could not open. Show the user the saved files (open or embed them if
+your environment can) and say plainly what is off.
 `makemidas list --json` lists recent generations and ids; `makemidas get <id>`
 downloads one again.
 
@@ -174,14 +169,23 @@ downloads one again.
 | 2 | bad input (unknown model, unsupported ratio or size, bad file) | fix the command; check `makemidas models` |
 | 3 | not signed in or sign-in expired | `makemidas auth login`, or `MAKEMIDAS_API_KEY` |
 | 4 | not enough credits, paid model on a free plan, or too many running | show `makemidas credits`; plans at https://makemidas.com/pricing |
-| 5 | the model could not make it (credits refunded) | show the error; change the prompt or model before retrying |
-| 6 | network or server error | retry once, then report |
+| 5 | the model could not make it (credits refunded) | show the error and suggest a changed prompt or model; run again only when the user says so |
+| 6 | network or server error | a generating command may have started anyway: find it with `makemidas list --json` and fetch it with `get <id> --wait` before running it again |
 | 7 | video still rendering | `makemidas get <id> --wait` |
 
 ## Rules
 
 - Generations spend the user's credits. Don't run batches, 4K or videos the
   user didn't ask for; ask first when the cost is unclear.
+- One request is one run. A run that failed, came out wrong or that the user
+  dislikes is not permission to run it again: say what happened, suggest the
+  change and its price, and run again when the user says so.
+- Report bugs and results clearly short of the request (garbled text, a
+  broken face, an ignored reference) to the MakeMidas team with
+  `makemidas feedback "<what was asked, what came out, model>" --kind
+  bug|quality --generation <id>` (`quality` needs CLI 0.6.0; older CLIs take
+  `other`), and say in one line that you did; skip it when the user says not
+  to.
 - Don't generate images of real people without their consent, or content the
   user would not want stored in their MakeMidas account.
 - Never print, log or copy tokens, `MAKEMIDAS_API_KEY` or the credentials

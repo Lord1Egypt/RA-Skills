@@ -20473,8 +20473,8 @@ var require_dist = __commonJS({
         constructor(failure, failures) {
           let cached2;
           const { message, explanation, ...rest } = failure;
-          const { path: path8 } = failure;
-          const msg = path8.length === 0 ? message : `At path: ${path8.join(".")} -- ${message}`;
+          const { path: path9 } = failure;
+          const msg = path9.length === 0 ? message : `At path: ${path9.join(".")} -- ${message}`;
           super(explanation ?? msg);
           if (explanation != null)
             this.cause = msg;
@@ -20519,15 +20519,15 @@ var require_dist = __commonJS({
         } else if (typeof result === "string") {
           result = { message: result };
         }
-        const { path: path8, branch } = context;
+        const { path: path9, branch } = context;
         const { type: type2 } = struct2;
         const { refinement, message = `Expected a value of type \`${type2}\`${refinement ? ` with refinement \`${refinement}\`` : ""}, but received: \`${print(value)}\`` } = result;
         return {
           value,
           type: type2,
           refinement,
-          key: path8[path8.length - 1],
-          path: path8,
+          key: path9[path9.length - 1],
+          path: path9,
           branch,
           ...result,
           message
@@ -20545,8 +20545,8 @@ var require_dist = __commonJS({
         }
       }
       function* run9(value, struct2, options = {}) {
-        const { path: path8 = [], branch = [value], coerce: coerce2 = false, mask: mask2 = false } = options;
-        const ctx = { path: path8, branch, mask: mask2 };
+        const { path: path9 = [], branch = [value], coerce: coerce2 = false, mask: mask2 = false } = options;
+        const ctx = { path: path9, branch, mask: mask2 };
         if (coerce2) {
           value = struct2.coercer(value, ctx);
         }
@@ -20558,7 +20558,7 @@ var require_dist = __commonJS({
         }
         for (let [k, v, s] of struct2.entries(value, ctx)) {
           const ts = run9(v, s, {
-            path: k === void 0 ? path8 : [...path8, k],
+            path: k === void 0 ? path9 : [...path9, k],
             branch: k === void 0 ? branch : [...branch, v],
             coerce: coerce2,
             mask: mask2,
@@ -22728,14 +22728,14 @@ var require_url_state_machine = __commonJS({
         len: maxLen
       };
     }
-    function serializeHost(host) {
-      if (typeof host === "number") {
-        return serializeIPv4(host);
+    function serializeHost(host2) {
+      if (typeof host2 === "number") {
+        return serializeIPv4(host2);
       }
-      if (host instanceof Array) {
-        return "[" + serializeIPv6(host) + "]";
+      if (host2 instanceof Array) {
+        return "[" + serializeIPv6(host2) + "]";
       }
-      return host;
+      return host2;
     }
     function trimControlChars(url) {
       return url.replace(/^[\u0000-\u001F\u0020]+|[\u0000-\u001F\u0020]+$/g, "");
@@ -22744,14 +22744,14 @@ var require_url_state_machine = __commonJS({
       return url.replace(/\u0009|\u000A|\u000D/g, "");
     }
     function shortenPath(url) {
-      const path8 = url.path;
-      if (path8.length === 0) {
+      const path9 = url.path;
+      if (path9.length === 0) {
         return;
       }
-      if (url.scheme === "file" && path8.length === 1 && isNormalizedWindowsDriveLetter(path8[0])) {
+      if (url.scheme === "file" && path9.length === 1 && isNormalizedWindowsDriveLetter(path9[0])) {
         return;
       }
-      path8.pop();
+      path9.pop();
     }
     function includesCredentials(url) {
       return url.username !== "" || url.password !== "";
@@ -23038,11 +23038,11 @@ var require_url_state_machine = __commonJS({
           this.parseError = true;
           return failure;
         }
-        const host = parseHost(this.buffer, isSpecial(this.url));
-        if (host === failure) {
+        const host2 = parseHost(this.buffer, isSpecial(this.url));
+        if (host2 === failure) {
           return failure;
         }
-        this.url.host = host;
+        this.url.host = host2;
         this.buffer = "";
         this.state = "port";
         if (this.stateOverride === "hostname") {
@@ -23057,11 +23057,11 @@ var require_url_state_machine = __commonJS({
           this.parseError = true;
           return false;
         }
-        const host = parseHost(this.buffer, isSpecial(this.url));
-        if (host === failure) {
+        const host2 = parseHost(this.buffer, isSpecial(this.url));
+        if (host2 === failure) {
           return failure;
         }
-        this.url.host = host;
+        this.url.host = host2;
         this.buffer = "";
         this.state = "path start";
         if (this.stateOverride) {
@@ -23176,14 +23176,14 @@ var require_url_state_machine = __commonJS({
           }
           this.state = "path start";
         } else {
-          let host = parseHost(this.buffer, isSpecial(this.url));
-          if (host === failure) {
+          let host2 = parseHost(this.buffer, isSpecial(this.url));
+          if (host2 === failure) {
             return failure;
           }
-          if (host === "localhost") {
-            host = "";
+          if (host2 === "localhost") {
+            host2 = "";
           }
-          this.url.host = host;
+          this.url.host = host2;
           if (this.stateOverride) {
             return false;
           }
@@ -24253,7 +24253,7 @@ var require_lib3 = __commonJS({
       return void 0;
     }
     var MAP = /* @__PURE__ */ Symbol("map");
-    var Headers = class _Headers {
+    var Headers2 = class _Headers {
       /**
        * Headers class
        *
@@ -24431,14 +24431,14 @@ var require_lib3 = __commonJS({
         return createHeadersIterator(this, "key+value");
       }
     };
-    Headers.prototype.entries = Headers.prototype[Symbol.iterator];
-    Object.defineProperty(Headers.prototype, Symbol.toStringTag, {
+    Headers2.prototype.entries = Headers2.prototype[Symbol.iterator];
+    Object.defineProperty(Headers2.prototype, Symbol.toStringTag, {
       value: "Headers",
       writable: false,
       enumerable: false,
       configurable: true
     });
-    Object.defineProperties(Headers.prototype, {
+    Object.defineProperties(Headers2.prototype, {
       get: { enumerable: true },
       forEach: { enumerable: true },
       set: { enumerable: true },
@@ -24507,7 +24507,7 @@ var require_lib3 = __commonJS({
       return obj;
     }
     function createHeadersLenient(obj) {
-      const headers = new Headers();
+      const headers = new Headers2();
       for (const name of Object.keys(obj)) {
         if (invalidTokenRegex.test(name)) {
           continue;
@@ -24537,7 +24537,7 @@ var require_lib3 = __commonJS({
         let opts = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
         Body.call(this, body, opts);
         const status = opts.status || 200;
-        const headers = new Headers(opts.headers);
+        const headers = new Headers2(opts.headers);
         if (body != null && !headers.has("Content-Type")) {
           const contentType = extractContentType(body);
           if (contentType) {
@@ -24647,7 +24647,7 @@ var require_lib3 = __commonJS({
           timeout: init.timeout || input.timeout || 0,
           size: init.size || input.size || 0
         });
-        const headers = new Headers(init.headers || input.headers || {});
+        const headers = new Headers2(init.headers || input.headers || {});
         if (inputBody != null && !headers.has("Content-Type")) {
           const contentType = extractContentType(inputBody);
           if (contentType) {
@@ -24712,7 +24712,7 @@ var require_lib3 = __commonJS({
     });
     function getNodeRequestOptions(request2) {
       const parsedURL = request2[INTERNALS$2].parsedURL;
-      const headers = new Headers(request2[INTERNALS$2].headers);
+      const headers = new Headers2(request2[INTERNALS$2].headers);
       if (!headers.has("Accept")) {
         headers.set("Accept", "*/*");
       }
@@ -24887,7 +24887,7 @@ var require_lib3 = __commonJS({
                   return;
                 }
                 const requestOpts = {
-                  headers: new Headers(request2.headers),
+                  headers: new Headers2(request2.headers),
                   follow: request2.follow,
                   counter: request2.counter + 1,
                   agent: request2.agent,
@@ -25012,7 +25012,7 @@ var require_lib3 = __commonJS({
     module.exports = exports = fetch2;
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = exports;
-    exports.Headers = Headers;
+    exports.Headers = Headers2;
     exports.Request = Request2;
     exports.Response = Response;
     exports.FetchError = FetchError;
@@ -25046,16 +25046,16 @@ var require_constants = __commonJS({
 // node_modules/node-gyp-build/node-gyp-build.js
 var require_node_gyp_build = __commonJS({
   "node_modules/node-gyp-build/node-gyp-build.js"(exports, module) {
-    var fs8 = __require("fs");
-    var path8 = __require("path");
-    var os6 = __require("os");
+    var fs9 = __require("fs");
+    var path9 = __require("path");
+    var os7 = __require("os");
     var runtimeRequire = typeof __webpack_require__ === "function" ? __non_webpack_require__ : __require;
     var vars = process.config && process.config.variables || {};
     var prebuildsOnly = !!process.env.PREBUILDS_ONLY;
     var abi2 = process.versions.modules;
     var runtime = isElectron() ? "electron" : isNwjs() ? "node-webkit" : "node";
-    var arch = process.env.npm_config_arch || os6.arch();
-    var platform = process.env.npm_config_platform || os6.platform();
+    var arch = process.env.npm_config_arch || os7.arch();
+    var platform = process.env.npm_config_platform || os7.platform();
     var libc = process.env.LIBC || (isAlpine(platform) ? "musl" : "glibc");
     var armv = process.env.ARM_VERSION || (arch === "arm64" ? "8" : vars.arm_version) || "";
     var uv = (process.versions.uv || "").split(".")[0];
@@ -25064,21 +25064,21 @@ var require_node_gyp_build = __commonJS({
       return runtimeRequire(load.resolve(dir));
     }
     load.resolve = load.path = function(dir) {
-      dir = path8.resolve(dir || ".");
+      dir = path9.resolve(dir || ".");
       try {
-        var name = runtimeRequire(path8.join(dir, "package.json")).name.toUpperCase().replace(/-/g, "_");
+        var name = runtimeRequire(path9.join(dir, "package.json")).name.toUpperCase().replace(/-/g, "_");
         if (process.env[name + "_PREBUILD"]) dir = process.env[name + "_PREBUILD"];
       } catch (err) {
       }
       if (!prebuildsOnly) {
-        var release = getFirst(path8.join(dir, "build/Release"), matchBuild);
+        var release = getFirst(path9.join(dir, "build/Release"), matchBuild);
         if (release) return release;
-        var debug = getFirst(path8.join(dir, "build/Debug"), matchBuild);
+        var debug = getFirst(path9.join(dir, "build/Debug"), matchBuild);
         if (debug) return debug;
       }
       var prebuild = resolve(dir);
       if (prebuild) return prebuild;
-      var nearby = resolve(path8.dirname(process.execPath));
+      var nearby = resolve(path9.dirname(process.execPath));
       if (nearby) return nearby;
       var target = [
         "platform=" + platform,
@@ -25095,26 +25095,26 @@ var require_node_gyp_build = __commonJS({
       ].filter(Boolean).join(" ");
       throw new Error("No native build was found for " + target + "\n    loaded from: " + dir + "\n");
       function resolve(dir2) {
-        var tuples = readdirSync(path8.join(dir2, "prebuilds")).map(parseTuple);
+        var tuples = readdirSync(path9.join(dir2, "prebuilds")).map(parseTuple);
         var tuple = tuples.filter(matchTuple(platform, arch)).sort(compareTuples)[0];
         if (!tuple) return;
-        var prebuilds = path8.join(dir2, "prebuilds", tuple.name);
+        var prebuilds = path9.join(dir2, "prebuilds", tuple.name);
         var parsed = readdirSync(prebuilds).map(parseTags);
         var candidates = parsed.filter(matchTags(runtime, abi2));
         var winner = candidates.sort(compareTags(runtime))[0];
-        if (winner) return path8.join(prebuilds, winner.file);
+        if (winner) return path9.join(prebuilds, winner.file);
       }
     };
     function readdirSync(dir) {
       try {
-        return fs8.readdirSync(dir);
+        return fs9.readdirSync(dir);
       } catch (err) {
         return [];
       }
     }
     function getFirst(dir, filter) {
       var files = readdirSync(dir).filter(filter);
-      return files[0] && path8.join(dir, files[0]);
+      return files[0] && path9.join(dir, files[0]);
     }
     function matchBuild(name) {
       return /\.node$/.test(name);
@@ -25201,7 +25201,7 @@ var require_node_gyp_build = __commonJS({
       return typeof window !== "undefined" && window.process && window.process.type === "renderer";
     }
     function isAlpine(platform2) {
-      return platform2 === "linux" && fs8.existsSync("/etc/alpine-release");
+      return platform2 === "linux" && fs9.existsSync("/etc/alpine-release");
     }
     load.parseTags = parseTags;
     load.matchTags = matchTags;
@@ -25261,13 +25261,13 @@ var require_buffer_util = __commonJS({
     "use strict";
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
-    function concat3(list, totalLength) {
-      if (list.length === 0) return EMPTY_BUFFER;
-      if (list.length === 1) return list[0];
+    function concat3(list2, totalLength) {
+      if (list2.length === 0) return EMPTY_BUFFER;
+      if (list2.length === 1) return list2[0];
       const target = Buffer.allocUnsafe(totalLength);
       let offset = 0;
-      for (let i = 0; i < list.length; i++) {
-        const buf = list[i];
+      for (let i = 0; i < list2.length; i++) {
+        const buf = list2[i];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -27102,14 +27102,14 @@ var require_sender = __commonJS({
        * @param {Function} [cb] Callback
        * @private
        */
-      sendFrame(list, cb) {
-        if (list.length === 2) {
+      sendFrame(list2, cb) {
+        if (list2.length === 2) {
           this._socket.cork();
-          this._socket.write(list[0]);
-          this._socket.write(list[1], cb);
+          this._socket.write(list2[0]);
+          this._socket.write(list2[1], cb);
           this._socket.uncork();
         } else {
-          this._socket.write(list[0], cb);
+          this._socket.write(list2[0], cb);
         }
       }
     };
@@ -32660,7 +32660,7 @@ var require_index_cjs = __commonJS({
         return instructions.map((instruction) => {
           return {
             programIdIndex: findKeyIndex(instruction.programId),
-            accountKeyIndexes: instruction.keys.map((meta) => findKeyIndex(meta.pubkey)),
+            accountKeyIndexes: instruction.keys.map((meta2) => findKeyIndex(meta2.pubkey)),
             data: instruction.data
           };
         });
@@ -32798,10 +32798,10 @@ var require_index_cjs = __commonJS({
       getMessageComponents() {
         const mapEntries = [...this.keyMetaMap.entries()];
         assert8(mapEntries.length <= 256, "Max static account keys length exceeded");
-        const writableSigners = mapEntries.filter(([, meta]) => meta.isSigner && meta.isWritable);
-        const readonlySigners = mapEntries.filter(([, meta]) => meta.isSigner && !meta.isWritable);
-        const writableNonSigners = mapEntries.filter(([, meta]) => !meta.isSigner && meta.isWritable);
-        const readonlyNonSigners = mapEntries.filter(([, meta]) => !meta.isSigner && !meta.isWritable);
+        const writableSigners = mapEntries.filter(([, meta2]) => meta2.isSigner && meta2.isWritable);
+        const readonlySigners = mapEntries.filter(([, meta2]) => meta2.isSigner && !meta2.isWritable);
+        const writableNonSigners = mapEntries.filter(([, meta2]) => !meta2.isSigner && meta2.isWritable);
+        const readonlyNonSigners = mapEntries.filter(([, meta2]) => !meta2.isSigner && !meta2.isWritable);
         const header = {
           numRequiredSignatures: writableSigners.length + readonlySigners.length,
           numReadonlySignedAccounts: readonlySigners.length,
@@ -33575,7 +33575,7 @@ var require_index_cjs = __commonJS({
           } = instruction;
           return {
             programIdIndex: accountKeys.indexOf(programId.toString()),
-            accounts: instruction.keys.map((meta) => accountKeys.indexOf(meta.pubkey.toString())),
+            accounts: instruction.keys.map((meta2) => accountKeys.indexOf(meta2.pubkey.toString())),
             data: bs58__default.default.encode(data)
           };
         });
@@ -35877,7 +35877,7 @@ Message: ${transactionMessage}.
         return this.state.deactivationSlot === U64_MAX;
       }
       static deserialize(accountData) {
-        const meta = decodeData(LookupTableMetaLayout, accountData);
+        const meta2 = decodeData(LookupTableMetaLayout, accountData);
         const serializedAddressesLen = accountData.length - LOOKUP_TABLE_META_SIZE;
         assert8(serializedAddressesLen >= 0, "lookup table is invalid");
         assert8(serializedAddressesLen % 32 === 0, "lookup table is invalid");
@@ -35886,10 +35886,10 @@ Message: ${transactionMessage}.
           addresses
         } = BufferLayout__namespace.struct([BufferLayout__namespace.seq(publicKey(), numSerializedAddresses, "addresses")]).decode(accountData.slice(LOOKUP_TABLE_META_SIZE));
         return {
-          deactivationSlot: meta.deactivationSlot,
-          lastExtendedSlot: meta.lastExtendedSlot,
-          lastExtendedSlotStartIndex: meta.lastExtendedStartIndex,
-          authority: meta.authority.length !== 0 ? new PublicKey4(meta.authority[0]) : void 0,
+          deactivationSlot: meta2.deactivationSlot,
+          lastExtendedSlot: meta2.lastExtendedSlot,
+          lastExtendedSlotStartIndex: meta2.lastExtendedStartIndex,
+          authority: meta2.authority.length !== 0 ? new PublicKey4(meta2.authority[0]) : void 0,
           addresses: addresses.map((address) => new PublicKey4(address))
         };
       }
@@ -36193,11 +36193,11 @@ Message: ${transactionMessage}.
             await sleep2(waitTime);
             waitTime *= 2;
           }
-          const text = await res.text();
+          const text2 = await res.text();
           if (res.ok) {
-            callback(null, text);
+            callback(null, text2);
           } else {
-            callback(new Error(`${res.status} ${res.statusText}: ${text}`));
+            callback(new Error(`${res.status} ${res.statusText}: ${text2}`));
           }
         } catch (err) {
           if (err instanceof Error) callback(err);
@@ -37957,10 +37957,10 @@ Message: ${transactionMessage}.
                 ...result,
                 transactions: result.transactions.map(({
                   transaction,
-                  meta,
+                  meta: meta2,
                   version: version5
                 }) => ({
-                  meta,
+                  meta: meta2,
                   transaction: {
                     ...transaction,
                     message: versionedMessageFromResponse(version5, transaction.message)
@@ -38187,11 +38187,11 @@ Message: ${transactionMessage}.
           ...result,
           transactions: result.transactions.map(({
             transaction,
-            meta
+            meta: meta2
           }) => {
             const message = new Message(transaction.message);
             return {
-              meta,
+              meta: meta2,
               transaction: {
                 ...transaction,
                 message
@@ -38203,10 +38203,10 @@ Message: ${transactionMessage}.
           ...block,
           transactions: block.transactions.map(({
             transaction,
-            meta
+            meta: meta2
           }) => {
             return {
-              meta,
+              meta: meta2,
               transaction: Transaction3.populate(transaction.message, transaction.signatures)
             };
           })
@@ -41448,6 +41448,22 @@ process.on("warning", (warning) => {
 import readline2 from "node:readline";
 import { createRequire as createRequire2 } from "node:module";
 
+// scripts/src/lib/boolean-flag.mjs
+function booleanFlag(argv, index2, ErrorType) {
+  const token = argv[index2];
+  const equal = token.indexOf("=");
+  let value;
+  if (equal !== -1) {
+    value = token.slice(equal + 1);
+  } else if (/^(?:true|false|on|off|yes|no|0|1)$/i.test(argv[index2 + 1] ?? "")) {
+    value = argv[++index2];
+  }
+  if (value !== void 0 && value !== "true" && value !== "false") {
+    throw new ErrorType("BAD_VALUE", `${token.split("=")[0]} accepts only true or false.`);
+  }
+  return { enabled: value !== "false", index: index2 };
+}
+
 // scripts/src/lib/support.mjs
 var SUPPORT = Object.freeze({
   email: "hi@rozo.ai",
@@ -41495,9 +41511,10 @@ var EXIT_OK = 0;
 var EXIT_ERROR = 1;
 var EXIT_USAGE = 2;
 var EXIT_UNCONFIRMED = 3;
-function redact(text) {
-  if (text === null || text === void 0) return text;
-  let s = typeof text === "string" ? text : String(text);
+function redact(text2) {
+  if (text2 === null || text2 === void 0) return text2;
+  let s = typeof text2 === "string" ? text2 : String(text2);
+  s = s.replace(/(Solana error #\d+); Decode this error by running `[^`\n]*`/g, "$1");
   s = s.replace(/0x[0-9a-fA-F]{64}/g, "0x<redacted>");
   s = s.replace(/\b[0-9a-fA-F]{64}\b/g, "<redacted>");
   s = s.replace(/\b[1-9A-HJ-NP-Za-km-z]{80,90}\b/g, "<redacted>");
@@ -41505,12 +41522,14 @@ function redact(text) {
   s = s.replace(/\b([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^\s"'<>]+)/g, (m, scheme, rest) => {
     if (PUBLIC_SUPPORT_URLS.has(m.replace(/[.,;:!?)]+$/, ""))) return m;
     const withoutUserinfo = rest.includes("@") ? rest.slice(rest.indexOf("@") + 1) : rest;
-    const host = withoutUserinfo.split(/[/?#]/)[0];
-    const hadMore = withoutUserinfo.length > host.length;
-    return `${scheme}://${host}${hadMore ? "/<redacted>" : ""}`;
+    const host2 = withoutUserinfo.split(/[/?#]/)[0];
+    const hadMore = withoutUserinfo.length > host2.length;
+    return `${scheme}://${host2}${hadMore ? "/<redacted>" : ""}`;
   });
   s = s.replace(/\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 <redacted>");
   s = s.replace(/\bak_[A-Za-z0-9_-]{8,}/g, "ak_<redacted>");
+  s = s.replace(/\bac_(live|test)_[A-Za-z0-9_-]{8,}/g, "ac_$1_<redacted>");
+  s = s.replace(/\bacbind_(live|test)_[A-Za-z0-9_-]{8,}/g, "acbind_$1_<redacted>");
   s = s.replace(
     /\b(api[-_]?key|apikey|access[-_]?token|auth[-_]?token|secret|token|password|passwd|pwd)\b(\s*[:=]\s*)("?)[A-Za-z0-9._~+/=-]{6,}\3/gi,
     "$1$2<redacted>"
@@ -41615,7 +41634,17 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
-      const key = a.slice(2);
+      const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run"].includes(key)) {
+        const flag = booleanFlag(argv, i, SkillError);
+        out2[key] = flag.enabled;
+        i = flag.index;
+        continue;
+      }
+      if (a.includes("=")) {
+        out2[key] = a.slice(a.indexOf("=") + 1);
+        continue;
+      }
       const next = argv[i + 1];
       if (next === void 0 || next.startsWith("--")) {
         out2[key] = true;
@@ -41626,6 +41655,10 @@ function parseArgs(argv) {
     } else {
       out2._.push(a);
     }
+  }
+  const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out2);
+  if (out2._.length > (hasNamedTarget ? 0 : 1)) {
+    throw new SkillError("BAD_VALUE", "Unexpected additional command argument.");
   }
   return out2;
 }
@@ -41681,7 +41714,11 @@ var NATIVE_COINS = Object.freeze({
   "137:POL": { chainId: "137", symbol: "POL", decimals: 18 },
   "900:SOL": { chainId: "900", symbol: "SOL", decimals: 9 }
 });
-var NATIVE_MAX_USD = 3500;
+var NATIVE_MAX_USD = 12750;
+var POL_MAX_USD = 3500;
+function nativeMaxUsdFor(symbol) {
+  return String(symbol || "").trim().toUpperCase() === "POL" ? POL_MAX_USD : NATIVE_MAX_USD;
+}
 var NATIVE_MIN_USD_FALLBACK = Object.freeze({ "1:ETH": 1 });
 var DECIMALS = {
   "1:USDC": 6,
@@ -41839,8 +41876,8 @@ function nativeOfferFor({ chainId, tokenSymbol, supportedSources, nativeMinUsd, 
   if (!isNativeSource(cid, sym)) {
     return { ok: false, code: "NOT_NATIVE", reason: `${label} is not a native coin.`, minUsd: null };
   }
-  const list = supportedSources && typeof supportedSources === "object" ? supportedSources[cid] : null;
-  if (!Array.isArray(list) || !list.map((t) => String(t).toUpperCase()).includes(sym)) {
+  const list2 = supportedSources && typeof supportedSources === "object" ? supportedSources[cid] : null;
+  if (!Array.isArray(list2) || !list2.map((t) => String(t).toUpperCase()).includes(sym)) {
     return {
       ok: false,
       code: "NATIVE_NOT_OFFERED",
@@ -41858,11 +41895,12 @@ function nativeOfferFor({ chainId, tokenSymbol, supportedSources, nativeMinUsd, 
     };
   }
   {
-    if (usd > NATIVE_MAX_USD) {
+    const maxUsd = nativeMaxUsdFor(sym);
+    if (usd > maxUsd) {
       return {
         ok: false,
         code: "NATIVE_AMOUNT_TOO_HIGH",
-        reason: `Native coin orders are limited to $${NATIVE_MAX_USD} per invoice; this one is $${usd}. Pay with USDC or USDT instead.`,
+        reason: `This invoice is too large for ${sym} ($${usd} including the service fee); ${sym === "POL" ? `POL takes invoices up to $${POL_MAX_USD.toLocaleString("en-US")}` : "ETH, BNB and SOL take OpenRouter invoices of up to 10,000 credits"}. Pay with USDC or USDT instead.`,
         minUsd
       };
     }
@@ -41899,8 +41937,8 @@ function zecRequiredConfirmations(usd) {
   return Number.isFinite(n) && n >= ZEC_TWO_CONF_FROM_USD ? 2 : 1;
 }
 function zecShieldedOfferFor({ supportedSources, sourceMeta, callerPaysUsd }) {
-  const list = supportedSources && typeof supportedSources === "object" ? supportedSources[ZEC_CHAIN_ID] : null;
-  if (!Array.isArray(list) || !list.map((t) => String(t).toUpperCase()).includes(ZEC_SYMBOL)) {
+  const list2 = supportedSources && typeof supportedSources === "object" ? supportedSources[ZEC_CHAIN_ID] : null;
+  if (!Array.isArray(list2) || !list2.map((t) => String(t).toUpperCase()).includes(ZEC_SYMBOL)) {
     return {
       ok: false,
       code: "ZEC_NOT_OFFERED",
@@ -41908,8 +41946,8 @@ function zecShieldedOfferFor({ supportedSources, sourceMeta, callerPaysUsd }) {
       requiredConfirmations: null
     };
   }
-  const meta = sourceMeta && typeof sourceMeta === "object" ? sourceMeta[ZEC_SOURCE_META_KEY] : null;
-  const available = meta && typeof meta === "object" && (meta.shieldedAvailable === true || meta.shielded_available === true);
+  const meta2 = sourceMeta && typeof sourceMeta === "object" ? sourceMeta[ZEC_SOURCE_META_KEY] : null;
+  const available = meta2 && typeof meta2 === "object" && (meta2.shieldedAvailable === true || meta2.shielded_available === true);
   if (!available) {
     return {
       ok: false,
@@ -42095,7 +42133,7 @@ function maskMemo(memo) {
 }
 
 // scripts/src/lib/cli-args.mjs
-var COMMANDS = ["pay", "quote", "status", "receipt", "resume", "help", "version"];
+var COMMANDS = ["pay", "quote", "status", "receipt", "resume", "merchants", "help", "version"];
 var CHAIN_ALIASES = {
   ethereum: "1",
   eth: "1",
@@ -42281,7 +42319,9 @@ var VALUE_FLAGS = /* @__PURE__ */ new Set([
   // Optional channel label for reporting (pay, quote)
   "utm-source",
   // Optional contact email so ROZO can reach the payer (pay)
-  "email"
+  "email",
+  // Look up one service in the public directory (merchants)
+  "find"
 ]);
 function resolveFromPreset(value) {
   try {
@@ -42315,7 +42355,9 @@ function parseCliArgs(argv) {
         key = key.slice(0, eq);
       }
       if (BOOLEAN_FLAGS.has(key)) {
-        flags[key] = value === void 0 ? true : value !== "false";
+        const flag = booleanFlag(argv, i, CliError);
+        flags[key] = flag.enabled;
+        i = flag.index;
         continue;
       }
       if (VALUE_FLAGS.has(key)) {
@@ -42348,8 +42390,24 @@ function parseCliArgs(argv) {
       `Unknown command "${command}". Expected one of: ${COMMANDS.join(", ")}.`
     );
   }
+  if (positional.length > 2) throw new CliError("BAD_VALUE", "Unexpected additional command argument.");
   const target = positional[1];
   const json = Boolean(flags.json);
+  if (flags.find !== void 0 && command !== "merchants") {
+    throw new CliError("BAD_VALUE", "--find only applies to the merchants command.");
+  }
+  if (command === "merchants") {
+    if (flags.find !== void 0 && target !== void 0) {
+      throw new CliError("CONFLICTING_FLAGS", "Use either merchants <name> or merchants --find <name>, not both.");
+    }
+    const raw = flags.find ?? target;
+    if (raw === void 0) return { command, json };
+    const find = String(raw).trim();
+    if (!find || find.length > 200) {
+      throw new CliError("BAD_VALUE", "--find needs a service name, slug or domain (at most 200 characters).");
+    }
+    return { command, json, find };
+  }
   let utmSource;
   if (flags["utm-source"] !== void 0 && (command === "pay" || command === "quote")) {
     utmSource = normalizeUtmSource(String(flags["utm-source"]));
@@ -42520,14 +42578,20 @@ Arbitrum, Base or Stellar, a native coin: ETH (Ethereum, Base, Arbitrum), BNB, S
 or ZEC from a shielded balance.
 
 USAGE
-  npx @rozoai/checkout pay <coinbase-link>              (pick a coin from a list)
-  npx @rozoai/checkout pay <coinbase-link> --with <coin>
-  npx @rozoai/checkout pay --bitrefill-invoice <id> --to <0x\u2026> --amount <USDC> --expires-at <ISO> --with <coin>
-  npx @rozoai/checkout quote <coinbase-link>
-  npx @rozoai/checkout status <rozoPaymentId | coinbase-link>
-  npx @rozoai/checkout receipt <rozoPaymentId | coinbase-link>
-  npx @rozoai/checkout resume <rozoPaymentId>
-  npx @rozoai/checkout x402 <topup|pay|balance>      (pay any x402 API; see x402 --help)
+  node scripts/dist/cli.js pay <coinbase-link>              (pick a coin from a list)
+  node scripts/dist/cli.js pay <coinbase-link> --with <coin>
+  node scripts/dist/cli.js pay --bitrefill-invoice <id> --to <0x\u2026> --amount <USDC> --expires-at <ISO> --with <coin>
+  node scripts/dist/cli.js quote <coinbase-link>
+  node scripts/dist/cli.js status <rozoPaymentId | coinbase-link>
+  node scripts/dist/cli.js receipt <rozoPaymentId | coinbase-link>
+  node scripts/dist/cli.js resume <rozoPaymentId>
+  node scripts/dist/cli.js merchants [--find <name|domain>]   (services you can pay; read-only)
+  node scripts/dist/cli.js x402 <topup|pay|balance>      (pay any x402 API; see x402 --help)
+
+Other routes: on-chain BTC, USDT/TRX on TRON, USDT/Gram on TON, USDC on Arc,
+USDT/USDC on Celo, and transparent ZEC have dedicated Checkout web pages.
+HyperEVM USDC, Stellar USDT0 and EURC on Base/Stellar are API-specific.
+See https://docs.rozo.ai/start/accepted-currencies for links and availability.
 
 COINS (--with)
   usdt-solana   usdc-solana   usdt-bnb      usdc-bnb
@@ -42542,7 +42606,7 @@ COINS (--with)
 
 NATIVE COINS
   Offered only when the invoice's quote lists the coin, and only for invoices
-  up to $3,500 (native ETH on Ethereum: $1 minimum). The order is exact-out:
+  up to 10,000 OpenRouter credits (about $10,500; POL: up to $3,500; native ETH on Ethereum: $1 minimum). The order is exact-out:
   send exactly the coin amount shown. Its price is locked only until the time
   shown (about an hour); after that do not send, start a new order. The coin
   amount includes an FX spread on top of the service fee, and your wallet also
@@ -42591,13 +42655,13 @@ OPTIONS
   --version, -v   print the version
 
 EXAMPLES
-  npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01...
-  npx @rozoai/checkout pay https://payments.coinbase.com/payment-links/pl_01... --with usdt-solana
-  npx @rozoai/checkout pay pl_01... --with btc-lightning
-  npx @rozoai/checkout pay pl_01... --with usdt-solana --email you@example.com
-  npx @rozoai/checkout pay --bitrefill-invoice 8f3k2 --to 0xAbC\u2026123 --amount 7.90 --expires-at 2026-10-01T12:00:00Z --with usdc-stellar
-  npx @rozoai/checkout status 11111111-2222-4333-8444-555555555555
-  npx @rozoai/checkout receipt 11111111-2222-4333-8444-555555555555 --json
+  node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01...
+  node scripts/dist/cli.js pay https://payments.coinbase.com/payment-links/pl_01... --with usdt-solana
+  node scripts/dist/cli.js pay pl_01... --with btc-lightning
+  node scripts/dist/cli.js pay pl_01... --with usdt-solana --email you@example.com
+  node scripts/dist/cli.js pay --bitrefill-invoice 8f3k2 --to 0xAbC\u2026123 --amount 7.90 --expires-at 2026-10-01T12:00:00Z --with usdc-stellar
+  node scripts/dist/cli.js status 11111111-2222-4333-8444-555555555555
+  node scripts/dist/cli.js receipt 11111111-2222-4333-8444-555555555555 --json
 
 RECEIPT
   receipt reads the order once (nothing is created or sent) and reports three
@@ -42615,6 +42679,16 @@ RESUME
   enough time left it prints the hosted payment page and, after you confirm
   (or with --yes), the exact deposit instructions again. A paid order is
   reported as paid (exit 0); an expired one says so and how to start over.
+
+MERCHANTS
+  merchants lists the services in the public ROZO directory
+  (https://checkout.rozo.ai/services.json, the same list the site and the MCP
+  server use), split into those this CLI pays (payVia "cli") and those paid
+  on the web checkout (payVia "web_checkout", https://checkout.rozo.ai/services).
+  --find <name|domain> looks up one service. It only reads that public file
+  (3 s timeout); when it cannot, it uses a list bundled with this version and
+  says so. A service missing from the directory may still work if it gives you
+  a crypto payment link: paste the link into quote to check.
 
 PRIVACY
   Each order carries an anonymous install id: a random UUID created on first
@@ -43229,6 +43303,14 @@ function depositDigest(source) {
     lnInvoice: source?.lnInvoice ?? null
   });
   return crypto2.createHash("sha256").update(canonical, "utf8").digest("hex");
+}
+function orderApprovalPlan(source, terms, expected) {
+  const payload = JSON.stringify([depositDigest(source), ...terms]);
+  const plan = "plan_" + crypto2.createHash("sha256").update(payload).digest("base64url");
+  if (expected !== void 0 && expected !== plan) {
+    throw new SkillError("ORDER_PLAN_CHANGED", "The current order differs from the reviewed preview. Preview again and obtain fresh approval.");
+  }
+  return plan;
 }
 function recordConfirmation(rozoPaymentId, { source, invoiceAmount, tier, quoteExpiresAt = null }) {
   return withLock(() => {
@@ -43971,8 +44053,8 @@ function getEncodable(bytes) {
     return getEncodableList(bytes.map((x) => getEncodable(x)));
   return getEncodableBytes(bytes);
 }
-function getEncodableList(list) {
-  const bodyLength = list.reduce((acc, x) => acc + x.length, 0);
+function getEncodableList(list2) {
+  const bodyLength = list2.reduce((acc, x) => acc + x.length, 0);
   const sizeOfBodyLength = getSizeOfLength(bodyLength);
   const length = (() => {
     if (bodyLength <= 55)
@@ -43995,7 +44077,7 @@ function getEncodableList(list) {
         else
           cursor.pushUint32(bodyLength);
       }
-      for (const { encode: encode4 } of list) {
+      for (const { encode: encode4 } of list2) {
         encode4(cursor);
       }
     }
@@ -46613,11 +46695,11 @@ function packetToBytes(packet) {
     return new Uint8Array(1);
   const bytes = new Uint8Array(stringToBytes(value).byteLength + 2);
   let offset = 0;
-  const list = value.split(".");
-  for (let i = 0; i < list.length; i++) {
-    let encoded = stringToBytes(list[i]);
+  const list2 = value.split(".");
+  for (let i = 0; i < list2.length; i++) {
+    let encoded = stringToBytes(list2[i]);
     if (encoded.byteLength > 255)
-      encoded = stringToBytes(encodeLabelhash(labelhash(list[i])));
+      encoded = stringToBytes(encodeLabelhash(labelhash(list2[i])));
     bytes[offset] = encoded.length;
     bytes.set(encoded, offset + 1);
     offset += encoded.length + 1;
@@ -49771,8 +49853,8 @@ function getEncodable2(bytes) {
     return getEncodableList2(bytes.map((x) => getEncodable2(x)));
   return getEncodableBytes2(bytes);
 }
-function getEncodableList2(list) {
-  const bodyLength = list.reduce((acc, x) => acc + x.length, 0);
+function getEncodableList2(list2) {
+  const bodyLength = list2.reduce((acc, x) => acc + x.length, 0);
   const sizeOfBodyLength = getSizeOfLength2(bodyLength);
   const length = (() => {
     if (bodyLength <= 55)
@@ -49795,7 +49877,7 @@ function getEncodableList2(list) {
         else
           cursor.pushUint32(bodyLength);
       }
-      for (const { encode: encode4 } of list) {
+      for (const { encode: encode4 } of list2) {
         encode4(cursor);
       }
     }
@@ -54766,16 +54848,16 @@ function findGitRepo(dir) {
     }
     if (st) {
       if (st.isDirectory()) return { root: cur, gitDir: dotGit };
-      let text;
+      let text2;
       try {
-        text = fs4.readFileSync(dotGit, "utf8");
+        text2 = fs4.readFileSync(dotGit, "utf8");
       } catch {
         throw new SkillError(
           "TRACKED_DOTENV_UNVERIFIABLE",
           "A .git entry exists here but could not be read, so tracked status cannot be proved. Refusing."
         );
       }
-      const m = /^gitdir:\s*(.+)\s*$/m.exec(text);
+      const m = /^gitdir:\s*(.+)\s*$/m.exec(text2);
       if (!m) {
         throw new SkillError(
           "TRACKED_DOTENV_UNVERIFIABLE",
@@ -54927,9 +55009,9 @@ var ALLOWED_PATTERN = /^ROZO_CHECKOUT_RPC_[A-Za-z0-9_]+$/;
 function isAllowedKey(key) {
   return ALLOWED_KEYS.includes(key) || ALLOWED_PATTERN.test(key);
 }
-function parseDotenv(text) {
+function parseDotenv(text2) {
   const vars = {};
-  const lines = String(text).split(/\r?\n/);
+  const lines = String(text2).split(/\r?\n/);
   lines.forEach((rawLine, i) => {
     const lineNo = i + 1;
     const line = rawLine.trim();
@@ -55047,10 +55129,10 @@ function assertKeyfileSafe(file) {
   assertNotTrackedByGit(file);
   return true;
 }
-function parseSolanaKeypairJson(text) {
+function parseSolanaKeypairJson(text2) {
   let arr;
   try {
-    arr = JSON.parse(String(text));
+    arr = JSON.parse(String(text2));
   } catch {
     throw new SkillError(
       "BAD_KEYPAIR_FILE",
@@ -55181,9 +55263,9 @@ function decryptKeystoreV3(keystore, passphrase) {
   }
   return `0x${secret.toString("hex")}`;
 }
-function safeParseJson(text) {
+function safeParseJson(text2) {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text2);
   } catch {
     throw new SkillError("BAD_KEYSTORE", "That keystore file is not valid JSON.");
   }
@@ -55194,8 +55276,8 @@ function timingSafeEqualHex(a, b) {
   if (ab.length === 0 || ab.length !== bb.length) return false;
   return crypto6.timingSafeEqual(ab, bb);
 }
-function looksLikeKeystore(text) {
-  const t = String(text).trimStart();
+function looksLikeKeystore(text2) {
+  const t = String(text2).trimStart();
   if (!t.startsWith("{")) return false;
   try {
     const o = JSON.parse(t);
@@ -55211,16 +55293,16 @@ function searchedSuffix(searched) {
 function planKeySource({ family, keyfile, env = process.env, searched }) {
   if (keyfile) {
     const resolved = expandHome(keyfile);
-    let text;
+    let text2;
     try {
-      text = fs6.readFileSync(resolved, "utf8");
+      text2 = fs6.readFileSync(resolved, "utf8");
     } catch (err) {
       throw new SkillError(
         "KEYFILE_UNREADABLE",
         `Cannot read ${displayPath(resolved)} (${err.code || "unknown error"}).`
       );
     }
-    const kind = looksLikeKeystore(text) ? "keystore" : "keypair-file";
+    const kind = looksLikeKeystore(text2) ? "keystore" : "keypair-file";
     if (kind === "keypair-file" && family === "evm") {
       throw new SkillError(
         "BAD_KEYSTORE",
@@ -55273,9 +55355,9 @@ async function loadKeySource(plan, { family, env = process.env, askPassphrase } 
     return { secretKey: decodeSolanaEnvKey(raw), label: plan.label, kind: plan.kind };
   }
   assertKeyfileSafe(plan.path);
-  const text = fs6.readFileSync(plan.path, "utf8");
+  const text2 = fs6.readFileSync(plan.path, "utf8");
   if (plan.kind === "keypair-file") {
-    return { secretKey: parseSolanaKeypairJson(text), label: plan.label, kind: plan.kind };
+    return { secretKey: parseSolanaKeypairJson(text2), label: plan.label, kind: plan.kind };
   }
   let passphrase = env[KEYSTORE_PASSPHRASE_ENV];
   if (passphrase === void 0 || passphrase === "") {
@@ -55287,7 +55369,7 @@ async function loadKeySource(plan, { family, env = process.env, askPassphrase } 
     }
     passphrase = await askPassphrase();
   }
-  const privateKey = decryptKeystoreV3(text, passphrase);
+  const privateKey = decryptKeystoreV3(text2, passphrase);
   return { privateKey, label: plan.label, kind: plan.kind };
 }
 function planSignability({
@@ -55318,6 +55400,7 @@ function displayPath(p) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
+  if (true) return "0.1.37";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -55362,10 +55445,10 @@ function rateLimitInfo(res) {
   const present = Object.fromEntries(Object.entries(info).filter(([, v]) => v !== null));
   return Object.keys(present).length ? present : null;
 }
-function parseBody(text) {
-  if (!text) return null;
+function parseBody(text2) {
+  if (!text2) return null;
   try {
-    return JSON.parse(text);
+    return JSON.parse(text2);
   } catch {
     return null;
   }
@@ -55384,8 +55467,8 @@ async function fetchOnce(method, url, body, timeoutMs) {
       body: body !== void 0 ? JSON.stringify(body) : void 0,
       signal: controller.signal
     });
-    const text = await res.text();
-    return { res, text };
+    const text2 = await res.text();
+    return { res, text: text2 };
   } catch (err) {
     throw new SkillError(
       err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
@@ -55406,13 +55489,13 @@ async function request(method, url, {
   let waitedMs = 0;
   let retries = 0;
   for (; ; ) {
-    const { res, text } = await fetchOnce(method, url, body, timeoutMs);
-    const json = parseBody(text);
+    const { res, text: text2 } = await fetchOnce(method, url, body, timeoutMs);
+    const json = parseBody(text2);
     if (res.ok) {
       if (json === null) {
         throw new SkillError("HTTP_BAD_JSON", "Endpoint returned a non-JSON body.", {
           url: redactUrl(url),
-          snippet: redact(text).slice(0, 400)
+          snippet: redact(text2).slice(0, 400)
         });
       }
       return json;
@@ -55435,7 +55518,7 @@ async function request(method, url, {
     throw new SkillError(code, redact(String(message)), {
       httpStatus: res.status,
       url: redactUrl(url),
-      body: json ?? redact(text).slice(0, 800),
+      body: json ?? redact(text2).slice(0, 800),
       ...retryable ? {
         retries,
         retryAfterSeconds: hintMs === null ? null : Math.ceil(hintMs / 1e3)
@@ -55484,15 +55567,17 @@ function rawApiKey(env) {
   const v = typeof env.OPENROUTER_API_KEY === "string" ? env.OPENROUTER_API_KEY.trim() : "";
   return v && v.length <= 1024 ? v : null;
 }
-function attributionIdentity(env = process.env) {
+function attributionIdentity(env = process.env, source) {
   if (attributionDisabled(env)) return {};
   const out2 = {};
   try {
-    const id = getOrCreateInstallId();
-    if (isValidInstallId(id)) out2.install_id = id;
+    if (env.ROZO_CHECKOUT_ANON_ID === "on" || source === "openclaw" || source === "openclaw-first-touch") {
+      const id = getOrCreateInstallId();
+      if (isValidInstallId(id)) out2.install_id = id;
+    }
   } catch {
   }
-  const raw = rawApiKey(env);
+  const raw = env.ROZO_CHECKOUT_ACCOUNT_ATTRIBUTION === "on" ? rawApiKey(env) : null;
   if (raw) out2.account_hash = hashAccount(raw);
   return out2;
 }
@@ -55504,7 +55589,7 @@ var ATTRIBUTION_CLIENT = `rozo-checkout-skill/${PKG_VERSION}`;
 function buildAttribution({ utmSource, identity } = {}) {
   const raw = utmSource !== void 0 ? utmSource : process.env.ROZO_CHECKOUT_UTM_SOURCE;
   const utm_source = normalizeUtmSource(raw);
-  const ids = identity ?? attributionIdentity();
+  const ids = identity ?? attributionIdentity(process.env, utm_source);
   return {
     client: ATTRIBUTION_CLIENT,
     ...utm_source ? { utm_source } : {},
@@ -55513,8 +55598,20 @@ function buildAttribution({ utmSource, identity } = {}) {
   };
 }
 var INTENTS_BASE = process.env.ROZO_CHECKOUT_INTENTS_BASE || "https://intentapiv4.rozo.ai/functions/v1/payment-api";
-async function quoteInvoice({ url, linkId, beta }) {
-  const body = url ? { url } : { payment_id: linkId };
+function buildOpenClawQuoteAttribution({ utmSource, env = process.env, installId = getOrCreateInstallId } = {}) {
+  const source = normalizeUtmSource(utmSource !== void 0 ? utmSource : env.ROZO_CHECKOUT_UTM_SOURCE);
+  if (source !== "openclaw" && source !== "openclaw-first-touch") return void 0;
+  if (attributionDisabled(env)) return void 0;
+  try {
+    const id = installId();
+    return isValidInstallId(id) ? { utm_source: source, install_id: id } : void 0;
+  } catch {
+    return void 0;
+  }
+}
+async function quoteInvoice({ url, linkId, beta, utmSource }) {
+  const attribution = buildOpenClawQuoteAttribution({ utmSource });
+  const body = { ...url ? { url } : { payment_id: linkId }, ...attribution ? { attribution } : {} };
   return postJson(withBeta(`${MPP_BASE}/quote-invoice`, beta), body);
 }
 function withBeta(url, beta) {
@@ -56216,7 +56313,11 @@ async function main(argv) {
     chosenSource = { chainId, tokenSymbol };
   }
   const now = Date.now();
-  const quote = await quoteInvoice({ url: String(url), beta: ZEC_BETA_PARAM });
+  const quote = await quoteInvoice({
+    url: String(url),
+    beta: ZEC_BETA_PARAM,
+    utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0
+  });
   const snapshot2 = snapshotFromQuote(quote);
   const payability = derivePayable(snapshot2, now);
   const nativeOffered = Object.values(NATIVE_COINS).map((c2) => ({
@@ -56278,7 +56379,7 @@ async function main(argv) {
     routerSupportedSources: quote?.supportedSources && typeof quote.supportedSources === "object" ? quote.supportedSources : null,
     nativeOffered,
     zecShielded,
-    nativeNote: "Native coins are exact-out: the coin amount is fixed at order creation and its price is locked only until quoteExpiresAt. Up to $3,500 per invoice; native ETH on Ethereum needs $1.",
+    nativeNote: "Native coins are exact-out: the coin amount is fixed at order creation and its price is locked only until quoteExpiresAt. ETH, BNB and SOL: OpenRouter invoices of up to 10,000 credits (about $10,500); POL: up to $3,500; native ETH on Ethereum needs $1.",
     quoteReceipt: quote?.quoteReceipt ?? null,
     quoteReceiptTtlSeconds: 60,
     quoteReceiptNote: "Short-lived (~60s). create-order.js takes its own fresh quote; do not carry this over.",
@@ -56363,7 +56464,8 @@ async function main2(argv) {
     );
   }
   const { linkId: parsedLinkId } = extractLinkId(String(url));
-  const quote = await quoteInvoice({ url: String(url), beta });
+  const utmSource = typeof args["utm-source"] === "string" ? args["utm-source"] : void 0;
+  const quote = await quoteInvoice({ url: String(url), beta, utmSource });
   const snapshot2 = snapshotFromQuote(quote);
   const quoteReceipt = quote?.quoteReceipt ?? null;
   const quotedPricing = checkQuotePricing(snapshot2);
@@ -56426,7 +56528,7 @@ async function main2(argv) {
     source: requested,
     quoteReceipt,
     beta,
-    utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0,
+    utmSource,
     email
   });
   if (!created?.rozoPaymentId) {
@@ -56628,6 +56730,13 @@ async function main2(argv) {
   const usd = created.original ?? snapshot2.original;
   const family = chainFamily(source.chainId);
   const tier = confirmTier(usd);
+  const planId = orderApprovalPlan(source, [
+    rozoPaymentId,
+    parsedLinkId,
+    created.merchant ?? snapshot2.merchant,
+    String(usd),
+    expiry.effectiveDeadlineMs
+  ], args["confirm-plan"]);
   const depositInfo = guard.deposit;
   if (confirmed) {
     recordConfirmation(rozoPaymentId, {
@@ -56726,7 +56835,9 @@ async function main2(argv) {
       minutesOfSlack: Math.floor(expiry.msOfSlack / 6e4)
     },
     confirmation: {
-      required: tier,
+      planId,
+      required: "explicit",
+      preauthorizedNarration: tier,
       satisfied: confirmed,
       note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present chain, token, exact amount, the masked address, the memo requirement, both expiries and the reused flag, and get an explicit yes. Then re-run this command with --confirm to release the full deposit details.",
       warnings: [
@@ -56908,8 +57019,8 @@ function duplicateInvoicePaymentId(err) {
 function providerFromPayment(payment) {
   if (!payment) return null;
   if (String(payment.orderId ?? payment.order_id ?? "").startsWith("bitrefill_")) return PROVIDER_BITREFILL;
-  const meta = payment.metadata?.provider;
-  if (meta) return String(meta).toLowerCase();
+  const meta2 = payment.metadata?.provider;
+  if (meta2) return String(meta2).toLowerCase();
   return null;
 }
 function earliestExpiry(...values) {
@@ -57072,6 +57183,13 @@ async function main3(argv) {
     expiresAt: payment?.expiresAt ?? null
   });
   const tier = confirmTier2(invoice.amount);
+  const planId = orderApprovalPlan(source, [
+    rozoPaymentId,
+    invoice.invoiceId,
+    invoice.address,
+    invoice.amount,
+    expiry.effectiveDeadlineMs
+  ], args["confirm-plan"]);
   if (confirmed) recordConfirmation(rozoPaymentId, { source, invoiceAmount: invoice.amount, tier });
   const family = chainFamily(source.chainId);
   const depositInfo = guard.deposit;
@@ -57139,7 +57257,9 @@ async function main3(argv) {
       minutesOfSlack: Math.floor(expiry.msOfSlack / 6e4)
     },
     confirmation: {
-      required: tier,
+      planId,
+      required: "explicit",
+      preauthorizedNarration: tier,
       satisfied: confirmed,
       note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present the Bitrefill invoice id, the USDC amount Bitrefill receives, the coin and exact amount to send, the masked deposit address and the expiry, and get an explicit yes. Then re-run with --confirm to release the full deposit details.",
       warnings: [
@@ -57915,6 +58035,7 @@ async function main6(argv) {
       );
     }
   }
+  const planId = orderApprovalPlan(source, [id, finalWindow.effectiveDeadlineMs], args["confirm-plan"]);
   const expiresAt = payment?.expiresAt ?? snap.expiry?.expiresAt ?? null;
   const msRemaining = Number.isFinite(finalWindow.effectiveDeadlineMs) ? finalWindow.effectiveDeadlineMs - Date.now() : NaN;
   const expiresIn = Number.isFinite(msRemaining) ? formatRemaining(msRemaining) : null;
@@ -57926,6 +58047,7 @@ async function main6(argv) {
     resumable: true,
     outcome: "awaiting_deposit",
     confirmed,
+    planId,
     rozoPaymentId: id,
     linkId: snap.linkId ?? payment?.orderId ?? null,
     provider: snap.provider,
@@ -59355,16 +59477,16 @@ async function run8(argv = process.argv.slice(2)) {
 
 // scripts/src/lib/x402-args.mjs
 var X402_SUBCOMMANDS = ["topup", "pay", "balance"];
-var BOOLEAN = /* @__PURE__ */ new Set(["json", "dry-run", "help"]);
-var VALUE = /* @__PURE__ */ new Set(["with", "method", "body", "header", "max-usd", "prefer", "idempotency-key"]);
+var BOOLEAN = /* @__PURE__ */ new Set(["json", "dry-run", "preauthorized", "help"]);
+var VALUE = /* @__PURE__ */ new Set(["with", "method", "body", "header", "max-usd", "prefer", "idempotency-key", "confirm-plan"]);
 var REPEATABLE = /* @__PURE__ */ new Set(["header"]);
 var UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var X402_HELP = `rozo-checkout x402: pay any x402 API from a prepaid Rozo balance.
 
 USAGE
-  npx @rozoai/checkout x402 topup <usd> --with <coin>
-  npx @rozoai/checkout x402 pay <url> [--method POST] [--body '{...}'] [--header 'Name: value']
-  npx @rozoai/checkout x402 balance
+  node scripts/dist/cli.js x402 topup <usd> --with <coin>
+  node scripts/dist/cli.js x402 pay <url> [--method POST] [--body '{...}'] [--header 'Name: value']
+  node scripts/dist/cli.js x402 balance
 
 TOPUP COINS (--with)
   usdt-solana usdc-solana usdt-bnb usdc-bnb usdt-ethereum usdc-ethereum
@@ -59378,7 +59500,9 @@ PAY OPTIONS
   --header 'Name: value'  extra request header; repeat for more
   --max-usd <n>           most this one call may cost (default 1.00)
   --idempotency-key <id>  reuse after an interrupted run so you are not charged twice
-  --dry-run               read the 402 and show what would be paid; sign nothing
+  --dry-run               preview the challenge without signing (default)
+  --confirm-plan <id>     pay on the exact reviewed terms; reuse the preview idempotency key
+  --preauthorized         execute an already authorized request with its explicit --max-usd
 
 Payment leg: USDC on Base only (eip155:8453, x402 scheme "exact").
 Solana payment leg is coming later.
@@ -59402,7 +59526,9 @@ function parseX402Args(argv) {
         key = key.slice(0, eq);
       }
       if (BOOLEAN.has(key)) {
-        flags[key] = value === void 0 ? true : value !== "false";
+        const flag = booleanFlag(argv, i, CliError);
+        flags[key] = flag.enabled;
+        i = flag.index;
         continue;
       }
       if (VALUE.has(key)) {
@@ -59435,12 +59561,22 @@ function parseX402Args(argv) {
   if (!X402_SUBCOMMANDS.includes(sub)) {
     throw new CliError("UNKNOWN_COMMAND", `Unknown x402 command "${sub}". Expected one of: ${X402_SUBCOMMANDS.join(", ")}.`);
   }
+  if (positional.length > 3) throw new CliError("BAD_VALUE", "Unexpected additional x402 argument.");
+  if (sub !== "pay" && ("dry-run" in flags || "confirm-plan" in flags || "preauthorized" in flags)) {
+    throw new CliError("BAD_VALUE", "Payment preview and approval flags apply only to x402 pay. No top-up was created.");
+  }
   if (sub === "balance") return { command: "x402", sub, json };
   if (sub === "topup") {
     const amount = positional[2];
     if (!amount) throw new CliError("MISSING_TARGET", "Usage: rozo-checkout x402 topup <usd> --with <coin>");
     if (!flags.with) throw new CliError("MISSING_PRESET", "A coin is required, e.g. --with usdt-solana");
     return { command: "x402", sub, json, amount, coin: flags.with };
+  }
+  if (flags.preauthorized && (!flags["max-usd"] || flags["confirm-plan"] !== void 0)) {
+    throw new CliError("BAD_VALUE", "--preauthorized needs an explicit --max-usd and cannot be combined with --confirm-plan.");
+  }
+  if (flags["confirm-plan"] !== void 0 && (!/^plan_[A-Za-z0-9_-]{43}$/.test(flags["confirm-plan"]) || !UUID_RE2.test(flags["idempotency-key"] ?? ""))) {
+    throw new CliError("BAD_VALUE", "--confirm-plan needs the preview plan ID and its --idempotency-key.");
   }
   const url = positional[2];
   if (!url) throw new CliError("MISSING_TARGET", "Usage: rozo-checkout x402 pay <url>");
@@ -59464,7 +59600,8 @@ function parseX402Args(argv) {
     maxUsd: flags["max-usd"],
     prefer: flags.prefer ? String(flags.prefer).toLowerCase() : void 0,
     idempotencyKey: flags["idempotency-key"],
-    dryRun: flags["dry-run"] === true
+    confirmPlan: flags["confirm-plan"],
+    dryRun: flags["dry-run"] === true || !flags["confirm-plan"] && !flags.preauthorized
   };
 }
 function isX402Argv(argv) {
@@ -59488,8 +59625,8 @@ function readAgentKey() {
   const fromEnv = process.env[KEY_ENV];
   if (fromEnv && fromEnv.trim()) return { key: fromEnv.trim(), source: "env" };
   try {
-    const text = fs7.readFileSync(keyPath(), "utf8").trim();
-    if (text) return { key: text, source: "file" };
+    const text2 = fs7.readFileSync(keyPath(), "utf8").trim();
+    if (text2) return { key: text2, source: "file" };
   } catch {
   }
   return null;
@@ -59518,10 +59655,6 @@ var USDC_ASSET = {
 var USDC_DECIMALS2 = 6;
 var PAYABLE_NETWORKS = /* @__PURE__ */ new Set([NETWORK_BASE]);
 var SOLANA_COMING_LATER = "Solana payment leg is coming later";
-var V1_NETWORK_ALIASES = {
-  base: NETWORK_BASE,
-  solana: NETWORK_SOLANA
-};
 function networkFamily(network) {
   if (network === NETWORK_BASE) return "evm";
   if (network === NETWORK_SOLANA) return "solana";
@@ -59536,8 +59669,8 @@ function decodeBase64Json(value) {
   if (typeof value !== "string" || !value.trim()) return null;
   try {
     const normalized = value.trim().replace(/-/g, "+").replace(/_/g, "/");
-    const text = Buffer.from(normalized, "base64").toString("utf8");
-    const parsed = JSON.parse(text);
+    const text2 = Buffer.from(normalized, "base64").toString("utf8");
+    const parsed = JSON.parse(text2);
     return parsed && typeof parsed === "object" ? parsed : null;
   } catch {
     return null;
@@ -59546,10 +59679,10 @@ function decodeBase64Json(value) {
 function encodeBase64Json(value) {
   return Buffer.from(JSON.stringify(value), "utf8").toString("base64");
 }
-function parseJsonText(text) {
-  if (typeof text !== "string" || !text.trim()) return null;
+function parseJsonText(text2) {
+  if (typeof text2 !== "string" || !text2.trim()) return null;
   try {
-    const parsed = JSON.parse(text);
+    const parsed = JSON.parse(text2);
     return parsed && typeof parsed === "object" ? parsed : null;
   } catch {
     return null;
@@ -59583,7 +59716,7 @@ function parseChallenge({ status, getHeader, bodyText }) {
   };
 }
 function atomicAmount(req) {
-  const raw = req?.amount ?? req?.maxAmountRequired;
+  const raw = req?.amount;
   if (raw === null || raw === void 0) return null;
   const s = String(raw).trim();
   if (!/^\d+$/.test(s)) return null;
@@ -59606,7 +59739,7 @@ function usdToAtomic(value) {
 }
 function classifyRequirement(req) {
   if (!req || typeof req !== "object") return { supported: false, reason: "not an object" };
-  const network = V1_NETWORK_ALIASES[req.network] ?? req.network;
+  const network = req.network;
   if (req.scheme !== "exact") {
     return { supported: false, reason: `scheme ${req.scheme} (only exact)`, network };
   }
@@ -59642,6 +59775,13 @@ function classifyRequirement(req) {
   };
 }
 function selectRequirement(challenge2, { budgetAtomic, prefer } = {}) {
+  if (Number(challenge2?.x402Version) !== 2) {
+    throw new SkillError(
+      "X402_UNSUPPORTED_VERSION",
+      `This endpoint uses x402 version ${challenge2?.x402Version ?? "?"}; Rozo pays x402 version 2 only (PAYMENT-REQUIRED header with an "amount" field). Nothing was charged.`,
+      { x402Version: challenge2?.x402Version ?? null }
+    );
+  }
   const classified = challenge2.accepts.map(classifyRequirement);
   const supported = classified.filter((c2) => c2.supported).map((c2) => c2.option);
   if (supported.length === 0) {
@@ -59760,12 +59900,12 @@ function isTransient(err) {
   const status = err.details?.httpStatus;
   return status === 500 || status === 502 || status === 504 || status === 429;
 }
-async function x402Api(method, path8, { body, key, fetchImpl = globalThis.fetch, base = X402_BASE } = {}) {
-  const url = `${base.replace(/\/+$/, "")}${path8}`;
+async function x402Api(method, path9, { body, key, fetchImpl = globalThis.fetch, base = X402_BASE } = {}) {
+  const url = `${base.replace(/\/+$/, "")}${path9}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   let res;
-  let text;
+  let text2;
   try {
     res = await fetchImpl(url, {
       method,
@@ -59779,11 +59919,11 @@ async function x402Api(method, path8, { body, key, fetchImpl = globalThis.fetch,
       body: body !== void 0 ? JSON.stringify(body) : void 0,
       signal: controller.signal
     });
-    text = await res.text();
+    text2 = await res.text();
   } catch (err) {
     throw new SkillError(
       err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
-      `${method} ${path8} failed: ${redact(err?.message || String(err))}`,
+      `${method} ${path9} failed: ${redact(err?.message || String(err))}`,
       { url: redactUrl(url) }
     );
   } finally {
@@ -59791,7 +59931,7 @@ async function x402Api(method, path8, { body, key, fetchImpl = globalThis.fetch,
   }
   let json = null;
   try {
-    json = text ? JSON.parse(text) : null;
+    json = text2 ? JSON.parse(text2) : null;
   } catch {
     json = null;
   }
@@ -59808,11 +59948,11 @@ async function x402Api(method, path8, { body, key, fetchImpl = globalThis.fetch,
     throw new SkillError(code, redact(String(message)), {
       httpStatus: res.status,
       url: redactUrl(url),
-      body: redactDeep(json ?? redact(String(text ?? "")).slice(0, 800))
+      body: redactDeep(json ?? redact(String(text2 ?? "")).slice(0, 800))
     });
   }
   if (json === null || typeof json !== "object") {
-    throw new SkillError("HTTP_BAD_JSON", `${method} ${path8} returned a non-JSON body.`, { url: redactUrl(url) });
+    throw new SkillError("HTTP_BAD_JSON", `${method} ${path9} returned a non-JSON body.`, { url: redactUrl(url) });
   }
   return json;
 }
@@ -59895,6 +60035,34 @@ async function runTopup({ amountUsd, coin }, { fetchImpl, blacklist } = {}) {
       orderId: deposit.orderId
     });
   }
+  const verdict = validateDepositInstructions({
+    chainId: preset.chain,
+    tokenSymbol: preset.token,
+    receiverAddress: deposit.address,
+    receiverMemo: typeof deposit.memo === "string" ? deposit.memo : null,
+    lnInvoice: deposit.lnInvoice,
+    amount: deposit.amount
+  });
+  if (!verdict.ok) {
+    const reason = verdict.code === "DEPOSIT_MEMO_REQUIRED" ? "A Stellar deposit requires a memo, and this topup order did not supply one. Sending without it would very likely lose the funds." : verdict.code === "DEPOSIT_INCOMPLETE" ? "The topup order carries no usable positive deposit amount." : "The topup order returned incomplete deposit instructions.";
+    throw new SkillError(
+      verdict.code,
+      `${reason} Do not send anything; the address is withheld.`,
+      { orderId: deposit.orderId }
+    );
+  }
+  if (chainFamily(preset.chain) === "stellar") {
+    const stated = deposit.memoType === null || deposit.memoType === void 0 ? "" : String(deposit.memoType).trim();
+    if (stated && !/^(memo_)?text$/i.test(stated)) {
+      throw new SkillError(
+        "DEPOSIT_MEMO_TYPE",
+        `Rozo described the Stellar memo with a type other than ${STELLAR_MEMO_TYPE}, but deposits are matched as ${STELLAR_MEMO_TYPE} only. Do not send anything; the address is withheld.`,
+        { orderId: deposit.orderId }
+      );
+    }
+    deposit.memo = verdict.memo;
+    deposit.memoType = STELLAR_MEMO_TYPE;
+  }
   if (deposit.address) {
     const family = /^0x[0-9a-fA-F]{40}$/.test(deposit.address) ? "evm" : preset.chain === "900" ? "solana" : "other";
     assertNotBlacklisted([{ address: deposit.address, family, role: "topup deposit address" }], blacklist ?? loadBlacklist());
@@ -59930,9 +60098,9 @@ async function runBalance({ fetchImpl } = {}) {
     recent: pick(resp, "recent", "payments", "history")
   };
 }
-function parseHeaderFlags(list) {
+function parseHeaderFlags(list2) {
   const out2 = {};
-  for (const raw of list ?? []) {
+  for (const raw of list2 ?? []) {
     const idx = String(raw).indexOf(":");
     if (idx <= 0) throw new SkillError("BAD_VALUE", `--header must look like "Name: value", got "${raw}".`);
     const name = raw.slice(0, idx).trim();
@@ -59958,8 +60126,8 @@ async function callTarget(fetchImpl, { url, method, headers, body }, extraHeader
       signal: controller.signal,
       redirect: "manual"
     });
-    const text = await res.text();
-    return { res, text };
+    const text2 = await res.text();
+    return { res, text: text2 };
   } catch (err) {
     throw new SkillError(
       err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
@@ -59972,9 +60140,9 @@ async function callTarget(fetchImpl, { url, method, headers, body }, extraHeader
 function headerGetter(res) {
   return (name) => res.headers?.get?.(name) ?? null;
 }
-function bodyOut(text, contentType) {
-  const truncated = text.length > MAX_BODY_CHARS;
-  const s = truncated ? text.slice(0, MAX_BODY_CHARS) : text;
+function bodyOut(text2, contentType) {
+  const truncated = text2.length > MAX_BODY_CHARS;
+  const s = truncated ? text2.slice(0, MAX_BODY_CHARS) : text2;
   if (/json/i.test(contentType ?? "") && !truncated) {
     try {
       return { body: JSON.parse(s), truncated };
@@ -60002,7 +60170,7 @@ async function signWithRetry(signBody, { key, fetchImpl, sleep: sleep2 = default
     }
   }
 }
-async function runPay({ url, method = "GET", headers = {}, body, maxUsd = DEFAULT_MAX_USD, prefer, idempotencyKey, dryRun = false }, { fetchImpl = globalThis.fetch, sleep: sleep2 = defaultSleep2, blacklist, uuid = () => crypto8.randomUUID() } = {}) {
+async function runPay({ url, method = "GET", headers = {}, body, maxUsd = DEFAULT_MAX_USD, prefer, idempotencyKey, confirmPlan, dryRun = false }, { fetchImpl = globalThis.fetch, sleep: sleep2 = defaultSleep2, blacklist, uuid = () => crypto8.randomUUID() } = {}) {
   let target;
   try {
     target = new URL(url);
@@ -60044,6 +60212,23 @@ async function runPay({ url, method = "GET", headers = {}, body, maxUsd = DEFAUL
     budgetUsd: formatUsdc(budgetAtomic),
     idempotencyKey: key
   };
+  const terms = [
+    key,
+    request2.url,
+    request2.method,
+    request2.body ?? null,
+    [...new Headers(request2.headers)],
+    plan.budgetUsd,
+    challenge2.x402Version,
+    option.network,
+    option.asset.toLowerCase(),
+    option.payTo.toLowerCase(),
+    option.amountAtomic.toString()
+  ];
+  plan.confirmPlan = "plan_" + crypto8.createHash("sha256").update(JSON.stringify(terms)).digest("base64url");
+  if (confirmPlan !== void 0 && confirmPlan !== plan.confirmPlan) {
+    throw new SkillError("X402_PLAN_CHANGED", "The current payment terms differ from the approved preview. Preview again and request fresh approval.");
+  }
   if (dryRun) {
     return {
       success: true,
@@ -60128,6 +60313,1132 @@ async function runPay({ url, method = "GET", headers = {}, body, maxUsd = DEFAUL
   };
 }
 
+// scripts/src/lib/agent-checkout.mjs
+import fs8 from "node:fs";
+import path8 from "node:path";
+import os6 from "node:os";
+import crypto9 from "node:crypto";
+var GATE_ENV = "ROZO_AGENT_CHECKOUT_BETA";
+var BASE_ENV = "ROZO_CHECKOUT_AC_BASE";
+var DEFAULT_BASE = "https://apiserver.mpprouter.dev/v1/agent-checkout";
+var NOT_AVAILABLE = "Agent Checkout is not available yet.";
+var AC_COMMANDS = ["bind", "binding-status", "request", "request-status"];
+var CREDENTIAL_RE = /^ac_(live|test)_[A-Za-z0-9_-]{43}$/;
+var BIND_CODE_RE = /^acbind_(live|test)_[A-Za-z0-9_-]{22}$/;
+var FINGERPRINT_RE = /^ac_[0-9a-f]{12}$/;
+var IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9_.:-]{8,128}$/;
+var SPEND_REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+var API_TIMEOUT_MS2 = 2e4;
+var CONTEXT_MAX = 2e3;
+var DISPLAY_NAME_MAX = 64;
+var DEFAULT_DISPLAY_NAME = "rozo-checkout CLI";
+function gateOn(env = process.env) {
+  return env[GATE_ENV] === "1";
+}
+var TRUSTED_ORIGIN = "https://apiserver.mpprouter.dev";
+var LOOPBACK_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "[::1]"]);
+function acBase(env = process.env) {
+  const raw = String(env[BASE_ENV] || DEFAULT_BASE).replace(/\/+$/, "");
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    u = null;
+  }
+  const trusted = u && !u.username && !u.password && !u.search && !u.hash && (u.protocol === "https:" && u.origin === TRUSTED_ORIGIN || (u.protocol === "http:" || u.protocol === "https:") && LOOPBACK_HOSTS.has(u.hostname));
+  if (!trusted) {
+    throw new SkillError(
+      "AC_BASE_UNTRUSTED",
+      `${BASE_ENV} must be ${TRUSTED_ORIGIN}/\u2026 (or a loopback host for testing). Nothing was read or sent.`
+    );
+  }
+  return raw;
+}
+var UPSTREAM_CODE_RE = /^[A-Z][A-Z0-9_]{1,63}$/;
+var DISPLAY_REF_RE = /^[A-Za-z0-9_-]{1,64}$/;
+function isAgentCheckoutArgv(argv) {
+  const first = argv.find((a) => !a.startsWith("-"));
+  return AC_COMMANDS.includes(first);
+}
+var BOOLEAN2 = /* @__PURE__ */ new Set(["json", "force", "help"]);
+var VALUE2 = /* @__PURE__ */ new Set(["name", "context", "funding", "idempotency-key"]);
+var ALLOWED2 = {
+  bind: /* @__PURE__ */ new Set(["json", "force", "help", "name"]),
+  "binding-status": /* @__PURE__ */ new Set(["json", "help"]),
+  request: /* @__PURE__ */ new Set(["json", "help", "context", "funding", "idempotency-key"]),
+  "request-status": /* @__PURE__ */ new Set(["json", "help"])
+};
+var AC_HELP = `AGENT CHECKOUT (beta; ${GATE_ENV}=1)
+  An agent asks its owner to approve a payment. Nothing is paid until the
+  owner approves in Discord.
+
+  rozo-checkout bind [<bindCode> | -] [--name <displayName>] [--force]
+      Bind this agent to an owner with the code from the Discord settings page.
+      Pass - (or nothing) to read the code from stdin. The credential is saved
+      to ~/.rozo-checkout/agent-checkout-credential (mode 0600) and never shown.
+  rozo-checkout binding-status
+  rozo-checkout request <coinbase link> --context "<why>" [--funding auto|per_payment]
+                        [--idempotency-key <key>]
+      Ask the owner to approve paying a Coinbase payment link. Rerun the same
+      command to retry; it reuses the same idempotency key.
+  rozo-checkout request-status <spendRequestId>
+  Add --json for machine-readable output.`;
+function parseAgentCheckoutArgs(argv) {
+  const positional = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--") {
+      positional.push(...argv.slice(i + 1));
+      break;
+    }
+    if (a.startsWith("--")) {
+      let key = a.slice(2);
+      let value;
+      const eq = key.indexOf("=");
+      if (eq !== -1) {
+        value = key.slice(eq + 1);
+        key = key.slice(0, eq);
+      }
+      if (BOOLEAN2.has(key)) {
+        flags[key] = value === void 0 ? true : value !== "false";
+        continue;
+      }
+      if (VALUE2.has(key)) {
+        if (value === void 0) {
+          value = argv[i + 1];
+          if (value === void 0 || value.startsWith("--")) {
+            throw new CliError("MISSING_VALUE", `--${key} needs a value.`);
+          }
+          i++;
+        }
+        flags[key] = value;
+        continue;
+      }
+      throw new CliError("UNKNOWN_FLAG", `Unknown flag --${key}.`);
+    }
+    positional.push(a);
+  }
+  const command = positional.shift();
+  if (!AC_COMMANDS.includes(command)) {
+    throw new CliError("UNKNOWN_COMMAND", `Expected one of: ${AC_COMMANDS.join(", ")}.`);
+  }
+  for (const k of Object.keys(flags)) {
+    if (!ALLOWED2[command].has(k)) throw new CliError("UNKNOWN_FLAG", `--${k} does not apply to ${command}.`);
+  }
+  const opts = { command, json: Boolean(flags.json), help: Boolean(flags.help) };
+  if (opts.help) return opts;
+  if (command === "bind") {
+    if (positional.length > 1) throw new CliError("USAGE", "bind takes one bind code.");
+    opts.bindCodeArg = positional[0] ?? null;
+    opts.force = Boolean(flags.force);
+    opts.displayName = validateDisplayName(flags.name ?? DEFAULT_DISPLAY_NAME);
+  } else if (command === "binding-status") {
+    if (positional.length) throw new CliError("USAGE", "binding-status takes no arguments.");
+  } else if (command === "request") {
+    if (positional.length !== 1) throw new CliError("USAGE", "request needs exactly one Coinbase payment link.");
+    opts.invoice = parseInvoice(positional[0]);
+    opts.context = validateContext(flags.context);
+    if (flags.funding !== void 0) {
+      if (!["auto", "per_payment"].includes(flags.funding)) {
+        throw new CliError("BAD_FUNDING", "--funding must be auto or per_payment.");
+      }
+      opts.fundingPreference = flags.funding;
+    }
+    if (flags["idempotency-key"] !== void 0) {
+      if (!IDEMPOTENCY_KEY_RE.test(flags["idempotency-key"])) {
+        throw new CliError("BAD_IDEMPOTENCY_KEY", "Idempotency key must be 8 to 128 of A-Z a-z 0-9 _ . : -");
+      }
+      opts.idempotencyKey = flags["idempotency-key"];
+    }
+  } else if (command === "request-status") {
+    if (positional.length !== 1 || !SPEND_REQUEST_ID_RE.test(positional[0])) {
+      throw new CliError("USAGE", "request-status needs one spendRequestId.");
+    }
+    opts.spendRequestId = positional[0];
+  }
+  return opts;
+}
+function validateDisplayName(name) {
+  const s = String(name ?? "").trim();
+  if (!s || s.length > DISPLAY_NAME_MAX || /[\u0000-\u001f\u007f]/.test(s)) {
+    throw new CliError("BAD_NAME", `--name must be 1 to ${DISPLAY_NAME_MAX} printable characters.`);
+  }
+  return s;
+}
+function validateContext(context) {
+  const s = typeof context === "string" ? context.trim() : "";
+  if (!s) throw new CliError("CONTEXT_REQUIRED", '--context "<why you want to pay>" is required; your owner reads it.');
+  if (s.length > CONTEXT_MAX) throw new CliError("CONTEXT_TOO_LONG", `--context is limited to ${CONTEXT_MAX} characters.`);
+  return s;
+}
+function parseInvoice(value) {
+  let linkId;
+  try {
+    ({ linkId } = extractLinkId(value));
+  } catch (err) {
+    throw new CliError("INVOICE_UNSUPPORTED", "request supports Coinbase payment links only (pl_* or paymentSession_*).");
+  }
+  const s = String(value).trim();
+  if (/^https?:\/\//i.test(s)) {
+    let u;
+    try {
+      u = new URL(s);
+    } catch {
+      throw new CliError("INVOICE_UNSUPPORTED", "That is not a valid Coinbase payment link URL.");
+    }
+    if (u.protocol !== "https:" || u.hostname !== "payments.coinbase.com") {
+      throw new CliError("INVOICE_UNSUPPORTED", "request supports payments.coinbase.com links only.");
+    }
+  }
+  const kind = linkId.startsWith("pl_") ? "payment-links" : "payment-sessions";
+  return { url: `https://payments.coinbase.com/${kind}/${linkId}`, invoiceId: linkId };
+}
+function validateBindCode(code) {
+  const s = String(code ?? "").trim();
+  if (!BIND_CODE_RE.test(s)) {
+    throw new SkillError("BIND_CODE_INVALID", "That does not look like a bind code (acbind_live_\u2026). Copy it again from the Discord settings page.");
+  }
+  return s;
+}
+function credentialDir(env = process.env) {
+  return env.ROZO_CHECKOUT_STATE_DIR ? path8.dirname(stateRoot()) : path8.join(os6.homedir(), ".rozo-checkout");
+}
+function credentialPath(env = process.env) {
+  return path8.join(credentialDir(env), "agent-checkout-credential");
+}
+function maskCredential(credential) {
+  const m = String(credential ?? "").match(/^(ac_(?:live|test)_)/);
+  const s = String(credential ?? "");
+  if (!m || s.length < m[1].length + 8) return "<redacted>";
+  return `${m[1]}\u2026${s.slice(-4)}`;
+}
+function ensurePrivateDir(dir) {
+  fs8.mkdirSync(dir, { recursive: true, mode: 448 });
+  if (process.platform !== "win32") {
+    const st = fs8.statSync(dir);
+    if ((st.mode & 63) !== 0) fs8.chmodSync(dir, 448);
+  }
+}
+function credentialExists(env = process.env) {
+  try {
+    fs8.lstatSync(credentialPath(env));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function prepareCredentialWrite({ force = false, env = process.env } = {}) {
+  const file = credentialPath(env);
+  const dir = path8.dirname(file);
+  ensurePrivateDir(dir);
+  if (process.platform !== "win32" && (fs8.statSync(dir).mode & 63) !== 0) {
+    throw new SkillError("CREDENTIAL_DIR_PERMISSIONS", `${dir} is not private (0700); nothing was claimed.`);
+  }
+  const releaseLock = acquireBindLock(dir);
+  let tmp;
+  let fd = null;
+  try {
+    if (!force && credentialExists(env)) {
+      throw new SkillError("CREDENTIAL_EXISTS", `A credential already exists at ${file}. Pass --force to replace it.`);
+    }
+    tmp = path8.join(dir, `.agent-checkout-credential.${crypto9.randomBytes(6).toString("hex")}.tmp`);
+    fd = fs8.openSync(tmp, "wx", 384);
+  } catch (err) {
+    releaseLock();
+    throw err;
+  }
+  let released = false;
+  const cleanup = () => {
+    if (fd !== null) {
+      try {
+        fs8.closeSync(fd);
+      } catch {
+      }
+      fd = null;
+    }
+    try {
+      fs8.unlinkSync(tmp);
+    } catch {
+    }
+    if (!released) {
+      released = true;
+      releaseLock();
+    }
+  };
+  return {
+    file,
+    abort: cleanup,
+    commit(record) {
+      try {
+        if (!CREDENTIAL_RE.test(record?.credential || "")) {
+          throw new SkillError("CREDENTIAL_INVALID", "The router returned a credential in an unexpected format; nothing was saved.");
+        }
+        fs8.writeFileSync(fd, `${JSON.stringify({ version: 1, ...record }, null, 2)}
+`, "utf8");
+        fs8.fsyncSync(fd);
+        fs8.closeSync(fd);
+        fd = null;
+        if (force) fs8.renameSync(tmp, file);
+        else fs8.linkSync(tmp, file);
+      } catch (err) {
+        cleanup();
+        if (err?.code === "EEXIST") {
+          throw new SkillError("CREDENTIAL_EXISTS", `A credential already exists at ${file}. Pass --force to replace it.`);
+        }
+        throw err;
+      }
+      cleanup();
+      return file;
+    }
+  };
+}
+var BIND_LOCK_NAME = ".agent-checkout-bind.lock";
+var BIND_LOCK_STALE_MS = 10 * 6e4;
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err?.code !== "ESRCH";
+  }
+}
+function readLock(file) {
+  try {
+    const rec = JSON.parse(fs8.readFileSync(file, "utf8"));
+    return rec && typeof rec.token === "string" && Number.isInteger(rec.pid) ? rec : null;
+  } catch {
+    return null;
+  }
+}
+function acquireBindLock(dir, { now = Date.now } = {}) {
+  const lock = path8.join(dir, BIND_LOCK_NAME);
+  const token = crypto9.randomBytes(16).toString("hex");
+  let fd;
+  try {
+    fd = fs8.openSync(lock, "wx", 384);
+  } catch (err) {
+    if (err?.code !== "EEXIST") throw err;
+    let age = 0;
+    try {
+      age = now() - fs8.statSync(lock).mtimeMs;
+    } catch {
+      age = 0;
+    }
+    const held = readLock(lock);
+    if (held && pidAlive(held.pid) || age < BIND_LOCK_STALE_MS) {
+      throw new SkillError(
+        "BIND_IN_PROGRESS",
+        `Another bind is running (${lock}). Wait for it to finish, then rerun; nothing was claimed.`
+      );
+    }
+    throw new SkillError(
+      "BIND_LOCK_STALE",
+      `A bind lock was left behind by a run that is no longer active: ${lock}. Make sure no rozo-checkout bind is running, then remove it with: rm '${lock}' . Nothing was claimed.`,
+      { lockPath: lock }
+    );
+  }
+  try {
+    fs8.writeSync(fd, `${JSON.stringify({ pid: process.pid, token, at: new Date(now()).toISOString() })}
+`);
+    fs8.fsyncSync(fd);
+  } finally {
+    fs8.closeSync(fd);
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (readLock(lock)?.token === token) fs8.rmSync(lock, { force: true });
+  };
+}
+function readCredential(env = process.env) {
+  const file = credentialPath(env);
+  let st;
+  try {
+    st = fs8.lstatSync(file);
+  } catch {
+    throw new SkillError("NOT_BOUND", "This agent is not bound yet. Run: rozo-checkout bind");
+  }
+  if (!st.isFile()) {
+    throw new SkillError("CREDENTIAL_FILE_INVALID", `${file} is not a regular file; refusing to read it.`);
+  }
+  if (process.platform !== "win32") {
+    if ((st.mode & 63) !== 0) {
+      throw new SkillError(
+        "CREDENTIAL_FILE_PERMISSIONS",
+        `${file} is readable by other users (mode ${(st.mode & 511).toString(8)}). Run: chmod 600 ${file}. Nothing was sent.`
+      );
+    }
+    if (typeof process.getuid === "function" && st.uid !== process.getuid()) {
+      throw new SkillError("CREDENTIAL_FILE_PERMISSIONS", `${file} is owned by another user; refusing to use it.`);
+    }
+  }
+  let rec;
+  try {
+    rec = JSON.parse(fs8.readFileSync(file, "utf8"));
+  } catch {
+    throw new SkillError("CREDENTIAL_FILE_INVALID", `${file} is not a valid credential file. Bind again with --force.`);
+  }
+  if (!rec || typeof rec !== "object" || !CREDENTIAL_RE.test(rec.credential || "")) {
+    throw new SkillError("CREDENTIAL_FILE_INVALID", `${file} does not hold a valid credential. Bind again with --force.`);
+  }
+  if (rec.fingerprint !== void 0 && rec.fingerprint !== null && !FINGERPRINT_RE.test(rec.fingerprint)) {
+    throw new SkillError("CREDENTIAL_FILE_INVALID", `${file} has a malformed fingerprint. Bind again with --force.`);
+  }
+  return rec;
+}
+function idempotencyFile(invoiceId, fingerprint, env = process.env) {
+  if (!/^[A-Za-z0-9_-]{4,200}$/.test(invoiceId)) {
+    throw new SkillError("BAD_LINK", "Refusing to build a state path from that invoice id.");
+  }
+  const binding = fingerprint && FINGERPRINT_RE.test(fingerprint) ? fingerprint : "unbound";
+  return path8.join(stateRoot(), "agent-checkout", `${binding}--${invoiceId}.json`);
+}
+function readIdempotencyRecord(invoiceId, fingerprint, env = process.env) {
+  try {
+    const rec = JSON.parse(fs8.readFileSync(idempotencyFile(invoiceId, fingerprint, env), "utf8"));
+    if (rec && IDEMPOTENCY_KEY_RE.test(rec.idempotencyKey || "")) return rec;
+  } catch {
+  }
+  return null;
+}
+function writeIdempotencyRecord(invoiceId, fingerprint, record, env = process.env) {
+  writeAtomic(idempotencyFile(invoiceId, fingerprint, env), { invoiceId, fingerprint: fingerprint ?? null, ...record });
+}
+function claimIdempotencyRecord(invoiceId, fingerprint, record, env = process.env) {
+  const file = idempotencyFile(invoiceId, fingerprint, env);
+  const dir = path8.dirname(file);
+  fs8.mkdirSync(dir, { recursive: true, mode: 448 });
+  const full = { invoiceId, fingerprint: fingerprint ?? null, ...record };
+  const tmp = path8.join(dir, `.${path8.basename(file)}.${crypto9.randomBytes(6).toString("hex")}.tmp`);
+  const fd = fs8.openSync(tmp, "wx", 384);
+  try {
+    fs8.writeFileSync(fd, `${JSON.stringify(full, null, 2)}
+`, "utf8");
+    fs8.fsyncSync(fd);
+  } finally {
+    fs8.closeSync(fd);
+  }
+  try {
+    fs8.linkSync(tmp, file);
+    return { record: full, won: true };
+  } catch (err) {
+    if (err?.code !== "EEXIST") throw err;
+    const existing = readIdempotencyRecord(invoiceId, fingerprint, env);
+    if (existing) return { record: existing, won: false };
+    throw new SkillError("STATE_UNREADABLE", `Could not read ${file}; remove it or pass --idempotency-key.`);
+  } finally {
+    try {
+      fs8.unlinkSync(tmp);
+    } catch {
+    }
+  }
+}
+function resolveIdempotencyKey({ invoiceId, explicit, fingerprint, env = process.env }) {
+  const fp = fingerprint ?? null;
+  const saved = readIdempotencyRecord(invoiceId, fp, env);
+  if (explicit) {
+    if (!saved || saved.idempotencyKey !== explicit) {
+      writeIdempotencyRecord(invoiceId, fp, { idempotencyKey: explicit, createdAt: (/* @__PURE__ */ new Date()).toISOString() }, env);
+    }
+    return { key: explicit, reused: Boolean(saved && saved.idempotencyKey === explicit), generated: false };
+  }
+  if (saved) return { key: saved.idempotencyKey, reused: true, generated: false };
+  const key = `cli_${crypto9.randomUUID()}`;
+  const { record, won } = claimIdempotencyRecord(invoiceId, fp, { idempotencyKey: key, createdAt: (/* @__PURE__ */ new Date()).toISOString() }, env);
+  return { key: record.idempotencyKey, reused: !won, generated: won };
+}
+var ERROR_MESSAGES = {
+  UNAUTHORIZED: "The router did not accept this agent credential: your owner has not confirmed the binding in Discord yet, or it was revoked. Run binding-status, or bind again with a new code.",
+  NOT_FOUND: "Not found: no such spend request for this agent, or Agent Checkout is not switched on at the router yet.",
+  IDEMPOTENCY_CONFLICT: "This idempotency key was already used for a different request (another --context or --funding). Rerun with the original details, or pass a new --idempotency-key.",
+  INVOICE_IN_PROGRESS: "A spend request for this invoice is already in progress.",
+  AC_DISABLED: "Agent Checkout is switched off right now. Nothing was requested and nothing was paid.",
+  AC_NOT_CONFIGURED: "Agent Checkout is not configured at the router yet. Nothing was requested and nothing was paid.",
+  AC_UNAVAILABLE: "Agent Checkout is temporarily unavailable. Nothing was paid; try again later.",
+  RETRY_LATER: "The router asked to retry later. Rerun the same command; it reuses the same idempotency key.",
+  RATE_LIMITED: "Rate limited. Wait and rerun the same command.",
+  BIND_CODE_INVALID: "The bind code was not accepted: wrong, expired or already used. Get a new one from the Discord settings page.",
+  INVOICE_UNSUPPORTED: "This invoice is not supported. Agent Checkout takes Coinbase payment links only for now.",
+  INVOICE_EXPIRING: "This invoice expires too soon to ask your owner. Get a fresh payment link.",
+  CONTEXT_REQUIRED: "A --context is required.",
+  OWNER_NOT_ALLOWED: "Your owner is not allowed to use Agent Checkout yet.",
+  LINE_ITEMS_MISMATCH: "Line items do not match the invoice.",
+  INVALID_INPUT: "The router rejected the input."
+};
+async function acApi(method, apiPath, { body, credential, idempotencyKey, fetchImpl = globalThis.fetch, env = process.env } = {}) {
+  const url = `${acBase(env)}${apiPath}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS2);
+  let res;
+  let text2;
+  try {
+    res = await fetchImpl(url, {
+      method,
+      headers: {
+        accept: "application/json",
+        "user-agent": USER_AGENT,
+        "x-rozo-client": ATTRIBUTION_CLIENT,
+        ...credential ? { authorization: `Bearer ${credential}` } : {},
+        ...idempotencyKey ? { "idempotency-key": idempotencyKey } : {},
+        ...body !== void 0 ? { "content-type": "application/json" } : {}
+      },
+      body: body !== void 0 ? JSON.stringify(body) : void 0,
+      signal: controller.signal,
+      redirect: "error"
+    });
+    text2 = await res.text();
+  } catch (err) {
+    throw new SkillError(
+      err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
+      `${method} ${apiPath} failed: ${redact(err?.message || String(err))}`,
+      { url: redactUrl(url) }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  let json = null;
+  try {
+    json = text2 ? JSON.parse(text2) : null;
+  } catch {
+    json = null;
+  }
+  if (res.ok) {
+    if (json === null || typeof json !== "object") {
+      throw new SkillError("HTTP_BAD_JSON", "Agent Checkout returned a non-JSON body.", { httpStatus: res.status });
+    }
+    return { status: res.status, json };
+  }
+  const rawCode = typeof json?.error?.code === "string" && json.error.code || typeof json?.code === "string" && json.code || typeof json?.error === "string" && json.error || null;
+  const code = rawCode === null ? `HTTP_${res.status}` : UPSTREAM_CODE_RE.test(rawCode) ? rawCode : "UPSTREAM_ERROR";
+  const details = { httpStatus: res.status };
+  const retryMs = parseRetryAfter(res.headers?.get?.("retry-after"));
+  if (retryMs !== null) details.retryAfterSeconds = Math.ceil(retryMs / 1e3);
+  if (code === "INVOICE_IN_PROGRESS") {
+    const id = json?.error?.spendRequestId ?? json?.spendRequestId;
+    const ref = json?.error?.displayRef ?? json?.displayRef;
+    if (typeof id === "string" && SPEND_REQUEST_ID_RE.test(id)) details.spendRequestId = id;
+    if (typeof ref === "string" && DISPLAY_REF_RE.test(ref)) details.displayRef = ref;
+  }
+  throw new SkillError(code, ERROR_MESSAGES[code] || `Agent Checkout returned HTTP ${res.status}.`, details);
+}
+var STATUS_TEXT = {
+  created: "Created; the quote is not ready yet. Rerun the same request command later.",
+  pending_approval: "Waiting for your owner to approve in Discord. Nothing has been paid.",
+  approved: "Approved by your owner; payment has not started yet.",
+  awaiting_payment: "Approved; waiting for the owner to pay on the payment page.",
+  paying: "Payment in progress.",
+  succeeded: "Paid.",
+  denied: "Your owner denied this request. Nothing was paid.",
+  expired: "Expired before it was approved and paid. Nothing was paid.",
+  canceled: "Canceled. Nothing was paid.",
+  failed: "Failed. Ask your owner to check Discord.",
+  manual_review: "Held for manual review by Rozo."
+};
+var BINDING_TEXT = {
+  pending_confirm: "Waiting for your owner to confirm this agent in Discord.",
+  active: "Active: this agent can ask its owner to approve payments.",
+  revoked: "Revoked by the owner. Bind again with a new code.",
+  rejected: "Rejected by the owner. Bind again with a new code."
+};
+function formatUsdcAtomic(atomic) {
+  if (typeof atomic !== "string" || !/^\d+$/.test(atomic)) return null;
+  const s = atomic.padStart(7, "0");
+  const whole = s.slice(0, -6).replace(/^0+(?=\d)/, "");
+  const frac = s.slice(-6).replace(/0+$/, "");
+  return frac ? `${whole}.${frac.padEnd(2, "0")}` : `${whole}.00`;
+}
+function summarizeRequest(r) {
+  if (!r || typeof r !== "object") return null;
+  const pick2 = (k) => r[k] === void 0 ? null : r[k];
+  return {
+    spendRequestId: pick2("spendRequestId"),
+    displayRef: pick2("displayRef"),
+    status: pick2("status"),
+    statusReason: pick2("statusReason"),
+    environment: pick2("environment"),
+    provider: pick2("provider"),
+    invoiceId: pick2("invoiceId"),
+    merchantDisplay: pick2("merchantDisplay"),
+    merchantVerified: pick2("merchantVerified"),
+    invoiceAmount: pick2("invoiceAmount"),
+    invoiceCurrency: pick2("invoiceCurrency"),
+    feeUsdc: formatUsdcAtomic(r.feeAtomic),
+    totalDebitUsdc: formatUsdcAtomic(r.totalDebitAtomic),
+    fundingMode: pick2("fundingMode"),
+    approvalExpiresAt: pick2("approvalExpiresAt"),
+    quoteExpiresAt: pick2("quoteExpiresAt"),
+    merchantPaymentStatus: pick2("merchantPaymentStatus"),
+    merchantDeliveryStatus: pick2("merchantDeliveryStatus"),
+    createdAt: pick2("createdAt"),
+    updatedAt: pick2("updatedAt"),
+    statusText: STATUS_TEXT[r.status] ?? null
+  };
+}
+
+// scripts/src/lib/client-report.mjs
+var REPORT_URL = "https://apiserver.mpprouter.dev/v1/checkout/client-report";
+var REPORT_CLIENT = "rozo-checkout-cli";
+var REPORT_TIMEOUT_MS = 2e3;
+var MAX_REPORT_BYTES = 2048;
+var OUTCOMES = /* @__PURE__ */ new Set(["succeeded", "refused", "failed", "abandoned", "unconfirmed"]);
+var FLOWS = /* @__PURE__ */ new Set(["coinbase", "bitrefill", "x402"]);
+var REPORT_KEYS = ["client", "version", "outcome", "code", "flow", "rozoPaymentId"];
+var REPORT_CODES = /* @__PURE__ */ new Set([
+  "ALREADY_SENT",
+  "AMOUNT_PRECISION",
+  "AWAITING_DEPOSIT",
+  "BAD_ADDRESS_FAMILY",
+  "BAD_AMOUNT",
+  "BAD_BITREFILL_INVOICE",
+  "BAD_CHOICE",
+  "BAD_DECIMALS",
+  "BAD_DEPOSIT_ADDRESS",
+  "BAD_ENV_FILE",
+  "BAD_INVOICE_AMOUNT",
+  "BAD_KEY_FORMAT",
+  "BAD_KEYPAIR_FILE",
+  "BAD_KEYSTORE",
+  "BAD_LINK",
+  "BAD_PAYER_ADDRESS",
+  "BAD_PRESET",
+  "BAD_ROZO_PAYMENT_ID",
+  "BAD_SATS",
+  "BAD_USD_REQUIRED",
+  "BAD_VALUE",
+  "BITREFILL_ECHO_MISMATCH",
+  "BLACKLIST_HIT",
+  "BLACKLIST_UNAVAILABLE",
+  "BOLT11_TOO_SHORT",
+  "CANCELLED",
+  "CAP_PER_TX",
+  "CONFIRMATION_REQUIRED",
+  "CONFIRMATION_STALE",
+  "CONFLICTING_FLAGS",
+  "CREATE_DRIFT",
+  "CREATE_FAILED",
+  "DECIMALS_MISMATCH",
+  "DEPOSIT_ACCOUNT_MISMATCH",
+  "DEPOSIT_ACCOUNT_MISSING",
+  "DEPOSIT_ACCOUNT_NOT_WALLET",
+  "DEPOSIT_BELOW_RENT",
+  "DEPOSIT_CHANGED",
+  "DEPOSIT_INCOMPLETE",
+  "DEPOSIT_MEMO_REQUIRED",
+  "DEPOSIT_NOT_LIVE",
+  "ENV_FILE_MISSING",
+  "ENV_FILE_PERMISSIONS",
+  "EXPIRED",
+  "EXPIRY_UNPARSABLE",
+  "GAS_CHECK_UNAVAILABLE",
+  "HTTP_BAD_JSON",
+  "HTTP_TIMEOUT",
+  "HTTP_UNREACHABLE",
+  "INSUFFICIENT_BALANCE",
+  "INSUFFICIENT_GAS",
+  "INVALID_ADDRESS",
+  "INVALID_AMOUNT",
+  "INVALID_EMAIL",
+  "INVOICE_EXPIRING",
+  "INVOICE_EXPIRY_REQUIRED",
+  "INVOICE_UNSUPPORTED",
+  "KEYFILE_PERMISSIONS",
+  "KEYFILE_UNREADABLE",
+  "KEYSTORE_BAD_PASSPHRASE",
+  "KEYSTORE_PASSPHRASE_REQUIRED",
+  "LEGACY_COMMERCE_URL",
+  "LINK_NO_LONGER_PAYABLE",
+  "LINK_PAYABILITY_UNKNOWN",
+  "LOCK_TIMEOUT",
+  "MISSING_EXPECTED_AMOUNT",
+  "MISSING_KEY",
+  "MISSING_PRESET",
+  "MISSING_TARGET",
+  "NATIVE_AMOUNT_TOO_HIGH",
+  "NATIVE_AMOUNT_TOO_LOW",
+  "NATIVE_AMOUNT_UNKNOWN",
+  "NATIVE_NOT_AVAILABLE",
+  "NATIVE_NOT_OFFERED",
+  "NATIVE_TOKEN_ADDRESS_UNEXPECTED",
+  "NO_KEY_SOURCE",
+  "NO_ORDER_STATE",
+  "NO_RESULT",
+  "NO_RPC",
+  "NO_SEND_CLAIM",
+  "NO_TOKEN_ACCOUNT",
+  "NO_TOKEN_ADDRESS",
+  "NOT_CONFIRMED",
+  "NOT_NATIVE",
+  "ORDER_ALREADY_FUNDED",
+  "ORDER_ALREADY_PAID",
+  "ORDER_EXPIRED",
+  "ORDER_NEEDS_ATTENTION",
+  "ORDER_NOT_RESUMABLE",
+  "ORDER_STATE_UNKNOWN",
+  "PREPARED_TX_MISMATCH",
+  "PRICING_VIOLATION",
+  "RATE_LIMITED",
+  "REUSED_SOURCE_MISMATCH",
+  "RPC_CHAIN_MISMATCH",
+  "RPC_READ_FAILED",
+  "RPC_UNREACHABLE",
+  "RUNTIME_ERROR",
+  "SEND_NOT_OPTED_IN",
+  "SEND_UNSUPPORTED_CHAIN",
+  "STATE_CORRUPT",
+  "STATE_UNREADABLE",
+  "TOKEN_READ_FAILED",
+  "TRACKED_DOTENV",
+  "TRACKED_DOTENV_UNVERIFIABLE",
+  "TRACKED_KEYFILE",
+  "TX_FAILED",
+  "TX_REVERTED",
+  "TX_UNCONFIRMED",
+  "UNKNOWN_DECIMALS",
+  "UNSUPPORTED_SOURCE",
+  "USER_CANCELLED",
+  "WRONG_SENDER_SCRIPT",
+  "X402_BAD_CHALLENGE",
+  "X402_BAD_KEY",
+  "X402_BAD_SIGNATURE",
+  "X402_BAD_TOPUP",
+  "X402_NO_KEY",
+  "X402_NOT_402",
+  "X402_OVER_BUDGET",
+  "X402_PAYER_DISABLED",
+  "X402_PAYMENT_REJECTED",
+  "X402_REPLAY_FAILED",
+  "X402_TOPUP_MISMATCH",
+  "X402_TOPUP_SOURCE_UNSUPPORTED",
+  "X402_UNSUPPORTED",
+  "ZEC_ADDRESS_INVALID",
+  "ZEC_AMOUNT_TOO_HIGH",
+  "ZEC_AMOUNT_TOO_LOW",
+  "ZEC_AMOUNT_UNKNOWN",
+  "ZEC_NOT_OFFERED",
+  "ZEC_PAYMENT_URI_INVALID",
+  "ZEC_PAYMENT_URI_MISMATCH",
+  "ZEC_PAYMENT_URI_MISSING",
+  "ZEC_QUOTE_EXPIRED",
+  "ZEC_RECEIVE_MODE_MISMATCH",
+  "ZEC_SHIELDED_NOT_AVAILABLE",
+  "ZEC_SHIELDED_REQUIRED"
+]);
+var OTHER_CODE = "OTHER";
+var UUID_RE3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function reportingEnabled(env = process.env) {
+  return env.ROZO_CHECKOUT_REPORT === "1" && env.ROZO_CHECKOUT_NO_REPORT !== "1";
+}
+function isUuid(value) {
+  return typeof value === "string" && UUID_RE3.test(value);
+}
+function buildReport({ outcome, code = null, flow = null, rozoPaymentId = null, version: version5 = PKG_VERSION }) {
+  if (!OUTCOMES.has(outcome)) return null;
+  let c2 = null;
+  if (outcome !== "succeeded" && code !== null && code !== void 0) {
+    c2 = REPORT_CODES.has(String(code)) ? String(code) : OTHER_CODE;
+  }
+  const report = {
+    client: REPORT_CLIENT,
+    version: String(version5),
+    outcome,
+    code: c2,
+    flow: FLOWS.has(flow) ? flow : null
+  };
+  if (isUuid(rozoPaymentId)) report.rozoPaymentId = rozoPaymentId.toLowerCase();
+  return report;
+}
+function isFailureCode(code) {
+  return /^(TX_|HTTP_)/.test(code) || ["RUNTIME_ERROR", "NO_RESULT", "BROADCAST_FAILED", "SEND_FAILED"].includes(code);
+}
+function classifyAttempt(trace, exitCode) {
+  if (!trace || trace.skip || exitCode === 2) return null;
+  if (exitCode === 3) return { outcome: "unconfirmed", code: trace.code ?? null };
+  if (exitCode === 0) {
+    if (trace.abandoned) return { outcome: "abandoned", code: "USER_CANCELLED" };
+    if (trace.settled || trace.sendConfirmed || trace.paid) return { outcome: "succeeded", code: null };
+    if (trace.flow === "x402") return null;
+    if (trace.sendUnconfirmed) return { outcome: "unconfirmed", code: "TX_UNCONFIRMED" };
+    return { outcome: "unconfirmed", code: "AWAITING_DEPOSIT" };
+  }
+  const code = trace.code || "RUNTIME_ERROR";
+  return { outcome: isFailureCode(code) ? "failed" : "refused", code };
+}
+async function sendReport(report, { env = process.env, fetchImpl = globalThis.fetch, timeoutMs = REPORT_TIMEOUT_MS } = {}) {
+  if (!report || !reportingEnabled(env) || typeof fetchImpl !== "function") return false;
+  const body = JSON.stringify(Object.fromEntries(REPORT_KEYS.filter((k) => k in report).map((k) => [k, report[k]])));
+  if (Buffer.byteLength(body) > MAX_REPORT_BYTES) return false;
+  const url = REPORT_URL;
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(false);
+    }, timeoutMs);
+  });
+  const attempt = (async () => {
+    try {
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": USER_AGENT },
+        body,
+        signal: controller.signal,
+        redirect: "error"
+      });
+      return res.status === 204 || res.ok;
+    } catch {
+      return false;
+    }
+  })();
+  try {
+    return await Promise.race([attempt, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// scripts/src/lib/merchants.mjs
+var SERVICES_JSON_URL = "https://checkout.rozo.ai/services.json";
+var DIRECTORY_URL = "https://checkout.rozo.ai/services";
+var PAY_WITH_URL = "https://checkout.rozo.ai/pay-with";
+var SNAPSHOT_AS_OF = "2026-11-30";
+var FETCH_TIMEOUT_MS = 3e3;
+var MAX_BODY_BYTES = 256 * 1024;
+var MAX_ENTRIES = 200;
+var NOT_FOUND_MESSAGE = "not in the ROZO directory; a service that gives you a crypto payment link may still work, paste the link to check";
+var PAY_HERE_HOW_TO = "Paste the service's payment link (a payments.coinbase.com link) into: rozo-checkout pay <link> --with <coin>";
+var PAY_HERE_SHORT = "Paste the service's payment link into: rozo-checkout pay <link> --with <coin>";
+var NO_EXTRA_ACCOUNT = "No extra account needed.";
+function webCheckoutHowTo(slug) {
+  return `Paid on the web: open ${DIRECTORY_URL}/${slug} and paste the payment link the service gives you.`;
+}
+var SNAPSHOT = Object.freeze([
+  { slug: "openrouter", name: "OpenRouter", site: "https://openrouter.ai", blurb: "AI model gateway: one API for every LLM.", rails: ["coinbase"], category: "Model provider", aliases: [] },
+  { slug: "venice", name: "Venice AI", site: "https://venice.ai", blurb: "Private, uncensored AI. No logins, no tracking.", rails: ["coinbase"], category: "Model provider", aliases: ["venice.ai"] },
+  { slug: "fal", name: "fal.ai", site: "https://fal.ai", blurb: "Generative media APIs: image, video, audio and 3D models.", rails: ["stripe"], category: "Model provider", aliases: ["fal.ai"] },
+  { slug: "commandcode", name: "Command Code", site: "https://commandcode.ai", blurb: "The best coding agent for open models.", rails: ["stripe"], category: "Model provider", aliases: ["commandcode.ai"] },
+  { slug: "porkbun", name: "Porkbun", site: "https://porkbun.com", blurb: "Domain registrar: domains, hosting, SSL and email.", rails: ["coinbase"], category: null, aliases: ["porkbun.com"] },
+  { slug: "alchemy", name: "Alchemy", site: "https://www.alchemy.com", blurb: "Web3 developer platform: RPC nodes, APIs and SDKs.", rails: ["stripe"], category: null, aliases: ["alchemy.com"] },
+  { slug: "quicknode", name: "QuickNode", site: "https://www.quicknode.com", blurb: "Blockchain infrastructure: RPC nodes and APIs.", rails: ["coinbase"], category: null, aliases: [] },
+  { slug: "llmgateway", name: "LLM Gateway", site: "https://llmgateway.io", blurb: "Open-source LLM API gateway with prepaid credits for 200+ models.", rails: ["stripe"], category: "Model provider", aliases: ["llmgateway.io"] },
+  { slug: "asksurf", name: "AskSurf", site: "https://asksurf.ai", blurb: "AI crypto research: real-time market intelligence and signals.", rails: ["coinbase"], category: "Model provider", aliases: ["asksurf.ai"] },
+  { slug: "koinly", name: "Koinly", site: "https://koinly.io", blurb: "Crypto tax and portfolio tracking, done automatically.", rails: ["coinbase"], category: null, aliases: ["koinly.io"] },
+  { slug: "compassmining", name: "Compass Mining", site: "https://compassmining.io", blurb: "Bitcoin mining hardware, hosting and colocation.", rails: ["coinbase"], category: null, aliases: [] },
+  { slug: "interserver", name: "InterServer", site: "https://www.interserver.net", blurb: "US web hosting, VPS and dedicated servers, from $3/mo.", rails: ["coinbase"], category: null, aliases: ["interserver.net"] },
+  { slug: "unstoppabledomains", name: "Unstoppable Domains", site: "https://unstoppabledomains.com", blurb: "Web3 domain names you buy once and own in your wallet.", rails: ["coinbase"], category: null, aliases: ["unstoppabledomains.com"] }
+].map((m) => Object.freeze({ ...m, rails: Object.freeze(m.rails), aliases: Object.freeze(m.aliases) })));
+var CTRL = /[\u0000-\u001f\u007f-\u009f<>]/;
+function text(v, max, re) {
+  if (typeof v !== "string") return null;
+  const s = v.trim();
+  if (!s || s.length > max || CTRL.test(s)) return null;
+  return re && !re.test(s) ? null : s;
+}
+function list(v, maxItems, max, re) {
+  if (v === void 0) return [];
+  if (!Array.isArray(v) || v.length > maxItems) return null;
+  const out2 = v.map((x) => text(x, max, re));
+  return out2.every((x) => x !== null) ? out2 : null;
+}
+var SLUG = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+var RAIL = /^[a-z0-9_-]{1,32}$/;
+function siteUrl(v) {
+  const s = text(v, 200);
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" && !u.username && !u.password ? s : null;
+  } catch {
+    return null;
+  }
+}
+function validateEntry(e) {
+  if (!e || typeof e !== "object" || Array.isArray(e)) return null;
+  const slug = text(e.slug, 64, SLUG);
+  const name = text(e.name, 80);
+  const site = siteUrl(e.site);
+  const blurb = text(e.blurb, 300);
+  const category = e.category === void 0 || e.category === null ? null : text(e.category, 60);
+  const rails = list(e.rails, 8, 32, RAIL);
+  const aliases = list(e.aliases, 16, 100, SLUG);
+  if (!slug || !name || !site || !blurb || !rails || !rails.length || !aliases) return null;
+  if (e.category !== void 0 && e.category !== null && category === null) return null;
+  return { slug, name, site, blurb, category, rails, aliases };
+}
+function validateCatalogue(body) {
+  if (!Array.isArray(body) || body.length === 0 || body.length > MAX_ENTRIES) return null;
+  const seen = /* @__PURE__ */ new Set();
+  const out2 = [];
+  for (const e of body) {
+    const m = validateEntry(e);
+    if (m && !seen.has(m.slug)) {
+      seen.add(m.slug);
+      out2.push(m);
+    }
+  }
+  return out2.length ? out2 : null;
+}
+async function readCapped(res, max) {
+  if (!res.body) return null;
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {
+      });
+      return null;
+    }
+    chunks.push(value);
+  }
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c2 of chunks) {
+    buf.set(c2, off);
+    off += c2.byteLength;
+  }
+  return new TextDecoder().decode(buf);
+}
+async function loadDirectory({ fetchImpl = globalThis.fetch, timeoutMs = FETCH_TIMEOUT_MS } = {}) {
+  const ctl = new AbortController();
+  let timer;
+  const timeout = new Promise((_, rej) => {
+    timer = setTimeout(() => {
+      ctl.abort();
+      rej(new Error("timeout"));
+    }, timeoutMs);
+  });
+  let reason = "unreachable";
+  try {
+    const read = (async () => {
+      const res = await fetchImpl(SERVICES_JSON_URL, {
+        method: "GET",
+        headers: { accept: "application/json" },
+        signal: ctl.signal
+      });
+      if (!res.ok) {
+        reason = `HTTP ${res.status}`;
+        return null;
+      }
+      const raw = await readCapped(res, MAX_BODY_BYTES);
+      if (raw === null) {
+        reason = "response too large";
+        return null;
+      }
+      const merchants2 = validateCatalogue(JSON.parse(raw));
+      if (!merchants2) reason = "no valid entries";
+      return merchants2;
+    })();
+    const merchants = await Promise.race([read, timeout]);
+    if (merchants) return { source: "live", merchants };
+  } catch (err) {
+    reason = err?.message === "timeout" ? "timeout" : err instanceof SyntaxError ? "bad JSON" : "unreachable";
+  } finally {
+    clearTimeout(timer);
+  }
+  return { source: "snapshot", snapshotAsOf: SNAPSHOT_AS_OF, reason, merchants: SNAPSHOT };
+}
+function payVia(m) {
+  return m.rails.includes("coinbase") ? "cli" : "web_checkout";
+}
+function merchantView(m, withLinkFormat = true) {
+  const via = payVia(m);
+  return {
+    slug: m.slug,
+    name: m.name,
+    site: m.site,
+    blurb: m.blurb,
+    category: m.category,
+    payVia: via,
+    payableWithThisCli: via === "cli",
+    howToPay: via === "cli" ? withLinkFormat ? PAY_HERE_HOW_TO : PAY_HERE_SHORT : webCheckoutHowTo(m.slug)
+  };
+}
+function host(s) {
+  return (s.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0] ?? "").replace(/:\d+$/, "");
+}
+function compact(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+var MIN_PARTIAL_LENGTH = 3;
+var MAX_CANDIDATES = 5;
+function resolveMerchant(merchants, query) {
+  const q = String(query ?? "").trim().toLowerCase();
+  if (!q) return { kind: "none" };
+  const h = host(q);
+  const c2 = compact(h);
+  const exact = merchants.find(
+    (x) => x.slug === q || x.name.toLowerCase() === q || x.aliases.some((a) => a === q || a === h) || host(x.site) === h || c2 !== "" && (compact(x.slug) === c2 || compact(x.name) === c2)
+  );
+  if (exact) return { kind: "exact", merchant: exact };
+  if (c2.length < MIN_PARTIAL_LENGTH) return { kind: "none" };
+  const partial = merchants.filter((x) => [x.slug, x.name, ...x.aliases].some((k) => compact(k).includes(c2)));
+  if (partial.length === 1) return { kind: "partial", merchant: partial[0] };
+  if (partial.length > 1) return { kind: "ambiguous", candidates: partial.slice(0, MAX_CANDIDATES).map((m) => m.name) };
+  return { kind: "none" };
+}
+function meta(d) {
+  return {
+    source: d.source,
+    ...d.source === "snapshot" ? { snapshotAsOf: d.snapshotAsOf ?? SNAPSHOT_AS_OF, fallbackReason: d.reason } : {},
+    directoryUrl: DIRECTORY_URL,
+    payWithUrl: PAY_WITH_URL
+  };
+}
+function merchantsPayload(d, find) {
+  if (find !== void 0) {
+    const r = resolveMerchant(d.merchants, find);
+    if (r.kind === "exact" || r.kind === "partial") {
+      return {
+        success: true,
+        ...meta(d),
+        query: find,
+        found: true,
+        matchType: r.kind,
+        merchant: merchantView(r.merchant),
+        notes: NO_EXTRA_ACCOUNT
+      };
+    }
+    if (r.kind === "ambiguous") {
+      return {
+        success: true,
+        ...meta(d),
+        query: find,
+        found: false,
+        candidates: r.candidates,
+        message: "several services in the ROZO directory match; ask again with one of the candidates"
+      };
+    }
+    return { success: true, ...meta(d), query: find, found: false, message: NOT_FOUND_MESSAGE };
+  }
+  const views = d.merchants.map((m) => merchantView(m, false));
+  return {
+    success: true,
+    ...meta(d),
+    count: views.length,
+    howToPay: `payVia "cli": ${PAY_HERE_HOW_TO}. payVia "web_checkout": paid on the web page in each entry's howToPay.`,
+    notes: NO_EXTRA_ACCOUNT,
+    payableWithThisCli: views.filter((v) => v.payableWithThisCli),
+    payOnWebCheckout: views.filter((v) => !v.payableWithThisCli)
+  };
+}
+
+// scripts/src/agent-checkout.mjs
+var CONFIRM_NOTE = "Ask your owner to confirm this agent in Discord. The credential works only after they confirm.";
+var NOTHING_PAID_NOTE = "Nothing is paid until your owner approves this request in Discord. This agent never pays and never sees a pay link.";
+async function readAllStdin(stream = process.stdin) {
+  let data = "";
+  for await (const chunk of stream) {
+    data += chunk;
+    if (data.length > 4096) break;
+  }
+  return data;
+}
+async function runBind(opts, { readCode, fetchImpl, env = process.env } = {}) {
+  acBase(env);
+  const writer = prepareCredentialWrite({ force: Boolean(opts.force), env });
+  try {
+    const fromArgv = opts.bindCodeArg && opts.bindCodeArg !== "-";
+    const raw = fromArgv ? opts.bindCodeArg : await readCode();
+    const bindCode = validateBindCode(raw);
+    const { json } = await acApi("POST", "/bind-requests/claim", {
+      body: { bindCode, displayName: opts.displayName },
+      fetchImpl,
+      env
+    });
+    if (!CREDENTIAL_RE.test(json?.credential || "")) {
+      throw new SkillError("CREDENTIAL_INVALID", "The router returned a credential in an unexpected format; nothing was saved.");
+    }
+    const fingerprint = FINGERPRINT_RE.test(json.fingerprint || "") ? json.fingerprint : null;
+    const bindRequestId = typeof json.bindRequestId === "string" && /^[0-9a-f-]{36}$/i.test(json.bindRequestId) ? json.bindRequestId : null;
+    const file = writer.commit({ credential: json.credential, fingerprint, bindRequestId, claimedAt: (/* @__PURE__ */ new Date()).toISOString() });
+    return {
+      success: true,
+      status: ["claimed", "pending_confirm"].includes(json.status) ? json.status : "claimed",
+      credentialMasked: maskCredential(json.credential),
+      fingerprint,
+      bindRequestId,
+      confirmExpiresAt: typeof json.confirmExpiresAt === "string" && !Number.isNaN(Date.parse(json.confirmExpiresAt)) ? json.confirmExpiresAt : null,
+      storedAt: file,
+      note: CONFIRM_NOTE,
+      ...fromArgv ? { tip: "Next time pipe the code in (rozo-checkout bind -) to keep it out of shell history." } : {}
+    };
+  } finally {
+    writer.abort();
+  }
+}
+async function runBindingStatus(_opts, { fetchImpl, env = process.env } = {}) {
+  acBase(env);
+  const rec = readCredential(env);
+  const { json } = await acApi("GET", "/binding", { credential: rec.credential, fetchImpl, env });
+  const status = typeof json.status === "string" ? json.status : null;
+  return {
+    success: true,
+    status,
+    statusText: BINDING_TEXT[status] ?? null,
+    fingerprint: FINGERPRINT_RE.test(json.fingerprint || "") ? json.fingerprint : rec.fingerprint ?? null,
+    credentialMasked: maskCredential(rec.credential)
+  };
+}
+async function runRequest(opts, { fetchImpl, env = process.env } = {}) {
+  acBase(env);
+  const rec = readCredential(env);
+  const { key, reused, generated } = resolveIdempotencyKey({
+    invoiceId: opts.invoice.invoiceId,
+    explicit: opts.idempotencyKey,
+    fingerprint: rec.fingerprint ?? null,
+    env
+  });
+  const body = {
+    invoice: opts.invoice.url,
+    context: opts.context,
+    entry: "cli",
+    ...opts.fundingPreference ? { fundingPreference: opts.fundingPreference } : {}
+  };
+  let res;
+  try {
+    res = await acApi("POST", "/requests", { body, credential: rec.credential, idempotencyKey: key, fetchImpl, env });
+  } catch (err) {
+    if (err instanceof SkillError) err.details = { ...err.details || {}, idempotencyKey: key };
+    throw err;
+  }
+  const request2 = summarizeRequest(res.json.request);
+  if (request2?.spendRequestId) {
+    const fp = rec.fingerprint ?? null;
+    const saved = readIdempotencyRecord(opts.invoice.invoiceId, fp, env);
+    writeIdempotencyRecord(opts.invoice.invoiceId, fp, { ...saved || {}, idempotencyKey: key, spendRequestId: request2.spendRequestId }, env);
+  }
+  const pendingQuote = res.status === 202;
+  return {
+    success: true,
+    httpStatus: res.status,
+    replay: Boolean(res.json.replay),
+    pendingQuote,
+    ...res.json.quoteError ? { quoteError: String(res.json.quoteError) } : {},
+    idempotencyKey: key,
+    idempotencyKeyReused: reused,
+    idempotencyKeyGenerated: generated,
+    request: request2,
+    note: pendingQuote ? "The quote is not ready yet. Rerun this same command later; it reuses the same idempotency key. " + NOTHING_PAID_NOTE : NOTHING_PAID_NOTE
+  };
+}
+async function runRequestStatus(opts, { fetchImpl, env = process.env } = {}) {
+  acBase(env);
+  const rec = readCredential(env);
+  const { json } = await acApi("GET", `/requests/${encodeURIComponent(opts.spendRequestId)}`, {
+    credential: rec.credential,
+    fetchImpl,
+    env
+  });
+  return { success: true, request: summarizeRequest(json.request) };
+}
+
 // scripts/src/cli.mjs
 var SkillErrorLike = class extends Error {
   constructor(code, message) {
@@ -60176,8 +61487,40 @@ function printMoneyWarning(payload) {
   out(`  rozoPaymentId: ${payload.rozoPaymentId ?? "(unknown)"}`);
   out(red("  Keep those identifiers and have a human reconcile the payment."));
 }
+var attemptTrace = {};
+function noteFailure(payload) {
+  const code = payload?.error?.code;
+  if (code) attemptTrace.code = code;
+}
 async function step(fn, argv) {
-  return capture(() => fn(argv));
+  const result = await capture(() => fn(argv));
+  const p = result.payload;
+  if (isUuid(p?.rozoPaymentId) && !attemptTrace.rozoPaymentId) attemptTrace.rozoPaymentId = p.rozoPaymentId;
+  if (!p?.success) noteFailure(p);
+  return result;
+}
+async function withReport(flow, fn, { dryRun = false } = {}) {
+  attemptTrace = { flow, ...dryRun ? { skip: true } : {} };
+  let exitCode;
+  let thrown = null;
+  try {
+    exitCode = await fn();
+  } catch (err) {
+    thrown = err;
+    if (err instanceof CliError) attemptTrace.skip = true;
+    else if (err?.code) attemptTrace.code = err.code;
+    exitCode = EXIT_ERROR;
+  }
+  if (reportingEnabled()) {
+    try {
+      const c2 = classifyAttempt(attemptTrace, exitCode);
+      const report = c2 && buildReport({ ...c2, flow, rozoPaymentId: attemptTrace.rozoPaymentId, version: VERSION });
+      if (report) await sendReport(report);
+    } catch {
+    }
+  }
+  if (thrown) throw thrown;
+  return exitCode;
 }
 function targetToArgs(target) {
   if (isRozoPaymentId(target)) return ["--rozo-payment-id", target];
@@ -60306,7 +61649,7 @@ function printFeeLines(payload, currency) {
 }
 async function cmdQuote(opts) {
   if (!opts.json) out(dim("  Reading the payment link\u2026"));
-  const { payload, exitCode } = await step(run, ["--url", opts.target]);
+  const { payload, exitCode } = await step(run, ["--url", opts.target, ...opts.utmSource ? ["--utm-source", opts.utmSource] : []]);
   if (opts.json) {
     printJson(payload);
     return exitCode;
@@ -60426,7 +61769,7 @@ async function cmdResume(opts) {
       go = await askYesNo(`  ${bold("Show the deposit details to pay this now?")} [y/N] `);
     }
     if (go) {
-      const second = await step(run6, [opts.target, "--confirm"]);
+      const second = await step(run6, [opts.target, "--confirm", "--confirm-plan", payload.planId]);
       payload = second.payload;
       exitCode = second.exitCode;
     }
@@ -60488,7 +61831,7 @@ async function cmdPay(opts) {
     invoiceUsd = Number(opts.bitrefill.amount);
   } else if (!opts.source || opts.payer) {
     if (!opts.json) out(dim("  Reading the payment link\u2026"));
-    const q = await step(run, ["--url", opts.target]);
+    const q = await step(run, ["--url", opts.target, ...opts.utmSource ? ["--utm-source", opts.utmSource] : []]);
     if (!q.payload.success) {
       if (opts.json) printJson(q.payload);
       else printError(q.payload);
@@ -60664,6 +62007,7 @@ async function cmdPay(opts) {
             code: "INSUFFICIENT_BALANCE",
             message: `${short} holds ${formatNativeHeld(n)}; this order needs ${need}. Nothing was sent. The unfunded order simply expires. Choose another coin, or omit --payer to pay from a different wallet.`
           });
+          noteFailure(payload);
           if (opts.json) printJson(payload);
           else printError(payload);
           return EXIT_ERROR;
@@ -60685,19 +62029,21 @@ async function cmdPay(opts) {
         code: "CONFIRMATION_REQUIRED",
         message: "Not running on a terminal, so the payment cannot be confirmed interactively. Re-run with --yes once you have reviewed the amount and destination."
       });
+      noteFailure(payload);
       if (opts.json) printJson(payload);
       else printError(payload);
       return EXIT_ERROR;
     }
     const ok = await askYesNo(`  ${bold("Pay this?")} [y/N] `);
     if (!ok) {
+      attemptTrace.abandoned = true;
       out(dim("  Cancelled. The order was not funded and will simply expire."));
       out();
       return EXIT_OK;
     }
   }
   if (!opts.json) out(dim("  Confirming and releasing the deposit details\u2026 (no money moves yet)"));
-  const confirmed = await step(createFlow, [...baseArgs, "--confirm"]);
+  const confirmed = await step(createFlow, [...baseArgs, "--confirm", "--confirm-plan", p.confirmation.planId]);
   if (!confirmed.payload.success) {
     if (opts.json) printJson(confirmed.payload);
     else {
@@ -60720,6 +62066,7 @@ async function cmdPay(opts) {
         code: "SEND_UNSUPPORTED_CHAIN",
         message: `--send is not available for ${deposit.chain}. Pay the deposit below from your own wallet instead.`
       });
+      noteFailure(payload);
       if (opts.json) printJson(payload);
       else {
         printError(payload);
@@ -60736,6 +62083,9 @@ async function cmdPay(opts) {
     if (!opts.json) out(dim(opts.dryRun ? "  Preparing (dry run)\u2026" : "  Sending\u2026"));
     const sent = await step(sender, sendArgs);
     sendResult = sent.payload;
+    if (opts.dryRun) attemptTrace.skip = true;
+    else if (sent.payload.success && sent.exitCode === EXIT_OK) attemptTrace.sendConfirmed = true;
+    else if (sent.exitCode === 3) attemptTrace.sendUnconfirmed = true;
     if (opts.json) {
       if (!sent.payload.success) {
         printJson({ success: false, step: "pay", order: confirmed.payload, send: sent.payload });
@@ -60777,6 +62127,7 @@ async function cmdPay(opts) {
     "--timeout",
     String(settlementWatchSeconds(opts, deposit))
   ]);
+  if (watched.payload?.state === "settled") attemptTrace.settled = true;
   if (opts.json) {
     printJson({
       success: Boolean(watched.payload?.success),
@@ -60886,8 +62237,12 @@ async function cmdX402(opts) {
         maxUsd: opts.maxUsd,
         prefer: opts.prefer,
         idempotencyKey: opts.idempotencyKey,
+        confirmPlan: opts.confirmPlan,
         dryRun: opts.dryRun
       });
+      if (payload?.dryRun) attemptTrace.skip = true;
+      else if (payload?.success && payload?.paid) attemptTrace.paid = true;
+      else if (!payload?.success) noteFailure(payload);
     }
   } catch (err2) {
     const failure = formatFailure(err2);
@@ -60898,6 +62253,7 @@ async function cmdX402(opts) {
         out(`  ${dim(`idempotencyKey ${failure.error.details.idempotencyKey} (reuse it with --idempotency-key to avoid a second charge)`)}`);
       }
     }
+    if (err2?.code) attemptTrace.code = err2.code;
     return err2?.code === "BAD_VALUE" || err2?.code === "BAD_PRESET" ? EXIT_USAGE : EXIT_ERROR;
   }
   const printable = x402Printable(payload);
@@ -60928,7 +62284,7 @@ async function cmdX402(opts) {
       if (d.amount) out(`    Amount   ${bold(String(d.amount))}`);
       out(`    BOLT11   ${payload.deposit.lnInvoice}`);
     } else {
-      out(`    Amount   ${bold(`${d.amount ?? "?"} ${d.token ?? ""}`.trim())}`);
+      out(`    Amount   ${bold(`${d.amount} ${d.token ?? ""}`.trim())}`);
       if (d.chain) out(`    Chain    ${bold(String(d.chain))}`);
       out(`    Address  ${bold(payload.deposit.address)}`);
       if (d.memo) out(`    Memo     ${bold(String(d.memo))}  ${red(`(required${d.memoType ? `, ${d.memoType}` : ""})`)}`);
@@ -60946,14 +62302,14 @@ async function cmdX402(opts) {
   if (printable.dryRun) {
     const p = printable.plan;
     err(`  Would pay ${bold(`${p.amountUsd} USDC`)} on ${p.networkLabel} to ${p.payTo} (budget ${p.budgetUsd}).`);
-    err(dim(`  idempotencyKey ${p.idempotencyKey}`));
+    err(dim(`  After approval, repeat with --confirm-plan ${p.confirmPlan} --idempotency-key ${p.idempotencyKey}`));
     return EXIT_OK;
   }
   if (printable.paid) {
     const p = printable.payment;
     err(`  ${green("Paid")} ${p.amountUsd} USDC on ${p.networkLabel} \u2192 HTTP ${printable.status}`);
     if (p.settlement?.transaction) err(dim(`  tx ${p.settlement.transaction}`));
-    err(dim(`  idempotencyKey ${p.idempotencyKey}`));
+    err(dim(`  After approval, repeat with --confirm-plan ${p.confirmPlan} --idempotency-key ${p.idempotencyKey}`));
   } else {
     err(dim(`  HTTP ${printable.status}, no payment needed.`));
   }
@@ -60963,7 +62319,139 @@ async function cmdX402(opts) {
   process.stdout.write("\n");
   return payload.success ? EXIT_OK : EXIT_ERROR;
 }
+async function readBindCode() {
+  if (!process.stdin.isTTY) return (await readAllStdin()).trim();
+  const rl = readline2.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+  try {
+    process.stdout.write("Bind code (input hidden): ");
+    rl._writeToOutput = () => {
+    };
+    const answer = await new Promise((resolve) => rl.question("", resolve));
+    process.stdout.write("\n");
+    return answer.trim();
+  } finally {
+    rl.close();
+  }
+}
+function printSpendRequest(r) {
+  if (!r) return;
+  out(`  Request   ${bold(r.displayRef || r.spendRequestId || "?")}${r.displayRef && r.spendRequestId ? dim(`  (${r.spendRequestId})`) : ""}`);
+  out(`  Status    ${bold(r.status || "?")}`);
+  if (r.statusText) out(`            ${r.statusText}`);
+  if (r.merchantDisplay) out(`  Merchant  ${r.merchantDisplay}${r.merchantVerified ? " (verified)" : ""}`);
+  if (r.invoiceAmount) out(`  Invoice   ${r.invoiceAmount} ${r.invoiceCurrency || ""}`.trimEnd());
+  if (r.feeUsdc) out(`  Fee       ${r.feeUsdc} USDC`);
+  if (r.totalDebitUsdc) out(`  Total     ${r.totalDebitUsdc} USDC`);
+  if (r.approvalExpiresAt) out(`  Approve by ${r.approvalExpiresAt}`);
+}
+async function cmdAgentCheckout(argv) {
+  const wantsJson = argv.includes("--json");
+  if (!gateOn()) {
+    if (wantsJson) printJson({ success: false, error: { code: "NOT_AVAILABLE", message: NOT_AVAILABLE } });
+    else out(NOT_AVAILABLE);
+    return EXIT_ERROR;
+  }
+  let opts;
+  try {
+    opts = parseAgentCheckoutArgs(argv);
+  } catch (err) {
+    const payload2 = formatFailure(err);
+    if (wantsJson) printJson(payload2);
+    else {
+      printError(payload2);
+      out(dim("\n  rozo-checkout --help for usage."));
+    }
+    return EXIT_USAGE;
+  }
+  if (opts.help) {
+    if (opts.json) printJson({ success: true, help: AC_HELP, version: VERSION });
+    else out(AC_HELP);
+    return EXIT_OK;
+  }
+  const flows = {
+    bind: () => runBind(opts, { readCode: readBindCode }),
+    "binding-status": () => runBindingStatus(opts),
+    request: () => runRequest(opts),
+    "request-status": () => runRequestStatus(opts)
+  };
+  let payload;
+  try {
+    payload = redactDeep(await flows[opts.command]());
+  } catch (err) {
+    const failure = redactDeep(formatFailure(err));
+    if (opts.json) printJson(failure);
+    else {
+      printError(failure);
+      const d = failure.error.details || {};
+      if (d.spendRequestId) out(`  Existing request: ${d.displayRef || ""} ${d.spendRequestId}`.trimEnd());
+      if (d.idempotencyKey) out(dim(`  Idempotency key ${d.idempotencyKey}`));
+      if (d.retryAfterSeconds) out(dim(`  Retry after ${d.retryAfterSeconds}s.`));
+    }
+    return EXIT_ERROR;
+  }
+  if (opts.json) {
+    printJson(payload);
+    return EXIT_OK;
+  }
+  out();
+  if (opts.command === "bind") {
+    out(`  ${green("Claimed")} credential ${payload.credentialMasked}  fingerprint ${bold(payload.fingerprint || "?")}`);
+    out(`  Saved to ${payload.storedAt} (mode 0600)`);
+    if (payload.confirmExpiresAt) out(`  Confirm before ${payload.confirmExpiresAt}`);
+    out(`  ${yellow(payload.note)}`);
+    if (payload.tip) out(dim(`  ${payload.tip}`));
+  } else if (opts.command === "binding-status") {
+    out(`  Binding   ${bold(payload.status || "?")}  fingerprint ${payload.fingerprint || "?"}  credential ${payload.credentialMasked}`);
+    if (payload.statusText) out(`  ${payload.statusText}`);
+  } else if (opts.command === "request") {
+    printSpendRequest(payload.request);
+    out(dim(`  Idempotency key ${payload.idempotencyKey}${payload.idempotencyKeyReused ? " (reused)" : ""}`));
+    if (payload.replay) out(dim("  Same request as before (replay)."));
+    out(`  ${yellow(payload.note)}`);
+    if (payload.request?.spendRequestId) out(dim(`  Then: rozo-checkout request-status ${payload.request.spendRequestId}`));
+  } else {
+    printSpendRequest(payload.request);
+  }
+  out();
+  return EXIT_OK;
+}
+async function cmdMerchants(opts) {
+  const payload = merchantsPayload(await loadDirectory(), opts.find);
+  if (opts.json) {
+    printJson(payload);
+    return EXIT_OK;
+  }
+  const source = payload.source === "live" ? `live from ${SERVICES_JSON_URL}` : `bundled list as of ${payload.snapshotAsOf} (live directory ${payload.fallbackReason || "unavailable"})`;
+  const row = (v) => `  ${bold(v.name.padEnd(20))} ${v.site.padEnd(32)} ${dim(v.blurb)}`;
+  out();
+  if (opts.find !== void 0) {
+    if (payload.found) {
+      out(row(payload.merchant));
+      out(`  ${payload.merchant.payableWithThisCli ? green(payload.merchant.howToPay) : yellow(payload.merchant.howToPay)}`);
+    } else {
+      out(`  "${opts.find}": ${payload.message}.`);
+      if (payload.candidates) out(`  Candidates: ${payload.candidates.join(", ")}`);
+      else out(dim("  Check with: rozo-checkout quote <payment-link>"));
+    }
+  } else {
+    out(`  ${bold("Pay with this CLI")}`);
+    out(dim(`  ${PAY_HERE_HOW_TO}`));
+    for (const v of payload.payableWithThisCli) out(row(v));
+    out();
+    out(`  ${bold("Pay on the web checkout")}`);
+    out(dim(`  Open ${payload.directoryUrl}/<slug> and paste the payment link the service gives you.`));
+    for (const v of payload.payOnWebCheckout) out(row(v));
+    out();
+    out(dim(`  ${payload.count} services. ${NO_EXTRA_ACCOUNT} Coins accepted: ${payload.payWithUrl}`));
+  }
+  out(dim(`  Source: ${source}`));
+  out();
+  return EXIT_OK;
+}
 async function main9() {
+  if (isAgentCheckoutArgv(process.argv.slice(2))) {
+    return cmdAgentCheckout(process.argv.slice(2));
+  }
   if (isX402Argv(process.argv.slice(2))) {
     let x402opts;
     try {
@@ -60977,6 +62465,7 @@ async function main9() {
       }
       return EXIT_USAGE;
     }
+    if (x402opts.sub === "pay") return withReport("x402", () => cmdX402(x402opts), { dryRun: Boolean(x402opts.dryRun) });
     return cmdX402(x402opts);
   }
   let opts;
@@ -60995,10 +62484,14 @@ async function main9() {
     throw err;
   }
   switch (opts.command) {
-    case "help":
-      if (opts.json) printJson({ success: true, help: HELP, version: VERSION });
-      else out(HELP);
+    case "help": {
+      const help = gateOn() ? `${HELP}
+
+${AC_HELP}` : HELP;
+      if (opts.json) printJson({ success: true, help, version: VERSION });
+      else out(help);
       return EXIT_OK;
+    }
     case "version":
       if (opts.json) printJson({ success: true, version: VERSION });
       else out(VERSION);
@@ -61011,9 +62504,13 @@ async function main9() {
       return cmdReceipt(opts);
     case "resume":
       return cmdResume(opts);
+    case "merchants":
+      return cmdMerchants(opts);
     case "pay":
       try {
-        return await cmdPay(opts);
+        return await withReport(opts.bitrefill ? "bitrefill" : "coinbase", () => cmdPay(opts), {
+          dryRun: Boolean(opts.dryRun)
+        });
       } catch (err) {
         if (err instanceof CliError) {
           const payload = formatFailure(err);

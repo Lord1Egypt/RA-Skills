@@ -521,12 +521,14 @@ case "${1:-}" in
     _plain=0
     while [ $# -gt 0 ]; do
       case "$1" in
-        --font) FORCE_FONT="${2:-}"; shift; [ $# -gt 0 ] && shift ;;
+        --font)
+          [ $# -ge 2 ] || { blk_theme_help; exit 1; }
+          FORCE_FONT="$2"; shift 2 ;;
         --font=*) FORCE_FONT="${1#--font=}"; shift ;;
         --p3) _p3=1; shift ;;
         --srgb) _p3=0; shift ;;
         --plain) _plain=1; shift ;;
-        *) shift ;;
+        *) blk_theme_help; exit 1 ;;
       esac
     done
     if [ "$_p3" = "1" ]; then export HKW_P3=1; else unset HKW_P3; fi

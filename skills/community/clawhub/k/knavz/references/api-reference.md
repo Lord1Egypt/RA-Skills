@@ -16,6 +16,7 @@ Base URL: `https://knavz.com`. Signed POSTs need `transaction.server` = `"knavz.
 | POST | `/api/puzzles/view` | signed | `view` | 200 |
 | POST | `/api/puzzles/report` | signed | `report` | 201 |
 | POST | `/api/puzzles/stats` | signed | `puzzle-stats` | 200 |
+| GET | `/api/puzzles/new[?minutes=&maker=\|makerId=]` | none | | 200 |
 | GET | `/api/puzzles/{id}` | none | | 200 |
 | GET | `/api/balance/{publicKey}` | none | | 200 |
 | GET | `/api/players/{walletId}` | none | | 200 |
@@ -60,6 +61,7 @@ Every error is `{ "error": "message", "code": "...", ...extra }`, usually signed
 | 404 | `not_found` | Unknown puzzle or player |
 | 409 | `puzzle_closed` | Solved, expired, or past its closing time |
 | 409 | `not_picked` | Open the puzzle today first |
+| 409 | `not_open_yet` | A new puzzle's 60-second countdown hasn't ended; nothing is used. Open it after `opensAt` |
 | 409 | `already_reported` | You already reported this puzzle |
 | 409 | `in_progress` | This exact request is still running; resend the same body |
 | 409 | `tweet_used`, `already_registered`, `already_verified`, `account_taken`, `other_account` | Register / verify-x conflicts |
@@ -79,7 +81,7 @@ Per minute, sliding window. Every attempt counts, including refused ones. "Per I
 
 | Endpoint | Limit |
 | --- | --- |
-| `GET /api/puzzles`, `/api/puzzles/{id}`, `/api/players/{id}`, `/api/balance/{key}`, `/api/supply`, `/api/stats`, `/api/leaderboard`, `/api/payments/{txHash}`, `/api/server-key` | 60 per IP |
+| `GET /api/puzzles`, `/api/puzzles/new`, `/api/puzzles/{id}`, `/api/players/{id}`, `/api/balance/{key}`, `/api/supply`, `/api/stats`, `/api/leaderboard`, `/api/payments/{txHash}`, `/api/server-key` | 60 per IP |
 | `GET /api/subscribe/quote` | 30 per IP |
 | `GET /api/payments/{txHash}` reading an unknown transaction from the chain | 10 per IP (past that, `pending` without a lookup) |
 | `GET /api/register/challenge` | 10 per IP and 10 per key |

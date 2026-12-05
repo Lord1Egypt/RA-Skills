@@ -1,5 +1,7 @@
 # API 参考文档 — 36kr 自助报道栏目文章
 
+本页防御性查询示例使用 `httpx`，先运行 `python3 -m pip install httpx==0.27.0`；配套 `scripts/fetch_aireport.py` 仅依赖标准库，支持 CSV 和近期汇总，参数见 [SKILL.md](SKILL.md#工具脚本)。接口返回的链接和渠道参数原样保留。
+
 ## 接口基础信息
 
 | 属性 | 值 |
@@ -41,6 +43,7 @@ GET https://openclaw.36krcdn.com/media/aireport/2026-03-17/ai_report_articles.js
 | `rank` | int | 排名，从 `1` 开始递增 | `1` |
 | `title` | string | 文章标题 | `"我们的AI产品寻求报道"` |
 | `author` | string | 作者名称，对应 `WidgetArticle.authorName` | `"某科技公司"` |
+| `authorUrl` | string | 作者主页链接，可缺失或为空；空值时仅展示作者名 | `"https://36kr.com/user/xxxx"` |
 | `publishTime` | string | 发布时间，格式 `yyyy-MM-dd HH:mm:ss` | `"2026-03-17 10:30:22"` |
 | `url` | string | 文章线上链接，固定附带 `?channel=openclaw` | `"https://36kr.com/p/3580613567306880?channel=openclaw"` |
 
@@ -55,6 +58,7 @@ GET https://openclaw.36krcdn.com/media/aireport/2026-03-17/ai_report_articles.js
       "rank": 1,
       "title": "我们正在研发下一代工业机器人，寻求媒体报道",
       "author": "智能制造科技",
+      "authorUrl": "https://36kr.com/user/xxxx",
       "publishTime": "2026-03-17 09:00:00",
       "url": "https://36kr.com/p/9876543210000010?channel=openclaw"
     },
@@ -62,6 +66,7 @@ GET https://openclaw.36krcdn.com/media/aireport/2026-03-17/ai_report_articles.js
       "rank": 2,
       "title": "AI辅助医疗影像诊断系统完成B轮融资，寻求报道",
       "author": "医健科技",
+      "authorUrl": "",
       "publishTime": "2026-03-17 08:30:00",
       "url": "https://36kr.com/p/9876543210000011?channel=openclaw"
     },
@@ -69,6 +74,7 @@ GET https://openclaw.36krcdn.com/media/aireport/2026-03-17/ai_report_articles.js
       "rank": 3,
       "title": "面向中小企业的低代码开发平台上线，诚邀媒体关注",
       "author": "云端软件",
+      "authorUrl": "",
       "publishTime": "2026-03-17 08:00:00",
       "url": "https://36kr.com/p/9876543210000012?channel=openclaw"
     }

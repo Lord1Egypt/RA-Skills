@@ -5,7 +5,7 @@ has the detail behind them.
 
 ## Query lists
 
-- `amo work deals list status:open stage:"Quote sent" pipeline:Sales`. `amo help deals list` lists the fields.
+- `amo work deals list status:open stage:"Quote sent" pipeline:Sales`. `amo deals list --help` lists the fields.
   `deals list` also takes `updated:>=1d`, `created:>=30d`, `closed:>=7d` and `owner:` (`owner:me` is your own amoCRM
   user), and `--format csv` prints a page as a table. `activities list` and `changes list` take `owner:me` too.
 - `people`, `organizations` and `users` are read live and page with `--limit` (1 to 250, 50 when left out) and
@@ -18,6 +18,18 @@ has the detail behind them.
 - **A contact list cannot filter by `created_at`,** even with the add-on: amoCRM's contact list takes no such filter,
   and `amo` refuses it (`crm.record-field`), although `--help` lists the field. Use `updated_at`. A company list takes
   both `created_at` and `updated_at`, with the add-on.
+
+## By meaning
+
+- **Ask by meaning before reading every note.** «Кто жаловался, что запуск сорвался» or "who got a cheaper offer" is one
+  `wcat search all "<the question in plain words>" --json` (without wcat, `amo <profile> search all`): with the
+  `activities` setting on, it finds deals by what their comments and tasks mean, in Russian or any language, once
+  `sync --embed` has built their vectors (it says so when they are missing; run it again while it offers to).
+- It also corrects a misspelt name or a Russian name typed in Latin letters (and the reverse) and lists
+  near-duplicate names after the exact ones (`match: corrected`): check those before you answer from the first hit.
+- List and read every note only when that search finds nothing.
+- **A deal or a client with wcat:** `wcat deals list status:open`, `wcat deals context <ref> --brief` and
+  `wcat search people <name>` read the synced copy; pass the ref a hit printed. Without wcat, the commands below.
 
 ## A deal
 
@@ -61,6 +73,7 @@ never stored, and a call keeps only its direction, never the phone number or the
 
 ## Phones and e-mails
 
+Client data goes to the owner only: phones, e-mails and names never into logs, files, commits or other tools.
 A contact on the user's own deals comes with its phones and e-mails. A user who is not an administrator sees those of
 at most 100 other contacts and companies a UTC day, counted by `amo` on this computer; `crm.foreign-contacts-spent`
 says the day's reads are spent. Show only the one the task needs. `api call` refuses to anyone but an administrator every read of contacts, companies,

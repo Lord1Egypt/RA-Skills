@@ -2,7 +2,7 @@
 
 # Linear API: project-update
 
-## `linear api create-project-update-reminder [options]`
+## `lnr api create-project-update-reminder [options]`
 
 - What: Create a notification to remind a user about a project update.
 - Call: `mutation createProjectUpdateReminder`, effect: write
@@ -15,7 +15,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-update-archive [options]`
+## `lnr api project-update-archive [options]`
 
 - What: Archives an update and recalculates the project’s health from the remaining updates. You must be the author or have permission to manage workspace entities. Use projectUpdateUnarchive to restore it.
 - Call: `mutation projectUpdateArchive`, effect: destructive
@@ -28,7 +28,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-update-create [options]`
+## `lnr api project-update-create [options]`
 
 - What: Publishes a status update for a project you can edit. The update records the current user as author, captures project progress, and refreshes the project’s health. Provide the message in input.body.
 - Call: `mutation projectUpdateCreate`, effect: write
@@ -40,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-update-delete [options]`
+## `lnr api project-update-delete [options]`
 
 - What: Archives a project update and recalculates project health. Use projectUpdateUnarchive to restore it.
 - Call: `mutation projectUpdateDelete`, effect: destructive, deprecated
@@ -53,7 +53,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-update-unarchive [options]`
+## `lnr api project-update-unarchive [options]`
 
 - What: Restores an archived update and recalculates the project’s health. The update must currently be archived, and you must be its author or have permission to manage workspace entities.
 - Call: `mutation projectUpdateUnarchive`, effect: write
@@ -65,7 +65,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-update-update [options]`
+## `lnr api project-update-update [options]`
 
 - What: Edits an update’s message or health. You must be its author or have permission to manage workspace entities. Editing the latest update while it is less than one hour old also refreshes its progress snapshot.
 - Call: `mutation projectUpdateUpdate`, effect: write
@@ -78,7 +78,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-updates [options]`
+## `lnr api project-updates [options]`
 
 - What: Returns all project status updates in the workspace, with optional filtering.
 - Call: `query projectUpdates`, effect: read

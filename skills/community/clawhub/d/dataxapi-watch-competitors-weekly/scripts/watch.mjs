@@ -120,6 +120,16 @@ for (const a of accounts) {
 }
 most = Math.round(most * 10000) / 10000;
 console.log(`计划：${accounts.length} 个号，每个号取最新一页${accounts.some((a) => a.platform === "wechat_mp") ? `，公众号每号最多再取 ${METRICS_PER_ACCOUNT} 篇新文章的阅读数` : ""}。最多花 $${most}（价格读自线上目录）。`);
+// No key yet (the free balance command says so): say how to start, and stop before anything is called or written.
+const asked = run(["balance"]);
+if (asked.status === 2 && /no API key/i.test(`${asked.stderr}${asked.stdout}`)) {
+  console.log(`
+还没有接上 DataXAPI，先停在这里，没有扣费。
+- 真实结果样例：https://github.com/data-x-api/zimeiti-skills/blob/main/examples/watch-competitors-weekly.md
+- 注册（免费试用最多 333 次，不用绑卡）：https://dataxapi.com/zh/signin/?ref=skill.watch-competitors-weekly
+- 注册后在本机运行 npx dataxapi login，在浏览器里点同意，Key 会自动存好。然后重新运行这条命令。`);
+  process.exit(PLAN ? 0 : 2);
+}
 if (PLAN) process.exit(0);
 if (most > MAX_SPEND) {
   console.error(`最多可能花 $${most}，超过 --max-spend ${MAX_SPEND}。告诉用户这个数，他同意后用 --max-spend ${most} 再跑。`);

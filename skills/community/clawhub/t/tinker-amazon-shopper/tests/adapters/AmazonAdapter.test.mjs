@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { AmazonAdapter } from "../../adapters/AmazonAdapter.mjs";
 import { extractSearchResults } from "../../scripts/extract-search.mjs";
@@ -43,7 +43,12 @@ test("AmazonAdapter.search() propagates BLOCKED from the fetcher", async () => {
 
 test("AmazonAdapter.search() builds the canonical amazon.es /s?k= URL", async () => {
   let seen;
-  const fetcher = { get: async (u) => { seen = u; return { outcome: "OK", body: "" }; } };
+  const fetcher = {
+    get: async (u) => {
+      seen = u;
+      return { outcome: "OK", body: "" };
+    },
+  };
   const adapter = new AmazonAdapter();
   await adapter.search("ph minus piscina", { fetcher });
   assert.equal(seen, "https://www.amazon.es/s?k=ph%20minus%20piscina");

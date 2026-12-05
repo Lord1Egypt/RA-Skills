@@ -1,7 +1,7 @@
 ---
 name: yotta-memory
 slug: yotta-memory
-version: 1.0.3
+version: 1.0.4
 displayName: 元忆 yotta-memory
 summary: The next-generation memory engine whose data never leaves your machine. File-based memory for AI agents: recall context at the start of work, remember important facts as you go, archive at wrap-up. Public FACT is shared; PREF / BOUND / COMMIT stay privately isolated and encrypted. Zero dependencies, plain Markdown you can read, diff and roll back.
 description: 'Yuanyi (yotta-memory) is the next-generation memory engine whose data never leaves your machine: no cloud, no account, no telemetry. It gives an AI agent memory that outlives a single conversation. File-based and zero-dependency: start work with `recall` to restore context, `remember` important facts as you go, and archive at wrap-up. Memories are Markdown files in your own directory - readable, editable, auditable and rollback-able. FACT is shared while PREF / BOUND / COMMIT are privately isolated per agent and AES-256-GCM encrypted, so who may read what is decided by mechanism rather than self-discipline. One memory store can be shared across agents, travels with the disk, and can be shared over LAN. 中文：元忆 / 智能体记忆库 / AI记忆系统 / 记忆引擎 / 长期记忆 / 永久记忆 / 跨会话上下文管理 / 语义检索 / 权限边界。'

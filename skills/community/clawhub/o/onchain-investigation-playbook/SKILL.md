@@ -1,7 +1,7 @@
 ---
 name: onchain-investigation-playbook
-version: 1.0.0
-description: Investigate an on-chain question step by step: identify the wallets, follow the flows, and separate confirmed links from guesses. Use for tracing funds, checking exposure, or verifying a claim.
+version: 1.0.1
+description: "Investigate an on-chain question step by step: identify the wallets, follow the flows, and separate confirmed links from guesses. Use for tracing funds, checking exposure, or verifying a claim."
 ---
 
 # Onchain Investigation Playbook

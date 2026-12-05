@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""trust_sources.py — 双源合并后唯一真源加载器 (v2.0)
+"""trust_sources.py — 双源合并后唯一真源加载器 (v2.0 · mod-v2.0.1 政务跨域兜底)
+
+openfix 2026-11-30: 修复政务源恒 tier=4 误判——当前域未命中时补一次跨域 gov.cn 扫描。
 
 数据来源：references/trusted-sources.v2.json
   white_list  (85条, 迁移自 py 硬编码 TIER1/2/3)
@@ -78,9 +80,24 @@ def compute_trust_bonus(url: str, domain: str = 'general', platform: str = '') -
     platform_lower = (platform or '').lower()
     bonus = 0
     idx = build_pattern_index(domain)
+    gov_hit = False
     for pat, (_tier, weight) in idx.items():
         if pat in url_lower or pat in platform_lower:
             bonus += weight
+            if 'gov.cn' in pat:
+                gov_hit = True
+    # mod-v2.0.1 openfix 2026-11-30: 政务源跨域兜底（评分侧）。与 query_pattern_index
+    # 同源根因——gov.cn 权重仅登记 policy-research 域，general/主机名 domain 下政务源
+    # 拿不到 weight → 评分偏低。当前域未命中政务 pattern 时补一次跨域政务权重（取最高），
+    # 非政务源零影响。
+    if not gov_hit and 'gov.cn' in url_lower:
+        t = _load_v2()
+        best_w = 0
+        for dn in set(list(t[1]) + list(t[2]) + list(t[3])):
+            for pat, (_tier, weight) in build_pattern_index(dn).items():
+                if 'gov.cn' in pat and pat in url_lower and weight > best_w:
+                    best_w = weight
+        bonus += best_w
     return min(bonus, 30)
 
 
@@ -135,6 +152,16 @@ def query_pattern_index(url: str, domain: str = 'general') -> Tuple[int, int]:
     for pat, (tier, weight) in idx.items():
         if pat in url_lower and tier < best[0]:
             best = (tier, weight)
+    # mod-v2.0.1 openfix 2026-11-30: 政务源跨域兜底。gov.cn 规则仅登记在
+    # policy-research 域，调用方常传主机名/缺省 general → 当前域索引无 gov.cn
+    # → 政务一手源恒 tier=4。仅当当前域未命中（best==4）时补一次跨域 gov.cn
+    # 扫描，避免 github/cnki 等非政务源的领域串扰（通用跨域取优会误升它们）。
+    if best[0] == 4 and 'gov.cn' in url_lower:
+        t = _load_v2()
+        for dn in set(list(t[1]) + list(t[2]) + list(t[3])):
+            for pat, (tier, weight) in build_pattern_index(dn).items():
+                if 'gov.cn' in pat and pat in url_lower and tier < best[0]:
+                    best = (tier, weight)
     _URL_QUERY_CACHE[cache_key] = best
     return best
 

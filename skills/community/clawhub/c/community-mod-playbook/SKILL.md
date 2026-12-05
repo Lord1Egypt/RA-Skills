@@ -1,7 +1,7 @@
 ---
 name: community-mod-playbook
-version: 1.0.0
-description: Run community moderation consistently: rules, escalation ladder, and templates for the common cases. Use for Discord, Telegram, forums, or comment sections.
+version: 1.0.1
+description: "Run community moderation consistently: rules, escalation ladder, and templates for the common cases. Use for Discord, Telegram, forums, or comment sections."
 ---
 
 # Community Mod Playbook

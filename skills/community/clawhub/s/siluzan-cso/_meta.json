@@ -1,7 +1,7 @@
 {
   "slug": "siluzan-cso",
-  "version": "1.1.46",
-  "publishedAt": 1794833835570,
+  "version": "1.1.53",
+  "publishedAt": 1796369400525,
   "homepage": "https://www.siluzan.com",
   "source": "https://dev.azure.com/jack4it/Sammamish/_git/siluzan-skill",
   "requiredBinaries": [

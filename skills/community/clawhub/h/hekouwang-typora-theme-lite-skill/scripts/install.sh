@@ -3,13 +3,14 @@
 # hekouwang · install themes to Typora themes folder
 #
 # Usage:
-#   ./scripts/install.sh                          # free V2；本机有 edition + 付费 CSS 时顺带装付费
+#   ./scripts/install.sh                          # free V2；检测到付费 CSS 时顺带装 V1–V6
 #   ./scripts/install.sh --paid                   # 强制尝试安装付费 12 套（缺文件则报错）
 #   ./scripts/install.sh --free-only              # 只装免费 V2
 #   ./scripts/install.sh --use-local-anthropic    # additionally link Anthropic fonts (see below)
 #
-# 公开仓买家无 edition：仍用 SkillPay zip：
-#   ./scripts/unlock.sh ~/Downloads/hekouwang-typora-theme-skill-*-paid.zip
+# SkillPay 解压树（有付费 CSS、无 edition/）也会自动装齐付费主题。
+# 也可：./scripts/unlock.sh ~/Downloads/hekouwang-typora-theme-skill-*-paid.zip
+# Windows：.\scripts\unlock-windows.ps1 包.zip
 # 购买页见 scripts/links.sh → HKW_URL_BUY
 #
 # ---------------------------------------------------------------------------
@@ -72,7 +73,8 @@ case "$MODE" in
   paid) should_install_paid=1 ;;
   free-only) should_install_paid=0 ;;
   auto)
-    if [ -d "$SRC_DIR/edition" ] && [ -f "$SRC_DIR/theme/hekouwang-v1.css" ]; then
+    # 开发树（有 edition）或 SkillPay 解压树（仅有付费 CSS）均应装齐
+    if [ -f "$SRC_DIR/theme/hekouwang-v1.css" ]; then
       should_install_paid=1
     fi
     ;;
@@ -128,7 +130,7 @@ for variant in "${VARIANTS[@]}"; do
   fi
 done
 
-# ---- paid V1–V6（本机 edition 或 --paid）----
+# ---- paid V1–V6（检测到付费 CSS 或 --paid）----
 if [ "$should_install_paid" -eq 1 ]; then
   for variant in "${PAID_VARIANTS[@]}"; do
     src="$SRC_DIR/theme/$variant.css"
@@ -153,10 +155,24 @@ mkdir -p "$THEME_DIR/$SLUG/fonts" 2>/dev/null || warn "could not create resource
 n=0
 for f in "$SRC_DIR/theme/$SLUG/fonts"/*; do
   [ -f "$f" ] || continue
-  cp "$f" "$THEME_DIR/$SLUG/fonts/" 2>/dev/null && n=$((n+1))
+  case "$f" in
+    *.woff2|*.woff|*.otf|*.ttf)
+      if cp "$f" "$THEME_DIR/$SLUG/fonts/" 2>/dev/null; then
+        n=$((n+1))
+      fi
+      ;;
+    *)
+      # OFL.txt / README 等许可说明一并拷贝，但不计入字体二进制
+      cp "$f" "$THEME_DIR/$SLUG/fonts/" 2>/dev/null || true
+      ;;
+  esac
 done
-[ "$n" -gt 0 ] && ok "installed $n bundled font files (Inter, SIL OFL)" \
-               || warn "no bundled fonts copied — Latin text falls back to system fonts"
+if [ "$n" -gt 0 ]; then
+  ok "installed $n bundled Inter font binary(ies) (SIL OFL)"
+else
+  warn "no Inter font binaries found — Latin text falls back to system fonts"
+  warn "ClawHub/SkillHub Lite zip strips fonts; git clone the repo for full Inter files"
+fi
 
 # ---- optional: local Anthropic fonts (opt-in, see header) ----
 if [ "$USE_LOCAL_ANTHROPIC" -eq 1 ]; then
@@ -188,7 +204,8 @@ else
   echo
   echo "  Pack · V1 / V2 Pro / V3–V6（¥9.9）："
   echo "    ${HKW_URL_SKILLPAY:-$HKW_URL_BUY}"
-  echo "    买完：./scripts/unlock.sh ~/Downloads/hekouwang-typora-theme-skill-*-paid.zip"
+  echo "    macOS：./scripts/unlock.sh ~/Downloads/hekouwang-typora-theme-skill-*-paid.zip"
+  echo "    Windows：.\\scripts\\unlock-windows.ps1 ~/Downloads/…-paid.zip"
 fi
 echo
 echo "  Note: switching themes does NOT reload a modified CSS file."

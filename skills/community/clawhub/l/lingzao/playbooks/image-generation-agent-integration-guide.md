@@ -44,6 +44,8 @@ Minimum supported user flows:
 ## Queued Requests and Retry Recovery
 
 A queued response means Lingzao accepted the work; it is not a completed image.
+1K / 2K 40 积分/张，4K 80 积分/张；只给比例或自动尺寸 40 积分/张。New reservations use the current requested-size price; in-place retries without a new reservation keep the existing snapshot.
+
 Creation reserves credits for the full requested count; successful images
 settle their reservations and failed images release them. `remaining_credits`
 is the live available balance. Multiple intents may queue concurrently.

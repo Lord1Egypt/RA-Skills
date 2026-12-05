@@ -1,5 +1,5 @@
 {
-  "version": "0.5.3",
+  "version": "0.5.513",
   "checked": "2026-11-11",
   "notice": "本文件是事实数据的唯一可编辑源。矩阵与税表由 scripts/facts.py 生成；不要手改生成物。",
   "status_legend": {
@@ -803,12 +803,13 @@
       "field": "boot_capacity_l",
       "value": "510–1809 L",
       "unit": "L",
-      "status": "media",
+      "status": "confirmed",
       "evidence": "partial",
       "source_ids": [
+        "official-c10-ev-boot-20261121",
         "yiche-c10-config-2027"
       ],
-      "note": "配置库单一口径，未与其他来源交叉"
+      "note": "记录保留矩阵基准日期，字段优先采用 2026-11-21 官方纯电逐版归档；易车旧记录同值。两个容积的测量状态待核。"
     },
     {
       "market": "CN",
@@ -1071,12 +1072,13 @@
       "field": "boot_capacity_l",
       "value": "510–1809 L",
       "unit": "L",
-      "status": "media",
+      "status": "confirmed",
       "evidence": "partial",
       "source_ids": [
+        "official-c10-ev-boot-20261121",
         "yiche-c10-config-2027"
       ],
-      "note": "配置库单一口径，未与其他来源交叉"
+      "note": "记录保留矩阵基准日期，字段优先采用 2026-11-21 官方纯电逐版归档；易车旧记录同值。两个容积的测量状态待核。"
     },
     {
       "market": "CN",
@@ -4684,13 +4686,13 @@
       "status": "unresolved",
       "claims": [
         {
-          "value": "275 L／放倒 1066 L",
+          "value": "275／1,066 L",
           "source_ids": [
             "sina-c16-2027"
           ]
         },
         {
-          "value": "209 L／放倒 1022 L",
+          "value": "209／1,022 L",
           "source_ids": [
             "youjia-c16-conflict-sample"
           ]

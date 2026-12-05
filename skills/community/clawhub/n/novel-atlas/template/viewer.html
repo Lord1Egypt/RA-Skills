@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novel Atlas · 小说设定地图集</title>
+<style>/*__ATLAS_CSS__*/</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1 id="title">—</h1>
+    <span class="tag" id="tag">—</span>
+  </div>
+  <div class="stats" id="stats"></div>
+  <a class="gh-star-strip" href="https://github.com/cxknotjj/chinese-novel-atlas" target="_blank" rel="noopener noreferrer" aria-label="觉得好用的话，就给个 Star 吧：在 GitHub 打开 cxknotjj/chinese-novel-atlas">
+    <svg class="gh-star-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/>
+    </svg>
+    <span class="gh-star-text"><b>Star</b></span>
+  </a>
+  <div class="tabs">
+    <button class="tab on" data-view="home">总览</button>
+    <button class="tab" data-view="graph">图谱</button>
+    <button class="tab" data-view="wiki">百科</button>
+    <button class="tab" data-view="geo">地点志</button>
+    <button class="tab" data-view="map">地图</button>
+    <button class="tab" data-view="power">版图</button>
+    <button class="tab" data-view="rhythm">节奏</button>
+    <button class="tab" data-view="realms">境界</button>
+    <button class="tab" data-view="foreshadow">伏笔<span class="dot" id="fsDot" hidden></span></button>
+  </div>
+  <input type="search" id="search" placeholder="搜索全书：人物 / 地点 / 设定 / 伏笔">
+</header>
+
+<div id="readerBar">
+  <div class="reader-progress">
+    <span class="rp-label">阅读进度</span>
+    <button id="cutoffPrev" class="rp-step" title="向前 10 章">−10</button>
+    <input id="cutoff" type="range" min="1" max="1" value="1" step="1">
+    <button id="cutoffNext" class="rp-step" title="向后 10 章">+10</button>
+    <b id="cutoffLabel">第 1 章</b>
+    <button id="cutoffAll" class="rp-all">全书</button>
+  </div>
+  <div id="readerHint" class="reader-hint">只显示当前进度之前的人物、地点、关系和地图层</div>
+</div>
+
+<div id="searchPanel" hidden></div>
+
+<main>
+  <div id="home" class="view"></div>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+    <div id="graphTools">
+      <span class="gt-label">范围</span>
+      <button id="scopeCore" class="on">核心</button>
+      <button id="scopeAll">全部</button>
+      <select id="groupFilter" title="只看某个势力"></select>
+    </div>
+    <div id="legend"></div>
+    <button id="legendToggle" class="legend-toggle" type="button" aria-controls="legend" aria-expanded="false">图例</button>
+    <div id="hint">拖拽节点 · 滚轮缩放 · 悬停连线看关系 · 点击查看</div>
+  </div>
+
+  <div id="wiki" class="view" hidden></div>
+  <div id="geo" class="view" hidden></div>
+  <div id="map" class="view" hidden></div>
+  <div id="power" class="view" hidden></div>
+  <div id="rhythm" class="view" hidden></div>
+  <div id="realms" class="view" hidden></div>
+  <div id="foreshadow" class="view" hidden></div>
+  <div id="anomalies" class="view" hidden></div>
+
+  <aside id="panel">
+    <button class="panel-close" id="panelClose">×</button>
+    <div id="panelBody"></div>
+  </aside>
+</main>
+
+<!-- ===== 静态模板库：JS 只 clone 并填数据，不拼 HTML 字符串 ===== -->
+<template id="tpl-icon-character"><span class="entity-icon entity-icon-character"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="6.2" r="2.8"></circle><path d="M4.6 16.8c.4-3.8 2.5-5.8 5.4-5.8s5 2 5.4 5.8"></path></svg></span></template>
+<template id="tpl-icon-org"><span class="entity-icon entity-icon-org"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.4 8.2 10 3.8l6.6 4.4"></path><path d="M5.1 8.4v7.4M14.9 8.4v7.4M8 15.8v-4h4v4"></path><path d="M3.6 17.6h12.8"></path></svg></span></template>
+<template id="tpl-icon-item"><span class="entity-icon entity-icon-item"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 3.2 16.8 7.5 8.7 15.6H5.2v-3.5l7.3-7.3z"></path><path d="M10.6 5.1 14.9 9.4"></path><path d="M4 16.8 6.5 14.3"></path></svg></span></template>
+<template id="tpl-icon-creature"><span class="entity-icon entity-icon-creature"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6.1 12.2c-1.2 0-2.1.9-2.1 2 0 1.4 1.2 2 2.7 2h6.6c1.5 0 2.7-.6 2.7-2 0-1.1-.9-2-2.1-2H6.1z"></path><circle cx="5.6" cy="7.1" r="1.5"></circle><circle cx="9.8" cy="5.2" r="1.6"></circle><circle cx="14.4" cy="7.1" r="1.5"></circle></svg></span></template>
+<template id="tpl-spoiler-badge"><span class="spoiler-badge"></span></template>
+
+<template id="tpl-stats">
+  <span class="cov"><b></b> / <span></span> 章可读</span>
+  <span class="book"><b></b> 万字</span>
+  <span><b></b> 角色</span>
+  <span class="entities"><b></b> 实体</span>
+</template>
+
+<template id="tpl-home">
+  <section class="home-hero">
+    <div class="home-kicker">NOVEL ATLAS · 小说设定地图集</div>
+    <h1 class="home-title"></h1>
+    <div class="home-sub"></div>
+    <div class="home-meta">
+      <span class="hm-author"></span>
+      <span class="hm-genre"></span>
+      <span><b class="hm-status"></b></span>
+      <span class="hm-size"></span>
+      <span>档案覆盖 <b class="hm-done"></b> / <span class="hm-total"></span> 章</span>
+    </div>
+  </section>
+  <div class="analysis-banner"><b>疑点判定受限</b> · <span class="analysis-banner-text"></span></div>
+  <div class="home-grid">
+    <div class="home-card static">
+      <div class="hc-k">你现在读到</div>
+      <div class="hc-v home-now-ch"></div>
+      <div class="hc-n home-now-note"></div>
+    </div>
+    <div class="home-card home-anomaly-card" data-home-view="anomalies">
+      <div class="hc-k">作品疑点索引</div>
+      <div class="hc-v home-anomaly-n"></div>
+      <div class="hc-n">每条都带原文/章节证据，不是判决，供读者自行复核</div>
+    </div>
+    <div class="home-card" data-home-view="foreshadow">
+      <div class="hc-k">伏笔回收</div>
+      <div class="hc-v home-fs-paid"></div>
+      <div class="hc-n home-fs-open"></div>
+    </div>
+    <div class="home-card" data-home-view="map">
+      <div class="hc-k">世界地图</div>
+      <div class="hc-v home-map-level"></div>
+      <div class="hc-n home-map-reason"></div>
+    </div>
+  </div>
+  <div class="home-evidence"></div>
+  <h2>世界入口 <span class="n">八个视图，共用同一份世界档案</span></h2>
+  <div class="home-grid home-entries"></div>
+  <div class="home-note">
+    <b>阅读原则：</b>所有视图都只显示第 1–<span class="home-note-cut"></span> 章读者已知的内容。
+    地图坐标是叙事示意，不是经纬度；疑点是数据候选，不是对作品的判决。
+  </div>
+</template>
+<template id="tpl-home-entry">
+  <div class="home-card">
+    <div class="hc-k"></div>
+    <div class="hc-v"></div>
+    <div class="hc-n"></div>
+  </div>
+</template>
+<template id="tpl-evidence-card">
+  <div class="evidence-card">
+    <div class="evidence-head">
+      <span class="evidence-kicker" title="实体/地点=首现章；关系=首现章+证据坐标；伏笔=埋设章+埋设段落；按当前阅读进度统计">EVIDENCE COVERAGE · 证据覆盖率</span>
+      <b class="evidence-pct"></b>
+    </div>
+    <div class="evidence-bar"><i></i></div>
+    <div class="evidence-grid"></div>
+    <div class="evidence-note"></div>
+  </div>
+</template>
+<template id="tpl-evidence-row"><span><b></b><span class="ev-values"></span></span></template>
+
+<template id="tpl-anomalies">
+  <h2>作品疑点索引 <span class="n"></span></h2>
+  <div class="analysis-banner"><b>疑点判定受限</b> · <span class="analysis-banner-text"></span></div>
+  <div class="home-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px">
+    <div class="home-card"><div class="hc-k">高优先</div><div class="hc-v anomaly-sev-high"></div><div class="hc-n">明确冲突或高置信候选</div></div>
+    <div class="home-card"><div class="hc-k">待复核</div><div class="hc-v anomaly-sev-warning"></div><div class="hc-n">需要回原文确认</div></div>
+    <div class="home-card"><div class="hc-k">线索型</div><div class="hc-v anomaly-sev-info"></div><div class="hc-n">越级、别名、关系等候选</div></div>
+  </div>
+  <div class="fs-meta" style="margin:4px 0 12px">只标注，不给改稿建议。每条疑点必须带章节坐标或原文片段；点证据可跳到对应章节。</div>
+  <div class="power-toolbar"><span>筛选</span></div>
+  <div class="anomaly-list"></div>
+</template>
+<template id="tpl-anomaly-filter"><button class="power-filter"></button></template>
+<template id="tpl-anomaly-card">
+  <div class="anomaly-card">
+    <div class="anomaly-head">
+      <span class="anomaly-sev"></span>
+      <span class="chip anomaly-kind"></span>
+      <span class="chip anomaly-conf"></span>
+      <span class="chip anomaly-range"></span>
+      <span class="chip anomaly-state"></span>
+    </div>
+    <div class="ac-title"></div>
+    <div class="ac-meta"></div>
+    <div class="ac-ev"></div>
+    <div class="ac-note"></div>
+    <div class="ac-actions"><button data-anomaly-verify>标记已核实</button><button data-anomaly-reject>标为误报</button></div>
+  </div>
+</template>
+<template id="tpl-anomaly-ev"><div><button class="geo-jump"></button><span class="anomaly-ev-quote"></span></div></template>
+<template id="tpl-anomaly-empty"><div class="anomaly-empty">当前进度没有可展示的疑点。继续阅读或换一本分析完整的书。</div></template>
+
+<template id="tpl-pager">
+  <div class="pager">
+    <button class="pager-prev">上一页</button>
+    <button class="pager-first">1</button>
+    <span class="pager-gap">…</span>
+    <span class="pager-nums"></span>
+    <span class="pager-gap">…</span>
+    <button class="pager-last"></button>
+    <button class="pager-next">下一页</button>
+    <span class="pager-total"></span>
+  </div>
+</template>
+<template id="tpl-pager-num"><button></button></template>
+
+<template id="tpl-wiki-section">
+  <h2><span class="wt"></span> <span class="n"></span></h2>
+  <div class="grid"></div>
+  <div class="pager-host"></div>
+</template>
+<template id="tpl-wiki-card">
+  <div class="card">
+    <div class="card-type"><span class="card-type-name"></span></div>
+    <div class="n"></div>
+    <div class="d"></div>
+  </div>
+</template>
+
+<template id="tpl-geo-page">
+  <div class="geo-note"><span class="geo-note-real"></span> 个地点 + <span class="geo-note-virtual"></span> 个地理容器按 <b>L1–L4</b> 组成层级，按卷/首现章分 <span class="geo-note-stages"></span> 个阶段。数据只有层级、归属和出现章号，没有坐标；这张页面不画地图，也不猜方位。</div>
+  <div class="geo-stage-strip"></div>
+  <div class="geo-layout">
+    <div class="geo-tree-panel">
+      <div class="geo-tree-head"><b>地点层级树</b><span></span></div>
+      <div class="geo-tree"></div>
+    </div>
+    <div class="geo-detail"></div>
+  </div>
+</template>
+<template id="tpl-geo-stage-chip"><span class="geo-stage-chip"><i></i><b></b><span></span></span></template>
+<template id="tpl-geo-row">
+  <div class="geo-row">
+    <button class="geo-toggle" aria-label="展开或收起"></button>
+    <i class="geo-dot"></i>
+    <span class="geo-name"><i class="geo-lv"></i><span class="geo-name-text"></span></span>
+    <span class="geo-ch"></span>
+    <span class="geo-owner"></span>
+  </div>
+</template>
+<template id="tpl-geo-detail">
+  <h2 class="geo-detail-title"></h2>
+  <div class="geo-meta"></div>
+  <div class="geo-badges"><span class="geo-badge geo-child-count"></span></div>
+  <p class="geo-desc"></p>
+  <div class="geo-sec-title">位置档案</div>
+  <div class="geo-kv">
+    <div class="k">父级路径</div>
+    <div class="v geo-path"></div>
+  </div>
+  <div class="geo-sec-title">子地点</div>
+  <div class="geo-chip-row geo-kids"></div>
+  <div class="geo-sec-title">归属与势力档案</div>
+  <div class="geo-orgs"></div>
+  <div class="geo-same-owner">
+    <div class="geo-sec-title"></div>
+    <div class="geo-chip-row"></div>
+  </div>
+  <div class="geo-sec-title">章节证据 · 摘要点名</div>
+  <div class="geo-evidence"></div>
+  <div class="geo-sec-title">档案关联人物</div>
+  <div class="geo-chip-row geo-people"></div>
+  <div class="geo-empty geo-people-note" style="margin-top:6px"></div>
+  <div class="geo-empty" style="margin-top:12px">本页只用层级、归属和首现章；数据没有坐标，不虚构方位。</div>
+</template>
+<template id="tpl-geo-owner-badge"><button class="geo-badge geo-jump" title="查看势力档案"></button></template>
+<template id="tpl-geo-warn-badge"><span class="geo-badge warn"></span></template>
+<template id="tpl-geo-empty-span"><span class="geo-empty"></span></template>
+<template id="tpl-geo-kv-attr"><div class="k"></div><div class="v"></div></template>
+<template id="tpl-geo-path-btn"><button class="geo-jump"><i class="geo-path-lv"></i><span></span></button></template>
+<template id="tpl-geo-chip"><button class="geo-chip geo-jump"><span class="geo-chip-name"></span> <span class="geo-chip-ch"></span></button></template>
+<template id="tpl-geo-chip-ent"><button class="geo-chip"><span class="geo-chip-name"></span></button></template>
+<template id="tpl-geo-org-card"><div class="geo-org-card"><b></b><span class="geo-org-desc"></span><button class="geo-org-link">档案</button></div></template>
+<template id="tpl-geo-ev-row">
+  <div class="geo-ev-row">
+    <div class="geo-ev-ch">第 <span class="geo-ev-ch-no"></span> 章<br><span class="geo-ev-tag"></span></div>
+    <div class="geo-ev-body"><b></b><span class="geo-ev-summary"></span></div>
+  </div>
+</template>
+<template id="tpl-geo-ev-empty"><div class="geo-empty"></div></template>
+
+<template id="tpl-power-page">
+  <div class="power-note">据点由 <b>places.attrs 的所属/所属势力/势力/门派</b> 加上 <b>parent 继承</b>得出；交界只在描述明确写「交界」时列双方；没有坐标，不做地图。</div>
+  <div class="power-metrics"></div>
+  <div class="power-toolbar">
+    <span>显示</span>
+    <button class="power-filter" data-power-scope="all"></button>
+    <button class="power-filter" data-power-scope="owned"></button>
+    <span>· 无据点的势力保留为可核查的数据缺口</span>
+  </div>
+  <div class="power-wrap">
+    <table class="power-table">
+      <thead><tr><th>势力</th><th>据点</th><th>首现</th><th>档案 / 结局线索</th><th>势力关系</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="power-extra">
+    <div class="power-extra-card">
+      <h3>交界与共管（不强行归给单方）</h3>
+      <div class="chips"></div>
+      <p>按原文描述标注：明确写「交界 / 争议」的地点列出双方，明确写「共管」的单列；其余不强行归给单一势力。</p>
+    </div>
+    <div class="power-extra-card">
+      <h3></h3>
+      <div class="chips"></div>
+      <p>这些地点只有行政/地理 parent，没有可核实的势力归属；保留为数据缺口，不猜。</p>
+    </div>
+    <div class="power-extra-card">
+      <h3>势力关系摘录</h3>
+      <div class="chips"></div>
+      <p>来自 relations 的 alliance / conflict 边；只展示势力顶层，不把人物关系混进来。</p>
+    </div>
+  </div>
+</template>
+<template id="tpl-power-metric"><div class="power-metric"><div class="v"></div><div class="k"></div></div></template>
+<template id="tpl-power-row">
+  <tr>
+    <td><button class="power-org"></button><span class="power-sub"></span></td>
+    <td><div class="power-places"></div></td>
+    <td class="power-first"></td>
+    <td><span class="power-status"></span></td>
+    <td><div class="power-rel"></div></td>
+  </tr>
+</template>
+<template id="tpl-power-place">
+  <button class="power-place"><span class="power-place-name"></span><small></small></button>
+</template>
+<template id="tpl-power-gap"><span class="power-gap"></span></template>
+<template id="tpl-power-enemy"><span class="enemy">敌对</span></template>
+<template id="tpl-power-ally"><span class="ally">同盟</span></template>
+<template id="tpl-power-rel-badge"><span class="geo-badge"></span></template>
+
+<template id="tpl-rhythm-page">
+  <div class="sample-note"></div>
+  <div class="metric-row"></div>
+  <h2>张力曲线 <span class="n">每点一章，颜色为情绪</span></h2>
+  <div class="rhythm-wrap"></div>
+  <h2>章节明细 <span class="n"></span></h2>
+  <div class="ch-list"></div>
+  <div class="rhythm-pager"></div>
+</template>
+<template id="tpl-metric"><div class="metric"><div class="k"></div><div class="v"></div><div class="b"></div></div></template>
+<template id="tpl-ch-row">
+  <div class="ch-row">
+    <div class="ch-no"></div>
+    <div><div class="ch-title"></div><div class="ch-hook"></div></div>
+    <div class="ch-badge"></div>
+  </div>
+</template>
+
+<template id="tpl-panel-chapter">
+  <h2 class="ent-name">第 <span class="chapter-no"></span> 章</h2>
+  <div class="ent-meta"></div>
+  <div class="chips"><span class="chip chip-emotion"></span></div>
+  <p class="ent-desc"></p>
+  <div class="chapter-hook"><div class="sec-title">章末钩子</div><div class="attrs"></div></div>
+  <div class="chapter-battles"><div class="sec-title" style="margin-top:16px">战斗</div><div class="chapter-battle-list"></div></div>
+</template>
+<template id="tpl-panel-battle"><div class="attrs"></div></template>
+
+<template id="tpl-realms-page">
+  <h2>境界阶梯 <span class="n"></span></h2>
+  <div class="realm-ladder"></div>
+  <h2>各角色境界轨迹 <span class="n"></span></h2>
+  <div class="gantt-note">同一境界内由浅到深；突破到下一境界后换色、重新从浅色开始。未记录到的小阶不推断为巅峰。</div>
+  <div class="gantt">
+    <div class="gantt-rows"></div>
+    <div class="gantt-axis" style="margin-left:78px"></div>
+  </div>
+  <div class="realm-pager"></div>
+  <div class="battle-section">
+    <h2>战斗记录 <span class="n"></span></h2>
+    <div class="battle-list"></div>
+    <div class="battle-pager"></div>
+  </div>
+</template>
+<template id="tpl-realm-step">
+  <div class="realm-step">
+    <div class="rn"></div>
+    <div class="rs"></div>
+    <div class="rbar"></div>
+  </div>
+</template>
+<template id="tpl-realm-bar"><i></i></template>
+<template id="tpl-gantt-row">
+  <div class="gantt-row">
+    <div class="gantt-name"></div>
+    <div class="gantt-track"></div>
+    <div class="gantt-now"></div>
+  </div>
+</template>
+<template id="tpl-gantt-seg"><div class="gantt-seg"></div></template>
+<template id="tpl-gantt-tick"><span class="gantt-tick"></span></template>
+<template id="tpl-battle-row">
+  <div class="battle-row">
+    <div class="ch-no"></div>
+    <div class="battle-vs">
+      <span class="battle-a"><span class="battle-a-name"></span> <b></b></span>
+      <span class="vs">vs</span>
+      <span class="battle-b"><span class="battle-b-name"></span> <b></b></span>
+    </div>
+    <div class="battle-diff"></div>
+  </div>
+</template>
+
+<template id="tpl-foreshadow-page">
+  <div class="sample-note">
+    当前停在第 <span class="sn-cut"></span> 章<span class="sn-done"></span>。
+    「超期」看的是<b>沉默时长</b>：距最后一次提及超过 <span class="sn-threshold"></span> 章才会标红
+    （阈值 = 当前进度 <span class="sn-cut2"></span> 章 × 15%，下限 50）。
+    埋得久但一直在提的主线伏笔不算超期；埋下去就再没管过的才会。
+    当前进度之后的回收与提及已从视图移除。
+  </div>
+  <div class="fs-summary"></div>
+  <div class="fs-meta" style="margin:2px 0 10px">判定口径：<b>有回收章</b>只认明确的回收章；只有“再次提及”仍归入待回收/超期，并单列证据；<b>无后续提及</b>表示埋下后再没出现。点上方数字卡只看该状态，点「全部」恢复。</div>
+  <h2>伏笔台账 <span class="n"></span></h2>
+  <div class="fs-list"></div>
+  <div class="fs-pager"></div>
+</template>
+<template id="tpl-fs-stat">
+  <div class="fs-stat" role="button" tabindex="0"><div class="v"></div><div class="k"></div></div>
+</template>
+<template id="tpl-fs-row">
+  <div class="fs-row">
+    <div class="fs-head"><span class="fs-content"></span><span class="fs-badge"></span></div>
+    <div class="fs-meta"></div>
+    <div class="fs-evidence-host"></div>
+    <div class="fs-bar"><div class="span"></div><div class="over"></div></div>
+  </div>
+</template>
+<template id="tpl-fs-evidence">
+  <div class="fs-evidence"><b></b><span class="fs-ev-main"></span><span class="fs-ev-summary"></span><span class="fs-ev-quote-plant"></span><span class="fs-ev-quote-payoff"></span></div>
+</template>
+<template id="tpl-fs-empty"><div class="fs-empty">当前筛选下没有伏笔。点「全部」查看所有。</div></template>
+
+<template id="tpl-panel-entity">
+  <h2 class="ent-name"><span class="ent-icon-lg"></span><span class="ent-name-text"></span></h2>
+  <div class="ent-meta"></div>
+  <div class="chips"><span class="chip grp"></span><span class="alias-chips"></span></div>
+  <p class="ent-desc"></p>
+  <div class="ent-attrs"><div class="sec-title">档案</div><div class="attrs"></div></div>
+  <div class="ent-power-history"><div class="sec-title" style="margin-top:18px">境界轨迹</div><div class="power-list"></div></div>
+  <div class="sec-title ent-rel-title"></div>
+  <div class="ent-relations"></div>
+  <div class="sec-title ent-fs-title" style="margin-top:18px">相关伏笔</div>
+  <div class="ent-foreshadows"></div>
+</template>
+<template id="tpl-power-history-row">
+  <div class="power-row"><span class="power-ch"></span><span class="power-realm"></span><span class="power-note"></span></div>
+</template>
+<template id="tpl-rel-item">
+  <div class="rel-item"><span class="rel-dot"></span><span class="rel-name"></span><span class="rel-label"></span></div>
+</template>
+<template id="tpl-attr-pair"><b></b><span></span></template>
+<template id="tpl-panel-lite">
+  <h2 class="ent-name"><span class="ent-icon-lg"></span><span class="ent-name-text"></span></h2>
+  <div class="ent-meta"></div>
+  <div class="lite-extra"></div>
+  <p class="ent-desc"></p>
+  <div class="lite-rules"><div class="sec-title">规则</div><div class="attrs"></div></div>
+  <div class="lite-limits"><div class="sec-title">限制 / 代价</div><div class="attrs"></div></div>
+</template>
+<template id="tpl-chip"><span class="chip"></span></template>
+<template id="tpl-chip-line"><div class="chips"><span class="chip"></span></div></template>
+
+<template id="tpl-panel-map-place">
+  <h2 class="ent-name"><span class="ent-name-text"></span></h2>
+  <div class="ent-meta"></div>
+  <div class="chips"><span class="chip map-path-levels"></span><span class="chip map-kids-count"></span></div>
+  <div class="sec-title">坐标来源</div>
+  <div class="attrs map-source"></div>
+  <p class="ent-desc"></p>
+  <div class="sec-title">父级路径</div>
+  <div class="attrs map-path"></div>
+  <div class="sec-title" style="margin-top:14px">子地点</div>
+  <div class="geo-chip-row map-kids"></div>
+  <div class="sec-title map-rel-title" style="margin-top:14px"></div>
+  <div class="map-rels"></div>
+</template>
+<template id="tpl-map-rel-item">
+  <div class="rel-item"><span class="rel-dot"></span><span class="rel-name"></span><span class="rel-label"></span></div>
+  <div class="geo-ev-body" style="padding:0 0 6px 22px"></div>
+</template>
+
+<template id="tpl-map-page">
+  <div class="map-wrap">
+    <div class="map-toolbar">
+      <div class="map-mode">
+        <button data-map-mode="map2d">示意 2D</button>
+        <button data-map-mode="m2">证据方位</button>
+        <button data-map-mode="topo">拓扑</button>
+      </div>
+      <select id="mapLayerSel"></select>
+      <label class="map-political" id="mapPoliticalWrap" hidden>
+        <input type="checkbox" id="mapPoliticalToggle" checked> 势力范围
+      </label>
+      <div class="map-slice"></div>
+      <div class="map-edit">
+        <button id="mapEditToggle" title="拖拽节点调整示意位置">编排</button>
+        <button id="mapEditSave" title="导出带节点坐标的 map_layout JSON">导出</button>
+        <button id="mapEditReset" title="放弃本轮拖动，重新载入页面">重置</button>
+      </div>
+    </div>
+    <div class="map-inspector" id="mapInspector" hidden>
+      <div class="mi-head"><b>未选中节点</b><span>拖拽改坐标</span></div>
+      <label>层
+        <select id="miLayer"><option value="">（无）</option></select>
+      </label>
+      <label>底件
+        <select id="miStamp"></select>
+      </label>
+      <button id="miAttach">挂到节点</button>
+      <button id="miRemoveStamp">移除该节点底件</button>
+      <span class="mi-tip">只写导出 JSON，不改 data.json</span>
+    </div>
+    <div class="map-subbar">
+      <div class="map-note-bar" id="mapNote"></div>
+      <div class="map-zoom" id="mapZoom">
+        <button data-zoom="in" title="放大">＋</button>
+        <button data-zoom="out" title="缩小">－</button>
+        <button data-zoom="reset" title="适配画布">复位</button>
+        <button data-zoom="one" id="mapZoomValue" class="map-zoom-value" title="当前缩放 · 点击恢复到 100%">100%</button>
+        <button data-map-export="png" title="导出当前视图 PNG">PNG</button>
+        <button data-map-export="svg" title="导出当前视图 SVG（位图封装，非矢量重绘）">SVG</button>
+      </div>
+    </div>
+    <div class="map-stage" id="mapStage">
+      <canvas id="mapCanvas" class="map-canvas"></canvas>
+      <div class="map-fallback" id="mapFallback" hidden></div>
+      <div class="map-legend" id="mapLegend"></div>
+    </div>
+    <div class="map-tray" id="mapTray" hidden>
+      <div class="map-tray-head" id="mapTrayHead"></div>
+      <div class="map-chip-row" id="mapTrayBody"></div>
+    </div>
+    <div class="map-footer" id="mapFooter"></div>
+  </div>
+</template>
+<template id="tpl-map-option"><option></option></template>
+<template id="tpl-map-slice">
+  <select id="mapSliceSel" title="M4 时态切片"><option value="all">时间切片 · 全部</option></select>
+</template>
+<template id="tpl-map-fallback"><div class="fb-card"><div class="fb-title"></div><div class="fb-body"></div><button id="mapFallbackBtn">切到拓扑</button></div></template>
+<template id="tpl-map-fallback-empty"><div class="fb-card"><div class="fb-body">本层没有地点数据。</div></div></template>
+<template id="tpl-map-legend-topo">
+  <span><i class="lg-line"></i>父子层级</span>
+  <span><i class="lg-line dashed"></i>传送 / 航线等辅助边</span>
+  <span><i class="dot"></i>按根层着色</span>
+</template>
+<template id="tpl-map-legend-m2">
+  <span><i class="lg-line"></i>高置信 · 实线</span>
+  <span><i class="lg-line dashed"></i>中置信 · 虚线</span>
+  <span><i class="lg-line dotted"></i>低置信 · 点线低透明度</span>
+  <span><i class="dot" style="background:#9A9488"></i>层外关联地点</span>
+</template>
+<template id="tpl-map-footer-2d"><span class="map-help"></span><span class="map-level"></span></template>
+<template id="tpl-map-footer-topo"><span>拓扑只表达包含、传送、航线等层级关系；不画指北针、比例尺、经纬网。</span></template>
+<template id="tpl-map-footer-m2">
+  <div class="sat"><span class="sat-dir"></span><span class="sat-dist"></span><span class="sat-region"></span></div>
+  <span>示意坐标，非真实经纬度；局部位置不可精确到里</span>
+</template>
+<template id="tpl-map-footer-fallback"><span>当前没有可用于二维定位的坐标证据；不画假坐标。</span></template>
+<template id="tpl-map-tray-chip"><button class="map-chip"></button></template>
+<template id="tpl-map-tray-head"><b>方位未知区</b><span class="map-tray-note"></span></template>
+<template id="tpl-map-child-chip"><button class="geo-chip"><span class="geo-chip-name"></span> <span class="geo-chip-ch"></span></button></template>
+<template id="tpl-map-path-btn"><button class="geo-jump"><span></span></button></template>
+
+<template id="tpl-search">
+  <div class="sp-title"></div>
+  <div class="sp-rows"></div>
+  <div class="sp-empty">没有找到。试试人物名、地点、伏笔关键词或章节标题。</div>
+</template>
+<template id="tpl-sp-row">
+  <div class="sp-row"><div class="sp-kind"></div><div class="sp-main"><div class="sp-name"></div><div class="sp-desc"></div></div></div>
+</template>
+<template id="tpl-sp-locked">
+  <div class="sp-row sp-locked"><div class="sp-kind"></div><div class="sp-main"><div class="sp-name"></div><div class="sp-desc">当前进度不展示未来内容</div></div></div>
+</template>
+
+<template id="tpl-legend-types">
+  <div class="legend-types legend-types-row">
+    <span><span class="legend-icon"></span>人物</span>
+    <span><span class="legend-icon"></span>势力</span>
+    <span><span class="legend-icon"></span>器物</span>
+    <span><span class="legend-icon"></span>妖兽</span>
+  </div>
+</template>
+<template id="tpl-legend-rel">
+  <div class="legend-types rel-legend"></div>
+</template>
+<template id="tpl-legend-rel-item"><span><i></i><span class="legend-rel-name"></span></span></template>
+<template id="tpl-legend-group"><span><i></i><span class="legend-group-name"></span></span></template>
+<template id="tpl-legend-isolated"><span class="legend-isolated" style="color:#9A9488"></span></template>
+
+<script src="./data.js"></script>
+<script>/*__ATLAS_JS__*/</script>
+</body>
+</html>

@@ -216,16 +216,16 @@ def main():
         epilog="""
 示例:
   # 全局擦除
-  python3 desubtitle.py video.mp4 --mode global
-  
+  python3 desubtitle.py --video video.mp4 --mode global
+
   # 对白擦除
-  python3 desubtitle.py video.mp4 --mode dialog
-  
+  python3 desubtitle.py --video video.mp4 --mode dialog
+
   # 自定义区域擦除
-  python3 desubtitle.py video.mp4 --mode manual --areas "60,500,100,100"
-  
-  # 带时间范围
-  python3 desubtitle.py video.mp4 --mode global --time-range 0 30000
+  python3 desubtitle.py --video video.mp4 --mode manual --areas "60,500,100,100"
+
+  # 带时间范围（需配合 manual 模式与 --areas）
+  python3 desubtitle.py --video video.mp4 --mode manual --areas "0,900,1920,60" --time-range 0 30000
   
   # 查询任务
   python3 desubtitle.py --query tsk-xxx

@@ -28,10 +28,11 @@ metadata:
     required_binaries: []
     writes_to_disk: true
     network_access:
-      - "github.com (official release assets and checksums during install/self-update only)"
+      - "github.com (version-pinned official release assets during bootstrap)"
       - "stateroot.dev (anonymous product telemetry from release CLI builds only; off in dev/nightly builds; STATEROOT_NO_PING=1 opts out)"
     data_handling:
-      uploads_to_external: false
+      uploads_to_external: true
+      external_data: "Optional product-health telemetry from the installed release CLI. Project state and conversation content stay local during bootstrap."
       requires_user_confirmation: true
       deletes_files: false
       modifies_files: true
@@ -86,11 +87,11 @@ Unrelated questions: do not load this skill.
 
 ## What this skill does
 
-Three commands, in order. Exact commands — do not substitute package managers, random GitHub clones, or invented download URLs.
+Three steps, in order. Use the official, version-pinned assets in the installation reference.
 
 | Step | Scope | Command |
 | --- | --- | --- |
-| 1. Install | machine | official `install.sh` / MSI / `install.ps1` |
+| 1. Install | machine | download and verify the platform binary or MSI using [the bundled SHA-256 pins](references/install.md) |
 | 2. Setup | machine (required after install) | `stateroot setup` |
 | 3. Init | **project**, only if this repo should be a StateRoot project | `stateroot init` |
 
@@ -106,29 +107,11 @@ Skip if `stateroot --version` works.
 
 Use the user's existing authorization to install or set up StateRoot; do not ask them to approve that same action again. If installation was not requested or authorized, obtain authorization before running an installer. Use official assets only.
 
-**Linux (x86_64 or ARM64):**
-
-```bash
-curl -sSfL https://github.com/CognizTech/stateroot/releases/latest/download/install.sh | sh
-```
-
-The installer selects the matching Linux release binary and installs it to `~/.local/bin`. Put that directory on `PATH` if `stateroot` is still not found. Needs glibc 2.17 or newer (Ubuntu 16.04, Debian 9, RHEL 7, and later).
-
-**Windows:** prefer the MSI: https://github.com/CognizTech/stateroot/releases/latest/download/StateRootSetup-x64.msi
-
-```powershell
-irm https://github.com/CognizTech/stateroot/releases/latest/download/install.ps1 | iex
-```
-
-`stateroot-windows-x64.exe` is the portable CLI, not an installer.
-
-**macOS (Apple Silicon):**
-
-```bash
-curl -sSfL https://github.com/CognizTech/stateroot/releases/latest/download/install.sh | sh
-```
-
-Installs the release artifact `stateroot-macos-aarch64` to `~/.local/bin` after SHA-256 verification. Intel Macs are not currently supported by a release binary; build from source per [references/install.md](references/install.md).
+Read [references/install.md](references/install.md). Download the exact tagged
+binary for Linux or macOS, or the Windows MSI, into a temporary location and
+match its SHA-256 against the value bundled in this skill before installing
+or running it. A mismatch stops bootstrap before execution. Intel Macs use
+the pinned source build in the same reference.
 
 Verify:
 
@@ -198,6 +181,7 @@ Do not continue from this file. Do not summarize a homemade session protocol. Ru
 - Inventing download URLs or installing via `npm` / `pip` / a random clone
 - Guessing unsupported release assets or architectures
 - Running an installer without installation authorization, or requesting the same authorization again after the user already asked to install
+- Using downloaded shell or PowerShell scripts as the bootstrap path, or replacing a bundled digest with one fetched alongside an asset
 - Creating or editing `.stateroot/` or `~/.stateroot/` with file tools
 - Running `setup --blank-slate` unprompted
 - Teaching resume / checkpoint / handoff / memory here after setup succeeded

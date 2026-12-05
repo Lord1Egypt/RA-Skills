@@ -49,4 +49,4 @@
 
 ## 读取与导出
 
-`policy.read`、`claim.read` 免费。`claim.export` 生成私有 Markdown 与 JSON，报告保留审核时的制度版本和免责声明。
+`policy.read`、`claim.read` 免费。报销读取结果包含所属 `policy_id` 和审核时的 `policy_version`；需要复用制度时，应通过 `policy.read` 核对当前版本。旧任务的历史回执不会回填新增字段，可用原 `claim_id` 新建免费 `claim.read` 获取。`claim.export` 生成私有 PDF，报告保留审核时的制度版本和免责声明。

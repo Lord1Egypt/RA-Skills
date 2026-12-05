@@ -4,13 +4,17 @@ End-of-shift knowledge capture for restaurant operators. Three fast questions at
 
 **v1.1 update:** urgent handoffs now automatically resurface at the next relevant shift check-in until acknowledged.
 
-## Observa Edge Basic Beta
+**From the publisher — McPherson AI**
 
-Observa Edge Basic Beta is a separate, optional OpenClaw plugin from McPherson AI for local guardrails on covered tool routes. Installing this restaurant skill leaves Guard inactive. Accountless Shadow previews covered requests locally. Guard enrollment is restricted and requires approval and a separate local owner activation.
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
 
-[**Explore Observa Edge Basic Beta →**](https://mcphersonai.com/observa/edge-basic?utm_source=github&utm_medium=skill-readme&utm_campaign=observa-edge-basic-beta&utm_content=qsr-shift-reflection)
+Build your own governance stack.
 
-*Publisher notice. The QSR skill’s behavior and data handling are unchanged.*
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
 
 ## Overview
 

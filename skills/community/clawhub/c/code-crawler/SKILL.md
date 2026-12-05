@@ -1,6 +1,6 @@
 ---
 name: code-crawler
-description: Answer questions about code relationships in an indexed repository - callers, callees, impact, entry points, routes, DI wiring, dead code, cycles - using the code-crawler MCP server's SQLite property graph. Use when the question is about how symbols connect (who calls this, what breaks if I change it, where does a request enter, is this reachable) rather than about text you can find by searching. Do not crawl a repository just to answer a question about a single file you already have open.
+description: Answer questions about code relationships in an indexed repository - callers, callees, impact, entry points, routes, DI wiring, dead code, cycles - using the code-crawler MCP server's SQLite property graph. Also covers the one-time setup that registers that server in an MCP client such as Cursor, Claude Code, VS Code, Codex, or Zed. Use when the question is about how symbols connect (who calls this, what breaks if I change it, where does a request enter, is this reachable) rather than about text you can find by searching. Do not crawl a repository just to answer a question about a single file you already have open.
 metadata:
   openclaw:
     emoji: "🕸️"
@@ -22,13 +22,19 @@ once by a crawl, then queried cheaply many times.
 
 **Check first.** If no `code-crawler` tools appear in your tool list, the server is not
 registered and nothing else in this skill will run. Say so instead of falling back to
-`grep` — and ask before editing a client config file, which is the user's machine
-state, not yours.
+`grep`.
 
-Installing the *skill* does not install the *server*: `npx skills add nithin554/code-crawler`
-delivers these instructions, and `npx add-mcp @nithin554/code-crawler` — or the config
-below — registers the server that delivers the tools. Both are needed, and they are
-independent.
+Registering the server writes a stdio entry into a client config file such as
+`.cursor/mcp.json` or `.mcp.json`. That file is the user's machine state, not yours: show
+the exact file and the entry it will gain, and wait for explicit approval before anything
+writes it.
+
+Installing the *skill* does not install the *server*:
+`npx skills@1.9.1 add nithin554/code-crawler` delivers these instructions, and
+`npx add-mcp@2.6.1 @nithin554/code-crawler@0.1.107` — or the config below — registers the
+server that delivers the tools. Both are needed, and they are independent. The versions are
+pinned deliberately: an unpinned `npx` runs whatever the registry serves at that moment, so
+move a pin only to a release you have reviewed.
 
 If this skill arrived inside the **code-crawler plugin**, the server is registered for you.
 The plugin starts the server from the plugin directory, but resolves a project for each
@@ -46,15 +52,16 @@ stdio MCP client takes the same command/args/env triple:
   "mcpServers": {
     "code-crawler": {
       "command": "npx",
-      "args": ["-y", "@nithin554/code-crawler", "serve"],
+      "args": ["-y", "@nithin554/code-crawler@0.1.107", "serve"],
       "env": { "CODECRAWLER_DB": "/absolute/path/to/index.db" }
     }
   }
 }
 ```
 
-`npx -y` needs no prior install. If the package is already installed globally, use
-`"command": "codecrawler"` with `"args": ["serve"]`. From a source checkout, point
+`npx -y @nithin554/code-crawler@0.1.107` needs no prior install. If the package is already
+installed globally, use `"command": "codecrawler"` with `"args": ["serve"]`. From a source
+checkout, point
 `"command": "node"` at `dist/index.js`, keeping `"args": ["serve"]`. `serve` is the default
 subcommand, so `args` may omit it.
 
@@ -62,14 +69,17 @@ Writing that JSON by hand is the slow way. `add-mcp` fills it in for whichever c
 name. Run it from inside the repository you want indexed:
 
 ```bash
-npx add-mcp @nithin554/code-crawler --args serve -a cursor
+npx add-mcp@2.6.1 @nithin554/code-crawler@0.1.107 --args serve -a cursor
 ```
+
+`add-mcp` writes client configuration, so run it only after the user approves the file and
+the server entry it will create.
 
 It derives the server name `code-crawler` from the package, so no `--name` is needed. `-a`
 accepts `claude-code`, `cursor`, `vscode`, `claude-desktop`, `codex`, `opencode`, `zed` and
-about twenty more — `npx add-mcp list-agents` prints the list. Without `-g` the entry lives
-in the project (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`); `-g` writes user-level
-config. Repeat `--args` and `--env` once per value.
+about twenty more — `npx add-mcp@2.6.1 list-agents` prints the list. Without `-g` the entry
+lives in the project (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`); `-g` writes
+user-level config. Repeat `--args` and `--env` once per value.
 
 `--env CODECRAWLER_DB` is optional: the server indexes into `<project>/.code-crawler/index.db`
 by default. Pin it — `--env CODECRAWLER_DB=/absolute/path/index.db` — when you want the file
@@ -106,8 +116,9 @@ rather than `search_symbols`. Same tools, so match on the suffix if the exact na
 missing.
 
 Once the tools appear, call `index_status` to confirm the server answers, then follow the
-bootstrap below. The CLI shares the database, so `npx -y @nithin554/code-crawler crawl
-/path/to/repo` warms the index ahead of time if you would rather not spend a turn on it.
+bootstrap below. The CLI shares the database, so
+`npx -y @nithin554/code-crawler@0.1.107 crawl /path/to/repo` warms the index ahead of time
+if you would rather not spend a turn on it.
 
 ## When to reach for it
 
@@ -186,7 +197,8 @@ Short version:
   call is not what the annotation promises when either is set: `inert: true` means
   self-invocation bypassed the proxy, `proxyBlocked` (`private`, `static`, `final`,
   `final-type`) means the container could never have honoured it. Do not report an
-  annotated method as transactional or asynchronous without checking these.
+  annotated method as transactional or asynchronous until you have inspected both
+  `inert` and `proxyBlocked`.
 - An edge with `alternatives` is an unresolved *choice*, not an unresolved call: the call site
   is proven but several overloads matched equally, and the target is the first declaration with
   the rivals listed. Confidence is capped at `0.6`. Report both rather than asserting the one
@@ -225,8 +237,8 @@ about.
 ## Do not
 
 - Crawl a monorepo to answer a question about one file.
-- Report "no callers" or "dead code" without checking `confidence` (where present) and
-  `external` on the edges you did get, and without noting whether dispatch edges were
+- Report "no callers" or "dead code" only after inspecting `confidence` (where present)
+  and `external` on the edges you did get, and after noting whether dispatch edges were
   followed.
 - Treat `find_unresolved` as a bug list. It is a coverage report; some entries are
   dynamic dispatch that cannot be resolved statically.

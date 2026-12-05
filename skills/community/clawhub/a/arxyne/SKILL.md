@@ -1,24 +1,55 @@
 ---
 name: arxyne
-description: Run engineering simulations on your own machine and read each result with its provenance, across aerodynamics, vehicle dynamics, structures, thermal, acoustics, crash and electromagnetics. It lists the solvers and products this machine can run, records each case, reads past results back, and registers a solver image you built. Use when a CFD, structural, crash, thermal, acoustic or electromagnetic case is asked for, or when the numbers and provenance of a past run are needed.
+description: Run an engineering simulation on this machine with the free Arxyne CLI and its MCP server, and read each result with its provenance. Covers aerodynamics with OpenFOAM, vehicle dynamics, structures and FEA, thermal, acoustics and NVH, crash, rotating machinery and electromagnetics. Use when a CFD or FEA case is asked for, when the numbers and provenance of a past run are needed, or when the user wants to run a solver image they built.
 ---
 
 # Arxyne
 
 Arxyne runs an engineering simulation on this machine with Docker, and keeps the result in a
-product record that other runs read. The tools come from the local `arxyne` MCP server.
+product record that other runs read. The CLI and its MCP server are free, need no account, and
+send nothing off the machine.
 
-## First, check that the tools exist
+## Install the CLI, or check it is there
 
-Look for `list_solvers` and `simulate` in your tool list before anything else.
+```bash
+arxyne --version
+```
+
+If that fails, install it. On Linux or macOS the one-line installer does the Python, pipx, Docker
+and PATH work for you:
+
+```bash
+curl -fsSL https://arxyne.com/install.sh | bash
+```
+
+Or install it directly: `pipx install arxyne` on Linux or macOS, `pip install arxyne` on
+Windows. Keep it current with `pipx upgrade arxyne`.
+
+Then run `arxyne doctor`. It checks Python, Docker, GPU, the solver images and the workspace.
+Report what it says. If Docker is missing or not running, stop there: nothing else works.
+
+The install cannot supply Python 3.11+ and Docker 24+ (Docker Desktop on macOS and Windows). An
+NVIDIA GPU is needed only by the GPU solvers, XLB and DoMINO.
+
+`arxyne onboard` walks the same checks, pulls images, and starts the MCP server, if the user
+would rather be guided.
+
+A solver image is pulled on its first use, which takes minutes and a lot of disk. `arxyne pull
+<name>` does it up front.
+
+Products, layers and run output live in Arxyne's own data root, `~/.arxyne/` on Linux, not in the
+working directory. Look there for a product's files.
+
+## Connect the MCP server
+
+The tools come from the local `arxyne` MCP server. Look for `list_solvers` and `simulate` in your
+tool list before anything else.
 
 **If they are there**, use them as this file describes.
 
-**If they are not**, check the CLI first: `arxyne --version`. If that fails, Arxyne is not on this
-machine — install it (below) and do not describe it as a registration problem. If the command
-works, the CLI is installed but its server is not registered with this client. That is a setup
-gap, not a broken install. Say so once, then carry on with the CLI, which reaches the same
-server and prints the same answers. Do not retry the tools, and do not tell the user that
+**If they are not**, the CLI is installed but its server is not registered with this client. That
+is a setup gap, not a broken install. Say so once, then carry on with the CLI, which reaches the
+same server and prints the same answers. Do not retry the tools, and do not tell the user that
 Arxyne is missing.
 
 Registering the server is a choice of two transports:
@@ -26,16 +57,6 @@ Registering the server is a choice of two transports:
 - **HTTP**: start it with `arxyne mcp start`, then add `http://localhost:8100/mcp` to the client.
 - **stdio**: add a server whose command is `arxyne mcp stdio`. Some clients want the full path
   to the binary.
-
-In OpenClaw, one command does it, and one proves it:
-
-```bash
-openclaw mcp add arxyne --command arxyne --arg mcp --arg stdio
-openclaw mcp doctor arxyne --probe
-```
-
-`arxyne: ok` means the server started and its tools were listed. Ask before you run these,
-because they change the user's config.
 
 The same work, either way:
 
@@ -46,25 +67,6 @@ The same work, either way:
 | Run a case | `simulate` | `arxyne run --domain <domain> --product <name>` |
 | Read a result | `get_product_results` | `arxyne results --product <name>` |
 | Record a value | `set_product_value` | `arxyne case set KEY=VALUE --source '<source>'` |
-
-## Before the first run
-
-1. Install the CLI if `arxyne` is missing: `pipx install arxyne` on Linux or macOS, `pip install
-   arxyne` on Windows. Keep it current with `pipx upgrade arxyne`. Show the install guide at
-   https://docs.arxyne.com/getting-started/installation/ when the user wants the other options.
-2. What the install cannot supply: Python 3.11 to 3.14, since the wheels stop there, and Docker
-   24+ installed and running (Docker Desktop on macOS and Windows). An NVIDIA GPU is needed only
-   by the GPU solvers, XLB and DoMINO.
-3. Run `arxyne doctor`. It checks Python, Docker, GPU, the solver images and the workspace.
-   Report what it says. If Docker is missing or not running, stop there: nothing else works.
-4. `arxyne onboard` walks the same checks, pulls images, and starts the MCP server, if the user
-   would rather be guided.
-
-A solver image is pulled on its first use, which takes minutes and a lot of disk. `arxyne pull
-<name>` does it up front.
-
-Products, layers and run output live in Arxyne's own data root, `~/.arxyne/` on Linux, not in the
-working directory. Look there for a product's files.
 
 ## Find out what can run
 

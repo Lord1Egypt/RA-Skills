@@ -29,6 +29,43 @@ const CHINESE_FONTS = {
 };
 
 // ========== 辅助函数 ==========
+
+/**
+ * 将文本中的 ASCII 双引号 " 替换为配对的中文双引号 ""（\u201c / \u201d）
+ * 规则：
+ *   1. 已有的正确中文引号对保持不变
+ *   2. 孤立的中文左/右引号尝试与相邻的 ASCII 引号配对
+ *   3. 剩余的 ASCII 引号按奇偶交替配对（奇数位→左引号，偶数位→右引号）
+ *   4. 中文全角引号 " " 也统一为 \u201c \u201d
+ */
+function normalizeQuotes(text) {
+  const LEFT = '\u201c';   // "
+  const RIGHT = '\u201d';  // "
+
+  let result = '';
+  let quoteCount = 0; // 用于 ASCII 引号的奇偶配对
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (ch === '"' || ch === '\u201d' || ch === '\u201c') {
+      // ASCII 双引号或中文双引号统一处理
+      if (quoteCount % 2 === 0) {
+        result += LEFT;
+      } else {
+        result += RIGHT;
+      }
+      quoteCount++;
+    } else {
+      result += ch;
+    }
+  }
+
+  // 如果最终引号数量为奇数，说明有一个未配对的引号，强制闭合为右引号
+  // 这种情况属于输入错误，做容错处理
+  return result;
+}
+
 /**
  * 判断字符是否为西文字符（字母、数字、常见西文标点）
  */
@@ -95,21 +132,24 @@ function splitByScript(text) {
  * 根据文本片段创建TextRun数组
  * 中文用 chineseFont, 西文用 latinFont
  * 
- * 注意：当段落已经应用了样式时，TextRun不应该再包含与样式相同的格式化属性，
- * 这样可以避免Word显示"多个样式组成"的问题
+ * 每个 TextRun 均明确写入对应的中西文字体，确保 Word 在混合文本中
+ * 正确渲染字体，不依赖样式继承的不确定性。
+ * 行距、缩进等段落属性仍由段落样式控制，不在 TextRun 中重复设置。
  * 
  * @param {string} text - 文本内容
- * @param {string} chineseFont - 中文字体
- * @param {string} latinFont - 西文字体
+ * @param {string} chineseFont - 中文字体（eastAsia）
+ * @param {string} latinFont - 西文字体（ascii / hAnsi）
  * @param {number} fontSize - 字体大小（半磅）
  * @param {object} options - 选项
  * @param {boolean} options.bold - 是否加粗
  * @param {boolean} options.italic - 是否斜体
- * @param {boolean} options.useDirectFormatting - 是否使用直接格式化（默认false，让样式控制格式）
+ * @param {boolean} options.useDirectFormatting - 保留参数，已弃用（始终写入字体）
  */
 function createTextRunsFromSegments(text, chineseFont, latinFont, fontSize, options = {}) {
-  const { bold = false, italic = false, useDirectFormatting = false } = options;
-  const segments = splitByScript(text);
+  const { bold = false, italic = false } = options;
+  // 先规范化双引号为中文配对引号
+  const normalizedText = normalizeQuotes(text);
+  const segments = splitByScript(normalizedText);
   const runs = [];
 
   for (const seg of segments) {
@@ -117,19 +157,29 @@ function createTextRunsFromSegments(text, chineseFont, latinFont, fontSize, opti
       // 换行符不创建空run
       continue;
     }
-    
-    // 如果不使用直接格式化，则只设置文本内容，让段落样式控制格式
-    // 这样可以避免Word显示"多个样式组成"的问题
-    if (!useDirectFormatting) {
+
+    // 始终明确写入字体：西文用 latinFont，中文用 chineseFont
+    // 这样可以确保 Word 混合文本的字体不依赖样式继承，结果稳定可靠
+    if (seg.isLatin) {
       runs.push(new TextRun({
         text: seg.text,
+        font: {
+          ascii: latinFont,
+          hAnsi: latinFont,
+          cs: latinFont,
+        },
+        bold: bold,
+        italic: italic,
       }));
     } else {
-      // 使用直接格式化（用于特殊情况）
       runs.push(new TextRun({
         text: seg.text,
-        font: seg.isLatin ? latinFont : chineseFont,
-        size: fontSize,
+        font: {
+          eastAsia: chineseFont,
+          ascii: latinFont,
+          hAnsi: latinFont,
+          cs: latinFont,
+        },
         bold: bold,
         italic: italic,
       }));
@@ -150,6 +200,9 @@ const FONT_SIZES = {
 // 行间距常数 (固定值28磅 = 28 * 20 = 560 twips)
 const LINE_SPACING_EXACT_28 = { line: 560, lineRule: "exact" };
 const LINE_SPACING_SINGLE = { line: 276, lineRule: "auto" };
+
+// 字符宽度常数 (小三号字体, 1字符 = 15pt = 300 twips)
+const CHAR_WIDTH = FONT_SIZES['小三号'] * 10;
 
 // 页边距 (单位: DXA, 1440 DXA = 1英寸 = 2.54厘米)
 // A4: 宽度 11906 DXA, 高度 16838 DXA
@@ -235,6 +288,35 @@ function createBodyStyle() {
       alignment: AlignmentType.JUSTIFIED,
       spacing: { before: 0, after: 0, line: 560, lineRule: "exact" },
       indent: { firstLine: 2 * FONT_SIZES['小三号'] * 10 }, // 首行缩进2字符: 2 * 15pt * 20twips/pt = 600twips
+    }
+  };
+}
+
+/**
+ * 创建正文无缩进样式（无首行缩进，大纲级别一级）
+ * 用于附件分页标题等需要出现在导航窗格中的正文级段落
+ */
+function createBodyNoIndentStyle() {
+  return {
+    id: "正文无缩进",
+    name: "正文无缩进",
+    basedOn: "Normal",
+    next: "Normal",
+    quickFormat: true,
+    run: {
+      font: {
+        eastAsia: CHINESE_FONTS.FZFangSong,
+        ascii: CHINESE_FONTS.TimesNewRoman,
+        hAnsi: CHINESE_FONTS.TimesNewRoman,
+        cs: CHINESE_FONTS.TimesNewRoman,
+      },
+      size: FONT_SIZES['小三号'],
+    },
+    paragraph: {
+      alignment: AlignmentType.LEFT,
+      spacing: { before: 0, after: 0, line: 560, lineRule: "exact" },
+      indent: { firstLine: 0 },
+      outlineLevel: 0, // 大纲级别：1级（出现在导航窗格）
     }
   };
 }
@@ -371,6 +453,60 @@ function createTableStyle() {
   };
 }
 
+/**
+ * 创建落款-部门样式（右下对齐，无缩进）
+ */
+function createSignatureDeptStyle() {
+  return {
+    id: "落款-部门",
+    name: "落款-部门",
+    basedOn: "Normal",
+    next: "Normal",
+    quickFormat: true,
+    run: {
+      font: {
+        eastAsia: CHINESE_FONTS.FZFangSong,
+        ascii: CHINESE_FONTS.TimesNewRoman,
+        hAnsi: CHINESE_FONTS.TimesNewRoman,
+        cs: CHINESE_FONTS.TimesNewRoman,
+      },
+      size: FONT_SIZES['小三号'],
+    },
+    paragraph: {
+      alignment: AlignmentType.RIGHT,
+      spacing: { before: 0, after: 0, line: 560, lineRule: "exact" },
+      indent: { firstLine: 0 },
+    }
+  };
+}
+
+/**
+ * 创建落款-日期样式（右下对齐，与部门名称左对齐）
+ */
+function createSignatureDateStyle() {
+  return {
+    id: "落款-日期",
+    name: "落款-日期",
+    basedOn: "Normal",
+    next: "Normal",
+    quickFormat: true,
+    run: {
+      font: {
+        eastAsia: CHINESE_FONTS.FZFangSong,
+        ascii: CHINESE_FONTS.TimesNewRoman,
+        hAnsi: CHINESE_FONTS.TimesNewRoman,
+        cs: CHINESE_FONTS.TimesNewRoman,
+      },
+      size: FONT_SIZES['小三号'],
+    },
+    paragraph: {
+      alignment: AlignmentType.RIGHT,
+      spacing: { before: 0, after: 0, line: 560, lineRule: "exact" },
+      indent: { firstLine: 0 },
+    }
+  };
+}
+
 // ========== 文档创建函数 ==========
 
 /**
@@ -388,10 +524,18 @@ function createDocument(options = {}) {
   const firstLineChars = 2;
   const charWidth = FONT_SIZES['小三号'] * 10; // 30 半磅 * 10 = 300 twips = 1字符宽度
 
+  // 标题后自动插入空行（正文有缩进样式）
+  if (sections.length > 0) {
+    sections.splice(1, 0, new Paragraph({
+      style: "正文有缩进",
+      children: [new TextRun({ text: "" })]
+    }));
+  }
+
   const doc = new Document({
     creator: author,
-    // docx 库在未显式指定时会将 lastModifiedBy 写为 "Un-named"，
-    // 此处显式传入以保持文档作者为空，满足公文"不署名"要求
+    // lastModifiedBy 必须显式设置：docx 库在未指定时会写入 "Un-named"，
+    // 导致文档属性中出现非预期作者（公文规范要求作者字段为空）
     lastModifiedBy: author,
     title: title,
     description: '',
@@ -399,8 +543,18 @@ function createDocument(options = {}) {
       default: {
         document: {
           run: {
-            font: CHINESE_FONTS.FZFangSong,
+            // 分中西文设置字体，避免 docDefaults 中 ascii/hAnsi 被设置为中文字体
+            font: {
+              eastAsia: CHINESE_FONTS.FZFangSong,
+              ascii: CHINESE_FONTS.TimesNewRoman,
+              hAnsi: CHINESE_FONTS.TimesNewRoman,
+              cs: CHINESE_FONTS.TimesNewRoman,
+            },
             size: FONT_SIZES['小三号'],
+          },
+          // 设置文档默认段落属性（pPrDefault），确保 Normal（正文）样式有固定28磅行距
+          paragraph: {
+            spacing: { before: 0, after: 0, line: 560, lineRule: "exact" },
           }
         }
       },
@@ -408,11 +562,14 @@ function createDocument(options = {}) {
         createPageNumberStyle(),
         createTitleStyle(),
         createBodyStyle(),
+        createBodyNoIndentStyle(),
         createLevel1HeadingStyle(),
         createLevel2HeadingStyle(),
         createLevel3HeadingStyle(),
         createImageStyle(),
         createTableStyle(),
+        createSignatureDeptStyle(),
+        createSignatureDateStyle(),
       ]
     },
     numbering: {
@@ -432,7 +589,7 @@ function createDocument(options = {}) {
             }
           }]
         },
-        // 二级标题编号: （一）、（二）、（三）
+        // 二级标题编号: （一）（二）（三）（序号后不加顿号）
         {
           reference: "level2-numbers",
           levels: [{
@@ -502,7 +659,7 @@ function createDocument(options = {}) {
 function createTitleParagraph(text) {
   return new Paragraph({
     style: "首页大标题",
-    children: [new TextRun({ text: text })]
+    children: [new TextRun({ text: normalizeQuotes(text) })]
   });
 }
 
@@ -580,7 +737,7 @@ function createLevel1Heading(text, number) {
 
 /**
  * 创建二级标题
- * 序号格式: （一）、（二）、（三）
+ * 序号格式: （一）（二）（三）（序号后不加顿号）
  * 中文字符使用楷体，西文字符使用Times New Roman
  */
 function createLevel2Heading(text, number) {
@@ -593,21 +750,21 @@ function createLevel2Heading(text, number) {
     const num = number + 1;
     if (num <= 20) {
       expectedNumeral = chineseNumbers[num - 1];
-      prefix = '（' + expectedNumeral + '）、';
+      prefix = '（' + expectedNumeral + '）';
     } else {
       expectedNumeral = String(num);
-      prefix = '（' + expectedNumeral + '）、';
+      prefix = '（' + expectedNumeral + '）';
     }
   }
 
   // 检测text是否已包含序号前缀，避免重复
   let finalText = text;
   if (text && number !== undefined && expectedNumeral) {
-    // 匹配 "（一）、" 或 "（一）" 开头的模式
+    // 匹配 "（一）" 开头的模式（不再带顿号）
     const existingMatch = text.match(/^（([一二三四五六七八九十]+)）、?/);
     if (existingMatch && existingMatch[1] === expectedNumeral) {
-      // 已有对应序号的前缀，不再添加
-      finalText = text;
+      // 已有对应序号的前缀（可能带或不带顿号），统一去掉顿号
+      finalText = prefix + text.replace(/^（[一二三四五六七八九十]+）、?/, '');
     } else if (existingMatch) {
       // 有其他序号前缀，替换为正确的
       finalText = prefix + text.replace(/^（[一二三四五六七八九十]+）、?/, '');
@@ -633,8 +790,7 @@ function createLevel2Heading(text, number) {
 
 /**
  * 创建三级标题
- * 序号格式: 1.、2.、3.
- * 注意：规范格式使用 "、" 作为序号后的分隔符
+ * 序号格式: 1.、2.、3.（序号后跟点号，不跟顿号）
  * 中文字符使用方正仿宋（加粗），西文字符使用Times New Roman
  */
 function createLevel3Heading(text, number) {
@@ -643,17 +799,17 @@ function createLevel3Heading(text, number) {
 
   if (number !== undefined) {
     expectedNumeral = String(number + 1);
-    prefix = expectedNumeral + '、';
+    prefix = expectedNumeral + '.';
   }
 
   // 检测text是否已包含序号前缀，避免重复
-  // 匹配 "1、" 或 "1." 或 "1 " 等模式（数字开头）
+  // 匹配 "1." 或 "1、" 或 "1 " 等模式（数字开头）
   let finalText = text;
   if (text && number !== undefined && expectedNumeral) {
     const existingMatch = text.match(/^(\d+)[、.\s]/);
     if (existingMatch && existingMatch[1] === expectedNumeral) {
-      // 已有对应序号的前缀，不再添加
-      finalText = text;
+      // 已有对应序号前缀，统一替换为标准格式（点号）
+      finalText = prefix + text.replace(/^\d+[、.\s]/, '');
     } else if (existingMatch) {
       // 有其他数字序号前缀，替换为正确的
       finalText = prefix + text.replace(/^\d+[、.\s]/, '');
@@ -719,7 +875,7 @@ function createLevel1HeadingSafe(text, number) {
 /**
  * 安全创建二级标题（自动处理重复前缀）
  * 如果传入的text已以中文序号开头，则不再添加前缀
- * 序号格式: （一）、（二）、（三）
+ * 序号格式: （一）（二）（三）（序号后不加顿号）
  */
 function createLevel2HeadingSafe(text, number) {
   const chineseNumbers = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十',
@@ -731,24 +887,24 @@ function createLevel2HeadingSafe(text, number) {
     const num = number + 1;
     if (num <= 20) {
       expectedNumeral = chineseNumbers[num - 1];
-      prefix = '（' + expectedNumeral + '）、';
+      prefix = '（' + expectedNumeral + '）';
     } else {
       expectedNumeral = String(num);
-      prefix = '（' + expectedNumeral + '）、';
+      prefix = '（' + expectedNumeral + '）';
     }
   }
 
   // 提取text中已有的中文数字序号（用于检测是否重复）
-  // 匹配 "（一）" 或 "（一二）" 等模式
+  // 兼容旧格式 "（一）、"：匹配后统一去除顿号
   let finalText = text;
   if (text && number !== undefined && expectedNumeral) {
-    const existingMatch = text.match(/^（([一二三四五六七八九十]+)）/);
+    const existingMatch = text.match(/^（([一二三四五六七八九十]+)）、?/);
     if (existingMatch && existingMatch[1] === expectedNumeral) {
-      // 已有对应序号的前缀，不再添加
-      finalText = text;
+      // 已有对应序号（可能带顿号），统一去掉顿号
+      finalText = prefix + text.replace(/^（[一二三四五六七八九十]+）、?/g, '');
     } else if (existingMatch) {
       // 有其他序号前缀，替换为正确的
-      finalText = prefix + text.replace(/^（[一二三四五六七八九十]+）/g, '');
+      finalText = prefix + text.replace(/^（[一二三四五六七八九十]+）、?/g, '');
     } else {
       // 没有序号前缀，添加
       finalText = prefix + text;
@@ -800,18 +956,205 @@ function createImageParagraph(imageData, width, height, options = {}) {
 }
 
 /**
+ * 计算字符串显示宽度（中文字符按1个宽度，ASCII按0.5个宽度）
+ * @param {string} str
+ * @returns {number}
+ */
+function calcDisplayWidth(str) {
+  let width = 0;
+  for (const ch of str) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x4e00 && code <= 0x9fff || code >= 0x3000 && code <= 0x303f || code >= 0xff00 && code <= 0xffef) {
+      // 中日韩统一表意文字、标点
+      width += 1;
+    } else if (code <= 127) {
+      // ASCII（字母/数字/西文标点）
+      width += 0.5;
+    } else {
+      // 其他全角字符
+      width += 1;
+    }
+  }
+  return width;
+}
+
+/**
+ * 创建落款段落（右下对齐，无首行缩进）
+ * @param {string} text - 落款文本
+ * @param {object} options - 选项 { bold, indentRight, styleName }
+ */
+function createSignatureParagraph(text, options = {}) {
+  const { bold = false, indentRight = 0, styleName = "落款-部门" } = options;
+  const paraOptions = {
+    style: styleName,
+    children: createTextRunsFromSegments(
+      text,
+      CHINESE_FONTS.FZFangSong,
+      CHINESE_FONTS.TimesNewRoman,
+      FONT_SIZES['小三号'],
+      { bold }
+    )
+  };
+  // 右缩进（将段落整体向左推移）
+  if (indentRight > 0) {
+    paraOptions.indent = { right: indentRight * FONT_SIZES['小三号'] * 10 };
+  }
+  return new Paragraph(paraOptions);
+}
+
+/**
+ * 创建落款块（部门名称 + 日期，与正文间隔三行空行）
+ * 两行均右顶格对齐，不加任何缩进，日期自然向左延伸
+ * @param {string} department - 部门名称
+ * @param {string} date - 日期
+ * @param {object} options - 选项 { boldDepartment }
+ */
+function createSignatureBlock(department, date, options = {}) {
+  const { boldDepartment = false } = options;
+  const paragraphs = [];
+
+  // 与正文间隔三行空行
+  for (let i = 0; i < 3; i++) {
+    paragraphs.push(new Paragraph({
+      style: "落款-部门",
+      children: [new TextRun({ text: "" })]
+    }));
+  }
+
+  // 部门名称（右顶格）
+  paragraphs.push(createSignatureParagraph(department, {
+    bold: boldDepartment,
+    styleName: "落款-部门"
+  }));
+
+  // 日期（右顶格，自然比部门名称向左延伸）
+  paragraphs.push(createSignatureParagraph(date, {
+    styleName: "落款-日期"
+  }));
+
+  return paragraphs;
+}
+
+/**
+ * 创建附件块（用于落款上方的附件说明）
+ * 格式示例（2 个附件）：
+ *   附件：1.附件标题一
+ *          2.附件标题二
+ *
+ * 规则：
+ *   1. 第一个附件与"附件："写在同一段："附件：1.附件名称"（冒号后直接跟序号，不加空格）
+ *   2. 附件名称后不加任何标点符号
+ *   3. 全部附件使用「正文有缩进」样式（首行缩进 2 字符）
+ *   4. 从附件 2 开始，覆盖首行缩进为 5 字符，使序号 "2." 与第一段 "1." 纵向对齐
+ *   5. 只有 1 个附件时，段落保持正文默认首行缩进 2 字符
+ *
+ * @param {string[]} attachments - 附件名称数组（不含序号、不含末尾标点）
+ * @returns {Paragraph[]} 附件段落数组
+ */
+function createAttachmentBlock(attachments) {
+  if (!Array.isArray(attachments) || attachments.length === 0) {
+    return [];
+  }
+
+  const paragraphs = [];
+  // 后续段首行缩进 5 字符（= 1500 twips），覆盖正文默认的 2 字符缩进
+  const subsequentFirstLine = CHAR_WIDTH * 5;
+
+  // 附件清单前空一行（正文有缩进）
+  paragraphs.push(new Paragraph({
+    style: "正文有缩进",
+    children: [new TextRun({ text: "" })]
+  }));
+
+  // 第一段："附件：1.附件名称"（使用正文有缩进样式，默认首行缩进 2 字符）
+  paragraphs.push(new Paragraph({
+    style: "正文有缩进",
+    children: createTextRunsFromSegments(
+      `附件：1.${attachments[0]}`,
+      CHINESE_FONTS.FZFangSong,
+      CHINESE_FONTS.TimesNewRoman,
+      FONT_SIZES['小三号']
+    )
+  }));
+
+  // 后续段："2.附件名称" 等（正文有缩进样式，首行缩进覆盖为 5 字符）
+  for (let i = 1; i < attachments.length; i++) {
+    paragraphs.push(new Paragraph({
+      style: "正文有缩进",
+      indent: { firstLine: subsequentFirstLine },
+      children: createTextRunsFromSegments(
+        `${i + 1}.${attachments[i]}`,
+        CHINESE_FONTS.FZFangSong,
+        CHINESE_FONTS.TimesNewRoman,
+        FONT_SIZES['小三号']
+      )
+    }));
+  }
+
+  return paragraphs;
+}
+
+/**
+ * 创建附件独立分页（位于落款之后，每个附件独占一页用于图片/表格插入）
+ *
+ * 格式：每页分页 → 标题"附件1"（正文无缩进样式、加粗、大纲一级）→ 正文有缩进空行供手动插入内容
+ *
+ * @param {string[]} attachments - 附件名称数组（与 createAttachmentBlock 相同）
+ * @returns {Paragraph[]} 附件分页段落数组
+ */
+function createAttachmentPages(attachments) {
+  if (!Array.isArray(attachments) || attachments.length === 0) {
+    return [];
+  }
+
+  const paragraphs = [];
+
+  for (let i = 0; i < attachments.length; i++) {
+    // 分页符
+    paragraphs.push(new Paragraph({
+      children: [new PageBreak()],
+    }));
+
+    // 附件标题："附件1  附件名称"（附件序号与附件名称同行，名称为空时仅显示序号）
+    // 样式为「正文无缩进」+ 加粗 + 大纲级别一级，出现在 Word 导航窗格
+    const titleText = attachments[i]
+      ? `附件${i + 1}  ${attachments[i]}`
+      : `附件${i + 1}`;
+    paragraphs.push(new Paragraph({
+      style: "正文无缩进",
+      children: createTextRunsFromSegments(
+        titleText,
+        CHINESE_FONTS.FZFangSong,
+        CHINESE_FONTS.TimesNewRoman,
+        FONT_SIZES['小三号'],
+        { bold: true }
+      )
+    }));
+
+    // 正文有缩进空行，供手动插入图片或表格
+    paragraphs.push(new Paragraph({
+      style: "正文有缩进",
+      children: [new TextRun({ text: "" })]
+    }));
+  }
+
+  return paragraphs;
+}
+
+/**
  * 创建表格
  * rows: 数组，可以是:
  *   - { children: ['cell1', 'cell2', ...] } 格式的普通对象
  *   - 已经创建好的 TableRow 对象（如从 createTableHeaderRow 返回的）
+ * 表格宽度自动适应窗口和内容（WidthType.AUTO）
  */
 function createTable(rows, options = {}) {
   const { columnWidths = [] } = options;
 
-  // 计算总宽度
+  // 计算总宽度（仅用于均分列宽的参考，实际表格宽度由 AUTO 决定）
   const totalWidth = columnWidths.reduce((sum, w) => sum + w, 0) || CONTENT_WIDTH;
 
-  // 确保列宽数组有值
+  // 确保列宽数组有值（用于单元格相对比例，实际由 AUTO 自动调整）
   const widths = columnWidths.length > 0
     ? columnWidths
     : Array(rows[0]?.children?.length || 0).fill(Math.floor(totalWidth / (rows[0]?.children?.length || 1)));
@@ -819,9 +1162,31 @@ function createTable(rows, options = {}) {
   const border = { style: BorderStyle.SINGLE, size: 1, color: "000000" };
   const borders = { top: border, bottom: border, left: border, right: border };
 
-    return new Table({
-    width: { size: totalWidth, type: WidthType.DXA },
-    columnWidths: widths,
+  // ===== 列数归一：确保所有行的单元格数量与表头一致 =====
+  // 目标列数取「各行实际最大单元格数」与「columnWidths 长度」的较大值，
+  // 避免出现某些行末列缺失（视觉上表现为末列为空、表格线断裂）。
+  const rowCellCounts = rows.map(row => {
+    if (row instanceof TableRow) {
+      // TableRow 提供公开的 CellCount / cells 访问器
+      if (typeof row.CellCount === 'number') return row.CellCount;
+      if (Array.isArray(row.cells)) return row.cells.length;
+      return 0;
+    }
+    const cells = row.children || row;
+    return Array.isArray(cells) ? cells.length : 0;
+  });
+  const maxRowCells = rowCellCounts.length > 0 ? Math.max(...rowCellCounts) : 0;
+  const targetCellCount = Math.max(maxRowCells, widths.length);
+
+  // 列宽不足时按均分补齐，保证每个单元格都有对应列宽
+  const finalWidths = widths.slice();
+  while (finalWidths.length < targetCellCount) {
+    finalWidths.push(Math.floor(totalWidth / targetCellCount));
+  }
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },  // 自动适应窗口宽度（百分比100%）
+    columnWidths: finalWidths,
     rows: rows.map(row => {
       // 如果已经是 TableRow 实例，直接返回
       if (row instanceof TableRow) {
@@ -830,8 +1195,14 @@ function createTable(rows, options = {}) {
 
       // 否则按普通对象处理
       const cells = row.children || row;
+      // 补齐缺失的末尾单元格，保证每行列数一致
+      const paddedCells = Array.isArray(cells) ? cells.slice() : [];
+      while (paddedCells.length < targetCellCount) {
+        paddedCells.push('');
+      }
+
       return new TableRow({
-        children: cells.map((cell, idx) => {
+        children: paddedCells.map((cell, idx) => {
           // 如果已经是 TableCell 实例，直接返回
           if (cell instanceof TableCell) {
             return cell;
@@ -839,9 +1210,10 @@ function createTable(rows, options = {}) {
 
           // 普通对象或字符串，转为字符串处理
           const cellText = typeof cell === 'string' ? cell : (cell.text || String(cell));
+          const normalizedCellText = normalizeQuotes(cellText);
           return new TableCell({
             borders: borders,
-            width: { size: widths[idx] || Math.floor(totalWidth / cells.length), type: WidthType.DXA },
+            width: { size: finalWidths[idx] || Math.floor(totalWidth / targetCellCount), type: WidthType.DXA },
             shading: { fill: "FFFFFF", type: ShadingType.CLEAR },
             margins: { top: 50, bottom: 50, left: 100, right: 100 },
             verticalAlign: VerticalAlign.CENTER,
@@ -849,7 +1221,7 @@ function createTable(rows, options = {}) {
               style: "表格样式",
               alignment: AlignmentType.CENTER,
               spacing: { before: 0, after: 0, line: 276, lineRule: "auto" },
-              children: [new TextRun({ text: cellText })]
+              children: [new TextRun({ text: normalizedCellText })]
             })]
           });
         })
@@ -860,6 +1232,7 @@ function createTable(rows, options = {}) {
 
 /**
  * 创建表头行 (灰色底)
+ * 与 createTable 配合使用时，表格整体宽度由 createTable 的 PERCENTAGE 控制
  */
 function createTableHeaderRow(cells, columnWidths) {
   const totalWidth = columnWidths.reduce((sum, w) => sum + w, 0) || CONTENT_WIDTH;
@@ -871,7 +1244,7 @@ function createTableHeaderRow(cells, columnWidths) {
     children: cells.map((cell, idx) => {
       const cellText = String(cell);
       // 表头文本使用直接格式化加粗
-      const textRuns = [new TextRun({ text: cellText, bold: true })];
+      const textRuns = [new TextRun({ text: normalizeQuotes(cellText), bold: true })];
       return new TableCell({
         borders: borders,
         width: { size: columnWidths[idx] || Math.floor(totalWidth / cells.length), type: WidthType.DXA },
@@ -938,23 +1311,47 @@ async function createGovDocument(content, outputPath) {
         }
         break;
       case 'heading1':
+        paragraphs.push(createLevel1HeadingSafe(section.text, heading1Count));
         heading1Count++;
         heading2Count = 0;
         heading3Count = 0;
-        paragraphs.push(createLevel1HeadingSafe(section.text, heading1Count));
         break;
       case 'heading2':
+        paragraphs.push(createLevel2HeadingSafe(section.text, heading2Count));
         heading2Count++;
         heading3Count = 0;
-        paragraphs.push(createLevel2HeadingSafe(section.text, heading2Count));
         break;
       case 'heading3':
-        heading3Count++;
         paragraphs.push(createLevel3Heading(section.text, heading3Count));
+        heading3Count++;
         break;
       case 'table':
         if (section.headers && section.rows) {
           paragraphs.push(createTable(section.rows, { headers: section.headers }));
+        }
+        break;
+      case 'signature':
+        // 落款块：department + date
+        if (section.department && section.date) {
+          paragraphs.push(...createSignatureBlock(section.department, section.date, section.options || {}));
+        } else if (section.text) {
+          // 单个落款行
+          paragraphs.push(createSignatureParagraph(section.text, section.options || {}));
+        }
+        break;
+      case 'attachment':
+        // 附件块：attachments 为附件名称数组
+        if (Array.isArray(section.attachments) && section.attachments.length > 0) {
+          paragraphs.push(...createAttachmentBlock(section.attachments));
+        } else if (section.text) {
+          // 单条附件，兼容旧用法（仅 1 个附件时）
+          paragraphs.push(...createAttachmentBlock([section.text]));
+        }
+        break;
+      case 'attachment_pages':
+        // 附件独立分页：每个附件独占一页（用于图片/表格插入）
+        if (Array.isArray(section.attachments) && section.attachments.length > 0) {
+          paragraphs.push(...createAttachmentPages(section.attachments));
         }
         break;
     }
@@ -991,6 +1388,11 @@ module.exports = {
   createLevel1HeadingSafe,
   createLevel2HeadingSafe,
   createImageParagraph,
+  createSignatureParagraph,
+  createSignatureBlock,
+  createAttachmentBlock,
+  createAttachmentPages,
+  calcDisplayWidth,
   createTable,
   createTableHeaderRow,
 

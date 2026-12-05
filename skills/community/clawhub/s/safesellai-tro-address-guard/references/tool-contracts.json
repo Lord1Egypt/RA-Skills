@@ -1,0 +1,117 @@
+{
+  "bundleVersion": "1.2.7",
+  "checkedOn": "2026-12-02",
+  "source": "https://safesellai.com/mcp",
+  "capture": "Exact candidate SDK Streamable HTTP tools/list; live equality checked after deployment",
+  "tools": [
+    {
+      "name": "tro_lawfirms",
+      "description": "查询真实 TRO 律所下单地址黑名单：系统记录及本账号自定义记录。可选 keyword 筛选地址或风险备注；无匹配不代表没有风险。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "check_tro",
+      "description": "使用网页版 TRO 案件查询。适用场景：确认某个词是否已有 TRO 涉诉案件。例：{\"brand\":\"nike\"}。费用和权限按网页版。 输出报告/卡片顶部必须按返回中的 reportDisplay 展示 SafeSell AI 品牌 Logo。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "brand"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "f6_hits",
+      "description": "使用网页版 F6 命中列表。权限及分页参数按网页版。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 50
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "check_brand",
+      "description": "使用网页版品牌查询检查品牌/关键词。适用场景：拿不准一个词能不能用在标题/品牌里时先查它。例：{\"brand\":\"nike\"}。权限与费用按网页版；category/position 为兼容字段，网页版查询以品牌词和账号词库为准。 输出报告/卡片顶部必须按返回中的 reportDisplay 展示 SafeSell AI 品牌 Logo。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "brand"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_balance",
+      "description": "查询网页版 S算力余额和套餐，不扣费。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "guest_info",
+      "description": "查询当前免 Key 免费层的剩余文字排查、外观视觉初筛、专利文本初筛与店铺文字体检额度（0 S）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

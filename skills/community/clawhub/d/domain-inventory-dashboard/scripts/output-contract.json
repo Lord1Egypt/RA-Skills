@@ -1,0 +1,28 @@
+{
+  "skill": "domain-inventory-dashboard",
+  "required_sections": [
+    "Setup",
+    "Scenario options",
+    "Stack",
+    "Data model",
+    "Integrations",
+    "Environment variables",
+    "Build order"
+  ],
+  "table_sections": [
+    "Scenario options"
+  ],
+  "min_chars": 200,
+  "max_empty_cell_share": 0.2,
+  "placeholders": [
+    "TODO",
+    "TBD",
+    "lorem ipsum",
+    "[insert",
+    "XXX",
+    "<fill",
+    "(your offer",
+    "(insert",
+    "(fill in"
+  ]
+}

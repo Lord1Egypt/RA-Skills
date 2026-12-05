@@ -569,9 +569,14 @@ def demo_profile_path() -> Path:
     return DEMO_HOME / ".apple-music-dj" / "taste_profile.json"
 
 
+# The only host variables the demo's child processes inherit; everything else (tokens, keys) is left out.
+DEMO_ENV_PASSTHROUGH = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "TERM", "NO_COLOR",
+                        "SSL_CERT_FILE", "SSL_CERT_DIR", "SYSTEMROOT", "PYTHONUTF8", "PYTHONIOENCODING")
+
+
 def demo_env(api_url: str) -> dict:
     """The child's environment: real Apple credentials removed, demo ones and a sandbox HOME set."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("APPLE_")}
+    env = {k: os.environ[k] for k in DEMO_ENV_PASSTHROUGH if k in os.environ}
     env.update({
         "HOME": str(DEMO_HOME),
         "APPLE_MUSIC_API_BASE": api_url,

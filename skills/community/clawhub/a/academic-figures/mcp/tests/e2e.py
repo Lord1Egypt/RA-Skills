@@ -28,7 +28,7 @@ async def main():
         # 2 tools/list
         tools = await c.list_tools()
         names = sorted(t.name for t in tools)
-        assert names == ["doctor", "render_chart", "suggest_chart"], names
+        assert names == ["doctor", "query_capability", "render_chart", "suggest_chart"], names
         log("tools/list", names)
         # 3 tools/call render_chart（bar，含 verify 不适用 png→状态 ok）
         data = json.dumps({"labels": ["A", "B", "C"], "series": {"s": [10, 40, 20]}})
@@ -60,7 +60,7 @@ async def main():
         log("resources/read capability://matrix", {"count": mat["count"],
                                                    "journals": mat["journals"]})
         cl = await c.read_resource("capability://changelog")
-        assert "4." in json.loads(cl[0].text)["content"][:400]
+        assert "（当前）" in json.loads(cl[0].text)["content"][:400]  # 变更日志头=当前版本行（8.1.2 起索引式）
         log("resources/read capability://changelog", {"head_ok": True})
         # 7 prompts/get
         pr = await c.get_prompt("chart_picker", {"context": "基线与 12 周随访对比"})

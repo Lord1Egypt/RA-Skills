@@ -17,14 +17,25 @@ hkw_bak_dir() {
   printf '%s\n' "$HKW_BAK_DIR"
 }
 
+hkw_bak_dest() {
+  local dir="$1" stem="$2" ts dest n
+  ts="$(date +%Y%m%d%H%M%S)"
+  dest="$dir/${stem}.bak.$ts"
+  n=1
+  while [ -e "$dest" ]; do
+    dest="$dir/${stem}.bak.$ts.$n"
+    n=$((n + 1))
+  done
+  printf '%s\n' "$dest"
+}
+
 # Copy $1 → backups/<stem>.bak.<timestamp>; print the new path.
 # stem examples: zshrc / zshrc.local / zshrc.uninstall
 hkw_bak_copy() {
-  local src="$1" stem="$2" dest dir ts
+  local src="$1" stem="$2" dest dir
   [ -f "$src" ] || return 1
   dir="$(hkw_bak_dir)"
-  ts="$(date +%Y%m%d%H%M%S)"
-  dest="$dir/${stem}.bak.$ts"
+  dest="$(hkw_bak_dest "$dir" "$stem")"
   cp "$src" "$dest"
   printf '%s\n' "$dest"
 }
@@ -40,7 +51,7 @@ hkw_bak_sweep_legacy() {
     [ -n "$f" ] && [ -f "$f" ] || continue
     base="$(basename "$f")"
     base="${base#.}"   # drop leading dot
-    mv "$f" "$dir/$base" 2>/dev/null || true
+    mv "$f" "$(hkw_bak_dest "$dir" "${base%%.bak.*}")" 2>/dev/null || true
   done <<EOF
 $(find "$HOME" -maxdepth 1 \( -name '.zshrc.bak.*' -o -name '.zshrc.local.bak.*' -o -name '.zshrc.uninstall.bak' \) -type f -print 2>/dev/null)
 EOF
@@ -48,7 +59,8 @@ EOF
   if [ -d "$legacy_rt" ]; then
     while IFS= read -r f; do
       [ -n "$f" ] && [ -f "$f" ] || continue
-      mv "$f" "$dir/$(basename "$f")" 2>/dev/null || true
+      base="$(basename "$f")"
+      mv "$f" "$(hkw_bak_dest "$dir" "${base%%.bak.*}")" 2>/dev/null || true
     done <<EOF
 $(find "$legacy_rt" -maxdepth 1 -type f -print 2>/dev/null)
 EOF
@@ -58,9 +70,8 @@ EOF
 
 # Latest zshrc backup: prefer this folder, fall back to legacy home-root files.
 hkw_bak_latest_zshrc() {
-  local latest="" dir
-  dir="$(hkw_bak_dir)"
-  latest="$(find "$dir" -maxdepth 1 \( -name 'zshrc.bak.*' -o -name '.zshrc.bak.*' \) -type f -print 2>/dev/null | sort | tail -1)"
+  local latest=""
+  latest="$(find "$HKW_BAK_DIR" -maxdepth 1 \( -name 'zshrc.bak.*' -o -name '.zshrc.bak.*' \) -type f -print 2>/dev/null | sort | tail -1)"
   if [ -z "$latest" ]; then
     latest="$(find "$HOME" -maxdepth 1 -name '.zshrc.bak.*' -type f -print 2>/dev/null | sort | tail -1)"
   fi

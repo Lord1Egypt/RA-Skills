@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from .. import errors, geometry, selectors
 from ..document import Context, apply_selector
@@ -34,8 +34,8 @@ def _pd_dressup(
     default: str,
     p: Dict[str, Any],
     sel_param: str,
-    size_prop: str,
-    size: float,
+    size_prop: Optional[str],
+    size: Optional[float],
     extra: Any = None,
     remove: bool = True,
 ) -> Any:
@@ -47,7 +47,8 @@ def _pd_dressup(
     apply_selector(obj, sel_param, sel, size)
     if selectors.is_dynamic(sel):
         ctx.set_selector(obj, sel_param, sel)
-    setattr(obj, size_prop, size)
+    if size_prop:
+        setattr(obj, size_prop, size)
     for k, v in (extra or {}).items():
         setattr(obj, k, v)
     from .partdesign import finish
@@ -140,4 +141,19 @@ def shell(ctx: Context, p: Dict[str, Any]) -> Any:
     return obj
 
 
-HANDLERS = {"fillet": fillet, "chamfer": chamfer, "shell": shell}
+def defeature(ctx: Context, p: Dict[str, Any]) -> Any:
+    from .partdesign import require_type
+
+    target = ctx.get(p["target"])
+    tip = _pd_base(ctx, target, "defeature")
+    if tip is None:
+        raise SkillError(
+            errors.INVALID_PARAM,
+            f"'{target.Name}' is not a PartDesign body",
+            hint="defeature removes faces (holes, fillets, bosses) from a body and heals the part; give the body.",
+        )
+    require_type("PartDesign::Defeaturing", "'defeature'")
+    return _pd_dressup(ctx, target, tip, "PartDesign::Defeaturing", "Defeature", p, "faces", None, None, remove=None)
+
+
+HANDLERS = {"fillet": fillet, "chamfer": chamfer, "shell": shell, "defeature": defeature}

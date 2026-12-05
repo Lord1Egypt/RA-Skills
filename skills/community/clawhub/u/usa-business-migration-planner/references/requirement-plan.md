@@ -2,15 +2,15 @@
 
 ## Live Requirement
 
-Validated demand: People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
+Validated demand: People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
 
 ## Audience
 
-developers, analysts, and technical users, especially users who need a reusable workflow instead of a one-off answer
+people asking for help online, especially users who need a reusable workflow instead of a one-off answer
 
 ## Category
 
-software-and-data
+general-help
 
 ## Requirement Score
 
@@ -25,25 +25,25 @@ Evidence coverage: 12 signals across 3 source families.
 Scoring rationale:
 
 - Evidence count: 12; required minimum: 3.
-- Distinct source families: 3; sources: github, hacker-news, v2ex.
+- Distinct source families: 3; sources: clawhub, github, v2ex.
 - Demand score: 70/70 based on corroboration, source diversity, and professional/community signal.
 - Local feasibility score: 30/30.
 - Implementation is a documentation, workflow, code, or analysis skill that can run on ordinary CPU hardware.
 
 ## Evidence
 
-- v2ex-hot (2026-11-19T02:49:00+00:00): [我司全面禁止 AI Coding，一夜之间回到古法编程时代](https://www.v2ex.com/t/1258200)
-- v2ex-hot (2026-11-18T06:18:28+00:00): [有个问题，现在还在职的程序员，你们工作中，手搓代码、和用 agent 直接生成代码，各占多少比例？](https://www.v2ex.com/t/1257984)
-- hacker-news-ask-hn (2026-11-18T16:31:37+00:00): [Ask HN: How do you reach the flow with vibe coding?](https://news.ycombinator.com/item?id=50548343)
-- v2ex-latest (2026-11-19T04:25:21+00:00): [TaroBird：让 Codex、Claude Code、DSH 等 CLI 变身 Personal AI，桌面手机多端同步](https://www.v2ex.com/t/1258241)
-- hacker-news-ask-hn (2026-11-18T15:03:25+00:00): [Ask HN: Do LLMs really code better than you?](https://news.ycombinator.com/item?id=50547137)
-- v2ex-latest (2026-11-19T04:02:08+00:00): [你的 GitHub，新的打开方式，零部署不用登录可配置的复古主题个人主页](https://www.v2ex.com/t/1258228)
-- v2ex-latest (2026-11-19T03:54:18+00:00): [给大家分享一个我用 agent coding 或者工作喜欢的一个 ADHD 模式](https://www.v2ex.com/t/1258223)
-- github-issues (2026-11-19T00:40:37+00:00): [[Restore] Add preview, staged atomic restore and iOS↔Android interoperability](https://github.com/repasscloud/health-journal/issues/10)
-- hacker-news-ask-hn (2026-11-18T17:51:48+00:00): [Ask HN: Hacking on the Open Metaverse](https://news.ycombinator.com/item?id=50549578)
-- v2ex-latest (2026-11-19T06:05:58+00:00): [我的游戏，TapTap 评分飙升到 9.6 了](https://www.v2ex.com/t/1258263)
-- v2ex-latest (2026-11-19T05:58:51+00:00): [不得不说，gpt6.2-sol 做游戏能力加强挺大的](https://www.v2ex.com/t/1258260)
-- v2ex-latest (2026-11-19T05:52:02+00:00): [[开源] 给中兴 U60 Pro 和 F50 做了个 iPhone 管理 App](https://www.v2ex.com/t/1258258)
+- v2ex-hot (2026-11-30T00:27:56+00:00): [失业了，经济下行，整了个套圈游戏玩玩，欢迎各位厉评](https://www.v2ex.com/t/1260803)
+- clawhub-popular-skill (2026-05-18T20:48:27.565000+00:00): [Popular Clawhub skill demand: Nano Banana Pro has 109,104 downloads](https://clawhub.ai/skills/nano-banana-pro)
+- v2ex-latest (2026-11-30T02:44:58+00:00): [做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码](https://www.v2ex.com/t/1260856)
+- v2ex-latest (2026-11-30T02:38:07+00:00): [做了个导航站：优航吧，榜单全靠大家投票，我不干预](https://www.v2ex.com/t/1260850)
+- github-issues (2026-11-29T13:12:34+00:00): [Hexagram Interpretation — Methodology and Practical Divination Research](https://github.com/cctsao1008/trng-iching/issues/10)
+- v2ex-latest (2026-11-30T03:05:12+00:00): [气氛又无奈，因为 1.8 元 / 月的订阅费，被用户差评，还从小红书追到 App Store 恶意低分评价](https://www.v2ex.com/t/1260865)
+- v2ex-latest (2026-11-30T02:59:44+00:00): [时隔 5 年，换了新手机 iPhone 18 Pro](https://www.v2ex.com/t/1260863)
+- v2ex-latest (2026-11-30T02:42:55+00:00): [warpsocks 在微型容器中将 Cloudflare WARP 用作 SOCKS5 代理](https://www.v2ex.com/t/1260854)
+- v2ex-latest (2026-11-30T03:05:52+00:00): [开通 Gemini pro ai 后，我用它自我感动了一把。](https://www.v2ex.com/t/1260866)
+- v2ex-latest (2026-11-30T02:50:28+00:00): [搓了个本地跨多 Agent 的统计分析工具，原本只是自己跑跑，结果功能越搓越多。大家可以玩一玩，感觉非常适合年度总结和分享社媒，纯开源纯本地运行。](https://www.v2ex.com/t/1260859)
+- v2ex-latest (2026-11-30T03:35:05+00:00): [给 Daily Orbs 做了个防剧透的每日提示与答案归档站：Puzzdeck](https://www.v2ex.com/t/1260884)
+- v2ex-latest (2026-11-30T03:34:09+00:00): [节省 ai 运行成本 codex/antigravity 调用 deepseek harness / workbuddy](https://www.v2ex.com/t/1260883)
 
 ## How The Skill Meets The Requirement
 
@@ -52,7 +52,7 @@ Transforms the live request into a repeatable workflow that clarifies the user's
 ## Executable Implementation Plan
 
 1. Restate the user's outcome, constraints, available inputs, and success criteria.
-2. Inspect technical constraints, propose implementation steps, and include test or verification commands when code or data is involved.
+2. Convert the request into a practical plan and useful output.
 3. Ask only for missing information that materially changes the output; otherwise make reasonable assumptions and continue.
 4. Keep the implementation local-hardware friendly: prefer scripts, templates, checklists, and small-model or CPU-safe workflows over cloud-only or large-training approaches.
 5. Produce the requested artifact, workflow, checklist, analysis, code change, or decision support.
@@ -73,10 +73,10 @@ Transforms the live request into a repeatable workflow that clarifies the user's
 
 ## Usage Signals
 
-Keywords: software-and-data, v2ex, create, code, vim, agent, vibe
+Keywords: general-help, v2ex, create, ios, lokey, pro, rime
 
 Trigger sentences:
 
-- Help me People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小.
-- I need a practical workflow for People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小.
-- Use $usa-business-migration-planner to handle People repeatedly need a practical, repeatable way to handle vl: 在终端里用 VS Code 风格的界面和 Vim 键位审阅和编辑代码， 10 mb 大小.
+- Help me People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码.
+- I need a practical workflow for People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码.
+- Use $usa-business-migration-planner to handle People repeatedly need a practical, repeatable way to handle 做了个纯离线不联网的 iOS 中文输入法 Lokey，支持 26 键/9 键/双拼/滑行，抽 10 个 Pro 码.

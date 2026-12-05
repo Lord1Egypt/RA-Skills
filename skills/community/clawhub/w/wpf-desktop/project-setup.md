@@ -1,6 +1,6 @@
 # WPF 项目起手：装什么、建什么、怎么发布
 
-这页负责组件选型、项目与发布配置。版本目标和升级流程见[依赖升级](upgrade-dependencies.md)，故障见 [pitfalls.md](pitfalls.md)，验证工具见 [dev-switches.md](dev-switches.md)，CI 与交付验收见 [github-actions.md](github-actions.md)。
+这页负责 WPF 组件、项目与发布配置。已有 WPF 应用或用户选择 WPF 时沿用 WPF。仅在用户还在挑选全新 Windows UI 框架时，把微软推荐的 WinUI 3 纳入比较，结合已有控件、团队经验与部署约束决定。[微软桌面框架说明](https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/#windows-winui-windows-forms-and-wpf)
 
 ## 第一个项目装什么
 
@@ -8,14 +8,16 @@
 
 | 位置       | 选它                                          | 什么时候才该换                                                        |
 | ---------- | --------------------------------------------- | --------------------------------------------------------------------- |
-| 目标框架 | `net10.0-windows` | 适用于新建、整体升级或确需框架迁移；局部修复按[升级范围](upgrade-dependencies.md#对齐技能指定的大版本)执行，保留所需 Windows 最低版本。 |
+| 目标框架 | `net10.0-windows` LTS | 保留所需的 Windows 平台版本后缀，按[升级指南](upgrade-dependencies.md#对齐技能指定的大版本)核对 SDK 与运行时。 |
 | SDK 版本 | global.json 记录完整 SDK 版本及 rollForward 策略 | 构建环境安装并验证目标稳定 SDK。项目需兼容较低开发 SDK 时，在 CI 单独安装目标补丁。 |
 | 依赖锁 | 示例使用精确 PackageReference；已有锁文件保留 | 单文件发布时验证 SDK 隐式依赖与锁文件是否一致，见下文「NuGet 锁文件与单文件发布」。 |
 | 开发环境   | VS 2026 Community 加「.NET 桌面开发」工作负载 | 手里已经有 Rider 就用 Rider。面向 net10.0 的 IDE 至少需要 VS 18.0，见下文的 SDK 对应表 |
 | 编辑器扩展 | 先用 IDE 已有能力 | 按实际缺口增加，例如多语言资源管理。 |
 | MVVM       | `CommunityToolkit.Mvvm`                       | 窗口少、状态简单的小工具，直接 code-behind 也成立                     |
 | 托盘图标   | `H.NotifyIcon.Wpf`                            | 工程本来就开了 `UseWindowsForms` 时，用内建的 NotifyIcon              |
-| 界面主题 | 可先试自带 Fluent 与语义资源 | 按所需控件、导航和维护成本选择库，保留已有主题方案。 |
+| 登录自启 | 新任务后端优先 `TaskScheduler`；普通 Run 使用系统注册表 API，便携快捷方式使用已验证的严格适配器 | 已有合格实现优先复用；第三方库也需通过[自启行为回归](startup-template.md#库选型与已知边界)，保留应用的切换、回滚及状态反馈。 |
+| 界面主题 | 优先复用现有主题，新项目可试自带 Fluent | 有额外控件或导航需求时，见[界面主题与控件库](#界面主题与控件库)。 |
+| 代码编辑器 | 需要代码编辑时可考虑 AvalonEdit | 自定义 `.xshd` 作为 EmbeddedResource 发布，并在安装版验证加载。 |
 | 配置文件 | 默认 System.Text.Json | 已有格式和迁移兼容性优先。 |
 | 日志       | 自己往文件里追加一行                          | 需要多个输出目标或结构化查询时上 Serilog                              |
 | 依赖注入   | 不用                                          | 服务多到互相依赖、构造顺序开始绕时再上                                |
@@ -33,6 +35,8 @@
 Visual Studio 安装“.NET 桌面开发”工作负载即可获得 SDK、XAML 设计器和调试工具。已有 Rider 或命令行工作流可以继续使用；VS Code 的 XAML 可视化能力与完整 IDE 不同。
 
 目标 net10.0 的 IDE/MSBuild 支持需按 [SDK 与 MSBuild/VS 对应表](https://learn.microsoft.com/dotnet/core/porting/versioning-sdk-msbuild-vs) 核对；仅安装 SDK 不代表旧 IDE 已支持该目标。
+
+按需要采用 .NET 10 和 C# 14 的能力。Fluent 样式覆盖扩展至 DatePicker、RichTextBox 等控件，采用时实测高对比度、焦点和项目的自定义样式。更新 SDK 或测试依赖后，用现有 runner 核对实际测试发现数量。[.NET 10 的 WPF 改进](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/whats-new/net100) · [.NET 10 SDK 与 IDE 对应](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
 ### 托盘图标：看工程里有没有 WinForms
 
@@ -74,7 +78,12 @@ public partial class MainViewModel : ObservableObject
 
 先检查项目已有主题。新项目可试 WPF 自带 Fluent 的 `ThemeMode`，再用 `Theme.xaml` 补语义画刷与未覆盖样式；需要运行时切换的资源使用 `DynamicResource`，`StaticResource` 不会随资源字典替换重新求值。[WPF 资源](https://learn.microsoft.com/dotnet/desktop/wpf/systems/xaml-resources-overview)
 
-按实际控件、导航、可访问性与维护成本选择控件库，不把“零依赖”当目标。已有库不为风格重写，避免在同一应用保留两套互不协调的主题控制。代码编辑器可考虑 AvalonEdit；自定义 `.xshd` 作为 EmbeddedResource 发布，并在安装版验证加载。
+按所需控件、导航、可访问性与维护成本选择控件库。
+
+### 滚动控件与分栏
+
+- 复用当前主题的 `ScrollViewer` 和 `ScrollBar` 样式。改滚动条模板时保留 `PART_Track`、可拖动的 `Thumb`、横纵方向与分页命令，高对比度下使用系统画刷。长列表沿用控件内部的滚动容器以保留虚拟化。[WPF ScrollBar](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/scrollbar)
+- 在两栏间给 `GridSplitter` 单独留一列。自定义样式时可用透明背景覆盖命中区。两侧都要限制时可用两个星号宽度列，各自设 `MinWidth`。[WPF 调整列宽](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/how-to-resize-columns-with-a-gridsplitter)
 
 ### 按边界组织工程与测试
 

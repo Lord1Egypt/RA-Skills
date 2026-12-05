@@ -94,7 +94,7 @@ check('V15 RELEASE_NOTES 首标题 == SKILL_VERSION', bool(m5) and m5.group(1) =
 # ── V16 四维度语义声明存在（防再次混读为"倒挂"） ──
 check('V16 真源处四维度声明', 'mod-v' in common_src and 'algo-v' in common_src
       and 'proto-v' in common_src)
-check('V17 domain_router mod-v 声明', 'mod-v1.8.1' in read('scripts/domain_router.py'))
+check('V17 domain_router mod-v 声明', 'mod-v1.8.2' in read('scripts/domain_router.py'))
 check('V18 anchor_adapter mod-v 声明', 'mod-v2.0.2' in read('scripts/anchor_adapter.py'))
 check('V19 anchor_score_v2 mod-v 声明', 'mod-v2.0.2' in read('core/anchor_score_v2.py'))
 check('V20 core_v2 algo-v 声明', 'algo-v' in read('scripts/infoseek_core_v2.py'))

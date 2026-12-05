@@ -37,7 +37,7 @@ Usage: node render.mjs <input> <output.png|jpg|webp> [options]
   --max-pixels N        Raster pixel budget (64000000; also 32767 per axis)
   --wait-for CSS        Wait for a visible readiness marker
   --offline             Local inputs only; block non-local network requests
-  --allow-missing       Keep warnings but exit 0 for failed subresources
+  --allow-missing       Accept incomplete captures at the requested output path
   --help | --version
 Details: references/cli.md. HTML executes JavaScript; this is not a security sandbox.`;
 const SKILL_DIR = dirname(fileURLToPath(import.meta.url));
@@ -685,8 +685,9 @@ export async function renderImage(argv, { log = console.log } = {}) {
       });
     context.on("page", watchSockets);
     const page = await context.newPage();
-    page.setDefaultTimeout(Math.min(timeout, 30_000));
-    page.setDefaultNavigationTimeout(Math.min(timeout, 30_000));
+    // The shared timer closes Chromium when the browser budget is exhausted.
+    page.setDefaultTimeout(0);
+    page.setDefaultNavigationTimeout(0);
     page.on("pageerror", (error) =>
       problem(
         "script:" + error.message,
@@ -885,19 +886,22 @@ export async function renderImage(argv, { log = console.log } = {}) {
         : { compressionLevel: 9 },
     );
   assertBudget(target.w, target.h, 1, maxPixels, "output");
-  const info = await atomicImage(pipe, output).catch((e) =>
+  const problemCount = problems.size;
+  const failed = problemCount > 0 && !opts["allow-missing"];
+  const { info, path } = await atomicImage(
+    pipe, output, failed ? format : null,
+  ).catch((e) =>
     fail(`could not write ${output}: ${e.message.split("\n")[0]}`),
   );
 
-  const problemCount = problems.size;
   if (problemCount) {
     log(
-      `⚠ ${output}  ${info.width}×${info.height}  ${format} — written, but ${problemCount} resource/runtime issue(s) did not load (notes above)`,
+      `⚠ ${path}  ${info.width}×${info.height}  ${format} — written, but ${problemCount} resource/runtime issue(s) did not load (notes above)`,
     );
   } else {
     log(`✔ ${output}  ${info.width}×${info.height}  ${format}`);
   }
-  return { problems: problemCount, failed: problemCount > 0 && !opts["allow-missing"] };
+  return { problems: problemCount, failed };
 }
 
 // CLI entry point. The engine above is also called in-process by icons.mjs, so

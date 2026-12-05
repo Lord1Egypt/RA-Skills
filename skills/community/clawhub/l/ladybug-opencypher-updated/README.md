@@ -2,6 +2,8 @@
 
 Query LadybugDB property graphs with openCypher and Python, with environment checks and local query helpers.
 
+The guides can be read without a database installation. Runtime requirements are listed in the [Python API reference](references/api-reference.md).
+
 ## Documentation index
 
 - [Agent workflow and supported operations](SKILL.md)

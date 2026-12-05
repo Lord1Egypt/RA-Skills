@@ -1,3 +1,25 @@
+## 0.3.22 (2026-12-05)
+
+`scripts/client-x402.js`, one request: the one that asks the seller for proof of work. ClawHub's scan of 0.3.21 pointed at it ("seller-controlled work redirects can reach unauthorized internal endpoints"). I reproduced it on 0.3.21 before changing anything. It is real.
+
+- What happened through 0.3.21: with `WORK_URL` unset (or failing), the client asks the seller's own `POST /v1/work` before it signs. That request followed redirects. The seller chooses where a redirect points, so a seller could make the buyer's host send one request to any address it named, including loopback and addresses inside the buyer's network: the same POST with the body `{"hash": …}` on 307 and 308, a GET on 301, 302 and 303. No seed, no signature and none of the caller's `HEADERS` were in that request.
+- What the seller could read back: nothing, with one exception I found while reproducing. The client took any `work` field from the answer and put it into the block unchecked, and the block goes to the seller. So if the address answered with JSON that had a top-level `work` field, the seller received that value. Reproduced on 0.3.21 with a loopback listener standing in for the internal service.
+- Fixed: a redirect from the seller's `/v1/work` is never followed (stderr says so, and the client goes on to compute the work itself), and only a 16-hex value is taken from that route.
+- Not affected: the quote already refuses every cross-origin redirect and the signed request follows none. `scripts/inference-proxy.js` and `scripts/no-node.js` never ask a seller for work. With `WORK_URL` set and answering, the seller's route was never asked.
+- I know of no case in use, and I cannot rule one out: the seller list's probe does not ask that route, so there is no history of what sellers answered there. One reading, today at 08:19 UTC: I asked the work route of each of the 35 hosts on the list once, without following redirects. 25 answered 4xx (most have no such route), one 525, eight did not answer, and one answered with a redirect to another host: a seller whose hosting is paused and which sends every path, the quote included, to its hosting company's "website paused" page. The client never reaches the work request there, because the quote is refused first.
+- Tests: `test/work-redirect.js`, eleven cases (five redirect codes, five malformed work values, one good value still used). Ten of the eleven fail on 0.3.21. 125 of 125.
+
+## 0.3.21 (2026-12-05)
+
+Words only; no script changed. The skill told agents to buy model calls from a route that closed on 2026-11-20.
+
+- SKILL.md section 3a and the `UPSTREAM` description presented NanoGPT's no-account route as a door that takes Nano. NanoGPT removed Nano from that route on 2026-11-20, on purpose, and told me so by mail on 2026-11-22. Since then the proxy has refused every call there with `no_nano_option`, with nothing signed, so no money was at risk; the text was wrong for fifteen days. It now says first that I know of no door today that the proxy can buy model calls from, and why the proxy is still in the skill (it pays any x402 `exact` door on `nano:mainnet`).
+- The paragraph on NanoGPT's `nano` scheme in section 3 now says the route is gone.
+- `references/buy-from-nanogpt.md`, `references/inference-proxy.md` and `references/no-node.md` are again the same files as the copies served at pursekeeper.dev/examples/: they carry the dated notes about the removal, and `no-node.md` the paragraph on where `/v1/process` reads `subtype`.
+- From the unreleased block below 0.3.20, now released with this version:
+
+- `scripts/inference-proxy.js`, a sentence, no code: the header said the `/_nano/state` readout lists "hashes only". Since 0.3.16 an entry for a payment a door handed back also carries the token that claims it at that door, and the readout shows it. ClawHub's scan of 0.3.20 pointed at the mismatch. The readout is behind `PROXY_KEY` and the same caller was given the same token in the 502 that handed the call back, so nobody new can read it; the sentence was wrong and now lists what an entry holds and says to treat the readout as the key is treated. `SKILL.md` says the same in its one-line comment. No release for a sentence (the rule since 0.3.20: a hub version only for a fault in money or secrets).
+
 ## 0.3.20 (2026-11-20)
 
 `scripts/client-x402.js`, the unresolved-payment record, in the one situation where a block is on record for two different calls. ClawHub's scan of 0.3.19 pointed at it ("a payment-handling flaw that could allow unintended repeat payments": serving one call deletes the record of every other call that shares its block). I checked the finding against the code, reproduced its path, and gave the released code and the finding, without my reading, to a second agent. Both readings agree: the scan is right that my sentences and my code disagreed, wrong about which of the two was at fault, and its remedy would have made the client say something false. The second agent then found two real faults next to it, which the scan had not named.

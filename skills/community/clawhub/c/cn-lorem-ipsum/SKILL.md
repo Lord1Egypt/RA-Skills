@@ -1,3 +1,14 @@
+---
+name: cn-lorem-ipsum
+description: "cn-lorem-ipsum。纯Python标准库，无需API Key。"
+source: ClawHub
+version: 1.2.5
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# Cn Lorem Ipsum
+
 slug: cn-lorem-ipsum
 name: 随机文本生成器
 description: "cn-lorem-ipsum。纯Python标准库，无需API Key。"

@@ -27,4 +27,5 @@ function skillToken(token) {
 
 module.exports = {
   skillToken,
+  isValidToken,
 };

@@ -2,7 +2,7 @@
 
 # Linear API: roadmap
 
-## `linear api roadmap [options]`
+## `lnr api roadmap [options]`
 
 - What: \[Deprecated\] Returns a single roadmap by its identifier. Use initiatives instead.
 - Call: `query roadmap`, effect: read, deprecated
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-archive [options]`
+## `lnr api roadmap-archive [options]`
 
 - What: No longer supported and returns an error. Use initiativeArchive.
 - Call: `mutation roadmapArchive`, effect: destructive, deprecated
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-create [options]`
+## `lnr api roadmap-create [options]`
 
 - What: No longer supported and returns an error. Use initiativeCreate.
 - Call: `mutation roadmapCreate`, effect: write, deprecated
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-delete [options]`
+## `lnr api roadmap-delete [options]`
 
 - What: No longer supported and returns an error. Use initiativeDelete.
 - Call: `mutation roadmapDelete`, effect: destructive, deprecated
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-unarchive [options]`
+## `lnr api roadmap-unarchive [options]`
 
 - What: No longer supported and returns an error. Use initiativeUnarchive.
 - Call: `mutation roadmapUnarchive`, effect: write, deprecated
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmap-update [options]`
+## `lnr api roadmap-update [options]`
 
 - What: No longer supported and returns an error. Use initiativeUpdate.
 - Call: `mutation roadmapUpdate`, effect: write, deprecated
@@ -77,7 +77,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api roadmaps [options]`
+## `lnr api roadmaps [options]`
 
 - What: Deprecated. Always returns an empty connection. Use initiatives.
 - Call: `query roadmaps`, effect: read, deprecated

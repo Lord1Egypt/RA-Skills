@@ -1,6 +1,6 @@
 {
   "name": "gov-doc-writing",
-  "version": "1.5.0",
+  "version": "1.14.0",
   "description": "创建符合中国政府及央企规范的Word文档(.docx)",
   "author": "刘洪亮",
   "dependencies": {

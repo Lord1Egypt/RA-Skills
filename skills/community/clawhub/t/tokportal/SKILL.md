@@ -1,14 +1,15 @@
 ---
 name: tokportal
-description: Automate social media at scale — create TikTok/Instagram accounts, distribute videos, upload content, and track analytics with 30 AI-native MCP tools via the TokPortal API.
-version: 1.0.0
-homepage: https://developers.tokportal.com
-metadata: {"openclaw":{"emoji":"🎵","homepage":"https://developers.tokportal.com","requires":{"env":["TOKPORTAL_API_KEY"]},"primaryEnv":"TOKPORTAL_API_KEY"}}
+description: Schedule posts and track results on TikTok and Instagram accounts operated by human managers.
+version: 1.3.1
+homepage: https://developers.tokportal.com/mcp
+# prettier-ignore
+metadata: {"openclaw":{"emoji":"🎵","homepage":"https://developers.tokportal.com/mcp","requires":{"env":["TOKPORTAL_API_KEY"]},"primaryEnv":"TOKPORTAL_API_KEY"}}
 ---
 
 # TokPortal
 
-Manage mass social media account creation, video distribution, and analytics via the TokPortal platform. This skill exposes 30 tools through a dedicated MCP server, giving your AI agent full control over TikTok and Instagram operations at scale.
+Schedule posts and track results on TikTok and Instagram accounts operated by human managers. Connect to the [hosted MCP server](https://app.tokportal.com/api/ext/mcp) with OAuth or use the local setup below.
 
 ## Setup
 
@@ -34,7 +35,7 @@ Add to your `~/.openclaw/openclaw.json`:
     "entries": {
       "tokportal": {
         "enabled": true,
-        "apiKey": "tok_live_your_key_here"
+        "apiKey": "sk_your_key_here"
       }
     }
   }
@@ -44,7 +45,7 @@ Add to your `~/.openclaw/openclaw.json`:
 Or set the environment variable:
 
 ```bash
-export TOKPORTAL_API_KEY="tok_live_your_key_here"
+export TOKPORTAL_API_KEY="sk_your_key_here"
 ```
 
 ### 4. Add MCP server config
@@ -58,101 +59,69 @@ Add to your MCP configuration (Cursor `.cursor/mcp.json` or Claude Desktop `clau
       "command": "npx",
       "args": ["-y", "tokportal-mcp"],
       "env": {
-        "TOKPORTAL_API_KEY": "tok_live_your_key_here"
+        "TOKPORTAL_API_KEY": "sk_your_key_here"
       }
     }
   }
 }
 ```
 
-## Available Tools (30)
+## Core tools
 
-### Info (6 tools)
-- `get_me` — Your profile, credit balance, and API key info
-- `get_credit_balance` — Detailed balance with expiration dates
-- `get_credit_history` — Transaction history (paginated)
-- `get_countries` — Available countries for account creation
-- `get_platforms` — Supported platforms (TikTok, Instagram) with features
-- `get_credit_costs` — Full credit cost grid for all actions
+List tools on the connected server to see which operations are available in the authorized workspace. Every canonical tool name starts with `tokportal_`. MCP tool discovery and the generated OpenAPI catalogue are authoritative; do not invent or reuse unprefixed legacy aliases.
 
-### Bundles (8 tools)
-- `create_bundle` — Create a bundle (account only, account + videos, or videos only)
-- `create_bulk_bundles` — Performance Max: create multiple bundles at once
-- `list_bundles` — List bundles with status/platform filters
-- `get_bundle` — Full bundle state including account config and videos
-- `publish_bundle` — Publish a configured bundle (goes live to account managers)
-- `unpublish_bundle` — Pull a bundle back to draft
-- `add_video_slots` — Add video slots to an existing bundle (2 credits/slot)
-- `add_edit_slots` — Add editing slots (3 credits/slot)
+Frequently used tools:
 
-### Account Configuration (4 tools)
-- `get_account_config` — View current account setup
-- `configure_account` — Set username, display name, bio, profile picture
-- `finalize_account` — Approve an account that is in review
-- `request_account_corrections` — Request fixes on specific fields
+- Workspace and pricing: `tokportal_get_current_user`, `tokportal_get_credit_balance`, `tokportal_list_credit_transactions`, `tokportal_list_countries`, `tokportal_list_platforms`, `tokportal_get_credit_costs`
+- Bundles: `tokportal_create_bundle`, `tokportal_create_bundles_bulk`, `tokportal_list_bundles`, `tokportal_get_bundle`, `tokportal_publish_bundle`, `tokportal_unpublish_bundle`, `tokportal_add_video_slots`, `tokportal_add_edit_slots`
+- Account setup: `tokportal_get_bundle_account`, `tokportal_configure_bundle_account`, `tokportal_request_bundle_account_corrections`, `tokportal_finalize_bundle_account`
+- Videos: `tokportal_list_bundle_videos`, `tokportal_configure_bundle_video`, `tokportal_batch_configure_bundle_videos`, `tokportal_request_bundle_video_corrections`, `tokportal_finalize_bundle_video`, `tokportal_unschedule_bundle_video`, `tokportal_reset_bundle_video`
+- Delivered accounts: `tokportal_list_accounts`, `tokportal_get_account`, `tokportal_list_account_bundles`, `tokportal_reveal_account_credentials`, `tokportal_retrieve_account_verification_code`
+- TokPortal Coverage: `tokportal_get_account_managed_subscription`, `tokportal_reactivate_account_managed_subscription`, `tokportal_cancel_account_managed_subscription`
+- Account work: `tokportal_create_account_edit_request`, `tokportal_get_account_edit_request`, `tokportal_rewarm_account`
+- Analytics: `tokportal_get_analytics_dashboard`, `tokportal_get_analytics_account`, `tokportal_get_account_analytics`, `tokportal_get_analytics_series`, `tokportal_get_analytics_contract`, `tokportal_get_video_analytics`, `tokportal_get_comment_pulse`
+- Uploads: `tokportal_upload_video`, `tokportal_upload_video_direct`, `tokportal_upload_image`, `tokportal_upload_image_direct`, `tokportal_upload_image_from_url`
 
-### Videos (6 tools)
-- `list_videos` — List all videos in a bundle
-- `configure_video` — Set up a single video (caption, publish date, media URL, sound settings)
-- `batch_configure_videos` — Configure multiple videos at once
-- `finalize_video` — Approve a video in review
-- `request_video_corrections` — Request fixes on a video
-- `unschedule_video` — Cancel a scheduled video
+## Important Rules
 
-### Delivered Accounts (3 tools)
-- `list_accounts` — List your delivered accounts with filters
-- `get_account_detail` — Full credentials + TokMail email for an account
-- `get_verification_code` — Retrieve the latest 6-digit verification code
-
-### Analytics (4 tools)
-- `get_analytics` — Followers, views, engagement rate, and more
-- `refresh_analytics` — Trigger an analytics refresh (48h cooldown, 500/month quota)
-- `can_refresh_analytics` — Check if a refresh is available
-- `get_video_analytics` — Per-video analytics (views, likes, engagement)
-
-### Uploads (2 tools — MCP only)
-- `upload_video` — Upload a local video file, returns a public URL
-- `upload_image` — Upload a local image file (for carousels or profile pictures)
+1. **Use `tokportal_create_bundle` for one bundle.** Use `tokportal_create_bundles_bulk` only when the user explicitly requests multiple accounts or bundles.
+2. **Confirm before creating bundles.** State the exact bundle count and total credit cost, then wait for explicit confirmation.
+3. **Use live references.** Read country codes with `tokportal_list_countries` and the authenticated workspace price with `tokportal_get_credit_costs`.
+4. **Bulk creation multiplies.** Total bundles equal `accounts_count` multiplied by the number of platforms.
+5. **TokPortal Coverage belongs to the saved account.** Additional bundles never duplicate it. Read the current Coverage period and workspace-specific renewal quote with `tokportal_get_account_managed_subscription`.
+6. **Paused Coverage blocks account work.** Use the dedicated read endpoint to show the exact arrears and reactivation price before asking for payment confirmation.
+7. **Credential and verification-code reveal are the same permanent event.** Show the exact disclosure, effective price, and `policy_version`; retry only after explicit acceptance.
+8. **Refunds are item-specific.** Coverage periods are never refunded. Eligible flows may restore only unused video slots, eligible warming, and the initial account setup charge.
+9. **Commenting is separate from bundle creation.** The former bundle moderation add-on is unavailable. Read the workspace price before confirming a comment task.
+10. **Eligible ban restoration has strict boundaries.** Coverage must have been active at the ban occurrence, the account must never have been revealed, and the claim must be opened within 15 days under the Ban and Replacement Policy. Eligible restored credits expire after 60 days.
 
 ## Example Workflows
 
-### Create a TikTok account with 5 videos
+### Create a TikTok account with five videos
 
-> "Create a TikTok bundle in the US with 5 videos and niche warming for fitness content"
+Call `tokportal_get_credit_costs`, show the exact preview, then call `tokportal_create_bundle` only after confirmation.
 
-The agent will call `create_bundle` with the right params, then guide you through account and video configuration.
+### Check account analytics
 
-### Check your account analytics
-
-> "Show me the analytics for all my delivered accounts"
-
-The agent will call `list_accounts`, then `get_analytics` for each.
+Call `tokportal_list_accounts`, then `tokportal_get_account_analytics` for the selected accounts.
 
 ### Bulk video distribution
 
-> "Create 10 TikTok accounts in France with 3 videos each"
-
-Uses `create_bulk_bundles` (Performance Max) to create all bundles in one call.
+Confirm the multiplied bundle count and price, then call `tokportal_create_bundles_bulk`.
 
 ## API Reference
 
 - **Base URL:** `https://app.tokportal.com/api/ext`
 - **Auth:** `X-API-Key` header
-- **Rate limit:** 120 requests/minute per API key
+- **Rate limits:** Follow the current API documentation and any retry instructions returned by the service.
 - **Full docs:** [developers.tokportal.com](https://developers.tokportal.com)
 
-## Credit System
+## Credits and pricing
 
-TokPortal uses a credit-based model (1 credit = $1):
-- Account creation: 5-8 credits depending on country
-- Video upload: 2 credits per video
-- Niche warming: 7 credits
-- Deep warming (Instagram): 40 credits
-- Comment moderation: 25 credits
-- Video editing: 3 credits per edit slot
+Use `tokportal_get_credit_costs` for current workspace prices and `tokportal_get_credit_balance` for the available service credits. Before an operation that spends credits, show the user the current quote for the requested quantities and obtain approval. An eligible workspace can also have a separate AI wallet.
 
 ## Support
 
 - Documentation: [developers.tokportal.com](https://developers.tokportal.com)
-- Support: team@tokportal.com
+- Support: [Contact TokPortal](https://www.tokportal.com/contact)
 - npm package: [tokportal-mcp](https://www.npmjs.com/package/tokportal-mcp)

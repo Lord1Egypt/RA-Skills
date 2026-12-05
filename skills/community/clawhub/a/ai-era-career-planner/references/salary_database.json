@@ -1,7 +1,7 @@
 {
  "meta": {
-  "version": "2.3.35",
-  "updated_at": "2026-11-28T16:01:09.990240+00:00",
+  "version": "2.3.44",
+  "updated_at": "2026-12-04T16:01:29.863684+00:00",
   "source": "综合整理：国家统计局2024年度数据、智联招聘2024年度薪酬报告、前程无忧2024薪酬指南、猎聘2024年度薪酬报告、BOSS直聘2024薪酬数据",
   "total_records": 5389,
   "description": "中国各城市、各行业、各职业层级的薪资数据库，覆盖一线至三线城市，供职业规划参考使用",
@@ -43,8 +43,8 @@
     "scraped_at": "2026-05-04T04:00:56.457826"
    }
   ],
-  "last_refreshed_at": "2026-11-28T16:08:13.230616+00:00",
-  "refresh_count": 182,
+  "last_refreshed_at": "2026-12-05T02:48:03.667717+00:00",
+  "refresh_count": 193,
   "duplicates": [],
   "duplicate_count": 0,
   "last_validated": "2026-07-26T03:40:56+00:00",
@@ -65489,6 +65489,214 @@
    "scraped_at": "2026-11-28T16:01:05.867996+00:00",
    "data_source_id": "s002",
    "source_id": "s002"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "制造业/供应链",
+   "occupation": "HR专员",
+   "level": "mid",
+   "salary_min": 25000,
+   "salary_max": 40000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-29T16:00:27.069247+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "房地产/建筑",
+   "occupation": "算法工程师",
+   "level": "mid",
+   "salary_min": 12000,
+   "salary_max": 16000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-29T16:00:43.200952+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "房地产/建筑",
+   "occupation": "市场专员",
+   "level": "mid",
+   "salary_min": 5500,
+   "salary_max": 8000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-29T16:01:00.259453+00:00",
+   "data_source_id": "s004",
+   "source_id": "s004"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "消费零售",
+   "occupation": "前端开发工程师",
+   "level": "mid",
+   "salary_min": 2000,
+   "salary_max": 3000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-29T16:01:09.395781+00:00",
+   "data_source_id": "s005",
+   "source_id": "s005"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "文化传媒/娱乐",
+   "occupation": "前端开发工程师",
+   "level": "mid",
+   "salary_min": 2000,
+   "salary_max": 3000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-30T16:01:07.422555+00:00",
+   "data_source_id": "s005",
+   "source_id": "s005"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "文化传媒/娱乐",
+   "occupation": "算法工程师",
+   "level": "mid",
+   "salary_min": 12000,
+   "salary_max": 16000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-30T16:01:19.945795+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "文化传媒/娱乐",
+   "occupation": "产品经理",
+   "level": "mid",
+   "salary_min": 20000,
+   "salary_max": 25000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-11-30T16:01:27.723228+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "文化传媒/娱乐",
+   "occupation": "UI设计师",
+   "level": "mid",
+   "salary_min": 12000,
+   "salary_max": 16000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-01T16:00:31.072271+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "杭州",
+   "industry": "文化传媒/娱乐",
+   "occupation": "运营专员",
+   "level": "mid",
+   "salary_min": 12000,
+   "salary_max": 16000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-01T16:00:35.077633+00:00",
+   "data_source_id": "s003",
+   "source_id": "s003"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "互联网/IT",
+   "occupation": "运营专员",
+   "level": "mid",
+   "salary_min": 8000,
+   "salary_max": 15000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-01T16:01:18.856230+00:00",
+   "data_source_id": "s006",
+   "source_id": "s006"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "互联网/IT",
+   "occupation": "市场专员",
+   "level": "mid",
+   "salary_min": 25000,
+   "salary_max": 55000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-01T16:01:24.349115+00:00",
+   "data_source_id": "s007",
+   "source_id": "s007"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "互联网/IT",
+   "occupation": "销售代表",
+   "level": "mid",
+   "salary_min": 24000,
+   "salary_max": 52000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-01T16:01:28.855689+00:00",
+   "data_source_id": "s007",
+   "source_id": "s007"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "医疗/健康",
+   "occupation": "HR专员",
+   "level": "mid",
+   "salary_min": 8000,
+   "salary_max": 20000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-03T16:00:56.736993+00:00",
+   "data_source_id": "s008",
+   "source_id": "s008"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "教育培训",
+   "occupation": "UI设计师",
+   "level": "mid",
+   "salary_min": 15000,
+   "salary_max": 25000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-03T16:01:22.790407+00:00",
+   "data_source_id": "s009",
+   "source_id": "s009"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "教育培训",
+   "occupation": "运营专员",
+   "level": "mid",
+   "salary_min": 10000,
+   "salary_max": 15000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-04T16:00:29.120438+00:00",
+   "data_source_id": "s010",
+   "source_id": "s010"
+  },
+  {
+   "city_tier": "tier2",
+   "city": "成都",
+   "industry": "教育培训",
+   "occupation": "市场专员",
+   "level": "mid",
+   "salary_min": 10000,
+   "salary_max": 15000,
+   "salary_unit": "月薪",
+   "scraped_at": "2026-12-04T16:00:33.244917+00:00",
+   "data_source_id": "s010",
+   "source_id": "s010"
   }
  ],
  "source_catalog": [
@@ -65503,6 +65711,62 @@
     "https://zhuanlan.zhihu.com/p/2012854105568196495"
    ],
    "data_source": "https://zhuanlan.zhihu.com/p/2012854105568196495"
+  },
+  {
+   "id": "s003",
+   "urls": [
+    "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
+   ],
+   "data_source": "https://www.163.com/dy/article/JEMNSOQG05569KAE.html"
+  },
+  {
+   "id": "s004",
+   "urls": [
+    "https://www.sohu.com/a/1000924642_121449313"
+   ],
+   "data_source": "https://www.sohu.com/a/1000924642_121449313"
+  },
+  {
+   "id": "s005",
+   "urls": [
+    "https://www.runoob.com/w3cnote/progammer-sale.html"
+   ],
+   "data_source": "https://www.runoob.com/w3cnote/progammer-sale.html"
+  },
+  {
+   "id": "s006",
+   "urls": [
+    "https://gitcode.csdn.net/69d6655954b52172bc67cd09.html"
+   ],
+   "data_source": "https://gitcode.csdn.net/69d6655954b52172bc67cd09.html"
+  },
+  {
+   "id": "s007",
+   "urls": [
+    "https://blog.csdn.net/xo3ylAF9kGs/article/details/143278507"
+   ],
+   "data_source": "https://blog.csdn.net/xo3ylAF9kGs/article/details/143278507"
+  },
+  {
+   "id": "s008",
+   "urls": [
+    "https://www.qhcom.com/zyjn/13227.html"
+   ],
+   "data_source": "https://www.qhcom.com/zyjn/13227.html"
+  },
+  {
+   "id": "s009",
+   "urls": [
+    "https://www.sohu.com/a/901700367_693376"
+   ],
+   "data_source": "https://www.sohu.com/a/901700367_693376"
+  },
+  {
+   "id": "s010",
+   "urls": [
+    "https://www.wondercv.com/xiaozhao/xintian-huakai-early-2026-10-cities-12277-36c8bb"
+   ],
+   "data_source": "https://www.wondercv.com/xiaozhao/xintian-huakai-early-2026-10-cities-12277-36c8bb"
   }
  ]
 }

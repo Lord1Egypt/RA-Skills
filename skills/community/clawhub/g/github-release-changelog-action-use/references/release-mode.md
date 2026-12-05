@@ -1,0 +1,53 @@
+# release 模式
+
+输出完整 GitHub Release 正文：发布信息、下载表格、校验说明，以及用 [changelog-mode.md](changelog-mode.md) 同一套规则渲染的变更内容（嵌入「## 更新内容」）。模式选择与参数见 [SKILL.md](../SKILL.md)。
+
+## 正文结构示例
+
+```markdown
+## ⚠️ 预发布版本                      ← 仅预发布版本有此节
+
+> 这是预发布版本，可能包含未充分测试的功能，不建议用于生产环境。
+> 如需稳定版本，请使用 [最新正式版](https://github.com/o/r/releases)。
+
+## 发布信息
+
+| 项目 | 内容 |
+| --- | --- |
+| 版本号 | v1.1.0 |
+| 发布类型 | ✅ 正式发布版本 (Stable) |
+| 提交 | [a1b2c3d](https://github.com/o/r/commit/<SHA>) |
+| 构建时间 | 2026-11-28 13:11:46 +08:00 (Asia/Shanghai) |
+
+## 下载
+
+| 平台 | 架构 | 文件 | 大小 | 说明 |
+| --- | --- | --- | --- | --- |
+| Linux | x86_64 | [App-linux-amd64.tar.gz](下载地址) | 2K | Linux 通用包（tar.gz，解压即用） |
+
+## 校验                              ← 仅存在 SHA256SUMS 时有此节
+
+附件含 `SHA256SUMS`（`sha256sum` 标准格式，每行「哈希 + 两个空格 + 文件名」）。
+
+把 `SHA256SUMS` 和压缩包下载到同一目录，然后按平台执行：
+
+- **Linux**：`sha256sum -c SHA256SUMS`
+- **macOS**：`shasum -a 256 -c SHA256SUMS`
+- **Windows（PowerShell）**：`Get-FileHash .\App-windows-amd64.exe.zip -Algorithm SHA256`
+
+## 更新内容
+
+### Features
+
+- [[`a1b2c3d`](https://github.com/o/r/commit/<SHA>)] **- api:** 添加登录页 (张三) [#123](https://github.com/o/r/issues/123)
+
+### BREAKING CHANGES
+
+* **api:** 旧版本配置参数已废弃
+```
+
+## 说明
+
+- `triplet` 布局的下载表格为「组件 / 平台 / 架构 / 文件 / 大小 / 说明」六列；无制品时「## 下载」下显示「> 本次未产出可下载的附件。」。
+- 构建时间格式为 `YYYY-MM-DD HH:mm:ss ±HH:MM (时区名)`，默认 Runner 本地时区（无法获取时 UTC）；可用 `build_time` 显式指定。
+- 变更内容的渲染规则与 `changelog` 模式完全一致，详见 [changelog-mode.md](changelog-mode.md)。

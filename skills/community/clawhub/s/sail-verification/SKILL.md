@@ -43,7 +43,7 @@ In GitHub Actions, use the Sail action after a checkout with
 `fetch-depth: 0`:
 
 ```yaml
-- uses: Chelis-Lang/sail/action@v0.3.1
+- uses: Chelis-Lang/sail/action@v0.4.0
   with:
     args: --lib
 ```
@@ -93,6 +93,19 @@ decision and its current trace validation when reporting a failure.
 
 `sail runtime symbolic-check` is not part of this release: it needs a
 symbolic Dive worker that ships with D.I.V.E. 0.3. Do not offer it to users.
+
+## Run Kani harnesses (experimental)
+
+Sail 0.4.0 and newer can run a project's hand-written `#[kani::proof]`
+harnesses on native Linux x86-64 and macOS arm64. Install the pinned Kani
+once with `sail engine install --backend kani` (Python 3.11 or newer), run
+`cargo fetch --locked`, then `sail verify --backend kani --output json`,
+optionally with `--harness NAME` (exact names) and `--jobs N`. Per-check
+results match `cargo kani`; report them as bounded results, never as
+verified. A harness with no claim (timeout, out of memory, crash, `SAIL6314`
+or `SAIL6340`) has no result: do not report it as passing. Unchanged reruns
+replay earlier work. MCP exposes the same path as `kani_verify` and
+`kani_health`. [Kani guide](https://github.com/Chelis-Lang/sail/blob/main/docs/kani.md).
 
 ## Run SMT queries
 

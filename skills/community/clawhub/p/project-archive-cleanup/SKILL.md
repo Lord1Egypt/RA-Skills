@@ -5,7 +5,7 @@ description_zh: "项目归档清理：保留策划与结果，剥离执行过程
 description_en: "Project archive cleanup"
 disable: false
 agent_created: true
-version: "1.0.2"
+version: "1.0.3"
 ---
 
 # project-archive-cleanup
@@ -61,6 +61,7 @@ Do **not** use for: active projects (last activity < ~14 days), the runtime dir 
 - **Volume is a poor success metric.** A cleanup of many items may reclaim very little disk — the value is structural, say so instead of selling a number.
 - **Do not blanket-delete 0-byte files.** Virtualenv trees are full of legitimate empty `__init__.py` / `py.typed`.
 - **Windows reserved names** (`nul`, `con`) break Python `exists()` (always True) and `os.remove`; use .NET `File.Delete` with the `\\?\` prefix and verify via `os.listdir`.
+- **Treat a backup as verified because the copy command exited 0** — confirm a few representative paths and sizes in the backup tree before any original is moved; a silent partial copy is not a backup.
 
 ## Verification
 

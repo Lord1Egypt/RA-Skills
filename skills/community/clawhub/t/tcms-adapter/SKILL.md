@@ -2,7 +2,7 @@
 slug: tcms-adapter
 displayName: Tcms Adapter
 name: tcms-adapter
-version: "1.1.10"
+version: "1.1.11"
 not_for:
   - Writing the core draft from scratch (adapts an existing reviewed draft)
   - Unreviewed or unapproved drafts as input (review must happen upstream)
@@ -165,6 +165,7 @@ Execution summary:
 | Core draft has no data points | mark "no hard data, suggest publishing from an opinion angle" |
 | Core draft contains unredacted customer name | auto-redact and warn |
 | Channel-spec file missing | generate with a generic format |
+| Channel spec exists but its character limit conflicts with another channel | Generate each variant to its own limit and record the conflict in the execution summary; do not reuse one variant across both |
 
 ## ⚠️ Human-in-the-loop
 

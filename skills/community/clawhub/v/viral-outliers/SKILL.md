@@ -1,7 +1,7 @@
 ---
 name: viral-outliers
 description: "Find viral outlier posts on TikTok, Instagram and YouTube, pull creator stats, transcribe and analyse videos, build competitor watchlists, and crawl profiles on demand. Prepaid credits, MCP or REST."
-version: 1.11.6
+version: 1.13.0
 author: Viral Outliers
 required_environment_variables:
   - name: VIRAL_OUTLIERS_API_KEY
@@ -98,6 +98,7 @@ npx viral-outliers search-outliers --query "home workout" --platforms tiktok --m
 - `crawl_profile` (40 credits; POST /api/v1/crawls): Add any public TikTok, Instagram or YouTube profile to the tracked database on demand.
 - `get_job_status` (free; GET /api/v1/jobs/{jobRef}): Free polling endpoint for asynchronous jobs (crawls, transcriptions).
 - `get_credit_balance` (free; GET /api/v1/credits): Free endpoint returning your current credit balance.
+- `get_credit_history` (free; GET /api/v1/credits/history): Every charge, refund, credit pack, plan allowance and expiry on your account, newest first, with each refund linked to the charge it paid back. Free.
 - `get_pricing` (free; GET /api/v1/pricing): Free, unauthenticated, machine-readable price list: per-skill credit costs, credit packs, subscription plans with their included API credits, and the USD-per-credit rate.
 - `compare_profiles` (2 credits; POST /api/v1/profiles/compare): Benchmark 2–5 tracked creators side by side: followers, average views/likes/engagement, and who wins each metric.
 - `niche_trends` (2 credits; POST /api/v1/trends): The posts spiking in a niche right now, plus which formats and creators are driving it.
@@ -129,7 +130,7 @@ npx viral-outliers search-outliers --query "home workout" --platforms tiktok --m
 - `create_viral_alert` (free; POST /api/v1/alerts): Watch a competitor or creator and get an email when one of their posts scores above an outlier threshold you set. Free to set up; 5 credits per email sent.
 - `list_viral_alerts` (free; GET /api/v1/alerts): See every viral alert on your account: profile, threshold, emails sent, whether the address is confirmed and when it ends. Free.
 - `delete_viral_alert` (free; DELETE /api/v1/alerts): End a viral alert. If the alert started the profile's tracking, the refresh crawls stop too. Free.
-- `find_related_social_media_profiles` (25 credits; POST /api/v1/profiles/related): Discover creators nobody has indexed yet: seed with a handle, hashtag or search phrase, get back screened, relevance-ranked accounts with reach stats.
+- `find_related_social_media_profiles` (25 credits; POST /api/v1/profiles/related): Discover creators nobody has indexed yet: seed with a handle, hashtag, search phrase or a plain description, get back screened, relevance-ranked accounts with reach stats.
 
 Details for every skill, including parameters and example workflows, are in references/skills.md; the step-by-step onboarding guide is in references/getting-started.md.
 

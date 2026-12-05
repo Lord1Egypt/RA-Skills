@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.skills/industrial-drawing-reader/schemas/pid-v0.schema.json",
+  "title": "industrial-drawing-reader v0 contract",
+  "type": "object",
+  "required": [
+    "drawing_type",
+    "source",
+    "symbols",
+    "texts",
+    "connections",
+    "metadata",
+    "review_required",
+    "summary"
+  ],
+  "properties": {
+    "drawing_type": {
+      "type": "string",
+      "description": "图纸类型。P&ID 为已实现类型；machining 仅为契约枚举占位（下游枚举校验保留），pid_pipeline 会在入口显式拒绝并以退出码 6 结束，不产出空结果。",
+      "enum": [
+        "P&ID",
+        "machining"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "format",
+        "path",
+        "base_skill"
+      ],
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "base_skill": {
+          "type": "string"
+        },
+        "dxf_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/symbol"
+      }
+    },
+    "texts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/connection"
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "title_block": {
+          "type": "object"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "scale": {
+          "type": "string"
+        },
+        "meta_version": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "tag_conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "pipe_segments": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "bom": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "export_files": {
+          "type": "object"
+        },
+        "extraction_mode": {
+          "type": "string"
+        },
+        "geometry_available": {
+          "type": "boolean"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "review_required": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/review"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "symbol_count",
+        "connection_count",
+        "review_count"
+      ],
+      "properties": {
+        "symbol_count": {
+          "type": "integer"
+        },
+        "connection_count": {
+          "type": "integer"
+        },
+        "review_count": {
+          "type": "integer"
+        },
+        "text_count": {
+          "type": "integer"
+        },
+        "confirmed_symbols": {
+          "type": "integer"
+        },
+        "inferred_symbols": {
+          "type": "integer"
+        },
+        "review_symbols": {
+          "type": "integer"
+        },
+        "tag_conflict_count": {
+          "type": "integer"
+        },
+        "pipe_segment_count": {
+          "type": "integer"
+        },
+        "export_format_count": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "symbol": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "subtype",
+        "bbox",
+        "text",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "valve",
+            "pump",
+            "instrument",
+            "equipment"
+          ]
+        },
+        "subtype": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bbox": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "confidence_tier": {
+          "type": "string",
+          "enum": [
+            "confirmed_evidence",
+            "inferred_candidate",
+            "review_required"
+          ]
+        },
+        "review_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "handle": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "block_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "method": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "text": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "bbox",
+        "confidence",
+        "linked_symbol_id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "bbox": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "linked_symbol_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "layer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "to",
+        "line_type",
+        "medium",
+        "confidence",
+        "evidence_points"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "pipe",
+            "signal",
+            null
+          ]
+        },
+        "medium": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence_points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": [
+        "item",
+        "reason",
+        "review_notes",
+        "confidence"
+      ],
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "ambiguous_text_binding",
+            "low_confidence_inference",
+            "incomplete_geometry"
+          ]
+        },
+        "review_notes": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

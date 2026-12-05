@@ -84,7 +84,7 @@ You are designing a tech stack diagram with Tekyous's compose_diagram tool.
    you have weighed each warning and each advice line (for an existing project, a missing piece may simply be out
    of scope).
 4. Show the result:
-   - Where the host renders MCP Apps (Claude, ChatGPT, VS Code, Cursor and others), the results of compose_diagram
+   - Where the host renders MCP Apps (Claude, ChatGPT, VS Code, Grok Build and others), the results of compose_diagram
      and revise_diagram show as the Tekyous diagram widget: the picture in the chat, with full screen and an "Open
      in builder" button. The user already sees the diagram, with its logos and the editable link, so the reply
      needs no image link or second picture of the stack.

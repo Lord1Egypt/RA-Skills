@@ -1,0 +1,430 @@
+{
+  "schema": "cw-presentation-motion-v1",
+  "case_id": "fractional_rf_pore_tightening",
+  "format": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "eyebrow": "SCIENCE EXPLAINED · SKIN MECHANISMS",
+  "title": "Insulated Gold Microneedle RF",
+  "subtitle": "Dermal remodeling, tighter-looking pores and epidermal protection",
+  "brand_footer": "Made with ContextWeave",
+  "promo_cta": {
+    "enabled": true,
+    "brand": "ContextWeave",
+    "tagline": "One diagram → Animated breakdown"
+  },
+  "watermark": {
+    "enabled": true,
+    "mode": "diagonal-anti-theft",
+    "text": "ContextWeave",
+    "subtext": "Science Visualized",
+    "opacity": 0.18,
+    "angle": -28,
+    "drift": true,
+    "corner_badge": true
+  },
+  "tts": {
+    "provider": "edge-tts",
+    "model": "edge-tts",
+    "voice": "en-US-AndrewMultilingualNeural",
+    "speed": 1.08
+  },
+  "bgm": {
+    "enabled": false,
+    "style": "tech-pulse",
+    "bpm": 108,
+    "duck_db": -18
+  },
+  "cover": {
+    "aspect": "9:16",
+    "eyebrow": "MICRONEEDLE RF · 3 PATHWAYS",
+    "headline_top": "How Does Gold RF",
+    "headline_accent": "Tighten Pores?",
+    "play_badge": "Animated Pathway Breakdown",
+    "highlights": [
+      {
+        "num": "01",
+        "title": "Instant Tightening",
+        "sub": "Heat contracts existing collagen.",
+        "color": "#2DD4BF"
+      },
+      {
+        "num": "02",
+        "title": "Collagen Renewal",
+        "sub": "Fibroblasts build collagen and elastin.",
+        "color": "#60A5FA"
+      },
+      {
+        "num": "03",
+        "title": "Surface Protection",
+        "sub": "Insulated shafts shield the epidermis.",
+        "color": "#FB7185"
+      }
+    ]
+  },
+  "hide_svg_ids": [
+    "__cw_plate_title",
+    "__cw_plate_rule"
+  ],
+  "content_plate_crop": [
+    0.06,
+    0.03,
+    0.53,
+    0.94
+  ],
+  "scenes": [
+    {
+      "id": "opening_overview",
+      "duration": 4.0,
+      "accent": "#0F4C5C",
+      "short_label": "Overview",
+      "badge": "Full Mechanism · 3 Pathways",
+      "headline": "Tighter Pores, New Collagen, Zero PIH?",
+      "caption": "One animated breakdown: instant tightening, long-term collagen renewal, and epidermal protection.",
+      "narration": "One diagram explains it all: how does insulated gold microneedling shrink pores, rebuild collagen, and avoid post-inflammatory hyperpigmentation? Let's break down all three pathways.",
+      "show_all": true,
+      "ambient_flow": true,
+      "camera_targets": [
+        "@all_content"
+      ],
+      "camera_pad": 0.008,
+      "beats": [],
+      "srt_text": "Can gold microneedling tighten pores\nand rebuild collagen while reducing PIH?"
+    },
+    {
+      "id": "anatomy",
+      "duration": 4.0,
+      "accent": "#C88A2E",
+      "short_label": "Anatomy",
+      "badge": "Step 01 · Targeted Depth",
+      "headline": "Needles Reach the Dermis, Epidermis Stays Insulated",
+      "caption": "Insulated shafts shield the surface skin and lock RF thermal energy strictly inside the target dermis.",
+      "narration": "First, look at the skin cross-section. Insulated microneedles penetrate deep into the dermis while the non-conductive upper shaft shields the epidermis from surface heat.",
+      "camera_targets": [
+        "@plate_crop",
+        "microneedles",
+        "epidermis",
+        "dermal_mtz",
+        "sebaceous_gland"
+      ],
+      "camera_pad": 0.025,
+      "dim_previous": false,
+      "beats": [
+        {
+          "at": 0.45,
+          "nodes": [
+            "microneedles"
+          ],
+          "pulse": [
+            "microneedles"
+          ]
+        },
+        {
+          "at": 1.05,
+          "nodes": [
+            "epidermis"
+          ],
+          "pulse": [
+            "epidermis"
+          ]
+        },
+        {
+          "at": 1.65,
+          "nodes": [
+            "dermal_mtz"
+          ],
+          "pulse": [
+            "dermal_mtz"
+          ]
+        },
+        {
+          "at": 2.25,
+          "nodes": [
+            "sebaceous_gland"
+          ],
+          "pulse": [
+            "sebaceous_gland"
+          ]
+        }
+      ],
+      "srt_text": "Needle tips reach the dermis.\nInsulated shafts shield the epidermis."
+    },
+    {
+      "id": "rf_ignition",
+      "duration": 4.2,
+      "accent": "#D97706",
+      "short_label": "RF Heat",
+      "badge": "Step 02 · Thermal Zone",
+      "headline": "Bipolar RF Heats a Controlled 60–70°C Dermal Zone",
+      "caption": "Needle tips fire bipolar energy to create precise dermal micro-thermal zones without burning the top layer.",
+      "narration": "At the needle tips, bipolar radiofrequency delivers controlled heating to sixty to seventy degrees Celsius, creating a precise dermal micro-thermal zone.",
+      "camera_targets": [
+        "microneedles",
+        "dermal_mtz",
+        "mechanism.bipolar_rf",
+        "epidermis",
+        "sebaceous_gland"
+      ],
+      "camera_pad": 0.065,
+      "keep_focus_nodes": [
+        "microneedles",
+        "dermal_mtz",
+        "mechanism.bipolar_rf"
+      ],
+      "dim_previous": true,
+      "beats": [
+        {
+          "at": 0.55,
+          "nodes": [
+            "mechanism.bipolar_rf"
+          ],
+          "edges": [
+            "(microneedles -> mechanism.bipolar_rf)[0]"
+          ],
+          "edge_dur": 0.95
+        },
+        {
+          "at": 1.65,
+          "edges": [
+            "(mechanism.bipolar_rf -> dermal_mtz)[0]"
+          ],
+          "edge_dur": 0.85,
+          "thermal_glow": "dermal_mtz",
+          "callout_from_title": "dermal_mtz"
+        }
+      ],
+      "srt_text": "Bipolar RF at the needle tips creates\na controlled 60–70°C dermal zone."
+    },
+    {
+      "id": "instant_tightening",
+      "duration": 4.6,
+      "accent": "#0D9488",
+      "short_label": "Instant",
+      "badge": "Pathway 01 · Physical Tightening",
+      "headline": "Immediate Collagen Contraction Tightens Pore Walls",
+      "caption": "Heat causes existing collagen fibers to contract right away, mechanically tightening follicular walls.",
+      "narration": "Pathway one, instant tightening: thermal energy contracts existing dermal collagen on contact, mechanically bracing follicle walls so pores look tighter right away.",
+      "camera_targets": [
+        "dermal_mtz",
+        "mechanism.collagen_shrink",
+        "mechanism.follicle_support",
+        "mechanism.pore_tightening"
+      ],
+      "camera_pad": 0.05,
+      "keep_focus_nodes": [
+        "dermal_mtz",
+        "mechanism",
+        "mechanism.collagen_shrink",
+        "mechanism.follicle_support",
+        "mechanism.pore_tightening"
+      ],
+      "dim_previous": true,
+      "beats": [
+        {
+          "at": 0.6,
+          "nodes": [
+            "mechanism",
+            "mechanism.collagen_shrink"
+          ],
+          "edges": [
+            "(dermal_mtz -> mechanism.collagen_shrink)[0]"
+          ],
+          "edge_dur": 0.75
+        },
+        {
+          "at": 1.45,
+          "nodes": [
+            "mechanism.follicle_support"
+          ],
+          "edges": [
+            "mechanism.(collagen_shrink -> follicle_support)[0]"
+          ],
+          "edge_dur": 0.75
+        },
+        {
+          "at": 2.3,
+          "nodes": [
+            "mechanism.pore_tightening"
+          ],
+          "edges": [
+            "mechanism.(follicle_support -> pore_tightening)[0]"
+          ],
+          "edge_dur": 0.8,
+          "pulse": [
+            "mechanism.pore_tightening"
+          ]
+        }
+      ],
+      "srt_text": "Heat contracts existing collagen\nand tightens follicle walls right away."
+    },
+    {
+      "id": "collagen_remodeling",
+      "duration": 5.2,
+      "accent": "#2563EB",
+      "short_label": "Collagen",
+      "badge": "Pathway 02 · Biological Remodeling",
+      "headline": "Fibroblast Signals Drive New Type I/III Collagen",
+      "caption": "HSP47/70 and TGF-β1 activate fibroblasts to deposit fresh Type I and III collagen plus elastin over months.",
+      "narration": "Pathway two, long-term remodeling: activated fibroblasts signal through heat shock proteins forty-seven and seventy and T-G-F beta one to synthesize fresh type one and type three collagen and elastin.",
+      "camera_targets": [
+        "dermal_mtz",
+        "mechanism.fibroblast",
+        "mechanism.heat_shock",
+        "mechanism.tgf_signal",
+        "mechanism.matrix_deposition",
+        "mechanism.pore_tightening"
+      ],
+      "camera_pad": 0.055,
+      "keep_focus_nodes": [
+        "dermal_mtz",
+        "mechanism",
+        "mechanism.fibroblast",
+        "mechanism.heat_shock",
+        "mechanism.tgf_signal",
+        "mechanism.matrix_deposition",
+        "mechanism.pore_tightening"
+      ],
+      "dim_previous": true,
+      "beats": [
+        {
+          "at": 0.55,
+          "nodes": [
+            "mechanism.fibroblast"
+          ],
+          "edges": [
+            "(dermal_mtz -> mechanism.fibroblast)[0]"
+          ],
+          "edge_dur": 0.9
+        },
+        {
+          "at": 1.5,
+          "nodes": [
+            "mechanism.heat_shock",
+            "mechanism.tgf_signal"
+          ],
+          "edges": [
+            "mechanism.(fibroblast -> heat_shock)[0]",
+            "mechanism.(fibroblast -> tgf_signal)[0]"
+          ],
+          "edge_dur": 0.8
+        },
+        {
+          "at": 2.4,
+          "nodes": [
+            "mechanism.matrix_deposition"
+          ],
+          "edges": [
+            "mechanism.(heat_shock -> matrix_deposition)[0]",
+            "mechanism.(tgf_signal -> matrix_deposition)[0]"
+          ],
+          "edge_dur": 0.8
+        },
+        {
+          "at": 3.3,
+          "edges": [
+            "mechanism.(matrix_deposition -> pore_tightening)[0]"
+          ],
+          "edge_dur": 0.7,
+          "pulse": [
+            "mechanism.pore_tightening"
+          ]
+        }
+      ],
+      "srt_text": "Fibroblasts signal via HSP47/70 and TGF-β1\nto build Type I/III collagen and elastin."
+    },
+    {
+      "id": "protection_sebum",
+      "duration": 4.8,
+      "accent": "#C23B3B",
+      "short_label": "Oil & Safety",
+      "badge": "Pathway 03 · Sebum & PIH Block",
+      "headline": "Calms Sebaceous Glands & Blocks Epidermal PIH",
+      "caption": "Gentle dermal heat curbs excess sebum while surface insulation blocks thermal burns and hyperpigmentation.",
+      "narration": "Pathway three, oil control and safety: mild dermal heating reduces overactive sebaceous glands, while epidermal insulation prevents surface burns and sharply lowers P-I-H risk.",
+      "camera_targets": [
+        "epidermis",
+        "sebaceous_gland",
+        "dermal_mtz",
+        "mechanism.epidermal_burn",
+        "mechanism.pih",
+        "mechanism.excess_sebum"
+      ],
+      "camera_pad": 0.045,
+      "keep_focus_nodes": [
+        "epidermis",
+        "sebaceous_gland",
+        "dermal_mtz",
+        "mechanism.epidermal_burn",
+        "mechanism.pih",
+        "mechanism.excess_sebum"
+      ],
+      "dim_previous": true,
+      "beats": [
+        {
+          "at": 0.55,
+          "edges": [
+            "(dermal_mtz -> sebaceous_gland)[0]"
+          ],
+          "edge_dur": 0.65,
+          "pulse": [
+            "sebaceous_gland"
+          ]
+        },
+        {
+          "at": 1.25,
+          "nodes": [
+            "mechanism.excess_sebum"
+          ],
+          "edges": [
+            "(sebaceous_gland -> mechanism.excess_sebum)[0]"
+          ],
+          "edge_dur": 0.85
+        },
+        {
+          "at": 2.15,
+          "nodes": [
+            "mechanism.epidermal_burn",
+            "mechanism.pih"
+          ],
+          "edges": [
+            "mechanism.(epidermal_burn -> pih)[0]"
+          ],
+          "edge_dur": 0.55
+        },
+        {
+          "at": 2.7,
+          "edges": [
+            "(epidermis -> mechanism.epidermal_burn)[0]",
+            "(epidermis -> mechanism.pih)[0]"
+          ],
+          "edge_dur": 0.9
+        }
+      ],
+      "srt_text": "Mild heat curbs excess sebum.\nInsulation lowers burn and PIH risk."
+    },
+    {
+      "id": "finale_overview",
+      "duration": 3.7,
+      "accent": "#0F4C5C",
+      "short_label": "Summary",
+      "badge": "Full Recap · Save for Reference",
+      "headline": "Tighten Fast · Rebuild Deep · Stay Pigment-Safe",
+      "caption": "Physical shrinkage, biological remodeling, and epidermal shielding in one visual roadmap.",
+      "narration": "Instant pore tightening, sustained collagen renewal, and pigment-safe insulation—save this complete mechanism map.",
+      "show_all": true,
+      "ambient_flow": true,
+      "is_finale": true,
+      "camera_targets": [
+        "@all_content"
+      ],
+      "camera_pad": 0.008,
+      "dim_previous": false,
+      "beats": [],
+      "srt_text": "Instant tightening, collagen renewal,\nand epidermal protection in one map."
+    }
+  ],
+  "lang": "en",
+  "platform_preset": "shorts-9x16",
+  "max_camera_scale": 1.85
+}

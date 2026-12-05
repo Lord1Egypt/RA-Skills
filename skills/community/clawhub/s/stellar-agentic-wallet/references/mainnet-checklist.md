@@ -56,7 +56,7 @@ For MPP sponsored mode and x402 `areFeesSponsored=true`, **the facilitator/serve
 
 ## Mainnet-specific gotchas
 
-- **Ledger close time**: ~5 seconds on pubnet, same as testnet. The `validUntilLedger = latestLedger + ceil(maxTimeout/5)` formula works unchanged.
+- **Ledger close time**: about 5 to 6 seconds on pubnet. The signer uses `validUntilLedger = latestLedger + ceil(maxTimeout/6)`, a deliberately short window: dividing by 5 produced more ledgers than x402 verifiers allow and every x402 payment was rejected (see `scripts/src/stellar-signer.ts`).
 - **Trustlines are required for Classic USDC** but **NOT required for SAC USDC** — if you're only ever paying via SAC, you don't need a trustline. But if you want to receive USDC via Classic payment ops, you do.
 - **Rate limits**: public RPCs throttle at ~60 req/min. Your payment client retries on simulation failure — if you hit 429, back off exponentially.
 - **Do not log secret keys**. Ever. Even in error paths.

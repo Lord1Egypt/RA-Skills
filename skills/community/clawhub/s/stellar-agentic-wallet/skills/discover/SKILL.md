@@ -1,6 +1,6 @@
 ---
 name: discover-mpprouter
-description: Discover paid API services available via MPP Router (apiserver.mpprouter.dev) that accept Stellar USDC payments. Triggers on prompts like "summarize X using parallel.ai via MPPRouter", "search with exa via mpp", "find a service for <task>", "list mpp services", "what APIs can I pay for with stellar". Fetches the live service catalog, picks a matching service, and hands off to the pay-per-call sub-skill to actually invoke it.
+description: Discover paid API services available via MPP Router (apiserver.mpprouter.dev) that accept Stellar USDC payments. Triggers on prompts like "summarize X using parallel.ai via MPPRouter", "search with exa via mpp", "find a Stellar-paid API for <task>", "list mpp services", "what APIs can I pay for with stellar". Returns matching catalog entries and prices. Discovery alone never authorizes provider calls or payment.
 ---
 
 # discover-mpprouter
@@ -20,12 +20,14 @@ High-level discovery for the MPP Router service catalog. Lets agents find and ca
 - "Scrape this page with firecrawl — use stellar to pay"
 - "List available MPP services"
 - "What paid APIs can I call with stellar USDC?"
-- User mentions `mpprouter` or `mpp router` by name
+- The user explicitly asks to discover an MPP Router service or an API payable with Stellar. A general task or a product name alone does not start a network request.
 
 ## Flow
 
 1. **Discover** — `GET https://apiserver.mpprouter.dev/v1/services/catalog` returns the live service list.
 2. **Match** — pick the service whose `id` or `category` best fits the user's intent. Ask the user if ambiguous.
+For discovery alone, return the matching entries here. Continue only if the user also requested the paid call.
+
 3. **Read docs** — check the matched service's `docs` field:
    - If `docs.llms_txt` exists → fetch it and read the API schema to build the correct request body. **The router forwards bodies as-is — it does not transform or validate them.**
    - If only `docs.api_reference` → read that instead.

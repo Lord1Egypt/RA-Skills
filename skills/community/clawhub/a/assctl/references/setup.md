@@ -8,11 +8,11 @@ assctl version
 assctl fonts-install
 ```
 
-The `psyb0t/assctl:v0.4.1@sha256:9ee38ba5e8e6f450c919a4831e6c7449d6372ba1180e3c8a9ca082ec2f46cb2c` Docker image already holds assctl, FFmpeg with libass for `burn`, and every preset font, so it needs no font download. Mount the working directory at `/work` and run as the current user:
+The `psyb0t/assctl:v0.5.0@sha256:fe003d718c12a27dd4e4d8d864428db075083298c1493bc1c47cd6e57251372e` Docker image already holds assctl, FFmpeg with libass for `burn`, and every preset font, so it needs no font download. Mount the working directory at `/work` and run as the current user:
 
 ```bash
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/work" psyb0t/assctl:v0.4.1@sha256:9ee38ba5e8e6f450c919a4831e6c7449d6372ba1180e3c8a9ca082ec2f46cb2c validate captions.ass
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/work" psyb0t/assctl:v0.4.1@sha256:9ee38ba5e8e6f450c919a4831e6c7449d6372ba1180e3c8a9ca082ec2f46cb2c \
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/work" psyb0t/assctl:v0.5.0@sha256:fe003d718c12a27dd4e4d8d864428db075083298c1493bc1c47cd6e57251372e validate captions.ass
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/work" psyb0t/assctl:v0.5.0@sha256:fe003d718c12a27dd4e4d8d864428db075083298c1493bc1c47cd6e57251372e \
   burn input.mp4 --subtitles captions.ass --output output.mp4
 ```
 

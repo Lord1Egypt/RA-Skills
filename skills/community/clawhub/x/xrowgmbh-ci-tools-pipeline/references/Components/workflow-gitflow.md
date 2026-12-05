@@ -66,6 +66,10 @@ Maintainer. Level `60` is available to Administrators on self-managed GitLab.
 Force pushes are disabled for every configured rule. By default, Maintainers
 can merge into `main`, direct pushes to `main` are disabled, and Developers can
 push to `develop`.
+Owner membership (`50`) is not a protected-branch access level. Use
+`@@owner` only to select required approvers; it does not restrict
+push or merge permission to Owners. The configuration job validates
+branch rules before it changes the project push rule.
 
 When a configured branch contains `CODEOWNERS`, the component enables Code
 Owner approval and keeps the regular approval rule. A merge request must satisfy

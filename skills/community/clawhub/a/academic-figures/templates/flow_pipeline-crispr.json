@@ -88,5 +88,6 @@
  "_scene": "",
  "_description": "",
  "_caption_template": "",
- "_note": "CRISPR 筛选数据处理链：FASTQ 圆柱存储 + 横链 + 二轮筛选回边——数据管线范式"
+ "_note": "CRISPR 筛选数据处理链：FASTQ 圆柱存储 + 横链 + 二轮筛选回边——数据管线范式",
+ "_insight": "CRISPR 筛选数据处理管线。误用警示：sgRNA 计数→基因级聚合步骤不可省；命中 (hits) 与验证节点分开画。要点：thick 关键路径+侧分支挂质控；--to-mermaid 可与团队共享编辑。"
 }

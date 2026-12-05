@@ -1,3 +1,11 @@
+## 0.1.14（2026-12-02）— 工业图纸路由
+
+> 发布说明：结果为候选，需人工复核；bus 不复核下游结果。欢迎分享实操效果。
+- `industrial-drawing-reader` 注册为 `industrial-drawing-reader/v0` 消费技能。
+- 新增 `integration/industrial_pull_contract.sh` 与 `industrial_bus_run.sh`；
+  未命中契约时退出码 3，不降级为工业技能自行解图。
+- 本机验证：cad_scan 详情 push → bus pull 命中 → P&ID 消费 → pid-v0 schema PASS。
+
 # CHANGELOG
 
 ## 0.1.12 · 2026-11-10 · 发布链路脱敏修复
@@ -71,3 +79,7 @@
 ## 0.1.1
 
 - 首次对外发布：MCP server 安装器 + 五个 CAD 技能共享项目状态与 `cad-contract/v1` 契约。
+
+## 0.1.13（2026-11-18）— 系列蓝色图标
+
+- 挂载系列蓝色图标（与 cad-suite 同一设计语言，SkillHub 图标接口上传）。

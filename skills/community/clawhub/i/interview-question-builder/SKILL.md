@@ -1,7 +1,7 @@
 ---
 name: interview-question-builder
-version: 1.0.0
-description: Build an interview set that tests the actual work: work-sample questions, scored rubrics, and consistency across candidates. Use when interviewing for any skilled role.
+version: 1.0.1
+description: "Build an interview set that tests the actual work: work-sample questions, scored rubrics, and consistency across candidates. Use when interviewing for any skilled role."
 ---
 
 # Interview Question Builder

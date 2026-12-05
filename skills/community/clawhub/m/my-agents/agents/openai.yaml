@@ -1,0 +1,4 @@
+interface:
+  display_name: "my-agents"
+  short_description: "Find and resume agent sessions across Mac and Linux machines"
+  default_prompt: "Use $my-agents to find the relevant conversation across my connected machines and continue the task on its original machine."

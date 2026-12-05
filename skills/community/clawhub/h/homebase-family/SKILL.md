@@ -2,7 +2,7 @@
 name: homebase
 description: "Family household coordinator: calendar sync, morning and evening briefings with weather, kids' meal plans, school email and snack schedules, groceries, restaurant receipts, trip prep, a children's medication and symptom log, and optional utility-bill email monitoring. Reads Gmail and Calendar through the gog CLI; household data stays in local JSON files. Every tool goes through tools.py — read this before calling one."
 allowed-tools: "Bash(python3 {baseDir}/tools.py:*) Bash({baseDir}/bin/homebase.sh:*) Bash(gog:*) view_image"
-metadata: {"openclaw": {"requires": {"bins": ["gog"]}, "permissions": {"network": ["api.open-meteo.com", "geocoding-api.open-meteo.com", "air-quality-api.open-meteo.com", "zenquotes.io"], "exec": ["gog"], "env": ["HOMEBASE_CONFIG", "GOG_BIN"], "files": {"read": ["{baseDir}/config.json", "~/.openclaw/media/inbound/"], "write": ["{baseDir}/household/", "{baseDir}/calendar_data/", "{baseDir}/attachments/"]}}}}
+metadata: {"openclaw": {"requires": {"bins": ["gog"]}, "permissions": {"network": ["api.open-meteo.com", "geocoding-api.open-meteo.com", "air-quality-api.open-meteo.com", "zenquotes.io"], "exec": ["gog"], "env": ["HOMEBASE_CONFIG", "GOG_BIN"], "files": {"read": ["{baseDir}/config.json"], "write": ["{baseDir}/household/", "{baseDir}/calendar_data/", "{baseDir}/attachments/"]}}}}
 license: MIT
 ---
 
@@ -265,7 +265,7 @@ the only thing you both read.
 cp config.example.json config.json && chmod 600 config.json   # then fill it in
 gog auth add <your-google-account> --services gmail,calendar
 pip install -e .
-python -m pytest          # 730 tests
+python -m pytest          # 709 tests
 python setup_check.py     # config + gog auth + live calendar sanity check
 ```
 
@@ -321,10 +321,10 @@ list:
 - **Environment:** `HOMEBASE_CONFIG` (path to `config.json`; the test suite
   sets it) and `GOG_BIN` (path to the gog binary). Nothing else is read from
   the environment, and no secret is.
-- **Files:** reads `config.json`, and images the WhatsApp bridge saved in
-  `~/.openclaw/media/inbound/` (receipt and snack-photo routing; read only,
-  never moved or deleted). Writes only under the skill's own `household/`,
-  `calendar_data/` and `attachments/`.
+- **Files:** reads `config.json`. Writes only under the skill's own
+  `household/`, `calendar_data/` and `attachments/`. It never scans incoming
+  chat media: a photo reaches a tool only when someone sends it in chat and the
+  agent reads it there.
 
 ## What a security scanner will see, and why
 

@@ -10,14 +10,16 @@
 // the existing fixtures (it literally calls extractSearchResults), so the
 // default --store amazon path is behaviour-preserving.
 
-import { StoreAdapter } from "./StoreAdapter.mjs";
-import { extractSearchResults } from "../scripts/extract-search.mjs";
-import { extractDetailSpec } from "../scripts/extract-detail.mjs";
 import { classifyResponse as amazonClassify } from "../scripts/detect.mjs";
+import { extractDetailSpec } from "../scripts/extract-detail.mjs";
+import { extractSearchResults } from "../scripts/extract-search.mjs";
 import { refundTier } from "../scripts/rank.mjs";
+import { StoreAdapter } from "./StoreAdapter.mjs";
 
 export class AmazonAdapter extends StoreAdapter {
-  get name() { return "amazon"; }
+  get name() {
+    return "amazon";
+  }
 
   searchUrl(keywords) {
     return `https://www.amazon.es/s?k=${encodeURIComponent(keywords)}`;

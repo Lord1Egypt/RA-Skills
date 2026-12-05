@@ -7,7 +7,7 @@ When an operation needs a source model and the user has no model ID, use `tripo_
 | Add or change textures | `tripo_texture_model`. Supply exactly one supported reference: `prompt_text`, an accepted `image_id`, an uploaded `image_key`, or `images` with matching view fields. For a generated image, follow the [input handoff](generation.md#use-generated-images-as-model-inputs). Include the required texture quality and delight fields. |
 | Improve existing texture resolution | `tripo_texture_upscale`. Use a model with texture and a supported target quality. |
 | Unwrap UVs or produce PBR maps | Use `tripo_uv_unwrap` or `tripo_generate_pbr` for the requested operation. |
-| Split a model into parts | Use `tripo_segment_model` when advertised. Read the resulting model and verify its part directory before a part-dependent operation. |
+| Split a model into parts | Use `tripo_segment_model` when advertised. Read the resulting model and verify its part directory before an operation that requires explicit `part_names` (such as `tripo_smart_low_poly_model` or selected-part completion/texturing). |
 | Remesh a whole model | Use `tripo_remesh_model` when advertised. Use an owned model without textures or parts, with an explicit `quad` choice and `face_limit` of 500–50000. Submit the original `idempotency_key` and `source_model_id`. |
 | Reduce or complete selected geometry | Use `tripo_smart_low_poly_model` or `tripo_complete_model` only with a source that meets the live tool's prerequisites. |
 | Make a separate copy | Use `tripo_copy_model` when the user wants a new copy. Read the resulting asset before editing it. |
@@ -30,16 +30,17 @@ For a preset, copy `motion_id` exactly from the catalogue and submit it with
 directly. For an existing user-generated motion asset, pass its UUID as
 `motion_id` with `motion_source: user_generated`. Pass the supplied rigged model
 ID as `source_model_id`, or use the successful rigging task's new `task.model_ids`
-result when chaining. The server validates compatibility. Retargeting delivers a
-standalone skeleton-only animation clip (without mesh geometry) attached to the
-rigged model; `tripo_export_model` exports geometry/rig without baking retarget
-animations. After success, deliver `task.retarget_result.download_url` (with
+result when chaining. The server validates compatibility. Retargeting delivers a standalone skeleton-only animation clip (without mesh
+geometry) attached to the rigged model; to bake attached clips into an exported
+`glb`, `fbx`, or `usdz` file, pass their `task_id` values in
+`tripo_export_model.animations` (omitting `animations` exports geometry/rig
+only). After success, deliver `task.retarget_result.download_url` (with
 `animation_clip` filename and `expires_at`) when provided, or call
 `tripo_get_model_asset` to inspect all attached `animations` (and the rigged
 model's `model_url` when needed). Re-query the task or model asset if a signed
 link expires.
 
-When an operation requires part names, use the source model's server-provided `part_names` with `parts_known=true`. For completion of selected parts, pass their names from that catalogue. The current tool can use the full catalogue when names are omitted; a request for selected parts needs explicit names. If the required catalogue or selections are unavailable, stop that step and explain what input is needed.
+When an operation requires explicit part names (such as `tripo_smart_low_poly_model`, or part-scoped `tripo_complete_model` / `tripo_texture_model`), use the source model's server-provided `part_names` with `parts_known=true`. For full-model completion of all parts via `tripo_complete_model`, omit `part_names` without requiring a prior part-catalogue read or blocking on `parts_known=false`. When the user requests completion of specific selected parts, pass their exact names from a trusted `parts_known=true` catalogue; if trusted names are unavailable, stop that selected-part step and explain what input is needed without guessing names or silently expanding to full completion. Geometry node labels from a downloaded file are useful for display and selection in the client. Use the server-provided directory for tool arguments.
 
 For Smart Low Poly, check the requested face count against the triangle or quad limit. Supply explicit `quad`, `do_bake`, and valid `part_names` when required. If the requested budget cannot be represented, ask which constraint can change.
 
@@ -49,9 +50,13 @@ A rigged model, standalone motion, and retargeted animation are separate outcome
 
 Segmentation alone does not authorize completion. Complete only when the user
 requests missing geometry, using the newly segmented model when chaining steps.
-A successful asset read with `parts_known: false` blocks completion and does not
-establish whether parts exist. Re-reading the asset or checking an old task
-cannot establish the authoritative catalogue.
+For full-model completion, omit `part_names` directly instead of blocking on
+`parts_known: false`. A successful asset read with `parts_known: false` means
+only that the server part catalogue is unavailable—it does not establish whether
+parts exist, does not mean the model is unsegmented, and blocks only operations
+that require explicit trusted `part_names` (such as selected-part completion or
+`tripo_smart_low_poly_model`). Re-reading the asset, checking an old task, or
+using client node labels cannot establish the authoritative catalogue.
 
 When source inspection was requested before an edit, distinguish the edited
 result from the inspected original and provide their IDs and available links.

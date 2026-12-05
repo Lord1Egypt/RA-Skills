@@ -117,5 +117,6 @@ Use this route only for application or production-code integration. Open the cur
 - `seedance-2.0`: https://runapi.ai/models/seedance/2.0.md
 - `seedance-2.0-fast`: https://runapi.ai/models/seedance/2.0-fast.md
 - `seedance-2.5`: https://runapi.ai/models/seedance/2.5.md
+- `seedance-2.5-flash`: https://runapi.ai/models/seedance/2.5-flash.md
 - `seedance-v1-pro`: https://runapi.ai/models/seedance/v1-pro.md
 - `seedance-v1-pro-fast`: https://runapi.ai/models/seedance/v1-pro-fast.md

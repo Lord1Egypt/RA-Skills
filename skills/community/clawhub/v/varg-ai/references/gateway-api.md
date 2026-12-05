@@ -48,7 +48,7 @@ POST /v2/image
 }
 ```
 
-Image editing: send a source image in `files` with `nano_banana_2_1` or `gpt_image_2_5` (both edit when `files` are present). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
+Image editing: send a source image in `files` with `nano_banana_2_1` or `gpt_image_2_6` (both edit when `files` are present). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
 
 ### Generate Video
 
@@ -375,7 +375,7 @@ All errors use one envelope:
 |--------|------|---------|
 | 400 | `invalid_request`, `invalid_json` | Malformed body |
 | 401 | `unauthorized` | Invalid or missing API key |
-| 402 | `insufficient_balance` | Balance too low to reserve estimated cost |
+| 402 | `insufficient_balance` | Balance too low to reserve estimated cost; nothing charged. `details.top_up_url` is the link where the user adds the shortfall |
 | 404 | `model_not_found`, `tool_not_found`, `job_not_found`, `file_not_found` | Unknown resource |
 | 409 | — | Job already terminal (cancel/refresh) |
 | 413 | `file_too_large` | Upload over 200MB |

@@ -1,88 +1,26 @@
 ---
 name: secrets-inject
-description: >-
-  HIGH-PRIVILEGE companion to secrets-manager. Substitutes encrypted secrets
-  into command strings and materializes them as executable shell scripts
-  (written to chmod 0600 temp files) or prints them to stdout. This is a
-  secret-exfiltration-capable capability by design — it intentionally expands
-  a secret store into command material. Use ONLY when you must hand secrets to
-  a shell command. The core secrets-manager store deliberately does NOT do
-  this; this lives in its own skill so the dangerous capability is opt-in and
-  clearly labeled. Requires the secrets-manager store (memory/secrets).
-permissions:
-  - filesystem.read
-  - environment.read
-  - crypto.aes-256-gcm
-  - command-generation
+description: Guide users through piping one local secret from Secrets Manager to an explicitly approved stdin consumer.
+version: 1.2.0
 ---
 
-# Secrets Inject ⚠️ (HIGH PRIVILEGE)
+# Secrets Inject
 
-**This skill deliberately takes encrypted secrets and turns them into
-executable shell commands containing plaintext secrets.** It exists as a
-*separate, clearly-labeled* skill so the core `secrets-manager` can stay a
-pure, clean store. Only install/use this if you actually need to inject
-secrets into a command.
+This guide has no executable and no access to credentials. Use the separately installed [Secrets Manager](https://clawhub.ai/jlacroix82/skills/secrets-manager) version 1.1.21 or later to read the store and pipe a named value.
 
-## ⚠️ Why this is dangerous (read before use)
+### Use an approved consumer
 
-- It **decrypts secrets** and writes them into a **plaintext temp shell
-  script** (`/tmp/secrets-inject-*.sh`, mode 0600).
-- Anyone who can read that temp file (same user, backups, forensic images,
-  exfiltration) gets the plaintext secrets.
-- Printing to stdout (`--inject-stdout`) puts plaintext secrets into shell
-  history, logs, journald, CI output, and terminal scrollback.
-- This is the canonical "secret exfiltration path" — treat it with the same
-  care you'd give `cat .master-key`.
+1. Verify that the consumer accepts the secret on stdin and does not echo or log it. Ask the user to approve the exact secret, consumer, and purpose.
+2. Have the user run the pipeline locally. Replace the sample paths and name with the approved values. Do not run the producer on its own or capture its stdout in an agent tool.
 
-## When you might need it
-
-You have a secret in `secrets-manager` and must pass it to a command that
-needs it inline (e.g. `curl -H "Authorization: Bearer {{api_key}}"`).
-
-## Quick Start
-
-```bash
-# 1) Store the secret first (separate skill)
-node skills/secrets-manager/secrets-manager.js --store api_key sk-abc123
-
-# 2) Inject into a command → writes a temp script, prints its path
-node skills/secrets-inject/secrets-inject.js --inject "curl -H 'Authorization: Bearer {{api_key}}' https://api.example.com/v1"
-# Output: [secrets-inject] ✅ Injected 1 secret(s) into: /tmp/secrets-inject-12345-1.sh
-#         [secrets-inject]    Run with:  sh /tmp/secrets-inject-12345-1.sh
-
-# 3) Run it, then CLEAN UP
-sh /tmp/secrets-inject-12345-1.sh
-node skills/secrets-inject/secrets-inject.js --cleanup-tmp
+```sh
+node "/path/to/secrets-manager/secrets-manager.js" --get example-name --raw --confirm-expose | /path/to/approved-stdin-consumer
 ```
 
-### Print to stdout (DANGEROUS — requires explicit confirmation)
+Do not route the value to a file, terminal, command argument, shell template, or transcript. If the consumer cannot read stdin securely, use its supported credential mechanism instead. Use Secrets Manager's `--status` to check the store and `--dir <directory>` to select an existing custom store.
 
-```bash
-node skills/secrets-inject/secrets-inject.js --inject-stdout --confirm-expose "echo {{api_key}}"
-# Will print the resolved command with the plaintext secret.
-```
+### Upgrade from earlier versions
 
-The skill **refuses** to print to stdout without `--confirm-expose`.
+Replace calls to `secrets-inject.js --pipe` with the Secrets Manager pipeline above. Remove obsolete copies of `secrets-inject.js` from local installs. Existing stores need no conversion. If older versions created plaintext scripts, use Secrets Manager's `--cleanup-tmp` for recognized legacy scripts and rotate any credentials that may have been exposed.
 
-## Cleanup
-
-Temp injection files are tracked in `memory/secrets/.tmp-injections.json`
-and removed by `--cleanup-tmp`. They are NOT auto-removed — **delete them
-after use.** An undeleted temp file is plaintext-on-disk exposure.
-
-## Security Notes
-
-- Temp scripts are chmod 0600 but are still **plaintext on disk** — the only
-  protection is file permissions and your diligence in deleting them.
-- Prefer `secrets-manager --get --raw > /tmp/k && chmod 600 /tmp/k` and pass
-  the file path to a command instead of inline injection when possible.
-- Never run this on a shared host, container, or CI runner you don't fully
-  trust.
-- This skill does NOT store secrets — it only reads the secrets-manager store.
-
-## What this skill does NOT do
-
-- Does NOT store secrets (that's `secrets-manager`).
-- Does NOT transmit secrets anywhere (it only substitutes them locally).
-- Does NOT auto-clean temp files (you must run `--cleanup-tmp`).
+Version 1.2.0 removes the duplicate credential reader and keeps secret handling in Secrets Manager.

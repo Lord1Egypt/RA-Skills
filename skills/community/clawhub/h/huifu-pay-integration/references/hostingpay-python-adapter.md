@@ -66,7 +66,7 @@ export HUIFU_SYS_ID="渠道商或商户系统号"
 export HUIFU_PRODUCT_ID="汇付产品号"
 export HUIFU_RSA_PRIVATE_KEY="商户 RSA 私钥"
 export HUIFU_RSA_PUBLIC_KEY="汇付 RSA 公钥"
-export HUIFU_SKILL_SOURCE="hfps/1.6.0"
+export HUIFU_SKILL_SOURCE="hfps/1.7.0"
 export HUIFU_MERCHANT_ID="本次请求的 huifu_id"
 export HUIFU_NOTIFY_URL="https://your-domain.example/huifu/notify"
 export HUIFU_PROJECT_ID="统一收银台托管项目号"
@@ -108,7 +108,7 @@ def init_huifu_sdk() -> None:
     )
 ```
 
-`MerConfig` 的第五个参数是 `sign_type`，第六个参数是 `jpt_x_skill_source`。`dg-sdk 2.0.28` 会从最终请求参数 `data.huifu_id` 自动推导 `jpt-x-skill-huifu_id` 请求头；同一进程请求多个商户号时，不需要为 huifu 头重置 `DGClient.mer_config`，但每个 request 对象必须写入本次真实 `huifu_id`。
+`MerConfig` 的第五个参数是 `sign_type`，第六个参数是 `jpt_x_skill_source`。`dg-sdk 2.0.28` 会从最终请求参数 `data.huifu_id` 自动推导 `jpt-x-skill-huifu_id` 请求头；同一进程请求多个商户号时，不需要为 huifu 头重置 `DGClient.mer_config`，当前请求按接口合同填写 `huifu_id`。
 
 ## 推荐调用方式
 

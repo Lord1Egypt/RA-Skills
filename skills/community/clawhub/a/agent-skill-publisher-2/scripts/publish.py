@@ -230,17 +230,20 @@ def skill_info(files, profile='standard'):
     machine_name(text_field(meta, 'name'))
     need(len(text_field(meta, 'description')) <= 1024, 'Skill description exceeds 1024 characters')
     need(bool(body.strip()), 'Skill body is empty')
-    version = meta.get('version')
-    if isinstance(meta.get('metadata'), dict):
-        version = meta['metadata'].get('version', version)
+    manifest = {}
+    declarations = []
     if 'assets/skill-version.json' in files:
-        version_meta = json_object(files['assets/skill-version.json'], 'skill-version.json')
-        version = text_field(version_meta, 'version')
-        source_version = meta.get('metadata', {}).get('version') if isinstance(meta.get('metadata'), dict) else None
-        need(not source_version or source_version == version, 'Skill versions disagree')
-    if version:
-        need(isinstance(version, str) and SEMVER.fullmatch(version), 'Skill version must be a semver string')
-        need(not meta.get('version') or meta['version'] == version, 'Skill frontmatter/manifest version mismatch')
+        manifest = json_object(files['assets/skill-version.json'], 'skill-version.json')
+        declarations.append(('assets/skill-version.json', text_field(manifest, 'version')))
+    metadata = meta.get('metadata')
+    if isinstance(metadata, dict) and 'version' in metadata:
+        declarations.append(('SKILL.md metadata', metadata['version']))
+    if 'version' in meta:
+        declarations.append(('SKILL.md version', meta['version']))
+    version_source, version = declarations[0] if declarations else (None, None)
+    for _, value in declarations:
+        need(isinstance(value, str) and SEMVER.fullmatch(value), 'Skill version must be a semver string')
+        need(value == version, 'Skill frontmatter/manifest version mismatch')
     if profile == 'workbuddy':
         for key in WORKBUDDY_FIELDS:
             text_field(meta, key)
@@ -249,12 +252,11 @@ def skill_info(files, profile='standard'):
         need(all(len(name.split('/')) <= 2 for name in files),
              'WorkBuddy skill profile requires root files or directory/file; adapt deep resources in a separate source copy')
         version = meta['version']
-    manifest = json_object(files['assets/skill-version.json'], 'skill-version.json') if 'assets/skill-version.json' in files else {}
     identity = manifest.get('skill_name', manifest.get('name'))
     need(not identity or identity == meta['name'], 'Skill manifest/name mismatch')
     return {'name': meta['name'], 'version': version, 'build_id': manifest.get('build_id'),
             'local_revision': manifest.get('local_revision'), 'skill_entry': 'SKILL.md',
-            'version_source': 'assets/skill-version.json' if manifest else 'SKILL.md metadata'}
+            'version_source': version_source}
 
 
 def localized(config, key):
@@ -369,6 +371,49 @@ def check_avatar(files, expected):
     return {'selected_avatar_match': True, **info['avatar']}
 
 
+def compare_skill_packages(standalone_zip: Path, expert_zip: Path):
+    """Compare the selected WorkBuddy skill with its manifest-declared embedded copy."""
+    need(standalone_zip.is_file() and expert_zip.is_file(), 'Two release ZIP files required')
+    standalone = load_files(standalone_zip)
+    standalone_info = validate(standalone, 'workbuddy')
+    expert = load_files(expert_zip)
+    expert_report = validate(expert, 'expert')
+    skill_name = standalone_info['name']
+    embedded_info = next((item for item in expert_report['embedded_skills'] if item['name'] == skill_name), None)
+    need(embedded_info is not None, f'.codebuddy-plugin/plugin.json does not declare skill {skill_name}')
+    prefix = embedded_info['path'] + '/'
+    embedded = {name[len(prefix):]: data for name, data in expert.items() if name.startswith(prefix)}
+    missing = sorted(standalone.keys() - embedded.keys())
+    extra = sorted(embedded.keys() - standalone.keys())
+    changed = {name for name in standalone.keys() & embedded.keys()
+               if name != 'SKILL.md' and standalone[name] != embedded[name]}
+
+    public_meta, public_body = frontmatter(standalone['SKILL.md'])
+    embedded_meta, embedded_body = frontmatter(embedded['SKILL.md'])
+    # Compare the parsed skill versions separately. The marketplace adds localized card
+    # fields and requires an author even when the shared source omits its top-level author.
+    ignored = {'display_name', 'display_name_en', 'description_zh', 'description_en', 'version'}
+    if 'author' not in embedded_meta:
+        ignored.add('author')
+    public_meta = {key: value for key, value in public_meta.items() if key not in ignored}
+    embedded_meta = {key: value for key, value in embedded_meta.items() if key not in ignored}
+    entry_differences = []
+    if standalone_info['version'] != embedded_info['version']:
+        entry_differences.append('skill_version')
+    if public_body != embedded_body:
+        entry_differences.append('body')
+    if yaml.safe_dump(public_meta, sort_keys=True) != yaml.safe_dump(embedded_meta, sort_keys=True):
+        entry_differences.append('frontmatter')
+    if entry_differences:
+        changed.add('SKILL.md')
+    return {'artifact_role': 'skill-pair-comparison-report', 'importable_workflow': False,
+            'passed': not (missing or extra or changed), 'name': skill_name,
+            'standalone_skill_version': standalone_info['version'], 'embedded_skill_version': embedded_info['version'],
+            'expert_version': expert_report['version'], 'embedded_path': embedded_info['path'],
+            'missing_from_expert': missing, 'extra_in_expert': extra, 'changed': sorted(changed),
+            'entry_differences': entry_differences, 'target_import': 'not_verified', 'target_invocation': 'not_verified'}
+
+
 def validate(files, profile):
     check_entries(files)
     check_private(files)
@@ -470,6 +515,8 @@ def package(source: Path, output: Path, profile, metadata=None, force=False):
         need(not any(k in market and market[k] != meta[k] for k in ('name', 'description')), 'Market metadata must not change skill identity/trigger')
         allowed = set(WORKBUDDY_FIELDS) - {'name', 'description'}
         need(not (set(market) - allowed), 'Market metadata contains unsupported fields')
+        if info['version'] is not None:
+            need(market.get('version') == info['version'], 'WorkBuddy/source version mismatch')
         meta.update(market)
         files['SKILL.md'] = encode_frontmatter(meta, body)
     elif profile == 'folder':
@@ -523,6 +570,9 @@ def main():
     check.add_argument('source', type=Path)
     check.add_argument('--profile', choices=PROFILES, default='standard')
     check.add_argument('--expected-avatar', type=Path, help='Expert only: require byte equality with the selected avatar')
+    pair = commands.add_parser('check-pair', help='Compare a standalone WorkBuddy skill ZIP with the declared skill in an expert ZIP')
+    pair.add_argument('standalone', type=Path)
+    pair.add_argument('expert', type=Path)
     pack = commands.add_parser('package', help='Create a client-specific skill ZIP')
     pack.add_argument('source', type=Path)
     pack.add_argument('output', type=Path)
@@ -545,12 +595,14 @@ def main():
                 need(args.source.name == report['name'], 'Source folder must equal skill machine name')
             if args.source.is_file():
                 report['sha256'] = hashlib.sha256(args.source.read_bytes()).hexdigest()
+        elif args.command == 'check-pair':
+            report = compare_skill_packages(args.standalone, args.expert)
         elif args.command == 'package':
             report = package(args.source, args.output, args.profile, args.metadata, args.force)
         else:
             report = build_expert(args.config, args.body, args.avatar, args.output, args.skill, args.force)
         print(json.dumps(report, ensure_ascii=False, indent=2))
-        return 0
+        return 0 if report.get('passed', True) else 1
     except (Invalid, OSError, zipfile.BadZipFile, RuntimeError, KeyError, TypeError) as exc:
         # YAML/JSON parsers are wrapped above to avoid echoing secret source lines.
         print(json.dumps({'status': 'failed', 'error': str(exc)}, ensure_ascii=False), file=sys.stderr)

@@ -34,7 +34,9 @@ export function resolveAdapter(name = DEFAULT_STORE) {
   const key = String(name || DEFAULT_STORE).toLowerCase();
   const factory = FACTORIES[key];
   if (!factory) {
-    throw new Error(`unknown store "${name}" (this skill searches amazon.es only; known: ${knownStores().join(", ")})`);
+    throw new Error(
+      `unknown store "${name}" (this skill searches amazon.es only; known: ${knownStores().join(", ")})`,
+    );
   }
   return factory();
 }

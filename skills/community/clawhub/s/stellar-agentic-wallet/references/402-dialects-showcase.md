@@ -186,7 +186,8 @@ There is deliberately no dialect override flag.
 A `WWW-Authenticate` that is *not* the `Payment` scheme (a `Bearer`
 challenge from an auth proxy, say) must not abort parsing; the client
 falls through to the x402 branches. That case is covered by
-`scripts/smoke-test-x402-dialect.ts`.
+`scripts/smoke-test-x402-dialect.ts` in the source repository (tests are not
+included in the installed package).
 
 ---
 
@@ -252,7 +253,7 @@ X-Payment: eyJ4NDAyVmVyc2lvbiI6Miwic2NoZW1lIjoiZXhhY3QiLCJ…
 ```
 
 `x402Version` is echoed from the challenge (`2` here), **not** hardcoded
-to `1`. Regression-guarded in `smoke-test-x402-dialect.ts`.
+to `1`. Regression-guarded in `smoke-test-x402-dialect.ts` (source repository only).
 
 One more x402-only rule: `extra.areFeesSponsored: false` is not
 supported, because the whole flow depends on the server paying the fee.
@@ -338,7 +339,7 @@ refusal to guess:
    cosmetic parsing problem never reports a successful payment as a
    failure.
 
-Covered by `scripts/smoke-test-receipt.ts`.
+Covered by `scripts/smoke-test-receipt.ts` (source repository only).
 
 ### What the funded run settled
 
@@ -432,7 +433,7 @@ curl -s -D - -o /dev/null -X POST \
   -H 'content-type: application/json' -d '{"url":"https://example.com"}'
 
 # 3. Decode both challenges
-npm test   # scripts/smoke-test-x402-dialect.ts asserts against these exact bytes
+npm test   # source repository only: scripts/smoke-test-x402-dialect.ts asserts against these exact bytes
 ```
 
 ## See also

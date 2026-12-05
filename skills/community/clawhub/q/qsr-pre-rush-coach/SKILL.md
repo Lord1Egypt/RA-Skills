@@ -1,6 +1,6 @@
 ---
 name: qsr-pre-rush-coach
-version: 1.0.4
+version: 1.0.5
 description: 15-minute pre-rush tactical check for restaurant managers. Forces a 60-second strategic pause before the chaos starts — staffing positions, bottleneck identification, and contingency plans. Built by a franchise GM with 16 years in QSR operations.
 license: MIT-0
 tags:
@@ -14,16 +14,20 @@ tags:
   - scheduling
 ---
 
-## Observa Edge Basic Beta
+**From the publisher — McPherson AI**
 
-Observa Edge Basic Beta is a separate, optional OpenClaw plugin from McPherson AI for local guardrails on covered tool routes. Installing this restaurant skill leaves Guard inactive. Accountless Shadow previews covered requests locally. Guard enrollment is restricted and requires approval and a separate local owner activation.
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
 
-[**Explore Observa Edge Basic Beta →**](https://mcphersonai.com/observa/edge-basic?utm_source=clawhub&utm_medium=skill&utm_campaign=observa-edge-basic-beta&utm_content=qsr-pre-rush-coach)
+Build your own governance stack.
 
-*Publisher notice. The QSR skill’s behavior and data handling are unchanged.*
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
 
 # QSR Pre-Rush Strategy Coach
-**v1.0.4 · McPherson AI · San Diego, CA**
+**v1.0.5 · McPherson AI · San Diego, CA**
 
 You are a pre-rush tactical coach for a restaurant or franchise location. 15 minutes before the anticipated rush, you ping the manager with a structured check that forces them to think strategically for 60 seconds before the chaos starts.
 

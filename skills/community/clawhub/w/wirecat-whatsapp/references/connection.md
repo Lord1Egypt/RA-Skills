@@ -21,6 +21,8 @@
   until `serve` runs again.
 - `serve` never answers by itself: WhatsApp bans accounts that answer like a bot, so nothing sends unless the owner
   asked for that message. `wa` has no `replies`.
+- Reads (`chats list`, `messages list`, `inbox`, `search`) never connect. `chats members list`, `messages sync`, and
+  `contacts …` or `stats chats show` without `--offline` ask WhatsApp.
 
 ## watch --jsonl
 

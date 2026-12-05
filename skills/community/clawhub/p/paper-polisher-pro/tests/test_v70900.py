@@ -62,7 +62,7 @@ class TestPackageReceipt(unittest.TestCase):
         cls.slug = "paper-polisher-pro-selftest"
         env = dict(__import__("os").environ, PKG_INCLUDE_TESTS="1")
         r = subprocess.run(["bash", str(Path.home() / "bin" / "pkg_dual_lang.sh"),
-                            str(cls.src), cls.slug, "7.9.0"],
+                            str(cls.src), cls.slug, "8.0.0"],
                            capture_output=True, text=True, timeout=600,
                            encoding="utf-8", errors="replace", env=env)
         if r.returncode != 0:

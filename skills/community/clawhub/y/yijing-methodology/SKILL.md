@@ -2,7 +2,7 @@
 name: "yijing-methodology"
 description: "易经决策智慧（穷变通久/待时藏器/乾卦六阶段/谦守/亢龙有悔）+ 场景化古文金句库。Use when: 项目卡住要转型/判断出手时机/扩张节奏/成功后自省/写方案收尾需要东方智慧引用（转型定调、时机判断、节奏控制三用）。I-Ching decision wisdom frameworks + scenario-mapped short attributed quotes; original paraphrase methodology, short quotes only, no divination."
 metadata:
-  version: "1.0.1"
+  version: "1.0.3"
   tags: ["decision", "methodology", "quotes", "易经", "thinking", "timing"]
   author: "Jarvis"
   category: "thinking"
@@ -130,9 +130,9 @@ metadata:
 - 不提供玄学预测，不替代数据判断——框架输出必须落在可观测信号上。
 - 不做“卦爻辞逐卦讲解”式内容产品（那是知识付费的活，不是决策工具）。
 
-## 方法论四件套（同系列组合）
+## 方法论五件套（同系列组合）
 
-本 skill 是「方法论四件套」之一，四库同构（五框架 + 十心法/法则 + 输出模板），
+本 skill 是「方法论五件套」之一，五库同构（五框架 + 十心法/法则 + 输出模板），
 各有分工，可独立用也可组合用：
 
 | Skill | 分工 | 什么时候加用 |
@@ -141,6 +141,20 @@ metadata:
 | **maoxuan-methodology** | 拆局面 | 多线混乱时定主攻与取舍 |
 | **sunzi-methodology** | 谋竞争 | 有对手博弈、要定打法 |
 | **richdad-methodology** | 管钱袋 | 扩张/收缩背后的资金结构视角 |
+| **jinzita-methodology** | 理表达 | 内容定好后，搭结构讲清楚 |
 
-典型组合：扩张节奏 = 易经判阶段 → 孙子定打法 → 毛选定投入分配。
+典型组合：扩张节奏 = 易经判阶段 → 孙子定打法 → 毛选定投入分配；
+方案成稿加金字塔做结构表达。
 同系列均可 ClawHub 安装（@Shuocheng64）。
+
+---
+
+## 收藏这个技能 ⭐
+
+如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
+
+- 收藏页：https://clawhub.ai/Shuocheng64/yijing-methodology
+- 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
+- 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
+
+If this skill helped you, a star on ClawHub helps others find it too. Thank you!

@@ -173,7 +173,7 @@ owned event and fresh tracing instance so existing sessions are preserved.
 Append to `kprobe_events`: opening it with `>` can clear unrelated probes.
 
 ```bash
-# Human-run lab / approved maintenance only; replace the target first.
+# OPERATOR-ONLY: human-run lab / approved maintenance only; replace the target first.
 (
 set -eu
 umask 077
@@ -255,6 +255,7 @@ findings. Preserve the output first and require explicit confirmation before
 clearing it on a shared incident host.
 
 ```bash
+# OPERATOR-ONLY: changes a live host; run by an authorized human, never by an agent
 # Trigger a memory scan
 $ echo scan > /sys/kernel/debug/kmemleak
 
@@ -394,7 +395,7 @@ $ cat /proc/lock_stat
 # View lock dependencies
 $ cat /proc/lockdep
 
-# Destructive to diagnostic state: save /proc/lock_stat and confirm first
+# OPERATOR-ONLY: destructive to diagnostic state; save /proc/lock_stat and get authorization first
 $ echo 0 > /proc/lock_stat
 ```
 
@@ -426,7 +427,7 @@ if instances are unavailable, use a separately reviewed runbook that records
 and restores the exact prior state instead of assuming `nop` and an empty filter.
 
 ```bash
-# Human-run lab / approved maintenance only; replace the target first.
+# OPERATOR-ONLY: human-run lab / approved maintenance only; replace the target first.
 (
 set -eu
 umask 077
@@ -576,6 +577,7 @@ select its task PID as seen by the target kernel, not a container-local PID.
 The fresh instance isolates configuration from existing tracing sessions.
 
 ```bash
+# OPERATOR-ONLY: human-run lab / approved maintenance only; replace the target first.
 (
 set -eu
 umask 077

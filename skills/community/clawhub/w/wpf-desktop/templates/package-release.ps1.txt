@@ -23,8 +23,9 @@ if (-not $sameBytes) { Copy-Item -LiteralPath $Installer -Destination $installer
 $Installer = $installerAsset
 $assets = @($Installer)
 $executables = @($Installer)
+$forms = '', '-needs-dotnet10'
 foreach ($arch in 'x64', 'arm64') {
-    foreach ($form in '', '-needs-dotnet10') {
+    foreach ($form in $forms) {
         $directory = Join-Path $PublishRoot "publish-$arch$form"
         $exe = Join-Path $directory "$AppName.exe"
         foreach ($relative in @("$AppName.exe") + $RequiredFiles) {
@@ -53,7 +54,7 @@ $signedCount = @($signatures | Where-Object Status -eq Valid).Count
 if ($RequireSigning -and $signedCount -ne $executables.Count) { throw 'Configured signing did not produce valid signatures for every executable' }
 
 foreach ($arch in 'x64', 'arm64') {
-    foreach ($form in '', '-needs-dotnet10') {
+    foreach ($form in $forms) {
         $directory = Join-Path $PublishRoot "publish-$arch$form"
         $zip = Join-Path $outputRoot "$AppName-$Tag-win-$arch$form.zip"
         $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("wpf-package-$([guid]::NewGuid())")

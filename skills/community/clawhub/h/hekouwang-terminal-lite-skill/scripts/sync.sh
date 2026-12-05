@@ -213,22 +213,33 @@ if [ "${1:-}" = "--export" ]; then
   else
     find . -type f -not -path './.git/*' -print0 > "$FILES_LIST"
   fi
-  HKW_MSG_COUNT="$(t M_SY_EXPORT_COUNT '%s' '%s')" python3 - "$OUT" "$FILES_LIST" <<'PY'
-import os, sys, zipfile
+  if ! HKW_MSG_COUNT="$(t M_SY_EXPORT_COUNT '%s' '%s')" HKW_MSG_UNSAFE="$(t M_SY_EXPORT_UNSAFE)" python3 - "$OUT" "$FILES_LIST" <<'PY'
+import os, pathlib, sys, zipfile
 out = sys.argv[1]
 with open(sys.argv[2], 'rb') as f:
     names = [n.decode('utf-8') for n in f.read().split(b'\0') if n]
+root = pathlib.Path.cwd().resolve()
+files = []
+for name in names:
+    path = pathlib.Path(name)
+    resolved = path.resolve(strict=False)
+    if path.is_absolute() or path.is_symlink() or (resolved != root and root not in resolved.parents):
+        raise SystemExit(os.environ.get('HKW_MSG_UNSAFE', 'unsafe export path: %s') % name)
+    if resolved.is_file():
+        files.append((name, resolved))
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-    for n in names:
-        if not os.path.isfile(n):
-            continue
-        zi = zipfile.ZipInfo.from_file(n, n)
+    for name, path in files:
+        zi = zipfile.ZipInfo.from_file(path, name)
         zi.flag_bits |= 0x800
         zi.compress_type = zipfile.ZIP_DEFLATED
-        with open(n, 'rb') as fh:
+        with path.open('rb') as fh:
             z.writestr(zi, fh.read())
-print(os.environ.get('HKW_MSG_COUNT', '  %s files -> %s') % (len(names), out))
+print(os.environ.get('HKW_MSG_COUNT', '  %s files -> %s') % (len(files), out))
 PY
+  then
+    rm -f "$FILES_LIST"
+    exit 1
+  fi
   rm -f "$FILES_LIST"
   printf "${g}%s${o}\n" "$(t M_SY_EXPORT_OK)"
   printf "${d}%s${o}\n" "$(t M_SY_EXPORT_NEXT)"
@@ -324,7 +335,7 @@ if [ "${1:-}" = "--pull" ]; then
   P3_FLAG=""; [ "$P3_ON" = "1" ] && P3_FLAG="--p3"
   # shellcheck disable=SC2086
   bash "$SCRIPT_DIR/scripts/theme.sh" "$CUR_THEME" $P3_FLAG | sed 's/^/  /'
-  # 覆盖前先备份：内容一样就不动；不同则留时间戳备份并打印路径
+  # 只补齐缺失文件；内容不同可能是用户自定义，同步时保留本机文件
   SS_DST="$HOME/.config/starship.toml"
   if [ ! -f "$SS_DST" ]; then
     cp "$SCRIPT_DIR/config/starship.toml" "$SS_DST"
@@ -332,11 +343,7 @@ if [ "${1:-}" = "--pull" ]; then
   elif cmp -s "$SCRIPT_DIR/config/starship.toml" "$SS_DST"; then
     printf "  ${d}%s${o}\n" "$(t M_SY_PULL_SS_SAME)"
   else
-    _ss_bak="$SS_DST.bak.$(date +%Y%m%d%H%M%S)"
-    cp "$SS_DST" "$_ss_bak"
-    cp "$SCRIPT_DIR/config/starship.toml" "$SS_DST"
-    printf "  ${g}%s${o}\n" "$(t M_SY_PULL_SS)"
-    printf "  ${d}%s${o}\n" "$(t M_SY_PULL_SS_BAK "$_ss_bak")"
+    printf "  ${y}%s${o}\n" "$(t M_SY_PULL_SS_CUSTOM)"
   fi
   printf "${d}%s${o}\n" "$(t M_SY_PULL_NOTE)"
   printf "${d}%s${o}\n" "$(t M_SY_PULL_NOTE2 "$SCRIPT_DIR")"

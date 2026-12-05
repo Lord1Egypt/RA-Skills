@@ -37,4 +37,4 @@ When there are more than 100 input images:
 
 - Apply the final-artifact save policy in `SKILL.md`: without a save preference use `-o path -s` (`-d dir -s` for PDF-to-images), with `--save-title` when saving to cloud.
 - Verify artifact count, page count, and order. Report local files and actual returned cloud links by successful stage; a missing link means incomplete results.
-- Record failures on independent files. Continue with others only until the main guide's attempt or cumulative failure limit is reached; report successful, failed, and unprocessed items.
+- Record failures on independent files. Continue with others only until the main guide's weekly quota stop rule, attempt limit, or cumulative failure limit is reached; report successful, failed, and unprocessed items.

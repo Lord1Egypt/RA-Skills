@@ -2,7 +2,7 @@
 
 # Linear API: audit-entry
 
-## `linear api audit-entries [options]`
+## `lnr api audit-entries [options]`
 
 - What: Lists recorded events from the workspace audit log, such as sign-ins, permission changes, and exports. Filter by action type, actor, request details, or time to find events of interest. Requires audit-log access; event metadata depends on the action and may outlive the user or resource it describes.
 - Call: `query auditEntries`, effect: read
@@ -22,7 +22,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api audit-entry-types`
+## `lnr api audit-entry-types`
 
 - What: Lists supported audit action identifiers and a description of each action. Use the returned type values to interpret AuditEntry.type or filter auditEntries. Requires permission to view the workspace audit log.
 - Call: `query auditEntryTypes`, effect: read

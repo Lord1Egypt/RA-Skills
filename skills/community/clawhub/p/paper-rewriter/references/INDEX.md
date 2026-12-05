@@ -10,6 +10,7 @@
 | 扫描误报正当术语 | [faq.md](faq.md) Q8 | `python scripts/learn_guards.py from-text 术语 样本` |
 | 术语称谓混用（HF/心力衰竭） | [api.md](api.md) check_terms 行 | `python scripts/check_terms.py 文稿 --pack 心血管` |
 | 多章节文件术语要统一（跨文件漂移） | [faq.md](faq.md) Q11 + [examples.md](examples.md) | `python scripts/check_terms.py --batch 章节目录` |
+| 定位哪句特征最密（逐句归因） | [api.md](api.md) scan 行 | `python scripts/detect.py 原稿 --sentences` |
 | 批量跑到一半中断要续跑 | [errors.md](errors.md) 断点续传段 + [faq.md](faq.md) Q12 | `python scripts/detect.py --batch 目录 --resume` |
 | 数字打架（百分比/n 不一致） | [api.md](api.md) check_stats 行 | `python scripts/check_stats.py 文稿` |
 | 验证安装/发布包完整 | [faq.md](faq.md) Q0b | `python scripts/selfcheck.py` |

@@ -1,14 +1,56 @@
 #!/usr/bin/env bash
 # validate-skill.sh — Validate Huawei Cloud Skill structure against 华为云Skill检查规范
 # Usage: bash validate-skill.sh [-s <skill-dir>] [-b <base-ref>]
-#   -s  Skill directory to validate (default: . ; may also be passed positionally)
+#   -s  Skill directory to validate (default: this script's own Skill directory, i.e. scripts/..;
+#       may also be passed positionally)
 #   -b  Base git ref for PR diff scope check (equivalent to legacy BASE_REF env var)
 set -euo pipefail
 
-SKILL_DIR="."
+SKILL_DIR=""
 
 # Python interpreter auto-detection (python3 preferred; fall back to python on Windows)
 if command -v python3 &>/dev/null 2>&1; then PY_CMD="python3"; else PY_CMD="python"; fi
+
+usage() {
+  cat <<'EOF'
+Usage: bash validate-skill.sh -s <skill-dir> [-b <base-ref>]
+  -s  Skill directory to validate (required; may also be passed positionally)
+  -b  Base git ref for PR diff scope check
+
+Run with no arguments to print this usage and execute a local self-check only
+(no skill is validated and no cloud API is called).
+EOF
+}
+
+selftest() {
+  local yaml_check
+  echo "[SELFTEST] validate-skill.sh local self-check (no cloud calls)"
+  if bash -n "${BASH_SOURCE[0]}" 2>/dev/null; then
+    echo "  PASS - script syntax is valid"
+  else
+    echo "  WARN - script syntax check failed"
+  fi
+  if command -v "$PY_CMD" >/dev/null 2>&1; then
+    echo "  PASS - $PY_CMD available for frontmatter parsing"
+  else
+    echo "  WARN - no python interpreter found; frontmatter deep check unavailable"
+  fi
+  yaml_check="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/yaml-check-frontmatter.py"
+  if [ -f "$yaml_check" ]; then
+    echo "  PASS - yaml-check-frontmatter.py present"
+  else
+    echo "  WARN - yaml-check-frontmatter.py missing"
+  fi
+  echo "[SELFTEST] OK"
+}
+
+# No arguments at all: usage + local self-check, exit 0 (no real validation/cloud call).
+# Any explicit -s / -b / positional argument keeps the original behaviour.
+if [ $# -eq 0 ]; then
+  usage
+  selftest
+  exit 0
+fi
 
 while getopts ":s:b:" opt; do
   case "$opt" in
@@ -24,6 +66,17 @@ if [ $# -gt 0 ]; then
   SKILL_DIR="$1"
 fi
 
+# Normalize to an absolute path — otherwise a no-arg run inside the Skill directory leaves
+# SKILL_DIR="." (basename "." collapses the Skill name check and makes the Skill's own name
+# look like a cross-Skill reference). With no -s / positional argument, validate this script's
+# own Skill directory (scripts/..), so an in-directory no-arg run is equivalent to self-check.
+if [ -z "$SKILL_DIR" ]; then
+  SKILL_DIR="$(dirname "${BASH_SOURCE[0]}")/.."
+fi
+if _RESOLVED_DIR="$(cd "$SKILL_DIR" 2>/dev/null && pwd)"; then
+  SKILL_DIR="$_RESOLVED_DIR"
+fi
+
 PASS=0
 FAIL=0
 WARN=0
@@ -32,10 +85,10 @@ pass() { echo "  ✅ PASS: $1"; PASS=$((PASS + 1)); return 0; }
 fail() { echo "  ❌ FAIL: $1"; FAIL=$((FAIL + 1)); return 1; }
 warn() { echo "  ⚠️  WARN: $1"; WARN=$((WARN + 1)); return 0; }
 
-echo "============================================"
+echo "===================="
 echo "  Validate Skill: $(basename "$SKILL_DIR")"
 echo "  Against: 华为云Skill检查规范"
-echo "============================================"
+echo "===================="
 
 # === CRITICAL Checks ===
 echo ""
@@ -254,6 +307,24 @@ fi
 # verification-method.md
 [ -f "$SKILL_DIR/references/verification-method.md" ] && pass "references/verification-method.md exists" || warn "references/verification-method.md missing (recommended)"
 
+# === Delivered package must not ship a test tree (WARN, not FAIL: existing skills may still carry one) ===
+# Detect tests/ and test/ directories (any depth) plus test_*.py / *_test.py source files.
+# Test evidence belongs in templates/test-vars.json (JSON) and the phase-4/5 summaries;
+# Phase 6 removes any test tree it finds (cleaned_test_artifacts).
+TEST_ARTIFACT_PATHS=""
+while IFS= read -r -d '' test_dir; do
+    TEST_ARTIFACT_PATHS=$(printf '%s\n%s' "$TEST_ARTIFACT_PATHS" "${test_dir#"$SKILL_DIR"/}")
+done < <(find "$SKILL_DIR" -type d \( -name tests -o -name test \) -print0 2>/dev/null)
+while IFS= read -r -d '' test_file; do
+    TEST_ARTIFACT_PATHS=$(printf '%s\n%s' "$TEST_ARTIFACT_PATHS" "${test_file#"$SKILL_DIR"/}")
+done < <(find "$SKILL_DIR" -type f \( -name 'test_*.py' -o -name '*_test.py' \) -print0 2>/dev/null)
+TEST_ARTIFACT_PATHS=$(printf '%s\n' "$TEST_ARTIFACT_PATHS" | sed '/^$/d' | sort -u)
+if [ -n "$TEST_ARTIFACT_PATHS" ]; then
+    warn "Delivered package contains a test tree (tests/ or test/ directory or test_*.py / *_test.py source); keep test evidence as JSON in templates/test-vars.json and let Phase 6 remove it: $(printf '%s' "$TEST_ARTIFACT_PATHS" | tr '\n' ' ')"
+else
+    pass "No tests/ or test/ directory and no test_*.py / *_test.py source in the delivered package"
+fi
+
 # === LOW Checks ===
 echo ""
 echo "--- Low Priority Checks ---"
@@ -349,10 +420,10 @@ fi
 
 # === Summary ===
 echo ""
-echo "============================================"
+echo "===================="
 echo "  Validation Summary"
 echo "  PASS: $PASS  FAIL: $FAIL  WARN: $WARN"
-echo "============================================"
+echo "===================="
 
 [ "$FAIL" -gt 0 ] && QUALITY_STATUS="sys_fail"
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

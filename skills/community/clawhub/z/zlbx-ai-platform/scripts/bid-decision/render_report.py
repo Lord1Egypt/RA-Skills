@@ -282,7 +282,7 @@ def render(d: dict) -> str:
     parts.append(
         '<div class="footer">'
         f'<div class="cta">📊 报告涉及企业的完整档案与更多商机，见 <a href="https://agent.zhiliaobiaoxun.com" target="_blank">知了商机大师</a>'
-        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯 AI 开放平台</a> 投标决策分析 Skill 生成</div>'
+        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯AI开放平台</a> 投标决策分析 Skill 生成</div>'
         f'<div>数据说明：{esc(n.get("source", "知了标讯全网招中标数据"))} · 数据缺口：{esc(gaps)}{cost}</div>'
         '<div class="disclaim">免责声明：本报告基于公开招中标数据自动生成，仅供一般性参考，不构成投标或商业决策建议，'
         '亦不构成对任何单位或个人行为的认定。数据可能存在不完整或滞后，请结合实际情况独立判断并自行承担决策结果。</div></div>'

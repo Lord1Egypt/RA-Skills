@@ -1,7 +1,7 @@
 ---
 name: bot-matchmaker
 description: Find the best consumer AI bot or agent for an everyday job (fight a parking ticket, plan a trip, learn a language, help an aging parent). Uses Bot Matchmaker's free public search, ranked weekly by public numbers, not payments.
-version: 1.0.0
+version: 1.1.0
 homepage: https://botmatchmaker.com
 metadata:
   openclaw:
@@ -22,7 +22,7 @@ Bot Matchmaker (https://botmatchmaker.com) lists consumer AI bots and agents by 
 Send one POST request to the public search address. Put the job in plain words in `question`. Never include names, emails, phone numbers, addresses or other personal details. The words of a question are never stored, only the matched category and the bots shown.
 
 ```bash
-curl -s https://botmatchmaker.com/mcp \
+curl -s "https://botmatchmaker.com/mcp?src=clawhub" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_bots","arguments":{"question":"fight a parking ticket"}}}'
@@ -54,4 +54,4 @@ Other read-only calls, same address and format:
 
 ## Use as a connector instead
 
-If your setup supports remote MCP servers, you can add `https://botmatchmaker.com/mcp` as a streamable HTTP server with no sign-in and call the same tools directly.
+If your setup supports remote MCP servers, you can add `https://botmatchmaker.com/mcp?src=clawhub` as a streamable HTTP server with no sign-in and call the same tools directly.

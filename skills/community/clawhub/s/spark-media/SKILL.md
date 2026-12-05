@@ -4,7 +4,7 @@ description: "使用场景: 用户明确希望通过 AI Skills 平台 API 生成
 license: MIT-0
 metadata:
     {
-        "packageVersion": "2.11.1",
+        "packageVersion": "2.12.0",
         "openclaw": {
             "emoji": "✨",
             "homepage": "https://ai-skills.open-idea.net",
@@ -58,7 +58,7 @@ openclaw gateway restart
 
 1. 使用创建上述 API Key 的同一个平台账号登录[媒体工作台](https://ai-skills.open-idea.net/dashboard/products/spark-media?tab=image)，点击“管理小红书账号”。
 2. 在浏览器中登录要发布的小红书账号，打开开发者工具的 Network（网络）面板并刷新页面。在发往小红书的请求中，找到 Request Headers（请求标头）里的 Cookie，复制包含 `a1` 和 `web_session` 的完整值。仅由用户粘贴到工作台的“账号 Cookie”输入框，不发送给 Agent，也不粘贴到聊天中。
-3. 填写“账号备注（自定义）”（例如小红书昵称、公司官方号），点击“绑定账号”。显示“已绑定”和账号备注后即可使用；需要解除关联时点击“解绑账号”，Cookie 失效或切换账号时，先解绑，再填写新的 Cookie 重新绑定。
+3. 填写“账号备注（自定义）”（例如小红书昵称、公司官方号），点击“绑定账号”。显示“已绑定”和账号备注后即可使用；需要解除关联时点击“解绑账号”，Cookie 失效或切换账号时，点击“更新 Cookie”，填写新的完整 Cookie 后点击“保存 Cookie”，无需先解绑；点击“取消”不会修改原绑定。
 
 Cookie 由平台加密保存，不回显。OpenClaw 或其他 Agent 只需配置同一平台账号的 API Key，无需配置 `XHS_COOKIE`。用户要求发布时，Agent 先查询绑定状态；未绑定则引导用户按上述步骤操作，绑定后再继续。发布接口、授权核对与状态查询见[小红书发布说明](https://ai-skills.open-idea.net/skill-docs/spark-media/XIAOHONGSHU.md)。
 

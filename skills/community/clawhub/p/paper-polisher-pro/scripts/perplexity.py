@@ -243,6 +243,22 @@ def score_perplexity(text: str, lang: str = "zh", paragraph_len: int = 0) -> flo
 
 
 if __name__ == "__main__":
+    # v7.10.0（马拉松 P2：perplexity 忽略文件参数仅 demo——显式化）：--help 与
+    # 文件参数此前被静默忽略直接打演示表。现为 demo 性质明示：内置双语样例上的
+    # proxy 指标演示（未接入真实困惑度模型），文本级指标请走 ai_detector 主链。
+    import sys as _sys
+    if "-h" in _sys.argv[1:] or "--help" in _sys.argv[1:]:
+        print(__doc__.strip())
+        print(
+            "\n用法：python3 perplexity.py [--demo]\n"
+            "  演示性质：内置双语样例上的 proxy 指标演示（Bigram/Trigram 多样性、\n"
+            "  burstiness、重复率）；不读取文件参数（真实文本请走 ai_detector 主链）。\n"
+        )
+        _sys.exit(0)
+    if _sys.argv[1:]:
+        print("提示：perplexity.py 为演示脚本（不读取文件参数，输入将被忽略）——"
+              "真实文本的困惑度 proxy 已并入 ai_detector 主链。演示输出如下：\n",
+              file=_sys.stderr)
     tests = {
         "ZH-AI-1": "本研究旨在探讨系统性红斑狼疮合并感染的临床特点及危险因素。方法：回顾性分析2018年1月至2023年12月期间收治的126例SLE患者的临床资料。结果显示感染组与非感染组在年龄、病程、补体C3水平等方面存在显著差异。多因素Logistic回归分析显示，糖皮质激素日剂量、低补体血症和淋巴细胞减少是SLE合并感染的独立危险因素。结论：临床上应重视SLE患者感染风险的评估，合理使用免疫抑制剂。",
         "ZH-Human-1": "这个病人挺有意思的。来的时候发热关节痛，查了一堆自身抗体都是阳性。但补体不低，dsDNA也是阴性。跟老主任讨论了一下，他说见过类似病例，最后确诊是混合性结缔组织病。用了吗替麦考酚酯效果还不错，三周就控制住了。这种不典型的确实容易误诊。",

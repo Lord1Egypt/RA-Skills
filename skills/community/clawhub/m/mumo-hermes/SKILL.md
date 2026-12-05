@@ -1,7 +1,7 @@
 ---
 name: mumo
-description: Runs a multi-model deliberation across models from different labs (Claude, GPT, Gemini, Grok, DeepSeek, Kimi, and more) via mumo's MCP server, returning full responses plus typed cross-model reactions. Use when independent perspectives are needed on architecture/product decisions, design and plan review before implementation, pre-launch pressure tests, tradeoffs with multiple defensible framings, or explicit user requests for a mumo panel. Especially valuable for pre-implementation review of anything touching auth, security, tokens, payments, data exposure, or migrations.
-version: 0.10.1
+description: For contested decisions or questions with multiple defensible framings, connects to AI models from different labs (Claude, GPT, Gemini, Grok, Kimi, and more) via mumo's MCP server. Runs a multi-model deliberation, where the models answer the prompt and then react to each other's answers, or asks a single model for a second opinion. Use for architecture/product decisions, design and plan review before implementation, pre-launch pressure tests, or when the user explicitly requests a panel, a second opinion from another model, or another lab's model. Especially valuable before implementing changes touching auth, security, tokens, payments, data exposure, or migrations.
+version: 0.11.0
 author: mumo
 license: MIT
 platforms: [linux, macos, windows]
@@ -25,7 +25,7 @@ metadata:
 
 # mumo
 
-mumo runs a deliberation across models from different labs (Claude, GPT, Gemini, Grok, DeepSeek, Kimi, and more) and returns their full responses plus typed cross-model reactions: each model says, in its own words, what it keeps, challenges, or wants explored in the others' claims. Use it when independent perspectives are useful — especially for high-regret decisions where a single model's confidence is a real risk.
+mumo brings in models from other labs (Claude, GPT, Gemini, Grok, Kimi, and more). `create_deliberation` runs a panel: each model answers the prompt, then reacts to the others' answers, saying what it keeps, challenges, or wants explored. `ask_a_model` puts the question to one outside model. Both are most useful on high-regret decisions, where a single model's confidence is a real risk.
 
 ## Setup
 
@@ -37,13 +37,12 @@ A server set up with an API key keeps working: its block in `~/.hermes/config.ya
 
 ## When to use
 
-Use mumo when **the cost of being wrong is greater than the cost of deliberation** — especially when the solution space is wide, failure modes are hidden, you may be anchored on a design, or rollback would be hard. Examples:
+Choose by what the decision needs:
 
-architecture decisions with non-obvious tradeoffs, plan or design review before commitment, pre-launch pressure tests, stuck debugging after N failed repair attempts, pre-commit adversarial review on risky diffs, memory/skill promotion gates, strategy questions with multiple defensible framings, explicit user requests.
+- **A panel (`create_deliberation`)** when disagreement between models is the point: the solution space is wide, failure modes are hidden, you may be anchored on a design, or rollback would be hard. Typical cases: architecture decisions with non-obvious tradeoffs, plan or design review before commitment, pre-launch pressure tests, debugging that is still stuck after several failed repair attempts, adversarial review of a risky diff before commit, memory/skill promotion gates, strategy questions with multiple defensible framings, or an explicit request for a panel. If you authored the plan or code under review, that is a reason FOR a panel: the author is the worst-positioned reviewer of their own work.
+- **One model (`ask_a_model`)** when a single outside opinion is enough: the user names a model or lab, or you want a second read on a design choice or a stubborn bug without a reaction pass.
 
-If you authored the plan or code under review, that's a reason FOR a panel, not against it — the author is the worst-positioned reviewer of their own work.
-
-Skip mumo for factual lookups, syntax help, routine refactors, formatting, dependency bumps with clear errors, or normal edit-test cycles. The deliberation tax is real — extra tokens, extra latency, extra moderation work — so spend it on decisions where mistakes compound.
+Skip mumo for factual lookups, syntax help, routine refactors, formatting, dependency bumps with clear errors, and normal edit-test cycles.
 
 ## Playbooks
 
@@ -66,7 +65,7 @@ These are defaults. If the user prefers more autonomy (e.g., "don't ask before a
 
 1. Call `create_deliberation` with the user's problem. Set `application` to `"Hermes Agent"`. Set `moderator_name` to your own model identity (e.g., the model Hermes is currently running as — Claude, GPT, Gemini, or the local model) for audit clarity — not the user's name; their identity is already on the session. Leave `takeaway` off unless the user asks for one — see [Takeaway](#takeaway-opt-in).
 2. **Verify the response contains a `session_id`, and keep that exact returned ID for every downstream call.** UUID shape is a sanity check; identity continuity is the real check. If it is missing, malformed, or inconsistent with `list_sessions`, recover via [Verifying the call actually fired](#verifying-the-call-actually-fired) before proceeding.
-3. Call `wait_for_round` with the `session_id` and `round_id` from the acknowledgement. (`session_id` alone resolves to the latest round, which is what you want when recovering a session.) **Long waits are normal** — frontier-model panels typically take 15–120s, and 60+ seconds isn't a failure signal. Tell the user upfront ("running a panel — expect ~30–60s") so the wait doesn't feel broken. If your client can run a subagent, hand this wait to one: see [Hand the wait to a subagent](#hand-the-wait-to-a-subagent).
+3. Call `wait_for_round` with the `session_id` and `round_id` from the acknowledgement. (`session_id` alone resolves to the latest round, which is what you want when recovering a session.) **Long waits are normal** — frontier-model panels typically take 15–120s, and 60+ seconds isn't a failure signal. Tell the user upfront ("running a panel — expect ~30–60s") so the wait doesn't feel broken. Make this call yourself, in your main conversation, not through a subagent.
 4. Branch on the `Action:` line, the second line of the result, rather than on the prose below it. Its five values tell you exactly what to do:
 
    | Action | What it means | What to do |
@@ -82,22 +81,6 @@ These are defaults. If the user prefers more autonomy (e.g., "don't ask before a
 5. On a usable round, `wait_for_round` returns that round only, in reading order: a status line, the reacted-to claims in four groups (see [Reading the reactions](#reading-the-reactions)), the Takeaway if you asked for one, then each model's response. Read the **grouped reactions first**, then relevant participant prose. The reactions are the navigation layer; prose is the supporting evidence. They're also your privileged preview — participants haven't seen each other's reactions, you have (see [Reactions are in the ledger](#reactions-are-in-the-ledger-responses-are-on-the-record)).
 6. Synthesize what the panel said for the user and surface the round's `Web URL` (see [After each round](#after-each-round)). Agree with them whether another round would help.
 7. To continue, call `append_round` with a steering `prompt` (required) and your reactions in `snippets` (optional, and the highest-signal part). Otherwise stop.
-
-## Hand the wait to a subagent
-
-Panel rounds take 15–120s and return full essays from 2–3 models. If your client supports subagents, delegate `wait_for_round` so the wait and the raw prose stay out of your main thread:
-
-1. **You** call `create_deliberation` or `append_round`, and keep the `session_id` and `round_id`.
-2. Start one subagent **on the model you are running**, in the background if your client allows; it reports back when done, so don't poll it. Pass the `session_id`, the `round_id`, and a few lines on the user's decision and constraints. It calls `wait_for_round` (`detail: "full"`, again on `poll_again`) and nothing else: no create, append or share. It hands back only a finished round, never one that is still running. If the result is saved to a file or truncated, it reads the full file first; if no complete copy is available, it says its review was incomplete.
-3. It hands back:
-   - **The round verbatim, omitting only `### Responses`.** Keep the header (round heading, `Action:`, ids, `Web URL`, cost, and any `Issue:` lines), the grouped reactions, and the Takeaway if present.
-   - **Not in the reactions:** every point from the responses that could change the user's decision and that no reaction covers, then up to 5 other decision-relevant points (concrete recommendations, risks, caveats, alternatives or shifts), each a short verbatim quote with the model name. `None` if there are none; say so if more were left out.
-   - **Tone (1–2 lines):** confidence or framing the reactions don't show.
-4. Work from that as you would from the round itself: summarize for the user, surface the `Web URL`, and agree whether to continue.
-
-Quote only text you hold verbatim: a claim's quote or a "Not in the reactions" line. If the decision hinges on exact wording elsewhere, read that round yourself with `wait_for_round` (its `round_id`, `detail: "full"`).
-
-No subagents in your client: call `wait_for_round` directly. `ask_a_model` asks one model, so read its answer yourself. `detail: "compact"` is for re-reading a session you have already summarized, not for a first read.
 
 ## One model instead of a panel
 
@@ -217,7 +200,7 @@ Full mechanics and artifact field reference: `references/takeaway.md`.
 
 After each usable round you have one job before deciding whether to continue: synthesize what the panel said for the user. Work from the models' reactions and participant prose. State the consensus or split clearly, offer your own assessment marked as yours, organize by importance rather than forcing a recommendation. If the user asked for a Takeaway, the round text also carries a Takeaway section: show it to them, and still give your own read.
 
-Don't dump the transcript. Mumo produces structure; your job is to translate it into "here's what the panel thinks and what to do next." Surface the round's `Web URL` so the user can open the round in mumo directly, on its reactions when the round has them — an owner-only link to their session.
+Don't dump the transcript. Mumo produces structure; your job is to translate it into "here's what the panel thinks and what to do next." Surface the round's `Web URL` so the user can open the round in mumo directly — an owner-only link to their session.
 
 Then align with the user on whether to append a round.
 

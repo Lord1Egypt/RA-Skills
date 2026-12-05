@@ -1,6 +1,6 @@
 # The shell channel: `metacomputer sh`
 
-`metacomputer sh` runs bash inside the virtual computer as its desktop user, with the desktop session's environment, and brings back stdout, stderr, the exit code and the duration. It sits beside the desktop tools, not in place of them. For work whose state isn't held by a running app, code and command-line tools are usually more accurate and far cheaper than driving a GUI.
+`metacomputer sh` runs bash inside the virtual computer as its desktop user, with the desktop session's environment, and brings back stdout, stderr, the exit code and the duration (on a macOS computer it's zsh, with macOS's BSD tools and no package manager: [MACOS-DESKTOP.md](MACOS-DESKTOP.md#the-shell-and-evidence)). It sits beside the desktop tools, not in place of them. For work whose state isn't held by a running app, code and command-line tools are usually more accurate and far cheaper than driving a GUI.
 
 ## Route by where the state lives
 

@@ -21,10 +21,8 @@ services:
         sync: false
       - key: INFERENCE_ENDPOINT_URL
         sync: false
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHAT_ID
-        sync: false
+      - key: RUN_CHECK_TOKEN
+        generateValue: true
       - key: SCHEDULE_HOUR_UTC
         value: "6"
       - key: SCHEDULE_MINUTE_UTC

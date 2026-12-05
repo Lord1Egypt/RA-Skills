@@ -1,0 +1,62 @@
+# 许可协议
+
+Copyright (c) 2026 Phigo2023
+
+本项目中的**文字整理、结构编排、流程设计与图标**，采用
+**知识共享 署名-非商业性使用 4.0 国际（CC BY-NC 4.0）** 许可协议。
+
+- 许可全文：https://creativecommons.org/licenses/by-nc/4.0/legalcode.zh-hans
+- 许可摘要（人类可读版）：https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans
+
+## 你可以
+
+- **共享** — 以任何媒介或格式复制、发行本项目
+- **改编** — 修改、转换、基于本项目进行创作
+
+## 惟须遵守
+
+- **署名** — 须注明来源（本项目名称与仓库地址）、标明是否作出修改，并附上本许可链接
+- **非商业性使用** — 不得将本项目用于商业目的
+- **不得增加限制** — 不得以法律条款或技术措施限制他人做本许可允许的事
+
+## 不适用范围（重要）
+
+以下内容**不在**本许可的授权范围内，其权利归各自权利人所有：
+
+1. **所参考著作的原书文字、图档与版式**：
+   《深邃的七子世界》（陈智同）、《普洱茶鉴赏收藏投资指南》（朱仲海，2015）、
+   《陈年普洱茶鉴赏投资指南》（包章泰，2014）。
+   本项目仅对其方法论作整理与转述，未收录原书扫描图档。
+2. **国家标准与法规文本**（GB/T 22111、GB/T 23776、GB/T 14487、GB 7718 等），
+   其著作权与使用规则依国家有关规定执行。
+3. **第三方提供的实物照片与图档**（`assets/图档库/` 下由他人提供的素材），
+   权利归提供者所有，使用前须另行取得授权。
+
+## 免责声明
+
+本项目为知识整理与工具说明，**不构成鉴定结论、投资建议、法律意见或医疗建议**。
+国标数值与行业资料会随时间修订，具体以现行有效文本与实物核验为准。
+使用者应自行判断并承担使用风险。
+
+---
+
+# License (English)
+
+Copyright (c) 2026 Phigo2023
+
+The written organization, workflow design and icon of this project are licensed under the
+**Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** license.
+
+- Full text: https://creativecommons.org/licenses/by-nc/4.0/legalcode.en
+- Summary: https://creativecommons.org/licenses/by-nc/4.0/
+
+You are free to share and adapt this project for non-commercial purposes, provided you give
+appropriate credit, link to the license, and indicate if changes were made.
+
+**Excluded from this license**: the original text, images and layouts of the referenced books
+(《深邃的七子世界》, 《普洱茶鉴赏收藏投资指南》, 《陈年普洱茶鉴赏投资指南》), national standards
+texts, and any third-party photographs or image assets, all of which remain with their
+respective rights holders. This project contains no scanned pages from those books.
+
+This project is provided for study and reference only, and does not constitute an appraisal,
+investment, legal or medical advice.

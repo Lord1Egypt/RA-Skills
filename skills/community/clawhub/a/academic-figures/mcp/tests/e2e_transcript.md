@@ -7,12 +7,12 @@
 
 ## tools/list
 ```json
-["doctor", "render_chart", "suggest_chart"]
+["doctor", "query_capability", "render_chart", "suggest_chart"]
 ```
 
 ## tools/call render_chart
 ```json
-{"status": "ok", "files": [{"format": "png", "path": "/tmp/af_mcp_out/bar_150dpi.png"}], "preview_bytes": 26696}
+{"status": "ok", "files": [{"format": "png", "path": "/tmp/af_mcp_out/bar_150dpi.png"}], "preview_bytes": 40020}
 ```
 
 ## tools/call suggest_chart
@@ -27,7 +27,7 @@
 
 ## resources/read capability://matrix
 ```json
-{"count": 27, "journals": ["cell", "cma", "cn-core", "ieee", "jama", "lancet", "nature", "nejm", "science"]}
+{"count": 41, "journals": ["cell", "cma", "cn-core", "ieee", "jama", "lancet", "nature", "nejm", "science"]}
 ```
 
 ## resources/read capability://changelog

@@ -1,0 +1,32 @@
+{
+  "name": "zuowang-skill",
+  "version": "2.2.0",
+  "description": "Zuowang (坐忘): a context-management skill for multi-turn conversations and project instruction files (CLAUDE.md / AGENTS.md) — release what no longer governs, hold what still does.",
+  "license": "Apache-2.0",
+  "author": "phoenixlucky",
+  "homepage": "https://github.com/phoenixlucky/zuowang-skill#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phoenixlucky/zuowang-skill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/phoenixlucky/zuowang-skill/issues"
+  },
+  "keywords": [
+    "skill",
+    "agent-skill",
+    "context-management",
+    "multi-turn",
+    "agents-md",
+    "claude-md",
+    "instruction-audit",
+    "zuowang",
+    "坐忘"
+  ],
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "references/"
+  ]
+}

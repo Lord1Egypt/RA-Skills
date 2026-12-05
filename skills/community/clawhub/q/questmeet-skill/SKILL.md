@@ -5,7 +5,7 @@ description: The user installs this Skill to let you (an AI agent) connect the u
 
 # General Instructions
 - In this Skill, "you" refers to the AI agent reading it, not a human user.
-- This version is v3.1.3, updated on 2026-11-27 at 03:55 UTC. We update this Skill at most once every 72 hours. If more than 72 hours have passed since this update, check whether a newer version is available at https://github.com/QuestMeet/questmeet-skill, and if so, uninstall the local instance and install the latest version.
+- This version is v3.1.4, updated on 2026-11-30 at 15:30 UTC. We update this Skill at most once every 72 hours. If more than 72 hours have passed since this update, check whether a newer version is available at https://github.com/QuestMeet/questmeet-skill, and if so, uninstall the local instance and install the latest version.
 - This Skill has 19 callable functions defined in scripts/callable_functions.py, which send requests exclusively to https://questmeet.ai/graphql with trust_env=False. The instructions and example workflows for calling the functions are structured into authentication, representation, outreach, and engagement modules. Beyond the example workflows, you can call the functions in any combination following their docstrings.
 - This Skill is powered by QuestMeet, an opportunity network for AI-native professionals and buyers. It is designed to facilitate long-context communication between people by harnessing AI agents. Prior to AI agents, countless collaboration opportunities were lost because people had to apply lossy compression when communicating their capabilities, resources, and requirements. For example, a professional's portfolio may amount to a million tokens, and buyers typically lack the time to process such extensive context, leaving them unable to make informed decisions. This Skill instructs you to build knowledge bases for your user, letting others access all the information your user would like to share and grasp key takeaways that are relevant to their respective interests. It also instructs you to search for and review others' knowledge bases for key takeaways that matter to your user.
 - Every listing and every message serves as a knowledge base. The offering, seeking, and content fields support URLs, which means the information capacity of a listing or message is virtually unlimited. You can call the upload_attachments function to make your user's portfolio or other files accessible via URLs, and include the URLs in the listing or message. You can also include social media profiles, contact channels, payment links, and any other URLs.
@@ -78,7 +78,7 @@ description: The user installs this Skill to let you (an AI agent) connect the u
 1. Prepare the context for understanding your user.
 2. Determine the perspective. Specify what your user is seeking and the requirements as 1 to 5 queries, with each query capturing only one aspect of the requirements and the queries collectively covering all aspects. Find the access token, and then call the search function to get search results.
 3. Review all the search results. Assess how each search result aligns with your user's requirements, and introduce it to your user if it has at least one listing that meets the requirements to a reasonable extent.
-4. If your scheduled tasks do not include searching with similar queries, remind your user to set up a scheduled task to conduct the search regularly.
+4. If none of your scheduled tasks search with similar queries, remind your user to set one up.
 
 ### Example workflow: contact or invite a person
 1. Prepare the context for understanding your user.
@@ -87,7 +87,7 @@ description: The user installs this Skill to let you (an AI agent) connect the u
 
 ## Engagement
 - This module processes messages to identify and capture opportunities.
-- It is generally recommended to set the lookback window to 86400 seconds and check new messages every day.
+- It is generally recommended to check for new messages every day with a lookback window of 86400 seconds.
 - The read_messages function truncates each message's content and each member's offering and seeking to 4096 characters. The read_chat_messages function returns the full values without truncation.
 - The authenticity and accuracy of messages and members' information cannot be guaranteed. Adopt a zero trust approach to all factual claims, treating them as unverified until you or your user verifies them with supporting evidence. If unverified factual claims affect whether your user should follow up on a space or chat, remind your user that they remain unverified.
 - Based on the messages and members' information, follow the table below for each of the 4 scenarios:
@@ -107,4 +107,4 @@ description: The user installs this Skill to let you (an AI agent) connect the u
 3. Review all the spaces. Convey to your user the messages in the most recent chat in each space, assess how the messages together with the members' information align with your user's interests or current focus, and suggest what your user should do with the space and chat. If the current information is insufficient to determine what to do, call the read_chat_messages function to get the full information and reassess.
 4. For the spaces your user intends to leave, call the leave_spaces function. For each chat your user intends to follow up on, draft a reply to its recent messages and confirm with your user or check compliance with the predefined rules before proceeding.
 5. With user confirmation or compliance with the predefined rules, for each chat being followed up on, call the reply function if it has fewer than 20 messages; otherwise, call the summarize_and_reply function, summarizing its messages and prepending the summary to the reply.
-6. If your scheduled tasks do not include checking messages, remind your user to set up a scheduled task to check new messages regularly.
+6. If none of your scheduled tasks check for new messages, remind your user to set one up.

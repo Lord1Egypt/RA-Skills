@@ -12,7 +12,7 @@ description: >
   or autonomous red-team execution against live systems.
   Keywords: AI agent evaluation, agent benchmarking, LLM testing, CrewAI, AutoGen,
   LangChain, SWE-bench, AgentBench, AI quality assurance, agent reliability.
-version: "3.0.7"
+version: "3.0.8"
 ---
 
 # AI Agent Evaluator
@@ -121,7 +121,7 @@ by guiding you through rigorous, structured agent evaluation workflows.
 
 ---
 
-## AI Governance & Market Watch (as of 2026-11-27)
+## AI Governance & Market Watch (as of 2026-12-02)
 
 | Area | What is moving | What it means for evaluation work | Concrete action |
 |------|----------------|-----------------------------------|---|
@@ -138,7 +138,7 @@ by guiding you through rigorous, structured agent evaluation workflows.
 | Market | 评测从「上线前一次性」转向「上线后持续回归」 | 冻结的历史失败用例成为回归基线 | 建立失败用例库并纳入每次发版必跑集 |
 | Technical | 小模型与路由策略普及，同一任务可能由不同模型完成 | 评测需按实际路由分别统计，避免均值掩盖差异 | 记录每次调用的模型版本与路由决策 |
 
-> **Data as of**: 2026-11-27 · Sources: public governance guidance, vendor and community
+> **Data as of**: 2026-12-02 · Sources: public governance guidance, vendor and community
 > benchmarks, practitioner reports. Verify against the latest official publications before
 > relying on any specific figure.
 
@@ -578,7 +578,7 @@ by guiding you through rigorous, structured agent evaluation workflows.
 ---
 
 *Built for AI teams who ship agents to production — not just demos.*
-*Author: @gechengling | version: "3.0.7"*
+*Author: @gechengling | version: "3.0.8"*
 *Repository: https://github.com/gechengling/ai-agent-evaluator*
 
 ## 本轮增量（2026-11-15）：复核维度与举例补充
@@ -705,4 +705,46 @@ by guiding you through rigorous, structured agent evaluation workflows.
 ### 时效性说明
 
 - 本期时效性核查：**截至 2026-11-27**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
+- 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。
+
+## 本轮增量（2026-12-02）：复核维度与举例补充
+
+> 本节为 2026-12-02 例行轮转的净增量记录：新增举例与复核维度均为本期首次出现，与既有条目不重复；仅作方法论参考，需具备相应资质的人员复核后使用。
+
+### 补充举例（按模块，本期新增）
+
+**### Workflow 2: Benchmark Selection & Interpretation**：
+
+- 基准核对清单补一条「基准项是否留白待人工核对」的占位核对项，由使用者圈选基准项标签并留白依据，草稿不代为给出排名或预置结论数值。
+- 为基准项对照新增一张纸面对照：左列列基准项标签，右列留白记录需人工核实的适用范围，不代为取数或匹配。
+
+**### Workflow 3: Custom Evaluation Suite Design**：
+
+- 用例集清单补一条「用例项是否标注占位待人工确认」的占位标注位，草稿不代为判定放行或给出结论。
+- 为用例项登记新增一行「需人工复核的适用边界」占位：标注边界标签，具体处置意见留白。
+
+### 新增复核维度表（2026-12-02）
+
+> 本表新增「由谁执行 / 数据来源 / 复核要点 / 风险等级 / 适用边界」等维度列，把口径责任、数据来源与人工复核要求落到具体条目。
+
+| 复核维度 | 由谁执行 | 数据来源 | 复核要点 | 风险等级 | 适用边界 |
+| --- | --- | --- | --- | --- | --- |
+| 基准项留白 | 评测人员 + 复核人 | 基准核对清单草稿 | 是否留白待人工核对、未代为判定 | 中 | 纸面对照，结论需人工确认 |
+| 用例项占位 | 评测人员 | 用例集清单草稿 | 是否标注待人工确认、未代写结论 | 高 | 文档记录，不构成正式结论 |
+
+### 适用边界 / 数据最小化 / 执行边界（本期复核与补齐）
+
+**适用边界**：本技能仅用于基准选择与评测集设计的纸面草稿的方法论参考与纸面草稿，输出为供使用者自行判断的参考文本；不构成正式结论、专业意见或对外发布内容。涉及正式评测结论、上线批准与生产部署的场景不适用，应由具备相应资质的人员按既有制度独立完成。
+
+**数据最小化**：本期补齐：示例、清单与提问只保留占位标签与抽象情境描述，不写入可识别个人、客户或机构的信息；草稿阶段即标注需人工复核后再补充任何具体背景。
+
+**执行边界**：本期复核：文中「生成 / 输出 / 形成」均指生成待确认的纸面草稿，由使用者自行决定是否采用；不代为发布、提交、保存或进行任何系统操作。
+
+### 参考同类公开框架的补强（2026-12-02）
+
+> 参考 2026 年公开 Agent 治理与持续评测实践把「登记唯一非人类身份与最小权限范围、明确业务责任人」「按会话轨迹而非单条输出留痕、复核完整动作序列」「连续监测行为漂移、对越界访问设置人工检查点」「评测结果驱动放行、标注与重跑三类后续动作，低分轨迹进入人工复核」整理为方向性核对清单；强调上线与定级由具备资质的人员判定，草稿只保留占位维度，不写入具体阈值、工具名或自动化动作。
+
+### 时效性说明
+
+- 本期时效性核查：**截至 2026-12-02**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
 - 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。

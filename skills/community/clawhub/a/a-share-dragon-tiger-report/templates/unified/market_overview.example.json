@@ -1,0 +1,168 @@
+{
+ "source": "westock-mcp data_market_overview(date=2026-11-13, type=all)",
+ "fetched_at": "2026-11-13 盘后",
+ "summary": {
+  "date": "2026-11-13",
+  "SECTOR_WIDTH_STATUS": "全面下跌(上涨板块<20%)",
+  "STOCK_WIDTH_STATUS": "普涨(创新高>200只，或者破位<10只)",
+  "SENTIMENT_STATUS": "情绪中性(涨停15~30只，或者涨股比30~50%，两融横盘)",
+  "STYLE_ROTATION_STATUS": "价值占优",
+  "TECHNICAL_STATUS": "极弱",
+  "TREND_LONG_DIRECTION_STATUS": "暴跌",
+  "VOLUME_ENERGE_STATUS": "缩量震荡",
+  "VALUATION_STATUS": "合理区间(PE分位30%-70%)",
+  "RAW_SCORE": 15.1,
+  "ADJ_SCORE": 9.38
+ },
+ "trade": {
+  "date": "2026-11-13",
+  "SZZS": {
+   "close": 3634.35,
+   "pct": -0.59,
+   "open": 3658.72,
+   "high": 3669.44,
+   "low": 3623.84
+  },
+  "SZCZ": {
+   "close": 10968.79,
+   "pct": -2.05,
+   "open": 11236.16,
+   "high": 11253.31,
+   "low": 10941.11
+  },
+  "CYBZ": {
+   "close": 2426.08,
+   "pct": -3.32,
+   "open": 2525.39,
+   "high": 2528.99,
+   "low": 2417.22
+  },
+  "MONEY": 16556.68,
+  "ratio_5d": 100.33,
+  "ratio_10d": 94.33,
+  "ratio_20d": 99.47,
+  "ratio_60d": 91.8,
+  "ratio_120d": 71.15,
+  "ratio_250d": 70.73
+ },
+ "interval": {
+  "date": "2026-11-13",
+  "high52": {
+   "SZZS": 4258.86,
+   "SZCZ": 16374.02,
+   "CYBZ": 4380.41
+  },
+  "low52": {
+   "SZZS": 3574.27,
+   "SZCZ": 10810.42,
+   "CYBZ": 2376.28
+  },
+  "chg5d": {
+   "SZZS": -0.41,
+   "SZCZ": -1.85,
+   "CYBZ": -1.59
+  },
+  "chg20d": {
+   "SZZS": -2.2,
+   "SZCZ": -7.06,
+   "CYBZ": -12.49
+  },
+  "chg60d": {
+   "SZZS": -7.45,
+   "SZCZ": -23.24,
+   "CYBZ": -32.35
+  },
+  "chg250d": {
+   "SZZS": -8.6,
+   "SZCZ": -18.17,
+   "CYBZ": -24.11
+  }
+ },
+ "technical": {
+  "date": "2026-11-13",
+  "MA5": 3659.066,
+  "MA10": 3656.672,
+  "MA20": 3668.6145,
+  "MA60": 3817.7032,
+  "MA120": 3903.0125,
+  "MA250": 3968.746,
+  "BOLL_LOWER": 3596.4197,
+  "BOLL_MID": 3668.6145,
+  "BOLL_UPPER": 3740.8093,
+  "DIF": -38.4216,
+  "DEA": -45.753,
+  "MACD": 14.6629,
+  "RSI6": 38.9956,
+  "RSI12": 39.9478,
+  "RSI24": 40.0134,
+  "KDJ_K": 59.8409,
+  "KDJ_D": 62.411,
+  "KDJ_J": 54.7009
+ },
+ "updown": {
+  "date": "2026-11-13",
+  "CNT_RED": 765,
+  "CNT_GREEN": 4748,
+  "CNT_ZERO": 66,
+  "CNT_TOTAL": 5579,
+  "CNT_REACH_UPLIMIT": 30,
+  "CNT_REACH_DNLIMIT": 3,
+  "CNT_HIGH5": 524,
+  "CNT_LOW5": 3406,
+  "CNT_HIGH10": 438,
+  "CNT_LOW10": 722,
+  "CNT_HIGH20": 243,
+  "CNT_LOW20": 393,
+  "CNT_HIGH60": 83,
+  "CNT_LOW60": 345,
+  "CNT_HIGH120": 53,
+  "CNT_LOW120": 203,
+  "CNT_HIGH250": 28,
+  "CNT_LOW250": 178,
+  "RATIO_UP": 13.71,
+  "RATIO_DOWN": 85.1
+ },
+ "valuation": {
+  "date": "2026-11-12",
+  "PE_TTM": 19.34,
+  "PB_LF": 1.57,
+  "PS_TTM": 1.47,
+  "PCF_TTM": 5.86,
+  "DIV_TTM": 2.09,
+  "PE_PCT_3Y": 58.2,
+  "PE_PCT_5Y": 74.92,
+  "PE_PCT_10Y": 67.06
+ },
+ "rotation": {
+  "date": "2026-11-13",
+  "HS300": {
+   "d5": -0.94,
+   "d20": -3.7,
+   "d60": -13.89,
+   "d250": -13.69
+  },
+  "ZZ1000": {
+   "d5": -2.28,
+   "d20": -4.86,
+   "d60": -17.61,
+   "d250": -15.67
+  },
+  "QZCZ": {
+   "d5": -0.78,
+   "d20": -3.77,
+   "d60": -15.89,
+   "d250": -13.65
+  },
+  "QZJZ": {
+   "d5": -0.41,
+   "d20": 0.65,
+   "d60": 3.23,
+   "d250": -3.6
+  }
+ },
+ "margin": {
+  "date": "2026-11-13",
+  "status": "分表为空（接口无返回）",
+  "fallback": "context.margin_net3d = +5.82 亿（融资 3 日净流向，独立取数）"
+ }
+}

@@ -1,7 +1,7 @@
 ---
 name: dcc-cua
 description: >-
-  Control application UI through project-owned DCC-CUA. Use for explicit DCC-CUA requests, including browsers and non-DCC apps, or DCC-MCP UI fallback.
+  Control application UI through project-owned DCC-CUA. Use for explicit DCC-CUA requests, including browsers and non-DCC apps, or DCC-MCP UI fallback. Plan complex workflows as bounded batches and parallelize isolated work by default.
 license: MIT-0
 allowed-tools: Bash Read
 metadata:
@@ -9,8 +9,8 @@ metadata:
     dcc: python
     layer: infrastructure
     compatibility: Cross-platform routing contract. The current DCC-CUA host is independently released and reached through the official dccmcp CUA forwarding contract; exact platform capabilities remain runtime-discovered.
-    version: "0.19.127"
-    search-hint: "dcc-cua DCC CUA dcc cua our dcc-cua our dcc cua 我们的 dcc-cua 我们的 dcc cua project-owned UI control browser DOM exact PID HWND computer use automation"
+    version: "0.19.132"
+    search-hint: "dcc-cua DCC CUA dcc cua our dcc-cua our dcc cua 我们的 dcc-cua 我们的 dcc cua project-owned UI control browser DOM exact PID HWND computer use automation task-jsonl mcp-server terminal_task response_projection"
     tags: "dcc-cua, dcc-ui-control, ui-control, browser-dom, exact-window, computer-use, infrastructure"
   openclaw:
     emoji: "🖱️"
@@ -79,6 +79,34 @@ dcc-cua profile --id <profile-id>
 
 Do not invent a profile ID. Runtime-advertised capabilities are authoritative.
 
+For terminal-controlled plans, use the runtime's `dcc-cua task-jsonl` process.
+Agent clients normally keep one `dcc-cua mcp-server` stdio connection. When
+targeting a released runtime, inspect `dccmcp cua -- manifest` for
+`manifest.core_bridge.terminal_task` before selecting `task-jsonl`, and report
+an absent capability instead of assuming that the binary provides it. Both
+entry points use the same scoped task service and exact-window guards. The
+terminal wire sends one `{id,name,arguments}` JSON object per line and returns
+an ID-matched MCP tool result or protocol error. Keep `start_task`, scoped
+`dcc_cua_task_call` calls, and `stop_task` on one persistent connection. Check
+`result.isError` before consuming `result.structuredContent`. Never carry task
+IDs or private session credentials across connections or entry points.
+When the installed runtime advertises `dcc_cua_record_task_outcome`, report
+each completed task attempt once, including failures, with
+`{"success": <boolean>, "elapsed_ms": <unsigned 64-bit integer>}`. The required
+duration ranges from zero through `18446744073709551615` milliseconds. Measure
+from the start of the agent task through verification, including model calls,
+tool execution and waits. An attempt can span multiple `start_task` leases.
+Send its outcome once on the reporting connection. Reports add to counters,
+so reconcile an uncertain report before retrying it. Additional fields are
+accepted and ignored. Read `dcc_cua_metrics` from that connection when comparing
+transport or observation costs. The outcome tool updates debug counters and
+grants no input authority. An unconfirmed effect still requires application
+readback.
+When the installed runtime advertises `dcc_cua_record_model_usage`, report
+exact Agent Host token counts through it using its `usage` object.
+Protocol-byte token estimates remain separately identified in
+`dcc_cua_metrics`.
+
 ## Unbound discovery and application launch
 
 When the user gives a broad request without a process target, keep the first
@@ -133,12 +161,23 @@ semantic menu click or Alt mnemonic cannot prove that a popup opened. A menu
 invocation invalidates the current observation; honor `verification_required`
 and verify the popup or resulting application state with a fresh snapshot.
 
-## Long-running tasks and batching
+## Default execution for complex tasks
 
-For long-running visual tasks or batching, read
-[continuity and evidence epochs](references/CONTINUITY.md). Use Host-held state
-only when the running version advertises it; otherwise keep sequential verified
-steps. Discovery must not invalidate an active action chain.
+Use one bounded [decision program](https://github.com/dcc-mcp/dcc-mcp-agent-plugins/blob/main/plugins/dcc-mcp/skills/dcc-mcp/references/backpack-modeling/references/decision-programs.md) for known steps. Read back the result at a dependency, visual decision or commit. Apply this to browser forms, native tools and mixed workflows without waiting for a scripting request.
+Schedule independent branches concurrently when their target, input and mutable application state are isolated. An app adapter must explicitly support object-bound gestures before sharing a scene across workers. Each worker keeps its binding, connection, and checkpoint.
+On a shared desktop keep the entire focus-dependent sequence together, including mouse-down through release, selection through shortcut, and IME composition through commit. Resume from [verified application evidence](references/CONTINUITY.md) and reconcile uncertain effects before replay.
+
+For the three-backpack example use the [packaged modeling instructions](https://github.com/dcc-mcp/dcc-mcp-agent-plugins/blob/main/plugins/dcc-mcp/skills/dcc-mcp/references/BACKPACK_MODELING.md).
+The standalone DCC-CUA plugin exposes the original `dcc-backpack-modeling` skill and its own installed `scripts/run.py`.
+For a recorded UI run, use [cua-cli](https://github.com/dcc-mcp/dcc-cua/tree/main/skills/cua-cli) with the same exact-window binding and readback requirements.
+
+For runtimes advertising `response_projection`, keep one persistent CLI
+`host-jsonl` or MCP task connection and set `"response_projection":"structured_only"`
+alongside `method` for `snapshot` or `execute_action` when structured application
+evidence is sufficient. Reuse the returned observation ID on that connection.
+Request `full`, or omit the field, when a visual decision needs the native image.
+This per-request output choice preserves capture validation and input guards.
+An explicit CLI `--output-dir` retains the captured bytes locally.
 
 ## DCC-host route
 

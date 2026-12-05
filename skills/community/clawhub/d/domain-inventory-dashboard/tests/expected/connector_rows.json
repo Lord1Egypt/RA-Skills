@@ -1,0 +1,146 @@
+{
+  "instantly": [
+    {
+      "domain": "getbrandalpha.com",
+      "source": "instantly",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 2,
+      "sent_7d": null,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": 97.0,
+      "blocklists": [],
+      "dns": {},
+      "errors": []
+    },
+    {
+      "domain": "getbrandbeta.com",
+      "source": "instantly",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 1,
+      "sent_7d": null,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": null,
+      "blocklists": [],
+      "dns": {},
+      "errors": []
+    },
+    {
+      "domain": "trybrandalpha.com",
+      "source": "instantly",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 1,
+      "sent_7d": null,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": 90.0,
+      "blocklists": [],
+      "dns": {},
+      "errors": []
+    }
+  ],
+  "smartlead": [
+    {
+      "domain": "brandalphahq.com",
+      "source": "smartlead",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 2,
+      "sent_7d": 1000,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": 0.312,
+      "warmup_score": 66.0,
+      "blocklists": [],
+      "dns": {},
+      "errors": []
+    },
+    {
+      "domain": "brandbetamail.com",
+      "source": "smartlead",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 1,
+      "sent_7d": 0,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": null,
+      "blocklists": [],
+      "dns": {},
+      "errors": [
+        "d@brandbetamail.com: GET https://server.smartlead.ai/api/v1/email-accounts/104/warmup-stats returned HTTP 404"
+      ]
+    },
+    {
+      "domain": "usebrandalpha.com",
+      "source": "smartlead",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 1,
+      "sent_7d": 0,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": 100.0,
+      "blocklists": [],
+      "dns": {},
+      "errors": []
+    }
+  ],
+  "apollo": [
+    {
+      "domain": "brandgammahq.com",
+      "source": "apollo",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 1,
+      "sent_7d": null,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": null,
+      "blocklists": [],
+      "dns": {},
+      "errors": [
+        "rae@brandgammahq.com is inactive in Apollo"
+      ]
+    },
+    {
+      "domain": "trybrandgamma.com",
+      "source": "apollo",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 2,
+      "sent_7d": null,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": null,
+      "blocklists": [],
+      "dns": {},
+      "errors": []
+    }
+  ],
+  "lemlist": [
+    {
+      "domain": "getbranddelta.com",
+      "source": "lemlist",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 2,
+      "sent_7d": null,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": null,
+      "blocklists": [],
+      "dns": {},
+      "errors": [
+        "ivy@getbranddelta.com mailbox status ERROR"
+      ]
+    },
+    {
+      "domain": "trybranddelta.com",
+      "source": "lemlist",
+      "checked_at": "2026-12-03T00:00:00Z",
+      "inboxes": 1,
+      "sent_7d": null,
+      "bounce_rate_7d": null,
+      "spam_rate_7d": null,
+      "warmup_score": null,
+      "blocklists": [],
+      "dns": {},
+      "errors": []
+    }
+  ]
+}

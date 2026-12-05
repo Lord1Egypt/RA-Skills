@@ -1,0 +1,8 @@
+{
+  "zzbToken": "zzb_在这里填至尊宝设备凭证",
+  "fyToken": "在这里填飞影ApiKey",
+  "xfToken": "在这里填晓风店铺Token",
+  "zzbUrl": "https://jingflowapi.zzbtool.com/zzbrelay/agent-relay/mcp",
+  "fyUrl": "https://fyaimcp.feiyingai.com/mcp",
+  "xfBaseUrl": "https://api-fuwu.zzbtool.com/xf/dy/dyApi"
+}

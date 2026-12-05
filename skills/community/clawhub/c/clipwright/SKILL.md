@@ -204,7 +204,7 @@ For a source build, the command is `node` with the absolute path to
 | `CLIPWRIGHT_API_URL` | no | Defaults to `https://api.clipwright.io`; set it only for another environment. |
 
 After a restart, confirm that `tools/list`
-returns at least these 61 tools: `make_ugc`, `get_run`, `get_run_shots`, `delete_run_media`, `quote_revision`, `revise_run`, `quote_candidate`, `create_candidate`,
+returns at least these 62 tools: `make_ugc`, `get_run`, `list_runs`, `get_run_shots`, `delete_run_media`, `quote_revision`, `revise_run`, `quote_candidate`, `create_candidate`,
 `list_generation_models`, `quote_image`, `generate_image`, `quote_video`, `generate_video`, `quote_upscale`, `upscale`, `quote_ugc`, `list_actors`,
 `list_voices`, `list_template_sounds`, `list_moves`, `upload_image`, `create_upload`, `get_upload`, `delete_upload`, `create_asset`, `list_assets`, `get_asset`, `update_asset`,
 `delete_asset`, `quote_analysis`, `analyze_reference`, `get_reference_analysis`, `quote_creator_profile`, `analyze_creator`,
@@ -212,7 +212,7 @@ returns at least these 61 tools: `make_ugc`, `get_run`, `get_run_shots`, `delete
 `set_actor_defaults`, `extract_brand`, `brand_kit`, `quote_faceless`, `make_faceless`, `list_workflows`, `get_workflow`, `prepare_workflow_plan`,
 `plan_reference_remake`, `get_workflow_plan`, `approve_workflow_plan`, `quote_workflow_plan`, `run_workflow_plan`, `send_feedback`,
 `describe_tool`. An account offered the tools for making a film, an ad or a
-faceless cut yourself sees those as well, up to 93 tools in all. A tool missing
+faceless cut yourself sees those as well, up to 96 tools in all. A tool missing
 from this list means the client keeps an old copy of the list (section 0, step 1). Then call `get_account` (free) and read its outcome as in
 section 0, step 5.
 
@@ -314,6 +314,14 @@ quote_ugc  →  read source / resolved_aspect_ratio / warnings  →  make_ugc  �
 Every paid tool has a free quote that reserves nothing. Show the user the
 credits and start the paid call only after they agree. Take prices from the
 quote or `list_prices`, never from memory or this page: they change.
+
+Before the user has a key, you can still price a faceless video, an image or a
+clip over REST: send the body of `quote_faceless`, `quote_image` or `quote_video`
+to `POST /v1/public/skills/make_faceless/quote`, `/v1/public/skills/generate_image/quote`
+or `/v1/public/skills/generate_video/quote` with no Authorization header. The
+answer is for a new account; quote again with the key before any run. To price
+an ad made of clips, price its pictures and clips there and take the voice and
+the edit from the public price list (`GET /v1/public/prices`).
 
 | What | Free quote | Paid call | Poll with | The result |
 |---|---|---|---|---|

@@ -1,7 +1,7 @@
 ---
 name: tech-content-review-panel
 description: Reads a finished tech/AI/industry long-form article from several optional reader perspectives and returns observations for the author to adjudicate. Use when the author wants a few more pairs of eyes on a complete draft. Factual and originality verification is the only hard check; perspective findings are feedback, not verdicts, and are not written into standing rules.
-version: "1.3.1"
+version: "1.3.2"
 agent_created: true
 read_when:
   - "多视角阅读 / 换几个人读一遍 / 读稿反馈"
@@ -138,6 +138,7 @@ A single article's feedback fixes that article. It does not create a standing ru
 | A revision introduces a factual error | Catch it in the targeted reread |
 | Perspectives disagree | Record the disagreement; author adjudicates |
 | Feedback asks for a different article | Decline or park with a reason |
+| External search authorization is declined and originality cannot be checked | Report originality as unverified locally, keep the fact check as the only gate, and do not run a second perspective round to compensate |
 
 ## Output Format
 

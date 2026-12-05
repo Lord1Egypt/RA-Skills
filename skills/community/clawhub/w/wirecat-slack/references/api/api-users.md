@@ -2,6 +2,19 @@
 
 # Slack API: users
 
+## Contents
+
+- `conversations`
+- `get-presence`
+- `identity`
+- `info`
+- `list`
+- `lookup-by-email`
+- `profile-get`
+- `profile-set`
+- `set-active`
+- `set-presence`
+
 ## `slk api users conversations [options]`
 
 - What: users\_conversations — read (GET /users.conversations)

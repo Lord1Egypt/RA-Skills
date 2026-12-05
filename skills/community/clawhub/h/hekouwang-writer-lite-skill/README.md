@@ -2,7 +2,7 @@
 
 把话说清楚的中文写作质控 Skill：文档写作、修订、只检查不改写与去 AI 味。包含 4 个纯 Python 标准库检查器和 8 份写作参考，许可是 MIT-0。
 
-专业版 `hekouwang-writer-skill` 另提供数字对账、证据纪律、出处卡、修订对账、长文写作和 8 套场景包；按次体检是独立的远端服务，三者不要混装或混用版本号。
+专业版 `hekouwang-writer-skill` 另提供数字对账、证据纪律、出处卡、修订对账、长文写作和 8 套场景模板包；按次体检是独立的远端服务，三者不要混装或混用版本号。
 
 ## 安装
 
@@ -43,7 +43,7 @@ cat 文档.md | python3 <skill>/scripts/doc_lint.py --json
 ## 三条铁律
 
 1. **出处**：政策、数字、专名要有来源；查不到就标「暂无出处，建议核实」。
-2. **模态**：「可能、约、待核实」原样保留，不把不确定改成确定。
+2. **不确定性措辞**：「可能、约、待核实」原样保留，不把不确定改成确定。
 3. **修订**：只调表达和结构，保留事实与意图；改动可列出、可回退。
 
 完整路由和交付规则见 [`SKILL.md`](SKILL.md)，可跟跑案例见 [`examples/README.md`](examples/README.md)。
@@ -59,8 +59,8 @@ cat 文档.md | python3 <skill>/scripts/doc_lint.py --json
 ## 其他产品
 
 - [产品页与案例](https://huiyonghkw.github.io/hekouwang-writer-lite-skill/)
-- 专业版：支付宝 SkillPay，11 个脚本、21 份参考、8 套场景包。
-- 按次体检：腾讯 SkillHub，文档模式检查长句、锯末词、数字对账和待核实标记，文章模式另查结构节奏；只检查不改写。
+- 专业版：支付宝 SkillPay，11 个脚本、21 份参考、8 套场景模板包。
+- 按次体检：腾讯 SkillHub，文档模式检查长句、空话与套话、数字对账和待核实标记，文章模式另查结构节奏；只检查不改写。
 
 ## 维护与变更
 
@@ -73,9 +73,9 @@ cat 文档.md | python3 <skill>/scripts/doc_lint.py --json
 本技能的规则组织、案例和检查脚本为原创实现或重写。以下来源用于说明方法出处：
 
 - **kunlun-doc-write / doc-write**（昆仑增长）：WRITE 流程、每节核心句、边界声明。
-- **universal-writer**：出处铁律、修订模式、进度卡、风险告知格式。
-- **asd-ste100**（GitHub: danyuchn/asd-ste100-skill）：句法纪律、模态保留、一词一义。
-- **chenlin-credible-translate**（真笔翻译）：五轴心、禁止层 P1-P3、G1-G5、机械检查思路。
+- **universal-writer**：出处铁律、修订模式、交付状态表、风险告知格式。
+- **asd-ste100**（GitHub: danyuchn/asd-ste100-skill）：句法纪律、保留不确定性措辞、一词一义。
+- **chenlin-credible-translate**（真笔翻译）：交付前五项检查、禁止层 P1-P3、G1-G5、机械检查思路。
 - **dev-god**、**dev-expert**、**parenting-expert**、**tencent-docs**、**self-improving-agent**（SkillHub）：证据三分、三档机制、边界声明、场景路由、learnings 台账。
 - **zh-humanizer**、**khazix-writer**、**李诞写作心法**、**说人话**、**Humanizer-zh / qu-ai-wei**：文章模式与去 AI 味参考。
 - **ASD-STE100 Issue 9**（2025-01）：受控语言标准本身。

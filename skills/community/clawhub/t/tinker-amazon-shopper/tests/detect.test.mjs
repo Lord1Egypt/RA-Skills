@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { classifyResponse } from "../scripts/detect.mjs";
 
 test("HTTP 503 → rate-limit", () => {
@@ -42,8 +42,10 @@ test("HTTP 200 with short body → suspicious-small-body", () => {
 });
 
 test("HTTP 200 with real amazon.es title → OK", () => {
-  const body = `<html><head><title>Amazon.es : ph minus</title></head><body>` +
-    "x".repeat(6000) + `</body></html>`;
+  const body =
+    `<html><head><title>Amazon.es : ph minus</title></head><body>` +
+    "x".repeat(6000) +
+    `</body></html>`;
   const r = classifyResponse({ status: 200, body });
   assert.equal(r.outcome, "OK");
 });

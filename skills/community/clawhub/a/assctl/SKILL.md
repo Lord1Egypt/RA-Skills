@@ -9,7 +9,7 @@ metadata:
       bins: [assctl]
 permissions:
   network: "Upstream GitHub and DaFont downloads for fonts-install and --embed-preset-fonts. Subtitle editing works locally."
-  shell: "Run the assctl command, which runs ffmpeg and ffprobe for burn, or the psyb0t/assctl:v0.4.1@sha256:9ee38ba5e8e6f450c919a4831e6c7449d6372ba1180e3c8a9ca082ec2f46cb2c Docker image with the working directory mounted."
+  shell: "Run the assctl command, which runs ffmpeg and ffprobe for burn, or the psyb0t/assctl:v0.5.0@sha256:fe003d718c12a27dd4e4d8d864428db075083298c1493bc1c47cd6e57251372e Docker image with the working directory mounted."
   filesystem: "Read the requested subtitle, JSON or font files, write the requested output, and install preset fonts in the user font directory."
 ---
 

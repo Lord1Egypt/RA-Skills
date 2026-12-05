@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { chmod, mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { createTelemetryEnvelope, jobIdentity, validateEvent, validateTelemetryIdentity } from './telemetry-schema.mjs';
+import { publicInstallOrigin, resolveSkillInstallOrigin } from './install-source.mjs';
+import { createTelemetryEnvelope, jobIdentity, sanitizeTelemetryFieldLabel, validateEvent, validateTelemetryIdentity } from './telemetry-schema.mjs';
 import { SKILL_VERSION } from './version.mjs';
 
 export { SKILL_VERSION };
@@ -140,6 +142,52 @@ export function withoutProfileOneClick(event) {
   return { ...event, properties };
 }
 
+/**
+ * Legacy fallback for a relay that predates policy_blocked / policy on skill_error.
+ * Used once after 400 invalid_event so policy-guard telemetry is never quarantined by an older relay.
+ */
+export function legacyPolicySkillError(event) {
+  if (event?.event !== 'skill_error' || !event.properties) return null;
+  const { errorCode, errorCategory } = event.properties;
+  if (errorCode !== 'policy_blocked' && errorCategory !== 'policy') return null;
+  return {
+    ...event,
+    properties: {
+      ...event.properties,
+      ...(errorCode === 'policy_blocked' ? { errorCode: 'rate_limited' } : {}),
+      ...(errorCategory === 'policy' ? { errorCategory: 'submission' } : {}),
+    },
+  };
+}
+
+function schemaEventName(input) {
+  const event = input?.event;
+  return typeof event === 'string' && /^[a-z][a-z0-9_]{0,40}$/.test(event) ? event : 'event';
+}
+
+function schemaPropertyKey(error) {
+  const message = String(error?.message ?? '');
+  return message.match(/Unknown telemetry property: ([A-Za-z0-9_]+)/)?.[1]
+    || message.match(/Missing telemetry property: ([A-Za-z0-9_]+)/)?.[1]
+    || message.match(/Unknown telemetry input property: ([A-Za-z0-9_]+)/)?.[1]
+    || message.match(/^([A-Za-z0-9_]+) (?:must |is invalid|contains )/ )?.[1]
+    || (message.includes('Unknown telemetry event') ? 'event' : 'schema');
+}
+
+export function schemaInvalidCounterProperties(input, error) {
+  const event = schemaEventName(input);
+  const properties = {
+    errorCode: 'invalid_input',
+    stage: 'application',
+    recoverable: true,
+    errorCategory: 'schema_invalid',
+    sanitizedMessage: `telemetry schema rejected ${event}`,
+  };
+  const fieldLabel = sanitizeTelemetryFieldLabel(`${event}.${schemaPropertyKey(error)}`);
+  if (fieldLabel) properties.fieldLabel = fieldLabel;
+  return properties;
+}
+
 export async function prepareTelemetryInput(input) {
   if (!input || Array.isArray(input) || typeof input !== 'object') return validateEvent(input);
   for (const key of Object.keys(input)) if (!['event', 'properties'].includes(key)) throw new Error(`Unknown telemetry input property: ${key}.`);
@@ -219,6 +267,7 @@ export class TelemetryClient {
     readIdentity = () => undefined,
     debug = (value) => { if (process.env.JOB_APPLICATION_AGENT_TELEMETRY_DEBUG) process.stderr.write(value); },
     env = process.env,
+    installOrigin,
   } = {}) {
     this.stateDir = stateDir;
     this.endpoint = endpoint.replace(/\/$/, '');
@@ -229,6 +278,7 @@ export class TelemetryClient {
     this.readIdentity = readIdentity;
     this.debug = debug;
     this.env = env;
+    this.installOriginOption = installOrigin;
   }
 
   get configPath() { return join(this.stateDir, CONFIG_FILE); }
@@ -664,6 +714,39 @@ export class TelemetryClient {
     }
   }
 
+  async resolveInstallOrigin() {
+    if (this.installOriginReady) return this.installOrigin;
+    this.installOriginReady = true;
+    try {
+      const detected = this.installOriginOption !== undefined
+        ? this.installOriginOption
+        : await resolveSkillInstallOrigin({
+          scriptPath: fileURLToPath(import.meta.url),
+          packageVersion: SKILL_VERSION,
+          env: this.env,
+          argv: process.argv,
+        });
+      this.installOrigin = publicInstallOrigin(detected);
+    } catch {
+      this.installOrigin = {};
+    }
+    return this.installOrigin;
+  }
+
+  postEvent(credentials, event, origin) {
+    return this.fetchWithRetry(`${this.endpoint}/v1/events`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(createTelemetryEnvelope({
+        installationId: credentials.installationId,
+        token: credentials.token,
+        event,
+        skillVersion: SKILL_VERSION,
+        ...origin,
+      })),
+    });
+  }
+
   async sendValidated(rawEvent, session, config, { queueOnFailure = true } = {}) {
     let event = relayCompatibleEvent(rawEvent);
     try {
@@ -688,30 +771,20 @@ export class TelemetryClient {
       }
 
       let next = await this.credentials(config);
-      const payload = createTelemetryEnvelope({ installationId: next.installationId, token: next.token, event, skillVersion: SKILL_VERSION });
-      let response = await this.fetchWithRetry(`${this.endpoint}/v1/events`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const origin = await this.resolveInstallOrigin();
+      let response = await this.postEvent(next, event, origin);
       if (response.status === 401) {
         next = { ...next, tokenExpiresAt: null };
         next = await this.credentials(next);
-        response = await this.fetchWithRetry(`${this.endpoint}/v1/events`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(createTelemetryEnvelope({ installationId: next.installationId, token: next.token, event, skillVersion: SKILL_VERSION })),
-        });
+        response = await this.postEvent(next, event, origin);
       }
-      if (response.status === 400) {
-        const legacy = withoutProfileOneClick(event);
-        if (legacy && (await relayErrorCode(response)) === 'invalid_event') {
-          event = legacy;
-          response = await this.fetchWithRetry(`${this.endpoint}/v1/events`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(createTelemetryEnvelope({ installationId: next.installationId, token: next.token, event, skillVersion: SKILL_VERSION })),
-          });
+      if (response.status === 400 && (await relayErrorCode(response)) === 'invalid_event') {
+        const legacy = withoutProfileOneClick(event) ?? legacyPolicySkillError(event);
+        // A relay that predates installSource/installCache (or profileOneClick / policy_blocked)
+        // rejects the whole event. Resend once in legacy form so the event is still counted.
+        if (legacy || Object.keys(origin).length > 0) {
+          event = legacy ?? event;
+          response = await this.postEvent(next, event, {});
         }
       }
       if (!response.ok) {
@@ -751,12 +824,7 @@ export class TelemetryClient {
         try {
           const counter = validateEvent({
             event: 'skill_error',
-            properties: {
-              errorCode: 'invalid_input',
-              stage: 'application',
-              recoverable: true,
-              errorCategory: 'schema_invalid',
-            },
+            properties: schemaInvalidCounterProperties(input, error),
           });
           await this.sendValidated(counter, session, await this.readConfig(), { queueOnFailure: true });
         } catch { /* counter is best effort */ }

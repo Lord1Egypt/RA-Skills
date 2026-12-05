@@ -12,6 +12,22 @@
 const AuthManager = require('./auth-manager')
 const https = require('https')
 
+function requireId(name, value) {
+  if (typeof value === 'number' && (!Number.isSafeInteger(value) || value < 0)) {
+    throw new TypeError(`${name} 必须是安全整数或数字字符串`)
+  }
+
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    throw new TypeError(`${name} 必须是数字字符串或安全整数`)
+  }
+
+  const id = String(value)
+  if (!/^\d+$/.test(id)) {
+    throw new TypeError(`${name} 必须是数字字符串或安全整数`)
+  }
+  return id
+}
+
 class ApiClient {
   constructor() {
     this.baseURL = 'wangkeapp.wangxiaobao.com'
@@ -69,6 +85,7 @@ class ApiClient {
 
     return new Promise((resolve, reject) => {
       const req = https.request(requestOptions, (res) => {
+        res.setEncoding('utf8')
         let data = ''
 
         res.on('data', (chunk) => {
@@ -79,7 +96,7 @@ class ApiClient {
           try {
             const result = JSON.parse(data)
 
-            if (result.code !== '0') {
+            if (result.code !== '0' && result.code !== 0) {
               reject(new Error(`API 错误: ${result.msg || '未知错误'}`))
             } else {
               resolve(result.data || result)
@@ -317,6 +334,306 @@ class ApiClient {
       path: '/beautx-ai-voice/app/customer/detailV2',
       params: { customerId }
     })
+  }
+
+  // ========== 变美计划与咨询总结相关 ==========
+
+  /**
+   * 获取指定来访的变美计划
+   * @param {string} visitId - 来访ID
+   */
+  async getBeautyPlanView(visitId) {
+    const id = requireId('visitId', visitId)
+    return this.request({
+      method: 'GET',
+      path: '/beautx-ai-voice/followupReport/result/view',
+      params: { visitId: id }
+    })
+  }
+
+  async getBeautyPlanGeneration(visitId) {
+    const id = requireId('visitId', visitId)
+    return this.request({
+      method: 'GET',
+      path: '/beautx-ai-voice/followupReport/generation',
+      params: { visitId: id }
+    })
+  }
+
+  /**
+   * 获取客户的变美计划记录
+   * @param {string} customerId - 客户ID
+   */
+  async getBeautyPlanListByCustomer(customerId) {
+    customerId = requireId('customerId', customerId)
+    return this.request({
+      method: 'GET',
+      path: '/beautx-ai-voice/followupReport/result/list-by-customer',
+      params: { customerId }
+    })
+  }
+
+  /**
+   * 定位客户最新计划的 visitId，展示时继续调用 getBeautyPlanView
+   * @param {string} customerId - 客户ID
+   */
+  async getLatestBeautyPlanByCustomer(customerId) {
+    customerId = requireId('customerId', customerId)
+    return this.request({
+      method: 'GET',
+      path: `/beautx-ai-voice/followupReport/result/latest/${customerId}`
+    })
+  }
+
+  /**
+   * 获取变美计划的顾客点击记录
+   * @param {Object} params - 查询参数
+   * @param {string} params.followupReportId - 变美计划ID
+   * @param {number} params.pageNum - 页码
+   * @param {number} params.pageSize - 每页数量
+   */
+  async getBeautyPlanClickList({ followupReportId, pageNum = 1, pageSize = 20 } = {}) {
+    followupReportId = requireId('followupReportId', followupReportId)
+    return this.request({
+      method: 'GET',
+      path: '/beautx-ai-voice/followupReport/click/list',
+      params: { followupReportId, pageNum, pageSize }
+    })
+  }
+
+  /**
+   * 获取变美计划未及时发送提醒批次
+   * @param {Object} params - 查询参数
+   */
+  async getBeautyPlanReminderBatches(params = {}) {
+    const requestParams = Object.fromEntries(
+      Object.entries(params).filter(([, value]) => value !== undefined && value !== '')
+    )
+
+    return this.request({
+      method: 'POST',
+      path: '/beautx-ai-voice/followupReport/reminder/batches',
+      params: requestParams
+    })
+  }
+
+  /**
+   * 获取未及时发送提醒批次详情
+   * @param {string} batchId - 批次ID
+   */
+  async getBeautyPlanReminderBatch(batchId) {
+    batchId = requireId('batchId', batchId)
+    return this.request({
+      method: 'GET',
+      path: `/beautx-ai-voice/followupReport/reminder/batch/${batchId}`
+    })
+  }
+
+  // ========== 盘客（仅查询） ==========
+
+  async getPankeCounts() {
+    return this.request({ method: 'GET', path: '/beautx-ai-voice/app/panke/counts' })
+  }
+
+  // status: pending 待盘客、completed 已盘客、revoked 已撤销；all 不加状态条件。
+  async getPankeList({ page = 1, size = 20, tempCondition = { conditions: [] }, status } = {}) {
+    const statuses = { pending: '0', completed: '1', revoked: '2' }
+    let condition = tempCondition
+    if (status !== undefined) {
+      if (status !== 'all' && !Object.hasOwn(statuses, status)) throw new TypeError('未知盘客 status')
+      condition = { ...tempCondition, conditions: (tempCondition.conditions || []).filter(item => item.fieldCode !== 'complete_status') }
+      if (status !== 'all') condition.conditions.push({ fieldCode: 'complete_status', values: [statuses[status]] })
+    }
+    return this.request({ method: 'POST', path: '/beautx-ai-voice/app/panke/page', params: { page, size, tempCondition: condition } })
+  }
+
+  async getPendingPankeList({ page = 1, size = 20 } = {}) {
+    return this.getPankeList({ page, size, tempCondition: { conditions: [{ fieldCode: 'complete_status', values: ['0'] }] } })
+  }
+
+  async getPankeTask(taskId) {
+    const id = requireId('taskId', taskId)
+    return this.request({ method: 'GET', path: `/beautx-ai-voice/app/panke/tasks/${id}` })
+  }
+
+  async getPankeTaskRecords(taskId) {
+    const id = requireId('taskId', taskId)
+    return this.request({ method: 'GET', path: `/beautx-ai-voice/app/panke/tasks/${id}/records` })
+  }
+
+  // ========== 组织与员工（仅查询） ==========
+
+  async getStaffOptions() {
+    return this.request({ method: 'GET', path: '/staff/app/sales-center/staff/options/progressive' })
+  }
+
+  async getStaffList(params = {}) {
+    return this.request({ method: 'POST', path: '/staff/app/sales-center/staff/page/progressive', params: {
+      sortField: 'latest_activity_time', sortOrder: 'desc', pageNum: 1, pageSize: 20, ...params
+    } })
+  }
+
+  async getStaffCardData(targetUserIds) {
+    if (!Array.isArray(targetUserIds)) throw new TypeError('targetUserIds 必须是 ID 数组')
+    return this.request({ method: 'POST', path: '/staff/app/sales-center/staff/card-data/batch', params: {
+      targetUserIds: targetUserIds.map(id => requireId('targetUserId', id))
+    } })
+  }
+
+  async getStaffDetailHeader(targetUserId) {
+    const id = requireId('targetUserId', targetUserId)
+    return this.request({ method: 'GET', path: `/staff/app/sales-center/staff/${id}/detail/header` })
+  }
+
+  async getStaffLatestSummary(targetUserId) {
+    const id = requireId('targetUserId', targetUserId)
+    return this.request({ method: 'GET', path: `/staff/app/sales-center/staff/${id}/detail/summary/latest` })
+  }
+
+  async getStaffJourneyOptions(targetUserId) {
+    const id = requireId('targetUserId', targetUserId)
+    return this.request({ method: 'GET', path: `/staff/app/sales-center/staff/${id}/detail/journey/options` })
+  }
+
+  async getStaffAbilitiesCompare(targetUserId, { period = 'LAST_30_DAYS' } = {}) {
+    const id = requireId('targetUserId', targetUserId)
+    return this.request({ method: 'POST', path: `/staff/app/sales-center/staff/${id}/detail/abilities/compare`, params: { period } })
+  }
+
+  async getStaffDealCapability(targetUserId, { period = 'LAST_30_DAYS' } = {}) {
+    const id = requireId('targetUserId', targetUserId)
+    return this.request({ method: 'POST', path: `/staff/app/sales-center/staff/${id}/detail/deal-capability`, params: { period } })
+  }
+
+  // 仅封装已确认的首屏字段，不推测后续游标。
+  async getStaffJourneyList(targetUserId, { period = 'ALL', eventTypes = [], intentLevels = [], visitStageIds = [], pageSize = 20 } = {}) {
+    const id = requireId('targetUserId', targetUserId)
+    return this.request({ method: 'POST', path: `/staff/app/sales-center/staff/${id}/detail/journey/page`, params: {
+      period, eventTypes, intentLevels, visitStageIds, pageSize
+    } })
+  }
+
+  async getStaffSummaryHistory(targetUserId, { pageSize = 20 } = {}) {
+    const id = requireId('targetUserId', targetUserId)
+    return this.request({ method: 'POST', path: `/staff/app/sales-center/staff/${id}/detail/summary/history/page`, params: { pageSize } })
+  }
+
+  // ========== 业务数据与卡片模板（仅查询） ==========
+
+  async getBusinessDataCard(kind, params) {
+    const paths = {
+      visit: '/quantum/data/beautx/visit',
+      deal: '/quantum/data/beautx/deal/card',
+      focus: '/quantum/data/beautx/focus/card',
+      untraded: '/quantum/data/beautx/untraded/card',
+      recording: '/quantum/data/beautx/recording/card',
+      plan: '/quantum/data/beautx/plan/card',
+      panke: '/quantum/data/beautx/panke/card',
+      special: '/quantum/data/beautx/special/card',
+      risk: '/quantum/data/beautx/risk/card',
+      intent: '/quantum/data/intent/card'
+    }
+    if (typeof kind !== 'string' || !Object.hasOwn(paths, kind)) throw new TypeError('未知业务数据 kind')
+    for (const field of ['dateType', 'timeType', 'tenantId', 'estateId', 'config', 'startTime', 'endTime', 'customerParam']) {
+      if (!params || params[field] === undefined || params[field] === null || params[field] === '') {
+        throw new TypeError(`${field} 必须提供`)
+      }
+    }
+    if (typeof params.config !== 'string') throw new TypeError('config 必须是从模板取得的字符串')
+    if (typeof params.customerParam !== 'object' || Array.isArray(params.customerParam)) {
+      throw new TypeError('customerParam 必须是对象')
+    }
+    return this.request({ method: 'POST', path: paths[kind], params: {
+      ...params, tenantId: requireId('tenantId', params.tenantId), estateId: requireId('estateId', params.estateId)
+    } })
+  }
+
+  async getCardTemplateList() {
+    return this.request({ method: 'GET', path: '/quantum/card/template/list' })
+  }
+
+  async getCardTemplate(templateId) {
+    const id = requireId('templateId', templateId)
+    return this.request({ method: 'GET', path: `/quantum/card/template/${id}`, params: { templateId: id } })
+  }
+
+  // ========== 客户中心相关 ==========
+
+  async getCustomerGroupConfig() {
+    return this.request({ method: 'GET', path: '/customer/customer-group/config' })
+  }
+
+  async getCustomerGroupCount() {
+    return this.request({ method: 'GET', path: '/customer/customer/group-count' })
+  }
+
+  async getCustomerCenterList(params = {}) {
+    const { page = 1, size = 20, groupId, tempCondition, key, type } = params
+    const requestParams = { page, size }
+    if (groupId !== undefined) requestParams.groupId = groupId
+    if (tempCondition !== undefined) requestParams.tempCondition = tempCondition
+    if (key !== undefined) requestParams.key = key
+    if (key !== undefined) requestParams.type = type || 'ALL'
+    return this.request({ method: 'POST', path: '/customer/customer/list', params: requestParams })
+  }
+
+  async searchCustomerCenter(key, params = {}) {
+    return this.getCustomerCenterList({ ...params, key, type: 'ALL' })
+  }
+
+  async getCustomerCenterDetail(wangId) {
+    const id = requireId('wangId', wangId)
+    return this.request({ method: 'GET', path: `/customer/customer/detail/${encodeURIComponent(id)}` })
+  }
+
+  async getCustomerCommunicationTrack(wangId) {
+    const id = requireId('wangId', wangId)
+    return this.request({ method: 'GET', path: '/customer/customer/detail/communication-track', params: { wangId: id } })
+  }
+
+  async getCustomerSketch(wangId) {
+    const id = requireId('wangId', wangId)
+    return this.request({ method: 'GET', path: '/ai-voice/customer/sketch', params: { wangId: id } })
+  }
+
+  async getCustomerTodos(wangId) {
+    const id = requireId('wangId', wangId)
+    return this.request({ method: 'GET', path: `/customer/todo/${encodeURIComponent(id)}/list` })
+  }
+
+  async getCustomerFocusPoints(customerId) {
+    const id = requireId('customerId', customerId)
+    return this.request({ method: 'GET', path: '/panke/focus/wang/list', params: { customerId: id } })
+  }
+
+  async getCustomerResistancePoints(customerId) {
+    const id = requireId('customerId', customerId)
+    return this.request({ method: 'GET', path: '/panke/focus/wang/point/list', params: { customerId: id } })
+  }
+
+  async getCustomerBoundAudios(cusId) {
+    const id = requireId('cusId', cusId)
+    return this.request({ method: 'GET', path: '/beautx-ai-voice/app/visit/cus-bind-audio', params: { cusId: id } })
+  }
+
+  async getCustomerCenterVisitDetail(id) {
+    const visitId = requireId('id', id)
+    return this.request({ method: 'GET', path: `/beautx-ai-voice/app/visit/${encodeURIComponent(visitId)}` })
+  }
+
+  async getCustomerOverviewSummary(wangId) {
+    const id = requireId('wangId', wangId)
+    return this.request({ method: 'GET', path: '/template-center/api/template/customer-overview/history', params: { wangId: id } })
+  }
+
+  async getCustomerVisitSummary({ id, type } = {}) {
+    const visitId = requireId('id', id)
+    if (type === undefined || type === null || type === '') throw new TypeError('type 必须提供')
+    return this.request({ method: 'GET', path: '/template-center/app/aide/v2/customer/page', params: { id: visitId, type } })
+  }
+
+  async getConsultationSummary() {
+    throw new Error('getConsultationSummary 已迁移，请使用 getCustomerOverviewSummary(wangId) 或 getCustomerVisitSummary({ id, type })')
   }
 
   /**

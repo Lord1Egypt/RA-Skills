@@ -129,6 +129,13 @@ _KNOWN_DATA_FIELDS = [
   "records_identified", "records_excluded", "reports_excluded", "lang",
   "log_rank", "risk_table",
   "events_t", "n_t", "events_c", "n_c", "est_measure", "show_labels",
+  # v8.1.7：补注册 flow 语义流程图顶层合法键，消除 15 套 flow 模板的假近邻警告
+  "nodes", "edges", "direction", "columns", "groups", "blocks",
+  "lane_palette", "font_size", "annotations", "hops",
+  # v8.2.0：补注册 lollipop 棒棒糖图顶层合法键（消除 22-enrichment-lollipop 假警告）
+  "values", "sizes", "base", "horizontal", "sort", "show_values", "ref_lines",
+  # v8.2.1：补注册 volcano 自定义高亮靶基因字段
+  "highlight_genes",
 ]
 
 

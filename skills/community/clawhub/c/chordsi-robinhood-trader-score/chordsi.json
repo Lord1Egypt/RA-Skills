@@ -1,0 +1,41 @@
+{
+ "order": 64,
+ "name": "Robinhood Chain Trader Score",
+ "category": "wallets",
+ "summary": "A scorecard of one Robinhood Chain wallet: PnL, win rate, best tokens, bot signs and its rank today.",
+ "icon": "M3.5 16a8.5 8.5 0 0 1 17 0 M12 16l4-5 M3.5 16H6 M18 16h2.5",
+ "tile": "#EAE8F5",
+ "ink": "#0C0E0B",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/portfolio/{wallet}/pnl",
+  "GET /v1/security/address/robinhood/{address}",
+  "GET /v1/rh/traders",
+  "GET /v1/rh/token/{address}/pnl"
+ ],
+ "also": [
+  "robinhood-top-traders",
+  "robinhood-winning-tokens",
+  "wallet-pnl"
+ ],
+ "keywords": [
+  "robinhood",
+  "robinhood chain",
+  "rh",
+  "stock tokens",
+  "memes",
+  "wallet",
+  "trader",
+  "score",
+  "pnl",
+  "win rate",
+  "bot",
+  "trust",
+  "rank",
+  "leaderboard"
+ ],
+ "example": {
+  "ask": "Is this Robinhood Chain wallet a good trader?",
+  "run": "python3 scripts/robinhood_trader_score.py 0xe9e5378318bed3599766f8784bf4cbbe3e04b860"
+ }
+}

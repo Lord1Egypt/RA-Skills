@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "name": "workspace-retention-audit",
+  "version": "1.0.0",
+  "release": "1.0.0",
+  "license": "MIT-0",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "bytes": 6574,
+      "sha256": "08a782f6fd8653730366bc0dfdeebae2e8ba5b62cb8249e98182b490d47af4e0"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6270,
+      "sha256": "e9d8959dd21c46bf5d6a2676a5ec2a317170df86040c4ce3d0e96088f1867b37"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 937,
+      "sha256": "5bca76248fc1b9ab8f4053db3d4125852c93db44fe71a5363eb4695751b691e6"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 1187,
+      "sha256": "25c00e4554ce6dc8b4fda75ec2bc692782070e880acfe794054edfbfb6e89754"
+    },
+    {
+      "path": "RELEASE-CHECKLIST.md",
+      "bytes": 3157,
+      "sha256": "b6e1cfea8813c7c2b1666fb6439465ab9685492cbbc645120c8f4ad7baee1eb4"
+    },
+    {
+      "path": "references/safety.md",
+      "bytes": 4266,
+      "sha256": "03c5a4797c538170e24ac4ef94e02fc5fa3f1b1b35abc01957de0f4a5fea5ffc"
+    },
+    {
+      "path": "references/report-contract.md",
+      "bytes": 2276,
+      "sha256": "079159aa6408c4462b9ed685bf78ae22b5655b76dd23a63d31405e8b8cff5bb2"
+    },
+    {
+      "path": "references/migration.md",
+      "bytes": 2305,
+      "sha256": "fc868a09079abe1db8944117f29851f2051322d5e5cde1b0883086ab6d8a3351"
+    },
+    {
+      "path": "examples/REPORT.md",
+      "bytes": 2247,
+      "sha256": "e65c4bbf8aa4aa61d58f9df24859860f62f66e15cc20f0f0ae24b7c76cda544b"
+    },
+    {
+      "path": "scripts/workspace_inventory.py",
+      "bytes": 17602,
+      "sha256": "92bcaf7f8f746d1243c134a2e6cb1d744ac1dfbbe35d024631989c15326d8795"
+    },
+    {
+      "path": "tests/test_inventory.py",
+      "bytes": 27034,
+      "sha256": "6b7691002c311cf5c8726cff2c81d9b1bb972929cb4a26670b8695534b7406f6"
+    },
+    {
+      "path": "references/api-contract.md",
+      "bytes": 10526,
+      "sha256": "33e73483629067822093c5cc96c1526c4341b65573d4d28181929c6cea8cb323"
+    },
+    {
+      "path": "report-schema.json",
+      "bytes": 14145,
+      "sha256": "5813b7099f40252ccec2fe63c1033c2395c227d87c27b1356e2de0686539f423"
+    },
+    {
+      "path": "tests/test_v1_contract.py",
+      "bytes": 28840,
+      "sha256": "effa5fc7c76d5a83f7b45a49b3327d81398d7351dec86790916cba1f65e79772"
+    }
+  ],
+  "manifest_scope": "Skill package files except this manifest; repository-only CI is listed separately and excluded by ClawHub dot-path policy. No private history or runtime reports.",
+  "execution_scope": "read-only inventory and planning; no cleanup executor",
+  "repository_only_files": [
+    {
+      "path": ".github/workflows/tests.yml",
+      "bytes": 830,
+      "sha256": "54b289d5941378bca0fc7593c872152cc02b9db6bc4eabf2130b2e94ee2fca69"
+    }
+  ]
+}

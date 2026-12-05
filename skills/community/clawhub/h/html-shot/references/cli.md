@@ -53,7 +53,7 @@ viewport; this is not content-aware auto-cropping.
 | `--channel` | chrome/msedge, including -beta/-dev variants |
 | `--executable` | Existing browser binary; alternative to channel/download |
 | `--offline` | Local input only; refuse every request (incl. WebSocket, iframe, worker, popup) not sent to the render's own server |
-| `--allow-missing` | Opt in to exit 0 despite subresource/runtime warnings |
+| `--allow-missing` | Accept incomplete captures at the requested output path with exit code 0 |
 | `--help`, `--version` | Standalone CLI commands; no dependencies/browser needed |
 
 The pixel budget applies to intermediate render dimensions as well as output, with an
@@ -99,16 +99,21 @@ A rounded badge should have non-opaque pixels; an apple-touch icon must be fully
 ## Readiness and failures
 
 Wait for page load, then network-idle for at most 10s, fonts, an optional visible marker, and
-extra wait. The capture deadline also bounds waiting for fonts. Service workers are blocked.
+extra wait. Browser launch, navigation, readiness checks, and capture share the
+`--timeout` budget. Service workers are blocked.
 Finish finite animations and cancel infinite animations before measurement and capture; this
 is a static capture policy, not timeline/frame capture. JS timers, canvas, videos, random data,
 and remote content are not guaranteed deterministic. Lazy below-fold images are not force-loaded;
 provide a readiness marker after the source has made required content available.
 
 Main-document HTTP errors are fatal. HTTP subresource errors, failed requests, broken decoded
-images and uncaught page JS errors print notes; an image may still be written for inspection
-but exits nonzero unless `--allow-missing` was explicitly selected. The browser's own missing
-`/favicon.ico` tab-icon request is ignored. Network-idle warnings do not alone make the run fail.
+images and uncaught page JS errors print notes and exit nonzero. If a capture is available,
+the CLI reports the diagnostic image path. It uses the requested path when it is free
+and the filesystem supports atomic creation by hard link. Otherwise it writes a unique
+`*.incomplete-*.png` sibling (or the corresponding JPEG or WebP extension). Pass
+`--allow-missing` to accept the incomplete capture at the requested path with exit code 0.
+The browser's own missing `/favicon.ico` tab-icon request is ignored. Network-idle warnings
+do not alone make the run fail.
 
 The renderer deliberately uses no Playwright request interception: with interception on,
 Playwright aborts every URL ending in `/favicon.ico`, so an `<img src="favicon.ico">` would
@@ -116,15 +121,15 @@ vanish. Such images render normally, and a missing or undecodable one is reporte
 other image. Playwright emits no network events for those URLs, so the broken-image check is
 what catches them; a missing `favicon.ico` used only as a CSS background is not detected.
 
-A temporary image is encoded beside the target and renamed only on successful encoding.
+A temporary image is encoded beside the target and published only after successful encoding.
 Expected failures close Chromium and the local server. Do not expect guaranteed cleanup after
-SIGKILL, a machine crash, or an OS/filesystem failure. Existing targets are replaced.
+SIGKILL, a machine crash, or an OS/filesystem failure.
 
 ## Examples
 
 ```bash
-node "$SKILL_DIR/render.mjs" card.html og.png --width 1200 --height 630
-node "$SKILL_DIR/render.mjs" card.html og@2x.png --dpr 2 --offline
+node "$SKILL_DIR/render.mjs" card.html preview.png --width 1280 --height 640
+node "$SKILL_DIR/render.mjs" card.html preview@2x.png --dpr 2 --offline
 node "$SKILL_DIR/render.mjs" chart.html chart.png --selector "#chart" --wait-for "[data-ready]"
 node "$SKILL_DIR/render.mjs" logo.svg logo.png --width 1024 --transparent
 node "$SKILL_DIR/render.mjs" sheet.html mark.png --selector "#mark" --transparent \

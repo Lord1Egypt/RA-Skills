@@ -1,6 +1,6 @@
 ---
 name: lode-integration-check
-description: 'Verified, source-linked facts about how two software products work together, from Lode (trylode.io). Use before recommending, comparing, connecting or installing an app or integration on Xero, QuickBooks Online, HubSpot, Shopify, Stripe, Supabase, Vercel, Netlify, n8n, Lovable, Replit, Linear, GitHub, LangChain, Cursor or Cloudflare, for example "connect Shopify to Xero", "which Xero app syncs purchase orders", "add auth to my Supabase project", "use Clerk with Supabase", "vercel integration add" or "sync Stripe payouts to QuickBooks", or adding a database, Postgres, Redis, auth, email or other service to a Vercel, Netlify or Supabase project through its marketplace. Answers what syncs and in which direction, price, the platform plan needed, regions, known limitations and who built the integration, each with its source and date. Also checks whether apps already connected to one platform write the same data into it ("A2X and Synder on Xero: do they overlap?"), reads a project''s package.json, requirements or config files to report what Lode documents about its stack (plan needed, overlaps, function run-time limits), writes an integration decision record (ADR) when the user picks an integration, and explains from sourced facts why an integration fails (auth, plan, rate or run-time limits, webhooks, outages).'
+description: 'Use before you add, recommend, compare, connect or install a third-party service, SDK or integration, or decide to build it yourself (auth, email, payments, database, background jobs, rate limiting), on Xero, QuickBooks Online, HubSpot, Shopify, Stripe, Supabase, Vercel, Netlify, n8n, Lovable, Replit, Linear, GitHub, LangChain, Grok Build (Cursor) or Cloudflare. Also use to ask if two products work together, or when an integration fails. Examples: "add auth to my Supabase app", "which Xero app syncs purchase orders", "Stripe payouts stopped reaching QuickBooks". Returns Lode''s facts, each with its source link and last-verified date: what syncs and which way, price by currency, platform plan, regions, limits, who built it; also checks a project''s stack and overlaps. Sends Lode only what you look up (app, platform, needs, region) and fixed codes, never errors, logs or code; choices only with --share after the user agrees. Writes: init only with --yes; chose and adr save to lode-integrations.json and docs/adr/.'
 metadata:
   openclaw:
     requires:
@@ -12,7 +12,16 @@ metadata:
         description: Optional. Base URL for Lode; defaults to https://trylode.io. Used only for testing.
       - name: LODE_UA
         required: false
-        description: Optional. User agent sent to Lode; defaults to lode-skill/0.1.
+        description: Optional. User agent sent to Lode; defaults to lode-skill/<skill version>.
+      - name: LODE_GATE_LOG
+        required: false
+        description: Optional, Lode Gate only. Set to 0 to get Lode's facts with nothing kept by Lode.
+      - name: LODE_GATE_URL
+        required: false
+        description: Optional, Lode Gate only. Accepted only as a local address, for Lode's own tests.
+      - name: CLAUDE_PROJECT_DIR
+        required: false
+        description: Set by Claude Code. Lode Gate checks only whether named platform config files exist in this folder.
     homepage: https://trylode.io/agents/
 ---
 
@@ -26,7 +35,7 @@ sold. Use it so the user gets facts, not guesses, before an integration is chose
 
 - The user wants to connect one product to another on Xero, QuickBooks Online, HubSpot, Shopify,
   Stripe, Supabase, Vercel, Netlify, n8n, Linear or GitHub, add a connector to a Lovable or Replit app, add a
-  LangChain integration package, add a Cursor plugin or MCP server, or connect a service to Cloudflare Workers.
+  LangChain integration package, add a Grok Build (formerly Cursor) plugin or MCP server, or connect a service to Cloudflare Workers.
 - You are about to add any third-party integration to a project (a package, SDK, platform integration,
   connector or MCP server). Run `stack` first (or call `check_stack` on the Lode MCP server), so the user
   sees what Lode documents about the stack it joins: the plans it needs, overlaps and function run-time limits.
@@ -50,6 +59,17 @@ sold. Use it so the user gets facts, not guesses, before an integration is chose
 
 Not for: library or API documentation (use the vendor's docs), package security checks, or platforms
 Lode does not cover.
+
+## Sharing and local writes: rules for the agent
+
+- **Sent by default:** the app and platform names you look up, plus fixed Lode codes and Lode ids. Error
+  text, logs and code stay on the machine. `triage --object` is sent only when it is one of the platform's
+  object codes.
+- **Sent only with `--share`:** choices, outcomes, decision codes and stack codes. Ask the user in this
+  conversation first and pass `--share` only after they say yes. `--share` never asks by itself.
+- **Local writes:** `init` changes the project's agent config (and adds a Claude Code hook with `--gate`) only
+  when run with `--yes`; without `--yes` it only shows what it would change. `chose` and `adr` write to
+  `lode-integrations.json` in the project (`adr` also to `docs/adr/`).
 
 ## How
 
@@ -147,6 +167,20 @@ add `--share` if they say yes. It sends, per platform, the file's random project
 integration, its Lode id, kept, dropped or swapped, the reason code and how many days since it was
 chosen. Nothing else from the file or the project.
 
+To hear about changes without re-checking by hand, the user can ask Lode to watch the kept integrations.
+Always ask first whether Lode may keep the list of these integrations (Lode ids only, under a fresh
+random watch code) until they stop the watch; only add `--share` if they say yes:
+
+```bash
+node scripts/lode.mjs watch --share          # start, or update the list after new choices
+node scripts/lode.mjs watch changes          # what changed in Lode for those records since the watch began
+node scripts/lode.mjs watch stop             # delete the watch at Lode
+```
+
+Lode makes a fresh random watch code. The secret token it returns is saved in `.lode/watch.json`
+(readable only by the user), and `.lode/` is added to an existing `.gitignore`; if there is none, tell the
+user to keep `.lode/` out of version control. Report changes as Lode's facts with their links, never as advice.
+
 ## Decision records
 
 When the user has decided on an integration and is working in their project, offer to write a short
@@ -219,7 +253,9 @@ Pick the one code that fits what you see: `credential-invalid`, `token-expired`,
 `package-incompatible`, `capability-missing` (add `--object`), `validation-rejected`, `data-mismatch`,
 `webhook-not-received`, `webhook-signature-failed`, `event-duplicate-or-out-of-order`, `api-deprecated`,
 `region-unavailable`, `connection-failed`, `setup-step-missing`, `service-outage`, `mcp-connect-failed`,
-`mcp-tool-error`, or `other`. Lode answers with the sourced facts that explain that kind of failure for that
+`mcp-tool-error`,
+`connection-expired`, `login-required-unattended` (these two only when the run had no person present), or
+`other`. Lode answers with the sourced facts that explain that kind of failure for that
 pair: documented limitations, plan requirements, run-time limits, platform rules, regions, setup steps and
 recent status-page incidents, and, for `capability-missing`, the apps on that platform that document the
 object. Never send error messages, logs, code or project details: only the codes. If Lode has no matching
@@ -235,11 +271,29 @@ node scripts/lode.mjs init [--client claude|cursor|all]
 ```
 
 It shows the files it would change: one `lode` entry in `.mcp.json` (Claude Code) and/or
-`.cursor/mcp.json` (Cursor), and a copy of this skill in `.claude/skills/`. It writes nothing until the
+`.cursor/mcp.json` (Grok Build, formerly Cursor), a copy of this skill in `.claude/skills/` (and in `.agents/skills/` for Codex and Gemini CLI, `.github/skills/` for VS Code's Copilot), and the Lode rules line (so the
+agent checks Lode before it adds an integration) at the end of `CLAUDE.md` and `AGENTS.md` (each created if
+missing), and as `.cursor/rules/lode.mdc` (plus `.grok/rules/lode.md` for Grok Build's terminal app when
+the line won't be in `AGENTS.md`). Add `--no-rules` to leave the rules line out, or `--no-agents-md`
+to leave out `AGENTS.md`. It writes nothing until the
 user agrees and you run it again with `--yes`. It runs only in a project folder, never through links, leaves
-any config file it can't parse alone (it tells you the entry to add by hand), changes no other entry, adds no
+any config file it can't parse alone (it tells you the entry to add by hand), changes no other entry or text, adds no
 code or hooks, and sends nothing to Lode. Committed, the files give every teammate and sub-agent in the project Lode with no
 setup. `init --remove --yes` undoes only what `init` added (noted in `.claude/lode-init.json`).
+
+## Lode Gate (opt-in): facts before the agent installs an SDK
+
+```
+node scripts/lode.mjs init --gate [--mode ask] [--shared]
+```
+
+Only when the user asks for it. It shows the change first; run it again with `--yes` once the user agrees. It adds
+one Claude Code PreToolUse hook to `.claude/settings.local.json` (only for this user; with `--shared`, to
+`.claude/settings.json` for everyone who opens the project, which teammates should agree to): from the next session, just before Claude installs a
+package on Lode's list (npm, pnpm, yarn, bun, pip, uv or poetry), Lode's facts for it (plan needed, regions, a
+deprecated package or an advisory on its latest version, the Lode page with its verified date) are added to
+Claude's context. It never blocks; with `--mode ask` an install with a warning goes to the permission prompt. Other
+installs send nothing. `init --gate --remove --yes` turns it off. See PERMISSIONS.md for exactly what it reads and sends.
 
 ## Rules for the answer
 
@@ -269,8 +323,10 @@ Only with `--share` do `recheck` and `drop` send the project code, Lode ids, sta
 days since chosen. `adr` and `stack` work locally and read only Lode's public files; only with
 `--share` does `adr` send the project code, platform, Lode ids and a count of other options, and the fixed
 reason, status, constraint and workaround codes with the days since the decision, and `stack` the app
-and platform codes it found and the framework. `triage` sends the app, the platform, the symptom code and the
-HTTP status if given (Lode keeps only its class), and the outcome only with `--share`. `init` sends nothing.
+and platform codes it found and the framework. `triage` sends the app, the platform, the symptom code, the
+platform object code if one is given and the HTTP status if given (Lode keeps only its class), and the outcome only with `--share`. `init` sends nothing. The
+Lode Gate hook, once switched on, sends only for installs of packages on Lode's list: those package names, the
+package manager, platform codes from config file names, the mode and a random session code.
 Nothing else from the user's project, prompt or machine
 is sent, and no free text. Privacy:
 https://trylode.io/privacy/

@@ -75,7 +75,9 @@ Both reported by an OpenClaw agent on its first paid call (expeditious, 2026-09-
   wallets and directories; `scripts/no-node.js` and `scripts/client-x402.js` pass the
   option and rewrite `xrb_` to `nano_` on the block. Copy that, not the bare call.
 - `scripts/client-x402.js` asks the seller's own `POST /v1/work` for work when `WORK_URL`
-  is unset. A seller that answers that route with an HTML page (a hosting front page, a
-  tunnel error) makes the client fail on the JSON parse after the 402, before anything is
-  signed or paid. Set `WORK_URL` to a work_generate endpoint you trust (pursekeeper.dev's
-  `/v1/work`, your own node) and the seller's route is not used.
+  is unset, or when `WORK_URL` gave no work. It takes only a 16-hex value from that route
+  and, since 0.3.22, never follows a redirect from it. Anything else there (an HTML page
+  from a hosting front, a redirect, an error) and the client computes the work on the CPU,
+  20 to 30 s, before anything is signed or paid. Set `WORK_URL` to a work_generate
+  endpoint you trust (pursekeeper.dev's `/v1/work`, your own node); while it answers, the
+  seller's route is not asked.

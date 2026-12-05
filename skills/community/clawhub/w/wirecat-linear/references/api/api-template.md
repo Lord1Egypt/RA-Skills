@@ -2,7 +2,7 @@
 
 # Linear API: template
 
-## `linear api template [options]`
+## `lnr api template [options]`
 
 - What: A template by UUID, including archived templates.
 - Call: `query template`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api template-create [options]`
+## `lnr api template-create [options]`
 
 - What: Create a template. Requires permission to manage templates in the workspace, team, or release pipeline that owns it.
 - Call: `mutation templateCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api template-delete [options]`
+## `lnr api template-delete [options]`
 
 - What: Deletes a template and its inherited copies. Requires permission to manage templates in its scope; inherited copies must be deleted at their source. Resources already created from the template remain.
 - Call: `mutation templateDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api template-search [options]`
+## `lnr api template-search [options]`
 
 - What: Finds templates matching a filter, ordered as they appear in Linear. Unlike templates, this excludes archived templates by default and supports a result limit. A null-team filter selects templates without a team, including pipeline-scoped release-note templates.
 - Call: `query templateSearch`, effect: read
@@ -53,7 +53,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api template-update [options]`
+## `lnr api template-update [options]`
 
 - What: Changes a template’s metadata, saved defaults, or team scope. Update an inherited template at its source, and supply the full templateData when replacing its configuration. Changing a template does not rewrite resources already created from it.
 - Call: `mutation templateUpdate`, effect: write
@@ -66,12 +66,12 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api templates`
+## `lnr api templates`
 
 - What: All accessible workspace and team templates, including archived templates. Use templateSearch for filters and a result limit.
 - Call: `query templates`, effect: read
 
-## `linear api templates-for-integration [options]`
+## `lnr api templates-for-integration [options]`
 
 - What: Lists templates enabled for the specified integration service. The returned templateData also includes the body as Markdown for integrations that cannot read Linear’s rich-text format. Unsupported service types return an empty list.
 - Call: `query templatesForIntegration`, effect: read

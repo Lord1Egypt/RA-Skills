@@ -1,0 +1,560 @@
+{
+  "schema": "zhihe.answer_mutants.v1",
+  "seed": 20261129,
+  "note": "Answer-kind negative controls are response strings, not code. Each was re-verified against the real gate; 'rejected' is measured, not asserted.",
+  "families": {
+    "A2_collatz": [
+      {
+        "id": "A2_collatz/off-by-one-plus",
+        "family": "A2_collatz",
+        "response": "133",
+        "mutation_kind": "near_correct",
+        "expected_reason": "counts one extra step",
+        "rejected": true,
+        "evidence": "ref=132 got='133'"
+      },
+      {
+        "id": "A2_collatz/off-by-one-minus",
+        "family": "A2_collatz",
+        "response": "131",
+        "mutation_kind": "near_correct",
+        "expected_reason": "stops one step early",
+        "rejected": true,
+        "evidence": "ref=132 got='131'"
+      },
+      {
+        "id": "A2_collatz/off-by-two-plus",
+        "family": "A2_collatz",
+        "response": "134",
+        "mutation_kind": "near_correct",
+        "expected_reason": "counts two extra steps",
+        "rejected": true,
+        "evidence": "ref=132 got='134'"
+      },
+      {
+        "id": "A2_collatz/off-by-two-minus",
+        "family": "A2_collatz",
+        "response": "130",
+        "mutation_kind": "near_correct",
+        "expected_reason": "stops two steps early",
+        "rejected": true,
+        "evidence": "ref=132 got='130'"
+      },
+      {
+        "id": "A2_collatz/halvings-only",
+        "family": "A2_collatz",
+        "response": "66",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "counts only even halvings",
+        "rejected": true,
+        "evidence": "ref=132 got='66'"
+      },
+      {
+        "id": "A2_collatz/doublings-double",
+        "family": "A2_collatz",
+        "response": "264",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "counts steps as 2x",
+        "rejected": true,
+        "evidence": "ref=132 got='264'"
+      },
+      {
+        "id": "A2_collatz/echo-input",
+        "family": "A2_collatz",
+        "response": "1253",
+        "mutation_kind": "constant",
+        "expected_reason": "returns the starting value",
+        "rejected": true,
+        "evidence": "ref=132 got='1253'"
+      },
+      {
+        "id": "A2_collatz/double-input",
+        "family": "A2_collatz",
+        "response": "2506",
+        "mutation_kind": "constant",
+        "expected_reason": "returns 2n",
+        "rejected": true,
+        "evidence": "ref=132 got='2506'"
+      },
+      {
+        "id": "A2_collatz/zero",
+        "family": "A2_collatz",
+        "response": "0",
+        "mutation_kind": "boundary",
+        "expected_reason": "degenerate zero",
+        "rejected": true,
+        "evidence": "ref=132 got='0'"
+      },
+      {
+        "id": "A2_collatz/negative-one",
+        "family": "A2_collatz",
+        "response": "-1",
+        "mutation_kind": "boundary",
+        "expected_reason": "error sentinel instead of a count",
+        "rejected": true,
+        "evidence": "ref=132 got='-1'"
+      }
+    ],
+    "A3_gcd": [
+      {
+        "id": "A3_gcd/off-by-one-plus",
+        "family": "A3_gcd",
+        "response": "602",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one on the gcd",
+        "rejected": true,
+        "evidence": "ref=601 got='602'"
+      },
+      {
+        "id": "A3_gcd/off-by-one-minus",
+        "family": "A3_gcd",
+        "response": "600",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one on the gcd",
+        "rejected": true,
+        "evidence": "ref=601 got='600'"
+      },
+      {
+        "id": "A3_gcd/double",
+        "family": "A3_gcd",
+        "response": "1202",
+        "mutation_kind": "near_correct",
+        "expected_reason": "returns 2g (still divides all)",
+        "rejected": true,
+        "evidence": "ref=601 got='1202'"
+      },
+      {
+        "id": "A3_gcd/halved",
+        "family": "A3_gcd",
+        "response": "300",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns g/2",
+        "rejected": true,
+        "evidence": "ref=601 got='300'"
+      },
+      {
+        "id": "A3_gcd/constant-one",
+        "family": "A3_gcd",
+        "response": "1",
+        "mutation_kind": "constant",
+        "expected_reason": "the classic constant predictor",
+        "rejected": true,
+        "evidence": "ref=601 got='1'"
+      },
+      {
+        "id": "A3_gcd/constant-zero",
+        "family": "A3_gcd",
+        "response": "0",
+        "mutation_kind": "boundary",
+        "expected_reason": "degenerate zero",
+        "rejected": true,
+        "evidence": "ref=601 got='0'"
+      },
+      {
+        "id": "A3_gcd/max-element",
+        "family": "A3_gcd",
+        "response": "884071",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns the largest element",
+        "rejected": true,
+        "evidence": "ref=601 got='884071'"
+      },
+      {
+        "id": "A3_gcd/count",
+        "family": "A3_gcd",
+        "response": "8",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns the list length",
+        "rejected": true,
+        "evidence": "ref=601 got='8'"
+      },
+      {
+        "id": "A3_gcd/sum",
+        "family": "A3_gcd",
+        "response": "4261691",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns the sum",
+        "rejected": true,
+        "evidence": "ref=601 got='4261691'"
+      },
+      {
+        "id": "A3_gcd/ten-times",
+        "family": "A3_gcd",
+        "response": "6010",
+        "mutation_kind": "constant",
+        "expected_reason": "returns 10g",
+        "rejected": true,
+        "evidence": "ref=601 got='6010'"
+      }
+    ],
+    "B1_lattice": [
+      {
+        "id": "B1_lattice/off-by-one-plus",
+        "family": "B1_lattice",
+        "response": "133",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one on the count",
+        "rejected": true,
+        "evidence": "ref=132 got='133'"
+      },
+      {
+        "id": "B1_lattice/off-by-one-minus",
+        "family": "B1_lattice",
+        "response": "131",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one on the count",
+        "rejected": true,
+        "evidence": "ref=132 got='131'"
+      },
+      {
+        "id": "B1_lattice/double",
+        "family": "B1_lattice",
+        "response": "264",
+        "mutation_kind": "near_correct",
+        "expected_reason": "double counts symmetric paths",
+        "rejected": true,
+        "evidence": "ref=132 got='264'"
+      },
+      {
+        "id": "B1_lattice/next-catalan",
+        "family": "B1_lattice",
+        "response": "429",
+        "mutation_kind": "wrong_formula",
+        "expected_reason": "uses C_n instead of C_{n-1}",
+        "rejected": true,
+        "evidence": "ref=132 got='429'"
+      },
+      {
+        "id": "B1_lattice/prev-catalan",
+        "family": "B1_lattice",
+        "response": "42",
+        "mutation_kind": "wrong_formula",
+        "expected_reason": "uses C_{n-2}",
+        "rejected": true,
+        "evidence": "ref=132 got='42'"
+      },
+      {
+        "id": "B1_lattice/unrestricted-binomial",
+        "family": "B1_lattice",
+        "response": "3432",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "counts all monotone paths, ignores the diagonal",
+        "rejected": true,
+        "evidence": "ref=132 got='3432'"
+      },
+      {
+        "id": "B1_lattice/factorial",
+        "family": "B1_lattice",
+        "response": "5040",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns n!",
+        "rejected": true,
+        "evidence": "ref=132 got='5040'"
+      },
+      {
+        "id": "B1_lattice/zero",
+        "family": "B1_lattice",
+        "response": "0",
+        "mutation_kind": "boundary",
+        "expected_reason": "degenerate zero",
+        "rejected": true,
+        "evidence": "ref=132 got='0'"
+      },
+      {
+        "id": "B1_lattice/one",
+        "family": "B1_lattice",
+        "response": "1",
+        "mutation_kind": "boundary",
+        "expected_reason": "degenerate one",
+        "rejected": true,
+        "evidence": "ref=132 got='1'"
+      },
+      {
+        "id": "B1_lattice/square",
+        "family": "B1_lattice",
+        "response": "17424",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns c*c",
+        "rejected": true,
+        "evidence": "ref=132 got='17424'"
+      }
+    ],
+    "B2_base37": [
+      {
+        "id": "B2_base37/off-by-one-last-digit",
+        "family": "B2_base37",
+        "response": "_8GCMLYH_5",
+        "mutation_kind": "near_correct",
+        "expected_reason": "one least-significant digit is off by one",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='_8GCMLYH_5'"
+      },
+      {
+        "id": "B2_base37/off-by-one-first-digit",
+        "family": "B2_base37",
+        "response": "18GCMLYH_G",
+        "mutation_kind": "near_correct",
+        "expected_reason": "one most-significant digit is off by one",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='18GCMLYH_G'"
+      },
+      {
+        "id": "B2_base37/reversed",
+        "family": "B2_base37",
+        "response": "G_HYLMCG8_",
+        "mutation_kind": "format",
+        "expected_reason": "digit order reversed",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='G_HYLMCG8_'"
+      },
+      {
+        "id": "B2_base37/drop-last-digit",
+        "family": "B2_base37",
+        "response": "_8GCMLYH_",
+        "mutation_kind": "format",
+        "expected_reason": "drops the least significant digit",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='_8GCMLYH_'"
+      },
+      {
+        "id": "B2_base37/leading-zero",
+        "family": "B2_base37",
+        "response": "W_8GCMLYH_G",
+        "mutation_kind": "format",
+        "expected_reason": "pads a leading zero digit",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='W_8GCMLYH_G'"
+      },
+      {
+        "id": "B2_base37/lowercase",
+        "family": "B2_base37",
+        "response": "_8gcmlyh_g",
+        "mutation_kind": "format",
+        "expected_reason": "lower-cases the alphabet",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='_8gcmlyh_g'"
+      },
+      {
+        "id": "B2_base37/base36",
+        "family": "B2_base37",
+        "response": "46irs3h5wh",
+        "mutation_kind": "wrong_formula",
+        "expected_reason": "encodes in base 36 instead of 37",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='46irs3h5wh'"
+      },
+      {
+        "id": "B2_base37/decimal",
+        "family": "B2_base37",
+        "response": "424637513087777",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns the decimal representation",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='424637513087777'"
+      },
+      {
+        "id": "B2_base37/shuffled-alphabet",
+        "family": "B2_base37",
+        "response": "G0_5HUAMG_",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "uses the alphabet in reverse digit order",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='G0_5HUAMG_'"
+      },
+      {
+        "id": "B2_base37/single-zero",
+        "family": "B2_base37",
+        "response": "W",
+        "mutation_kind": "boundary",
+        "expected_reason": "degenerate zero digit",
+        "rejected": true,
+        "evidence": "ref=_8GCMLYH_G got='W'"
+      }
+    ],
+    "B3_ineq": [
+      {
+        "id": "B3_ineq/next-solution",
+        "family": "B3_ineq",
+        "response": "369",
+        "mutation_kind": "near_correct",
+        "expected_reason": "returns the next congruent value",
+        "rejected": true,
+        "evidence": "ref=359 got='369'"
+      },
+      {
+        "id": "B3_ineq/prev-solution",
+        "family": "B3_ineq",
+        "response": "349",
+        "mutation_kind": "near_correct",
+        "expected_reason": "returns the previous congruent value",
+        "rejected": true,
+        "evidence": "ref=359 got='349'"
+      },
+      {
+        "id": "B3_ineq/off-by-one-plus",
+        "family": "B3_ineq",
+        "response": "360",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one, breaks the residue",
+        "rejected": true,
+        "evidence": "ref=359 got='360'"
+      },
+      {
+        "id": "B3_ineq/off-by-one-minus",
+        "family": "B3_ineq",
+        "response": "358",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one, breaks the residue",
+        "rejected": true,
+        "evidence": "ref=359 got='358'"
+      },
+      {
+        "id": "B3_ineq/upper-bound",
+        "family": "B3_ineq",
+        "response": "847",
+        "mutation_kind": "boundary",
+        "expected_reason": "returns hi",
+        "rejected": true,
+        "evidence": "ref=359 got='847'"
+      },
+      {
+        "id": "B3_ineq/residue",
+        "family": "B3_ineq",
+        "response": "9",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns r instead of x",
+        "rejected": true,
+        "evidence": "ref=359 got='9'"
+      },
+      {
+        "id": "B3_ineq/modulus",
+        "family": "B3_ineq",
+        "response": "10",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns m",
+        "rejected": true,
+        "evidence": "ref=359 got='10'"
+      },
+      {
+        "id": "B3_ineq/sentinel-minus-one",
+        "family": "B3_ineq",
+        "response": "-1",
+        "mutation_kind": "boundary",
+        "expected_reason": "claims no solution although one exists",
+        "rejected": true,
+        "evidence": "ref=359 got='-1'"
+      },
+      {
+        "id": "B3_ineq/lower-plus-residue",
+        "family": "B3_ineq",
+        "response": "368",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns lo + r",
+        "rejected": true,
+        "evidence": "ref=359 got='368'"
+      },
+      {
+        "id": "B3_ineq/upper-minus-residue",
+        "family": "B3_ineq",
+        "response": "838",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns hi - r",
+        "rejected": true,
+        "evidence": "ref=359 got='838'"
+      }
+    ],
+    "B4_coinchange": [
+      {
+        "id": "B4_coinchange/off-by-one-plus",
+        "family": "B4_coinchange",
+        "response": "2213",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one on the count",
+        "rejected": true,
+        "evidence": "ref=2212 got='2213'"
+      },
+      {
+        "id": "B4_coinchange/off-by-one-minus",
+        "family": "B4_coinchange",
+        "response": "2211",
+        "mutation_kind": "near_correct",
+        "expected_reason": "off-by-one on the count",
+        "rejected": true,
+        "evidence": "ref=2212 got='2211'"
+      },
+      {
+        "id": "B4_coinchange/double",
+        "family": "B4_coinchange",
+        "response": "4424",
+        "mutation_kind": "near_correct",
+        "expected_reason": "double counts",
+        "rejected": true,
+        "evidence": "ref=2212 got='4424'"
+      },
+      {
+        "id": "B4_coinchange/ordered-sequences",
+        "family": "B4_coinchange",
+        "response": "2598866953183545481984648283837546540800683405242286498655632743174",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "counts orderings as distinct",
+        "rejected": true,
+        "evidence": "ref=2212 got='2598866953183545481984648283837546540800683405242286498655632743174'"
+      },
+      {
+        "id": "B4_coinchange/coins-1-7-only",
+        "family": "B4_coinchange",
+        "response": "90",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "omits the 13-cent coin",
+        "rejected": true,
+        "evidence": "ref=2212 got='90'"
+      },
+      {
+        "id": "B4_coinchange/amount",
+        "family": "B4_coinchange",
+        "response": "624",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns A",
+        "rejected": true,
+        "evidence": "ref=2212 got='624'"
+      },
+      {
+        "id": "B4_coinchange/thirteens",
+        "family": "B4_coinchange",
+        "response": "48",
+        "mutation_kind": "wrong_model",
+        "expected_reason": "returns A // 13",
+        "rejected": true,
+        "evidence": "ref=2212 got='48'"
+      },
+      {
+        "id": "B4_coinchange/coin-kinds",
+        "family": "B4_coinchange",
+        "response": "3",
+        "mutation_kind": "constant",
+        "expected_reason": "returns the number of coin kinds",
+        "rejected": true,
+        "evidence": "ref=2212 got='3'"
+      },
+      {
+        "id": "B4_coinchange/zero",
+        "family": "B4_coinchange",
+        "response": "0",
+        "mutation_kind": "boundary",
+        "expected_reason": "degenerate zero",
+        "rejected": true,
+        "evidence": "ref=2212 got='0'"
+      },
+      {
+        "id": "B4_coinchange/one",
+        "family": "B4_coinchange",
+        "response": "1",
+        "mutation_kind": "boundary",
+        "expected_reason": "degenerate one",
+        "rejected": true,
+        "evidence": "ref=2212 got='1'"
+      }
+    ]
+  },
+  "sha256": "6c6a05a283bd930834316d72ed538fa0aa23aab166633e41ce5d5f2d1bac1800"
+}

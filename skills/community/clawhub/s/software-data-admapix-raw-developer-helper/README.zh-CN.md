@@ -14,18 +14,18 @@ Validated demand: Agent users show strong demand for AdMapix-style workflows on 
 
 ## 来源证据
 
-- clawhub-popular-skill：[Popular Clawhub skill demand: self-improving agent has 495,374 downloads](https://clawhub.ai/skills/self-improving-agent)
-- clawhub-popular-skill：[Popular Clawhub skill demand: ontology has 202,433 downloads](https://clawhub.ai/skills/ontology)
-- clawhub-popular-skill：[Popular Clawhub skill demand: Agent Browser has 160,526 downloads](https://clawhub.ai/skills/agent-browser-clawdbot)
-- clawhub-popular-skill：[Popular Clawhub skill demand: AdMapix has 134,617 downloads](https://clawhub.ai/skills/admapix)
+- clawhub-popular-skill：[Popular Clawhub skill demand: self-improving agent has 496,210 downloads](https://clawhub.ai/skills/self-improving-agent)
+- clawhub-popular-skill：[Popular Clawhub skill demand: ontology has 202,683 downloads](https://clawhub.ai/skills/ontology)
+- clawhub-popular-skill：[Popular Clawhub skill demand: Agent Browser has 160,771 downloads](https://clawhub.ai/skills/agent-browser-clawdbot)
+- clawhub-popular-skill：[Popular Clawhub skill demand: AdMapix has 134,711 downloads](https://clawhub.ai/skills/admapix)
+- hacker-news-ask-hn：[Ask HN: Android takes 14GB on my phone. Why does it not include a manual?](https://news.ycombinator.com/item?id=50690208)
+- hacker-news-ask-hn：[Is there a "Firebase" for agentic backends](https://news.ycombinator.com/item?id=50671359)
 - segmentfault-search：[HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
 - segmentfault-search：[javascript](https://segmentfault.com/t/javascript)
 - segmentfault-search：[typescript](https://segmentfault.com/t/typescript)
 - segmentfault-search：[ONES 研发管理](https://ones.cn/?utm_term=ONES%C2%A0%E7%A0%94%E5%8F%91%E7%AE%A1%E7%90%86&utm_campaign=%E9%A6%96%E9%A1%B5%E6%A0%87%E7%AD%BE&_channel_track_key=myqX1C0f&utm_source=%E6%80%9D%E5%90%A6%E8%BD%AC%20ONES)
 - segmentfault-search：[在 DarkNet 模型中编译 YOLO-V2 和 YOLO-V3](https://segmentfault.com/a/1190000044034668)
 - segmentfault-search：[How to Implement a DevLake plugin?](https://segmentfault.com/a/1190000042069896)
-- segmentfault-search：[一文带你熟悉Pytorch->Caffe->om模型转换流程](https://segmentfault.com/a/1190000039248724)
-- github-issues：[Add Livia In-Albon, Beratung Strategie, who speaks Walliser Deutsch](https://github.com/janoschjost/saftladen/issues/309)
 
 ## 这个技能如何满足需求
 

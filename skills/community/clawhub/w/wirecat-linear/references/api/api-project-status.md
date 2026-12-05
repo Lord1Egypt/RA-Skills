@@ -2,7 +2,7 @@
 
 # Linear API: project-status
 
-## `linear api project-status [options]`
+## `lnr api project-status [options]`
 
 - What: Returns a single project status by its identifier.
 - Call: `query projectStatus`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-status-archive [options]`
+## `lnr api project-status-archive [options]`
 
 - What: Archives a project status. The status must not have any active projects assigned to it and must not be the last status of its type.
 - Call: `mutation projectStatusArchive`, effect: destructive
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-status-create [options]`
+## `lnr api project-status-create [options]`
 
 - What: Creates a new project status.
 - Call: `mutation projectStatusCreate`, effect: write
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-status-unarchive [options]`
+## `lnr api project-status-unarchive [options]`
 
 - What: Unarchives a project status.
 - Call: `mutation projectStatusUnarchive`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-status-update [options]`
+## `lnr api project-status-update [options]`
 
 - What: Updates a project status.
 - Call: `mutation projectStatusUpdate`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-statuses [options]`
+## `lnr api project-statuses [options]`
 
 - What: Returns all project statuses in the workspace.
 - Call: `query projectStatuses`, effect: read

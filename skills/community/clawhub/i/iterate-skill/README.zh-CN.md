@@ -308,6 +308,13 @@ iterate show                 # 只读查看合并后的配置与个性化详情�
 iterate next                 # 空项目→init/onboard；漂移→refresh --diff；体检失败→doctor --fix；健康→/iterate "<goal>"
 iterate next --json          # 脚本/CI 用的稳定计划：state、blocking、drift、next、steps、notes
 
+# 项目健康度历史：比上次更好还是更差？
+iterate trend                # 已记录快照的时间线 + 最近两次差异（只读，恒 exit 0）
+iterate trend record         # 记录一份快照（幂等：无变化不追加；--force 强制记录）
+iterate trend --json         # 单个 JSON 文档：entries、latest、delta、summary
+iterate trend prune --keep 20  # 只保留最新 20 份快照
+iterate trend clear --yes    # 删除历史文件（缺少 --yes 时拒绝执行）
+
 # 查看 onboarding 状态和漂移检测
 iterate status
 
@@ -595,6 +602,21 @@ iterate report --github-summary # 把 Markdown 报告追加到 $GITHUB_STEP_SUMM
 Markdown 包含技术栈、生效的审查配置（目标分支、范围、维度、维度集、校验命令/白名单、个性化规则数）、doctor 全项检查表、漂移与建议、以及可直接执行的下一步命令。单元格中的 `|`、换行、反引号与 HTML 标记会转义，粘贴后表格不会散，也不会被项目内容注入裸 HTML。`--out` 默认拒绝覆盖已存在文件（以及 iterate 自己的状态文件），需显式 `--force`，避免误删你的笔记。健康时退出码 0，阻塞时 1（错误；`--strict` 下还包括警告），可直接作为 CI 门禁。
 
 在 GitHub Actions 里报告还能落到开发者本来就会看的地方：`--github-summary` 把它追加到 workflow 的 run-summary 页（配合 `--annotate` 把每条失败检查钉在 diff 上），开发者无需翻 job 日志。`iterate template show ci-workflow` 可打印一份可直接粘贴的 `.github/workflows/iterate.yml`，把两者接好并额外上传 JSON artifact。
+
+### iterate trend（项目健康度历史）
+
+`iterate report` 回答「项目**现在**健康吗」；`iterate trend` 回答重构、升级依赖之后团队真正会问的问题：**比上次更好还是更差？**
+
+```bash
+iterate trend                 # 时间线 + 最近两次差异（只读，恒 exit 0）
+iterate trend record          # 追加一份快照（幂等：无变化则不追加）
+iterate trend record --force  # 即使无变化也记录
+iterate trend --json          # 单个文档：entries、latest、delta、summary、next_actions
+iterate trend prune --keep 20 # 只保留最新 20 份快照
+iterate trend clear --yes     # 删除历史（缺少 --yes 时拒绝执行）
+```
+
+每份快照是 `.iterate/health.jsonl` 中的一行小记录（与 dsh 插件共用同一个本地状态目录），包含健康结论、pass/warn/err 计数、漂移状态、启用的维度，以及**失败检查的名字**。默认视图先打印固定列宽的时间线，再打印差异：哪些检查新失败（`New failures`）、哪些从 warn 恶化成 error（`worse`）、哪些已修复（`Resolved`），以及计数如何变化。记录是幂等的——与上一条完全相同的快照不会重复追加，所以 cron/CI 每天跑 `iterate trend record` 也不会把文件撑满；历史上限 500 行并自动裁剪。被手改或截断的行会被跳过并计数（stderr 提示），不会崩溃；`--json` 仍然只在 stdout 输出恰好一个文档。
 
 ### iterate completion（Shell Tab 补全）
 

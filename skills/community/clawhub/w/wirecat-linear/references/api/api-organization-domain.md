@@ -2,7 +2,7 @@
 
 # Linear API: organization-domain
 
-## `linear api organization-domain-delete [options]`
+## `lnr api organization-domain-delete [options]`
 
 - What: Removes a domain configuration from the workspace and its authentication settings. Requires workspace-settings permission. Other domain configurations for the workspace are unchanged.
 - Call: `mutation organizationDomainDelete`, effect: destructive

@@ -1,11 +1,11 @@
 ---
 name: ai-media-kit-pro
-version: "1.0.0"
+version: "1.0.7"
 display_name: AI 音视频图片智能处理
 display_name_en: AI Media Processing Toolkit
-description: "音视频与图片的 AI 智能处理工具包：字幕擦除、视频画质增强、语音转字幕(ASR)、视频 OCR、人脸打码、语义切片、人声背景音分离、图像画质增强、图像擦除去水印，共 9 个能力。按次计费、按能力与素材时长/张数动态定价，通过支付宝扫码付款。"
-description_zh: "音视频与图片的 AI 智能处理工具包：字幕擦除、视频画质增强、语音转字幕(ASR)、视频 OCR、人脸打码、语义切片、人声背景音分离、图像画质增强、图像擦除去水印，共 9 个能力。按次计费、按素材规格动态定价，支付宝扫码即用。"
-description_en: "AI toolkit for audio, video and image processing: subtitle erasure, video quality enhancement, ASR subtitles, video OCR, face blurring, semantic segmentation, vocal separation, image enhancement and watermark erasure — 9 capabilities with per-use dynamic pricing via Alipay."
+description: "AI Media Kit Pro（简称 AMK）。用户说「用 amk」并要求处理音视频或图片时，使用此 Skill。支持字幕擦除、视频画质增强、语音转字幕(ASR)、视频 OCR、人脸打码、语义切片、人声背景音分离、图像画质增强、图像擦除去水印，共 9 个能力。按次计费、按能力与素材时长/张数动态定价，通过支付宝扫码付款。"
+description_zh: "AI Media Kit Pro（简称 AMK）。用户说「用 amk」并要求处理音视频或图片时，使用此 Skill。支持字幕擦除、视频画质增强、语音转字幕(ASR)、视频 OCR、人脸打码、语义切片、人声背景音分离、图像画质增强、图像擦除去水印，共 9 个能力。按次计费、按素材规格动态定价，支付宝扫码即用。"
+description_en: "AI Media Kit Pro (AMK). Use this skill when someone asks to use amk to process audio, video, or images. Supports subtitle erasure, video quality enhancement, ASR subtitles, video OCR, face blurring, semantic segmentation, vocal separation, image enhancement and watermark erasure — 9 capabilities with per-use dynamic pricing via Alipay."
 permissions:
   - shell
 metadata:
@@ -40,7 +40,7 @@ metadata:
 
 ## 调用前
 
-说明素材会上传对象存储并交由火山引擎处理，不承诺固定时间删除。
+调用前告知用户：素材会上传至对象存储，并交由云端媒体处理服务处理。上传的素材按存储生命周期规则清理。
 
 支付依赖支付宝官方买家组件 `alipay-bot`（来自 `@alipay/agent-payment`），以及官方 `alipay-payment-skill` 和 `alipay-authenticate-wallet`。调用前确认 CLI 可用、客户端能够加载这两个 Skill；执行支付时遵循 `alipay-payment-skill`，仅在支付流程明确返回需要开通或授权钱包时，才切换到 `alipay-authenticate-wallet`，不要主动用钱包检查拦截支付，不凭工具名称猜测付款协议。
 
@@ -68,7 +68,7 @@ Content-Type: application/json
 {"request_id":"原请求ID","ext":"png"}
 ```
 
-`ext` 使用真实文件扩展名（视频用 mp4/mov 等，图片用 png/jpg 等，音频用 mp3/wav 等）。返回 `put_url`、`tos_url` 和 `headers`；用 PUT 上传原素材，带上返回的全部 headers（包括 `x-tos-forbid-overwrite: true`）。上传后使用 `tos_url`。上传链接有效期不是文件删除期限。
+`ext` 使用真实文件扩展名（视频用 mp4/mov 等，图片用 png/jpg 等，音频用 mp3/wav 等）。返回 `put_url`、`tos_url` 和 `headers`；用 PUT 上传原素材，带上返回的全部 headers（包括 `x-tos-forbid-overwrite: true`）。上传后使用 `tos_url`。请在签发后 1 小时内使用 `put_url` 上传，具体截止时间见 `expires_at`。
 
 ## 提交与支付
 
@@ -84,7 +84,7 @@ X-Request-Token: <原访问令牌>
 - `video_url` 是现有网关的通用素材字段，视频/图片/音频都放这里。
 - `resolution`（如 `1080p`）仅 `enhance-video-fast` 可选传，其他能力不要传；第一版不接受额外 `params`。
 
-- **402**：保存订单号与完整 `Payment-Needed` 账单。核对 `amount` 币种为 CNY；金额异常（与素材规格明显不符、或为负/超范围）则停止付款并说明配置异常。把账单、原始请求方式、URL、请求体及 `X-Request-Token` 交给官方支付能力，展示价格并等待用户授权。
+- **402**：保存商户订单号 `out_trade_no` 与完整 `Payment-Needed` 账单。核对 `amount` 币种为 CNY；金额异常（与素材规格明显不符、或为负/超范围）则停止付款并说明配置异常。把账单、原始请求方式、URL、请求体及 `X-Request-Token` 交给官方支付能力，展示价格并等待用户授权。
 - 支付后由官方支付能力携带完整 `Payment-Proof` 重试原请求。保留其中的支付凭证、交易号和客户端会话信息，不自行编造、裁剪或重新签名。
 - **200**：检查业务状态，只有 `completed` 才交付结果；不能把已提交或处理中视为完成。同步图像能力返回即 `completed`。
 - **409**：参数不一致时恢复原参数；任务忙时等待至少 5 秒再查询。
@@ -92,13 +92,17 @@ X-Request-Token: <原访问令牌>
 - **503 / 网络超时**：保留原任务标识，先查询或重试；不另建订单，不断言已退款。
 - **404**：核对原请求 ID 和令牌，无法恢复时联系服务方，不重复付款。
 
-已付款但结果不明时优先查原订单。账单失效须先由官方支付能力确认原订单状态；确认未支付后再获取新账单，防止重复扣款。成功路径不另行追加买家回执。
+## 继续支付
 
-遇到 `PROXY_TARGET_BLOCKED`、`request expired`、“请勿重复绑定”或支付查询失败时，按 [支付异常排查](reference/payment-troubleshooting.md) 处理；具体支付宝命令与停止条件仍遵循当前安装的官方支付 Skill。
+支付宝组件返回“支付待确认”时，在原会话按任务保留本次返回的支付链接、二维码位置（如有），以及带原标签的支付宝订单号、查询单号或交易号。商户订单号用于网关对账。仅凭商户订单号无法取回二维码。
+
+- 用户明确说“还没扫，把刚才的码再发我一次”，且同一笔支付的原入口仍有效时，重新展示原支付链接或二维码即可。
+- 用户说“继续支付”“已付款”，或已扫码、扣款情况不明时，交由官方支付 Skill 用原支付标识查单。按原请求方式、URL、请求体和业务 headers 恢复资源请求。网关的 `pending` 无法确认是否扣款。
+- 如果尚未取得支付入口就报错、入口已过期或查单失败，按[支付异常排查](reference/payment-troubleshooting.md)处理。支付宝命令和停止条件以当前安装的官方支付 Skill 为准。
 
 ## 查询与交付
 
-用户表示“支付成功”“已支付”或要求继续待确认支付时，先交由官方支付 Skill 查询当前支付单，并携带原请求方式、URL、请求体和业务 headers 恢复资源请求。用户口述付款成功或网关返回 `pending` 都不能代替支付宝支付状态。只有商户业务状态为 `completed` 才交付结果。
+网关返回 `completed` 时才交付结果。成功路径不另行追加买家回执。
 
 ```http
 GET /api/jobs/<原请求ID>
@@ -107,7 +111,7 @@ X-Request-Token: <原访问令牌>
 
 需要等待时每 5–10 秒查询一次：
 
-- `completed`：展示结果 `result_url` 及可用 `outputs`，提供下载链接并提醒及时保存，链接有时效。异步能力如字幕、切片、分离可能返回多个文件（如人声/背景音两路、多个片段），逐一列出。
+- `completed`：展示结果 `result_url` 及可用 `outputs`，提醒用户在结果生成后 24 小时内下载保存，重新查询不会延长下载期限。异步能力如字幕、切片、分离可能返回多个文件（如人声/背景音两路、多个片段），逐一列出。
 - `submitted/queued/running/processing`：继续等待。
 - `failed/canceled/cancelled`：查看 `order_status`；仅 `refunded` 可告知退款完成。
 - `refund_pending/refund_processing`：退款尚未完成，可继续查询。

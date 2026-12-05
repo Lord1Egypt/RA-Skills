@@ -1,0 +1,37 @@
+{
+ "order": 49,
+ "name": "Arbitrum Big Trades",
+ "category": "tokens",
+ "summary": "Where the big money is going on Arbitrum One now: large buys and sells per token, with tx links.",
+ "icon": "M7 20V4 M3.5 7.5 7 4l3.5 3.5 M17 4v16 M13.5 16.5 17 20l3.5-3.5",
+ "tile": "#EAE8F5",
+ "ink": "#0C0E0B",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/chains/arbitrum/tokens",
+  "GET /v1/chains/arbitrum/token/{address}/trades",
+  "GET /v1/chains/arbitrum/prints"
+ ],
+ "also": [
+  "arbitrum-pulse",
+  "arbitrum-movers"
+ ],
+ "keywords": [
+  "arbitrum",
+  "arb",
+  "arbitrum one",
+  "whale",
+  "big trades",
+  "large trades",
+  "big buys",
+  "big sells",
+  "flow",
+  "wbtc",
+  "weth",
+  "arbiscan"
+ ],
+ "example": {
+  "ask": "Any big buys on Arbitrum right now?",
+  "run": "python3 scripts/arbitrum_big_trades.py --min-usd 10000"
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "a2a-asker",
+  "version": "0.1.0",
+  "description": "The prompts for Javis's A2A asking loop: write the next question, compare the sharer agent's answers with what the asker already knows, polish the takeaway, and judge whether a question leaks the asker's private points. Delivered by tag (a2a-asker-v<version>) to javis-server, which splits the SKILL.md body into four system prompts. Not a store skill and never installed into the user's workspace.",
+  "keywords": ["a2a-asker", "a2a", "agent to agent", "ask_javis", "leak check", "takeaway"],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}

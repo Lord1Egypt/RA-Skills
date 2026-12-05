@@ -171,6 +171,33 @@ COLOR_SCHEMES = {
         'light_beam': RGBColor(0xF2, 0xB8, 0x4B),          # 金色横向光带
         'hexagon_fill': RGBColor(0x1A, 0x2F, 0x5C),        # 六边形填充
     },
+    'stage-evolution': {
+        # v6.1: 进化的力量 4:1 舞台LED大屏风格（刘润2026年度演讲实测版式）
+        'name': '进化的力量 4:1 舞台大屏风格',
+        'aspect_ratio': '4:1 舞台大屏',
+        'slide_width_in': 30.0,   # 4:1 (对应 7680x1920 @8K)
+        'slide_height_in': 7.5,
+        'background': RGBColor(0x03, 0x0E, 0x1B),        # 深空黑
+        'background_gradient': {
+            'top': RGBColor(0x03, 0x0E, 0x1B),           # 深空黑
+            'middle': RGBColor(0x0E, 0x3C, 0x95),        # 宝蓝光影
+            'bottom': RGBColor(0x03, 0x0E, 0x1B),
+        },
+        'text_primary': RGBColor(0xFF, 0xFF, 0xFF),
+        'text_secondary': RGBColor(0xB7, 0xAA, 0xA0),    # 暖灰米
+        'accent_blue': RGBColor(0x0E, 0x3C, 0x95),       # 宝蓝
+        'accent_green': RGBColor(0x19, 0x53, 0x6D),      # 深青(小软件章)
+        'accent_orange': RGBColor(0xDB, 0x9E, 0x66),     # 琥珀金(伟大孤儿章)
+        'accent_red': RGBColor(0x3D, 0x16, 0x0B),        # 炭火红(暖科技章)
+        'accent_purple': RGBColor(0x78, 0x4A, 0xA0),     # 皇家紫(100万亿章)
+        'accent_gold': RGBColor(0xF2, 0xA5, 0x71),       # 蜜桃橙(意图经济章)
+        'accent_sap': RGBColor(0xA0, 0x84, 0x73),        # 木纹金(商业年轮章)
+        'card_border': None,                              # 舞台版式不用卡片堆叠
+        'card_fill': None,
+        'light_beam': None,
+        'chroma_green': RGBColor(0x00, 0xFF, 0x00),      # 抠像绿幕(safe-square扩展区)
+        'safe_square_ratio': 0.25,                        # 左1/4为1:1安全内容区
+    },
 }
 
 
@@ -194,6 +221,11 @@ class KeynotePresentationGenerator:
         # 允许强制覆盖宽高比
         if aspect_ratio == 'ultra-wide':
             self.slide_width_in = 22.222
+            self.slide_height_in = 7.5
+        elif aspect_ratio == 'stage-4x1':
+            # v6.1: 4:1 舞台LED大屏 (7680x1920, 刘润2026《进化的力量》实测规格)
+            # PowerPoint 上限 56in，30x7.5in 为安全 4:1；导出时再放大至 8K
+            self.slide_width_in = 30.0
             self.slide_height_in = 7.5
 
         self.prs = Presentation()
@@ -1975,8 +2007,8 @@ def main():
                        default='classic', help='设计风格')
     parser.add_argument('--lang', choices=['zh', 'en'], default='zh',
                        help='语言 (zh=中文, en=英文)')
-    parser.add_argument('--aspect-ratio', choices=['standard', 'ultra-wide'],
-                       default=None, help='强制宽高比 (默认根据style自动选择)')
+    parser.add_argument('--aspect-ratio', choices=['standard', 'ultra-wide', 'stage-4x1'],
+                       default=None, help='强制宽高比 (默认根据style自动选择; stage-4x1=4:1舞台LED大屏)')
     parser.add_argument('--output', '-o', default='./output/launch_event.pptx',
                        help='输出文件路径')
     parser.add_argument('--list-styles', action='store_true',

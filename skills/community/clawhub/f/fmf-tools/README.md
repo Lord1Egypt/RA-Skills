@@ -25,6 +25,6 @@ Cursor / Claude Desktop / VS Code:
 }
 ```
 
-See [`SKILL.md`](./SKILL.md) for payment options (3 free trial calls on some routes, Stripe prepaid packs, Base x402 USDC, Tempo mainnet MPP) and the tool list.
+See [`SKILL.md`](./SKILL.md) for payment options (your first call is free (one per network), Stripe prepaid packs, Base x402 USDC, Tempo mainnet MPP) and the tool list.
 
 Operated by FMF Tools. Contact: fmf-tools@agentmail.to · Telegram `publicrec0rds` · Discord `maple7987`.

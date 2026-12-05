@@ -2,6 +2,8 @@
 
 这些模式的共同点：**构建是绿的，交付却坏了**。检测基于去掉注释后的 workflow 文本逐行启发式匹配，不是 YAML 解析器——每条发现都是 `confidence: heuristic`，修改前读对应 job 确认。
 
+排查具体 run 时，先对照该 run 的 commit SHA、job 与 step 的 conclusion，以及实际发布的 tag 和附件。主动取消时，日志可能出现 `The operation was canceled`，此时以后续步骤是否执行来判断影响。普通 CI 的测试与应用构建可在无发布候选时运行，安装包矩阵和发布 job 是否会跑取决于实际 workflow 的触发条件和版本计划输出。手动替换资产前复核是否有同 tag 的并行发布。
+
 - 严重度与框架风险分开：报告里 CI & Release 是独立分区，不混进框架 P0/P1。
 - P0 = 用户收不到（正确的）更新或发布必然失败；P1 = 安全/可复现性/部分用户受影响；P2 = house style 差距与卫生。
 - 已知取舍（如未签名）：在 `.desktop-policy.json` 的 `deviations` 里写 `{ "rule": "<发现 id>", "reason", "revisitWhen" }`，该发现即标为 `accepted`，单列在“已接受的偏离”，不计入 P0/P1/P2；缺 reason 或 revisitWhen 的不予接受，另报 `policy-deviation-undocumented`。
@@ -9,18 +11,18 @@
 - 注释会被剥离：`# gh release create collides` 这类说明文字不会被当成步骤。
 - `bash-script-on-windows-runner` 按 job 核对 Windows runner、Bash 语法与 shell 声明；同文件其他 job 的 `shell: bash` 无法覆盖当前 job。矩阵与条件步骤仍需人工确认实际执行路径。
 - `tauri-linux-deps` 只在**同一个 job** 内既有 Ubuntu runner、又有 Tauri 构建步骤时才报；Ubuntu 上只跑 `cargo audit` 的 security job 不再误报。`runs-on: ${{ matrix.os }}` 的矩阵 job 仍需人工读 job。
-- `tagname-from-ref-unasserted` 与 `version-single-source` 共用 `versionAsserted` 的标记检测；它不是 YAML 解析器。显式写了断言也要包含可识别标记（如 `ref_type`、`GITHUB_REF_NAME#v`、`npm pkg set version`、`version mismatch`），否则仍会被报。建议在 release job 第一步用 `version mismatch:` 报错，并把 job 限定 `github.ref_type == 'tag'`；标记只是让启发式看见，不替代断言。`tagname-from-ref-unasserted` 只在**出现 `tagName` 的那个 job 内**找标记（别的 job 写了 `ref_type` 不算）；`version-single-source` 是文件级判断。
+- `tagname-from-ref-unasserted` 在读取 ref 的打包 job 核对打包前的版本注入或比较，也识别依赖链上的清单版本断言。`version-single-source` 按可识别的打包 job 核对本地注入或所依赖 job 的一致性断言。只检查 ref 类型、截取版本，或仅在另一 runner 写文件，都会留下未验证的版本。动态脚本和 reusable workflow 仍须人工核对。
 
 | 严重度 | ID | 现象 | 修复 |
 |---|---|---|---|
 | P0 | `rust-cache-workspace` | rust-cache 的 `… -> …` 缓存了整个源码树而不只是 target；恢复时会用旧快照覆盖新 checkout。 | 改为 `./src-tauri -> target`（按实际 Cargo 工作区）。 |
 | P0 | `artifact-action-retired` | `…` 已退役，job 会以配置错误立即失败，看起来像工作流 bug。 | 升级到当前 major 并核验 v4+ 的同名产物不可覆盖语义。 |
-| P0 | `draft-never-published` | release 以草稿创建，但本工作流中没有发布草稿的步骤。updater 读的是 `releases/latest`，它忽略草稿：构建成功、没人收到更新。 | Electron/WPF 校验后直接发布；Tauri 暂存草稿时须配置校验后的自动公开步骤，人工发布仅在项目明确要求时采用。 |
+| P0 | `draft-never-published` | 本工作流创建了草稿，静态扫描未找到公开步骤。`releases/latest` 忽略草稿。 | 按 [发布入口](release-flow.md#发布入口) 追到自动公开的 job，或核实项目明确采用的人工发布入口。 |
 | P0 | `release-permissions` | 工作流创建/上传 release，但没有授予 `contents: write`；默认 token 只读，发布步骤会失败并可能留下半成品草稿。 | 仅在 stage/publish job 授予 `contents: write`，其余 job 保持 `contents: read`。 |
 | P0 | `tagname-from-ref-unasserted` | `tagName` 取自 `github.ref_name`，而安装包文件名和内嵌版本来自配置；两者不一致时，名为 v3.0.1 的 release 可能装着 3.0.0。`workflow_dispatch` 时 ref_name 还是分支名。 | 构建前把 tag 注入版本或断言 tag == manifest 版本，并限定 `github.ref_type == tag`。 |
 | P0 | `cache-lockfile-mismatch` | setup-node 配了 `cache: npm/yarn/pnpm`，仓库里却没有对应锁文件；job 会因找不到 cache-dependency-path 失败。 | 改为实际包管理器，或提交对应锁文件。 |
 | P0 | `npm-ci-without-lockfile` | 工作流用 `npm ci`，仓库却只有 yarn/pnpm/bun 锁文件；`npm ci` 没有 package-lock.json 立即失败（把 npm 模板复制进 Yarn 仓库时最常见）。 | 按实际包管理器安装（Yarn 1 `--frozen-lockfile`、Yarn 4 `corepack enable` + `--immutable`、pnpm `--frozen-lockfile`）并同步 `cache:`；或真迁 npm 并提交 package-lock.json。 |
-| P0 | `tauri-updater-manifest` | 应用启用了 Tauri updater，但 `bundle.createUpdaterArtifacts` 未开启或 `uploadUpdaterJson:false`，release 中不会有 `latest.json`/`.sig`；更新端点 404，应用永远“没有新版本”。 | 开启 createUpdaterArtifacts，配置 TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)，并在 publish 前校验 latest.json 含全部平台。 |
+| P0 | `tauri-updater-manifest` | 应用启用了 Tauri updater，但配置关闭了打包更新产物或上传清单。Action v1 使用 `uploadUpdaterJson`，可识别的 v0 引用也检查旧的 `includeUpdaterJson`。 | 按[更新指南](tauri.md#自动更新)验证实际端点、签名和目标平台覆盖；外部更新服务按其实际发布路径验收。 |
 | P0 | `electron-updater-manifest` | 应用使用 electron-updater，但另行上传的资产中看不到 `latest.yml` / `latest-mac.yml` / `latest-linux*.yml`。updater 依赖这些清单定位新版本。 | 上传每个平台的 latest*.yml、对应安装包/zip 与 .blockmap；发布前逐一校验 files[].url 存在。 |
 | P0 | `electron-updater-windows-target` | electron-updater 在 Windows 只支持 NSIS 安装版；portable/dir/zip 没有可替换的安装，Windows 用户永远收不到更新。 | 以 NSIS 为正式 Windows 产物，便携 zip 仅作“免安装试用”。 |
 | P0 | `tauri-linux-deps` | Ubuntu runner 构建 Tauri，但没有安装 `libwebkit2gtk-4.1-dev` 等系统依赖；Linux 构建会失败。 | 按当前 Tauri 官方 pipeline 安装 libwebkit2gtk-4.1-dev、build-essential、curl、wget、file、libxdo-dev、libssl-dev、libayatana-appindicator3-dev、librsvg2-dev、patchelf 等。 |
@@ -34,9 +36,9 @@
 | P1 | `electron-mac-multiarch-split` | macOS x64 与 arm64 在不同 job 分别打包，会各自生成同名 `latest-mac.yml` 并互相覆盖，一种架构的用户收不到正确更新。 | 同一 job 中 `--mac --x64 --arm64`（或 universal），生成包含双架构的单一清单。 |
 | P1 | `macos-not-notarized` | 发布 macOS 产物但没有签名/公证配置。站外下载的未公证 App 会被 Gatekeeper 拦截（用户需手动“仍要打开”）；Electron 在 macOS 的自动更新要求应用已签名。 | 首选 Developer ID 签名 + 公证；暂时没有 Apple 凭据时，Tauri 配置 ad-hoc 签名并在 release 说明写明打开方式，Electron 关闭 macOS 自动更新或标注为手动更新。 |
 | P1 | `windows-unsigned` | 公开分发的 Windows 产物未签名：首次运行显示“未知发布者”，SmartScreen 告警；winget 渠道不会消除该告警。 | 按 house style，公开分发后默认签名（优先 Azure Artifact Signing）；未签名期间在 release 说明中提前告知。 |
-| P1 | `release-trigger-missing` | 工作流会创建 release，却没有 tag 触发器，release 步骤可能永远不运行，或在分支推送时意外发布。 | 使用 `on.push.tags: [v*]`（或 app 专属前缀），并在 job 中断言 ref_type == tag。 |
+| P1 | `release-trigger-missing` | 工作流会创建 release，却没有 tag 触发器，release 步骤可能永远不运行，或在分支推送时意外发布。 | 默认使用 tag 入口。主分支自动定版按实际发布 job 的 needs 链核对测试、版本计划与分支限制。 |
 | P1 | `release-without-test-gate` | tag 触发的发布没有在同一工作流中运行测试，也没有 `needs:` 测试 job；只在 main 上跑 CI 时，tag 可能发布从未通过 CI 的提交。 | 在发布工作流内加入 validate/test job，build 与 publish `needs:` 它（红树不发布）。 |
-| P1 | `version-single-source` | tag 触发发布却没把 tag 注入版本或断言一致，release 名、安装包文件名、内嵌版本可能各说各话；`tagName: v__VERSION__` 是其中一种：推送的 tag 与配置不一致时，release 会挂在另一个版本号下，推送的 tag 没有 release。 | house style：tag 是唯一版本源。构建前注入（如 `npm pkg set version=${GITHUB_REF_NAME#v}` 并同步 tauri.conf/Cargo）或断言一致，不一致即失败。 |
+| P1 | `version-single-source` | tag 触发发布却没把 tag 注入版本或断言一致，release 名、安装包文件名、内嵌版本可能各说各话；`tagName: v__VERSION__` 是其中一种：推送的 tag 与配置不一致时，release 会挂在另一个版本号下，推送的 tag 没有 release。 | 在每个测试和构建 job 中注入 tag 版本，并同步实际生效的配置。最终验证安装包和更新清单版本。 |
 | P1 | `node-version-vs-engines` | CI 固定 Node N，而 package.json engines 要求更高版本。 | CI 不能低于 `engines` 下限；`engines` 按工具链约束计算，`.nvmrc` 不参与。 |
 | P1 | `matrix-artifact-name-collision` | 矩阵 job 上传同名 artifact `<name>`；v4+ 不允许同名覆盖，后到的平台会失败或丢失。 | 名称包含 `${{ matrix.platform }}-${{ matrix.arch }}`，聚合时用 pattern + merge-multiple。 |
 | P1 | `get-childitem-include-glob` | `Get-ChildItem <path> -Include …` 在路径不带通配符且无 -Recurse 时返回 0 个文件，计数检查会误判产物缺失。 | 改为 `Get-ChildItem <path>\* -Include …`。 |
@@ -48,9 +50,9 @@
 | P1 | `release-event-github-token` | `on: release: published` 不会被 GITHUB_TOKEN 发布的 release 触发（GitHub 防递归规则）。由 CI 发布草稿时，这个工作流会静默不运行。 | 改为发布工作流中的后续 job（`needs: publish`），或由 publish job 用 `gh workflow run`（workflow_dispatch 不受该限制，需要 `actions: write`）；只有人工在网页发布时才可依赖 release 事件。 |
 | P2 | `platform-coverage` | 发布工作流未覆盖 house style 平台（列出缺失项）。 | 按 templates/ 中的多平台矩阵补齐；暂不发布的平台在 .desktop-policy.json 中写明原因与复查条件。 |
 | P2 | `updater-json-prefer-nsis` | 同时产出 MSI 与 NSIS 时，tauri-action 默认让 latest.json 指向 MSI（历史原因）。 | house style 以 NSIS 为 Windows 正式安装包：设置 `updaterJsonPreferNsis: true`，或只打 NSIS。 |
-| P2 | `gh-release-create-retry` | `gh release create` 在 release 已存在时直接失败，重跑失败的发布需要手动清理。 | 先 `gh release view` 判断存在，再 create 或 `gh release upload --clobber`；或以草稿为重试锚点。 |
+| P2 | `gh-release-create-retry` | `gh release create` 在同一 tag 的 Release 已存在时直接失败。 | 先核对 tag 指向的提交与 Release 是否公开，再按[版本与重跑](release-flow.md#版本与重跑)处理重复发布。 |
 | P2 | `electron-publish-never` | 打包步骤未显式 `--publish never`；electron-builder 可能在 CI 中自行尝试发布，并在构建完成后失败或与统一发布步骤竞争。 | 矩阵打包统一 `--publish never`，由单一 publish job 上传。 |
-| P2 | `make-latest-explicit` | 发布草稿时未显式设置 latest，也未断言 `releases/latest` 指向本 tag。依赖 latest 的 updater 端点可能仍指向旧版本。 | `-f make_latest=true`，随后 `gh api repos/$REPO/releases/latest --jq .tag_name` 必须等于 tag。 |
+| P2 | `make-latest-explicit` | 发布草稿时未显式设置 latest，也未核对 `releases/latest` 指向预期稳定版。依赖 latest 的 updater 端点可能仍指向旧版本。 | 在公开步骤比较当前稳定版，显式设置 make_latest 并回读；仅首个或更高稳定版提升为 Latest。 |
 
 另有 audit.mjs 直接给出的非 workflow 发现：
 
@@ -75,7 +77,7 @@ audit.mjs 在线模式还会按 Node 官方 release schedule 检查工具链 pin
 | 严重度 | ID | 含义 |
 |---|---|---|
 | P1 | `dotnet-version-two-sources` | `setup-dotnet` 同时配置 `global-json-file` 与 `dotnet-version`；两个版本源，升级时必有一处被忘掉。 |
-| P1 | `dotnet-version-shadows-global-json` | CI 用 `dotnet-version`，但仓库有 `global.json`；本地与 CI 用了两个版本源，CI 不读 `global.json`。 |
+| P1 | `dotnet-version-shadows-global-json` | `setup-dotnet` 按 `dotnet-version` 安装 SDK，随后运行的 CLI 仍从工作目录查找 `global.json`。单版本构建可用 `global-json-file` 对齐安装，另在实际构建目录核对 `dotnet --version`。[SDK 解析规则](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json) |
 | P2 | `dotnet-setup-without-version` | `setup-dotnet` 既没有 `global-json-file` 也没有 `dotnet-version`；没有明确的 SDK 来源。 |
 | P2 | `dotnet-ci-setup-missing` | 仓库有 `global.json`，但工作流没有 `setup-dotnet`；CI 依赖 runner 恰好预装了 pin 的 SDK。 |
 
@@ -83,7 +85,7 @@ audit.mjs 在线模式还会按 Node 官方 release schedule 检查工具链 pin
 
 新增陷阱：在 `TRAPS` 中加 `{ id, severity, applies(ctx), test(text, ctx) }`，`test` 返回 `{ index, detail, fix }`；同时在 tests/core.test.mjs 加正例与“注释中出现同样文字”的反例，并在本表补一行（测试会检查每个 id 都在本文件里，且表中没有从代码里原样抄来、未渲染的 JS 模板插值）。
 
-有意人工公开草稿的工作流可在 env 声明 `DESKTOP_RELEASE_MODE: manual`。审计按这个显式意图处理 `draft-never-published`，资产、版本和 feed 检查继续执行，公开动作由维护者在验证完成后执行。
+人工公开草稿的工作流按 [发布入口](release-flow.md#发布入口) 声明发布模式，继续核实资产、版本和 feed 检查。
 
 ## 分发回归检查
 

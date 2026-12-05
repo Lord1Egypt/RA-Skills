@@ -22,6 +22,7 @@
 - `collectionComplete` 只描述脚本的有界事实采集，不包括插件所有 changelog、CVE 数据库、构建、签名、性能或真实更新测试。
 - `.NET` 的 TFM/EOL 来自官方 release metadata；`global.json` 的 `rollForward` 结论按官方语义（只有 `latest*` 保证选到最新，默认是 `patch`）。脚本不执行 `dotnet`/MSBuild，项目旁最近的 global.json 只是静态线索；CLI 从命令的工作目录向上查找，用实际构建目录里的 `dotnet --version` 核验；`netstandard` 是库 TFM、`net4x` 是 .NET Framework，都不走 .NET 运行时 EOL 数据。
 - 扫描跳过符号链接或不可读目录时，那些子树没有被审计：`collectionComplete` 为 false、退出码 2，文本报告的 Heads-up 会逐条列出（JSON 的 `scan.skipped` 保留完整清单）。
+- `scan.excluded` 列出审计器固定跳过的生成目录名及 `.git` 元数据。扫描读取工作区实际文件，包含 Git 忽略的本地配置。
 - Node 的 Active/Maintenance/EOL 来自 nodejs/Release 官方 schedule；`node-version-*` 的 pin 位置是行扫描（heuristic），CI 是否真的按该版本执行仍需读 `setup-node` 步骤。P 级只针对 CI 的 `node-version` / `node-version-file`；`.nvmrc`/`.node-version` 是可选本地文件，过期只作 Heads-up。Node 是构建工具，不是应用运行时（Electron 内置 Node）。
 
 ## 基线策略
@@ -30,9 +31,9 @@
 
 路径关联采用 block-style workflow 的静态线索。表达式、目录／配置覆盖和 reusable workflow 需要人工核对；此时 `collectionComplete` 为 false。上游版本及 release 采集仍按组件汇总，逐应用配置和配对证据用于判断具体应用。
 
-需要保留的报告、总结和基线放在 Git 忽略目录，例如 `desktop/release/audit-reports/YYYYMMDD/`；允许修改的任务可建立专用目录并加入 `.gitignore`。只读评估使用已有忽略目录、项目外临时目录或终端输出，不为保存报告修改项目文件。已有未提交报告不批量删除；用户要求整理时再移入忽略目录。
+审核默认输出终端。需要保存 JSON 时追加 `--out "<现有目录>/audit-YYYYMMDD.json"`。脚本要求父目录已存在，并拒绝覆盖同名文件。只读评估需要文件交付时，默认写到项目外。用户指定已有的项目内忽略目录时，沿用该目录。可写任务可建立专用忽略目录，例如 `desktop/release/audit-reports/YYYYMMDD/`。已有未提交报告在用户要求整理时再移动。
 
-基线可选，用于下次减少重复阅读 release；不需要跨次比较时只输出终端结果即可，不必每次产生文件。需要保留时，在同一忽略目录内使用 `.desktop-app-standard-review-YYYYMMDD.json` 作为新基线文件；先审阅 audit JSON，再显式 `--confirm-reviewed`。后续 `--since-baseline` 传入该文件的实际路径。脚本拒绝离线/采集失败/截断的报告和覆盖现有文件；不同项目路径不能复用。
+基线可选，用于下次减少重复阅读 release；不需要跨次比较时只输出终端结果即可，不必每次产生文件。需要保留时，先审阅 audit JSON，再在同一忽略目录内运行 `node "{SKILL_DIR}/scripts/review-baseline.mjs" "<audit.json>" "<report-dir>/.desktop-app-standard-review-YYYYMMDD.json" --confirm-reviewed`；后续在 `audit.mjs` 通过 `--since-baseline "<review.json>"` 传入该文件。脚本拒绝离线/采集失败/截断的报告和覆盖现有文件；不同项目路径不能复用。
 
 基线储存已审阅 release ID，不储存“已修复”。`--since-baseline` 只标注 reviewed=true/false；仍计算当前依赖、上游、CI 和兼容性。不要只输出未读 release 而隐藏长期未处理风险。
 

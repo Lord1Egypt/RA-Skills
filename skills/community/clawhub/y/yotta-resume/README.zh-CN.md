@@ -108,8 +108,8 @@ HTML 成品样例见 [examples/export-samples](examples/export-samples/)；DOCX 
 ### 方式一：npm 一行装（推荐）
 
 ```text
-npx -y @yottameta/yotta-resume@0.2.7 --agent <智能体名称>
-npx -y @yottameta/yotta-resume@0.2.7 --dir <智能体的技能目录>
+npx -y @yottameta/yotta-resume@0.2.8 --agent <智能体名称>
+npx -y @yottameta/yotta-resume@0.2.8 --dir <智能体的技能目录>
 ```
 
 - `--agent <name>` 安装到该智能体默认用户级技能目录。
@@ -118,6 +118,8 @@ npx -y @yottameta/yotta-resume@0.2.7 --dir <智能体的技能目录>
 - 安装器只写入 `<目标>/yotta-resume`，仅在该目标内清理已知开发残留和缓存；安装根目录、目标及嵌套项中的任何符号链接或 junction 都会被拒绝。
 - `--dry-run` 只显示目标，不写文件。核心简历流程在本地运行；只有用户主动执行锁版安装命令时才会访问软件包仓库。
 - 国内镜像未同步新包时，可追加 `--registry=https://registry.npmjs.org/`。
+- 锁版说明：以上命令固定版本，不使用 `@latest`，避免安装结果随新版本漂移；装完可读取 `<目标>/yotta-resume/SKILL.md` 的 `version:` 回读确认。
+- 包内容随渠道不同：npm 包为单体 `data/question-bank.json` 并包含 banner 资源；技能市场渠道包为 1,497 字节索引 + `data/question-bank.d/` 分片，运行时合并为同一份 270 题，不含 banner 与测试。测试（`scripts/test_*.py`）不进入 npm 包，只保留在源码仓。
 
 ### 方式二：git clone
 

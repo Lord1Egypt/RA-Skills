@@ -1,7 +1,7 @@
 ---
 name: launch-checklist-web3-product
-version: 1.0.0
-description: A launch-day checklist for a Web3 product or token-adjacent release: contracts, keys, comms, monitoring, and the rollback plan. Use in the week before any mainnet launch.
+version: 1.0.1
+description: "A launch-day checklist for a Web3 product or token-adjacent release: contracts, keys, comms, monitoring, and the rollback plan. Use in the week before any mainnet launch."
 ---
 
 # Launch Checklist Web3 Product

@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { extractSearchResults } from "../scripts/extract-search.mjs";
 
@@ -28,13 +28,16 @@ test("each product has asin, title, url, position", async () => {
 test("at least half the products have a price", async () => {
   const html = await readFile(FIX, "utf8");
   const products = extractSearchResults(html);
-  const priced = products.filter(p => p.current_price_eur != null);
-  assert.ok(priced.length >= products.length / 2, `only ${priced.length}/${products.length} priced`);
+  const priced = products.filter((p) => p.current_price_eur != null);
+  assert.ok(
+    priced.length >= products.length / 2,
+    `only ${priced.length}/${products.length} priced`,
+  );
 });
 
 test("prime products are flagged", async () => {
   const html = await readFile(FIX, "utf8");
   const products = extractSearchResults(html);
-  const prime = products.filter(p => p.is_prime);
+  const prime = products.filter((p) => p.is_prime);
   assert.ok(prime.length >= 1, "expect at least 1 prime product in fixture");
 });

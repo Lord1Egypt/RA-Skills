@@ -14,7 +14,7 @@ Ask an agent for an Excalidraw diagram and it often writes the JSON by hand: box
 
 ## Quick navigation
 
-[Examples](#from-spec-to-drawing) · [Workflow and spec](#how-it-works) · [Install](#install) · [Package contents](#what-is-inside) · [Release notes](CHANGELOG.md)
+[Examples](#from-spec-to-drawing) · [Editable example specs](examples/) · [Workflow and spec](#how-it-works) · [Install](#install) · [Package contents](#what-is-inside) · [Release notes](CHANGELOG.md)
 
 ## From spec to drawing
 
@@ -75,9 +75,9 @@ Left to right works too, with groups, colors, a decision and an answer that loop
 
 ## How it works
 
-1. The agent writes a temporary spec of nodes, edges and optional groups, for the destination and format you asked for.
-2. `build_diagram.py` assigns layers, routes edges around nodes, sizes every label and binds text and arrows in both directions, with deterministic IDs.
-3. `validate.py` checks the structure, the two-way bindings, fonts and overlapping shapes, and warns about edge crossings.
+1. The agent describes nodes, edges and optional groups in a JSON file or stdin, for the destination and format you asked for.
+2. `build_diagram.py` assigns layers, routes edges around nodes, sizes labels and binds text and arrows in both directions, with deterministic IDs. It warns when a routed edge still crosses a node.
+3. `validate.py` checks structure, two-way bindings, fonts and overlapping shapes. It does not check edge crossings or render the drawing.
 4. The agent fixes errors and adjusts direction, rank or node order for crossings. When the intended renderer is available, it also checks label fit, arrow endpoints and legibility.
 5. It returns the file path, any unresolved warnings and the visual inspection result. If rendering was unavailable, it says so; a valid JSON scene is not a visual pass.
 
@@ -119,7 +119,11 @@ python3 scripts/build_diagram.py --spec examples/ci-pipeline.json --out ci-pipel
 python3 scripts/validate.py ci-pipeline.excalidraw
 ```
 
-Open the file on excalidraw.com, or name it `.excalidraw.md` and open it in Obsidian with the Excalidraw plugin.
+Open the file on excalidraw.com, or name it `.excalidraw.md` and open it in Obsidian with the Excalidraw plugin. Use `--spec -` to read JSON from stdin, including with `--stdout` for a no-write preview.
+
+The Obsidian wrapper quotes and deduplicates tags. Its searchable text copy uses HTML entities for structural label characters; the scene JSON retains the exact label text. Validation requires one unambiguous `%%`-enclosed Drawing block, supporting both `# Drawing` and `## Drawing`, blank lines and CRLF. The comment may start before Excalidraw Data/Text Elements, as in the plugin's hidden-text mode. Multiple candidate blocks or conflicting compressed markers produce errors without changing the file: selecting a different block than the plugin could hide a loading problem. Unenclosed Markdown fences are not treated as scenes. Compressed blocks still receive frontmatter checks only.
+
+When supplied, `nodes`, `edges` and `groups` must be lists (not `null` or other falsey values). Unknown group colors and boolean ranks now return structured JSON errors rather than being silently accepted. All documented CLI flags and both output formats remain supported.
 
 ## What is inside
 
@@ -150,6 +154,7 @@ More skills by the same author:
 |---|---|
 | [data-storycraft](https://github.com/Ricardodpalmeida/data-storycraft-skill) | Turn analysis into charts, slides and reports that make the point |
 | [Whetstone](https://github.com/Ricardodpalmeida/whetstone) | Scale your coding agent's engineering care to the risk of each change |
+| [Self-Improvement Memory](https://github.com/Ricardodpalmeida/self-improvement-memory) | Keep evidence of recurring agent problems and attempted fixes |
 | [Book Capture for Obsidian](https://github.com/Ricardodpalmeida/book-capture-obsidian-skill) | Turn photos, ISBNs or Goodreads exports into Obsidian book notes |
 | [Microsoft Learn MCP](https://github.com/Ricardodpalmeida/openclaw-mslearn-mcp) | Ground Microsoft answers in current Learn docs and code samples |
 | [Multi-cloud Docs](https://github.com/Ricardodpalmeida/multicloud-docs) | Ground cloud and AI platform answers in each vendor's own current docs |

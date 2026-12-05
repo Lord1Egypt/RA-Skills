@@ -1,0 +1,168 @@
+{
+  "bundleVersion": "1.0.1",
+  "checkedOn": "2026-12-04",
+  "source": "https://portal.safesellai.com/mcp",
+  "tools": [
+    {
+      "name": "sellerstar_list_staging",
+      "description": "分页列出上架暂存区商品，可按 storeId 或关键词 q 过滤，展示审核状态、品牌检测状态与待修复提示。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_inspect_staging",
+      "description": "深度检查单件暂存区商品详情，包含属性完整度、PR #119 Label Image 与内容闸口检查、品牌扫描状态与审核版本（version）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "stagingId"
+        ],
+        "properties": {
+          "stagingId": {
+            "type": "string",
+            "description": "暂存商品 ID"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_fix_staging",
+      "description": "修复或审核暂存区商品：ai_fix（AI 自动修补失败/缺项属性）、edit（修改商品字段或替换合规 Label Image）、trademark_scan（执行品牌侵权扫描）、review（人工核对后提交审核决定，须显式传 confirmManualReview:true 与 version）、recover_from_upload（从失败上传快照恢复到暂存区）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ai_fix",
+              "edit",
+              "trademark_scan",
+              "review",
+              "recover_from_upload"
+            ]
+          },
+          "stagingId": {
+            "type": "string",
+            "description": "除 recover_from_upload 外必填"
+          },
+          "product": {
+            "type": "object",
+            "description": "edit 时要更新的商品字段"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "default": "approved"
+          },
+          "version": {
+            "type": "string",
+            "description": "review 时对应的资料版本 hash（来自 sellerstar_inspect_staging）"
+          },
+          "checks": {
+            "type": "object",
+            "description": "review 核对项"
+          },
+          "note": {
+            "type": "string"
+          },
+          "confirmManualReview": {
+            "type": "boolean",
+            "default": false,
+            "description": "review 时须用户人工核对后显式传 true"
+          },
+          "sku": {
+            "type": "string",
+            "description": "recover_from_upload 时必填"
+          },
+          "storeId": {
+            "type": "string",
+            "description": "recover_from_upload 时必填"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_submit_staging",
+      "description": "将 1–50 件同店铺暂存商品提交上架至平台。强制经过店铺授权闸门、Listing Gate、PR #119 Label Image 闸口与 Submission Guard；支持 dryRun:true 预检，正式提交必须显式传 confirm:true（加拿大风险确认禁止 MCP 代签）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "itemIds"
+        ],
+        "properties": {
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false,
+            "description": "正式提交必须为 true"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅检查所选商品状态与店铺授权，不实际提交"
+          },
+          "reviewConfirmation": {
+            "type": "object",
+            "description": "人工核对确认载荷（如需要）"
+          },
+          "riskConfirm": {
+            "type": "object",
+            "description": "品牌风险人工确认载荷（仅当用户本人确认后传入）"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "examples": [
+    {
+      "tool": "sellerstar_list_staging",
+      "arguments": {
+        "page": 1,
+        "limit": 20
+      }
+    },
+    {
+      "tool": "sellerstar_inspect_staging",
+      "arguments": {
+        "stagingId": "sg_example_1"
+      }
+    }
+  ]
+}

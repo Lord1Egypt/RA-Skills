@@ -803,6 +803,21 @@ This command has no subcommands.
 
 Exchange the active GitLab credential for a short-lived Artifact Registry access token. The command group also accepts the `glab ar` alias. This command group is experimental; verify live help and the target GitLab instance before using it in durable automation.
 
+## Linux apt and dnf login
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+`login --apt` and `login --dnf` each select one package manager and require Linux and root access. Approve the host, credential exchange, exact files and package trust changes separately before an operator runs either command. Root has a separate credential context; do not copy tokens into argv, logs, repositories, or reports, and do not change credential storage automatically.
+
+- `--apt --registry https://ar.example.com/acme/debian/packages` writes `/etc/apt/auth.conf.d/packages.conf` with mode `0600`. It receives one token with the selected `--duration` (default 15 minutes, maximum 12 hours). On a terminal it prints manual instructions to download the repository's `key.asc` to `/etc/apt/keyrings/packages.asc`, check its fingerprints against the Artifact Registry UI, and reference that keyring in the suggested `.sources` entry's `Signed-By:` field. Glab does not download or verify the apt signing keys or write the `.sources` file; the operator must separately approve and perform those trust changes, including choosing the suite/component. The printed `curl --user` example expands a token into argv; do not copy it as a secret-safe recipe. Use an independently reviewed credential handoff that keeps tokens out of argv and logs. Names are repository-only: another host/namespace with the same repository name replaces the auth file and can collide with operator-installed keyrings, `.sources` files, and `glab-apt-packages` service/timer names. Check all of these before login or setup.
+- Apt also prints suggested systemd service/timer text on a terminal; it does not install or enable either. The timer runs every third of the token duration and after resume, with a 30-second failure retry requiring systemd 244+. It pins `GLAB_CONFIG_DIR` and, when a host was resolved, `GITLAB_HOST`; a system service starts without the interactive HOME/environment. The root timer trusts the pinned config directory and glab executable, including their symlink targets and parent directories. Glab warns about paths changeable by non-root users: `sudo -E` can preserve a user's config path, and `custom_headers` in `config.yml` can execute commands as root during refresh. Resolve these warnings and independently verify root-only write access before approving unit installation; warning checks are not proof of path safety. An interactive environment token or keyring token is not automatically available to it. The printed instructions distinguish config-file credentials from a separately protected `EnvironmentFile=`. Do not adopt plaintext credential storage or install a timer/cron job without separate approval of storage, refresh scope and persistence. A one-shot CI login needs no scheduler.
+- `--dnf --registry https://ar.example.com/acme/rpm/packages` needs an existing `/etc/yum.repos.d` directory. It writes `packages.repo`, a root-only token under `/etc/dnf/vars/artoken_{host}_{handle}` (host punctuation is normalized), and public keys under `/etc/pki/rpm-gpg/RPM-GPG-KEY-glab-packages`. It uses root's stored glab credential, ignoring environment-token overrides like the Docker helper. It always requests a 12-hour token, ignores `--duration` with a warning, and does not refresh automatically. Non-root dnf cannot read the token and skips the repository; RHEL 8 `microdnf` does not read that token file.
+- Dnf refuses an unmanaged `.repo` file or one for another registry URL. It fetches the repository-selected fingerprints and key material over verified TLS, refuses redirects, requires exactly the selected keys, and retries a fingerprint mismatch once for rotation. A mismatch writes nothing; later filesystem failures can leave partial key/token writes. `skip_tls_verify` is refused; use separately approved CA configuration. The generated repo enables repository-metadata signature verification (`repo_gpgcheck=1`) but sets package signature verification to `gpgcheck=0`; this is not a guarantee that individual RPM signatures are verified. Review that trust model before approving use; do not weaken existing checks to make a download work.
+
+The v1.134.0 source adds an internal ID-token exchange helper with `CI_JOB_TOKEN` fallback and a `build_attribution` result field derived from a non-null `gitlab.job` claim. The helper is not called by the shipped Artifact Registry commands in this tag. Do not assume `ARTIFACT_CENTRAL_ID_TOKEN`, `ARTIFACT_CENTRAL_REQUIRE_BUILD_ATTRIBUTION`, or `--require-build-attribution` changes these commands, or that status now prints attribution. The helper's strict mode, CI-server matching, CA fallback and same-host redirect handling are groundwork, not an additional CLI authentication flow.
+
+Source: [login.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/artifactregistry/login/login.go), [apt.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/artifactregistry/login/apt.go), [apt_systemd.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/artifactregistry/login/apt_systemd.go), [dnf.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/artifactregistry/login/dnf.go), [rpm.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/api/artifactregistry/rpm.go), [keys.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/api/artifactregistry/keys.go), [idtoken.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/api/artifactregistry/idtoken.go), [tokenexchange.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/api/tokenexchange/tokenexchange.go).
+
 ## Maven and sbt destination files
 
 `login --config-file <path>` applies only to `--maven` or `--sbt`; other package-manager modes reject it, as does an explicitly empty path. It writes only that file, leaving the default destinations alone. Approve the token exchange and exact destination before running login; these files contain a live credential and must stay outside repositories and logs. A project-specific Maven settings file must also be selected by the consuming build, for example with Maven's `--settings` option. For sbt with `-Dsbt.global.base`, select the `credentials.sbt` file inside that actual base.
@@ -868,6 +883,7 @@ Use `--output json` only when a consumer also needs the expiry. Treat the JSON d
 
 `glab artifact-registry login` configures exactly one package manager per run:
 
+- With glab v1.134.0+, `--apt` or `--dnf` configures Linux system package-manager authentication; see [destinations, signing and refresh boundaries above](#linux-apt-and-dnf-login). Each needs separate approval for root-owned files and credential context.
 - `--docker` installs the `docker-credential-glab` shim and registers `glab` under Docker's per-registry `credHelpers`.
 - `--maven` writes a `<server>` block to `~/.m2/settings.xml`, keyed by `--registry-alias`; the consuming `<repository>` must use the same `<id>`.
 - `--gradle` writes `{alias}Url`, `{alias}Username`, and `{alias}Password` to `~/.gradle/gradle.properties`, where `{alias}` is `--registry-alias`.
@@ -924,13 +940,19 @@ See [references/commands.md](references/commands.md) for captured command help.
 
 # glab attestation
 
-Current captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
+Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
 > **Help provenance — capture key `206ebab4f`:** official macOS arm64 release binary, source commit `206ebab4fc3fa590b720d2885ac890c195c46650`; binary archive SHA-256 `905271694af2dd68cc254d9a2f3dae80036e5c752a82ea16dec5220f4bff1de7`. Applies only to adjacent `206ebab4f` markers; complete binary stdout is preserved except trailing spaces/tabs. Historical references retain their own provenance. This attribution is kept inline for single-file exports that omit references and VERSION.
 
 ## Select the instance and signing format
 
 `verify <project-id> <artifact-path>` supports Sigstore (`SIGSTORE`) attestations from any GitLab instance, using the host resolved from `GITLAB_HOST`, the Git remote, or glab configuration. Confirm the trusted host and project before reading attestations. The verifier derives the expected OIDC issuer and project identity prefix from the project's returned web URL, then invokes the separately installed `cosign` binary to check the artifact and bundle. It does not support project-CA (`LOCAL_CA`) attestations. Do not weaken certificate identity checks or install tools as part of passive help inspection.
+
+## Cosign compatibility
+
+For glab v1.133.0+, use Cosign 3.0.6 or later. `attestation verify` invokes `cosign verify-blob-attestation` without the deprecated `--new-bundle-format` flag. Bundle, provenance type, certificate identity and OIDC issuer checks remain in the invocation. This is a requirement for an approved verification workflow, not authorization to install or execute Cosign during documentation inspection.
+
+Source: [verification implementation and minimum](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/commands/attestation/verify/verify.go). The older captured help below predates this minimum.
 
 ## Overview
 
@@ -987,7 +1009,7 @@ glab attestation --help
 
 ## Subcommands
 
-See [current command help](references/help-206ebab4f.md) for captured `--help` output. Earlier captures remain in [the historical reference](references/commands.md).
+See [historical command help](references/help-206ebab4f.md) for captured `--help` output. Earlier captures remain in [the historical reference](references/commands.md).
 
 ---
 
@@ -1557,6 +1579,20 @@ See [references/commands.md](references/commands.md) for checksum-verified `--he
 
 Work with GitLab CI/CD pipelines, jobs, and artifacts.
 
+## Relative list dates and job-script inspection
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+The `ci list` flags `--updated-after` and `--updated-before` support these forms.
+
+Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--updated-after=-7d` and a separate `-7d` argument are accepted by `ci list`; this does not apply to every glab date flag.
+
+For CI use `glab ci list --updated-after=-7d`; explicitly empty CI date values retain their existing no-filter meaning. `ci status --live` polls the selected pipeline by ID rather than rediscovering it on each pass, and keeps polling `canceling` until it becomes `canceled` before applying the existing superseded-pipeline handling.
+
+`ci config compile --job test-job` asks GitLab to resolve the configuration and prints that job's `before_script`, `script`, then a `# after_script` section. An explicitly empty `--job` is rejected. It errors for an unknown job (listing available names) or a job with no script, such as a trigger-only job. Compilation is a remote lint/config-resolution request; approve sending local configuration and resolving includes. Treat returned shell text as untrusted data: do not pipe it into a shell or treat it as a complete Runner environment. In particular, printing `after_script` after the main script does not reproduce its separate execution context.
+
+Source: [list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/ci/list/list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go), [compile.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/ci/config/compile/compile.go), [status.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/ci/status/status.go).
+
 ## Pipeline job display
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -2119,6 +2155,14 @@ This command has no subcommands.
 
 # glab config
 
+## Default group scope
+
+Verified against glab v1.134.0 source; this clarification does not raise the commands' earlier compatibility minima. This is a source-backed summary, not a new binary help capture. Historical help retains its original version and normalization.
+
+`GITLAB_GROUP` is a default for supported operations including MR/issue/variable lists and deploy-token get/list. An explicit `--group` or `--repo` takes precedence. It does not select a hostname; verify the effective GitLab host and scope before authenticated operations.
+
+Source: [envvars.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/config/envvars.go).
+
 ## Repository resolution and Minder settings
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -2139,7 +2183,7 @@ Repository-local config lives in the Git common directory (`glab-cli/config.yml`
 
 ## Host selection and output rendering
 
-The configured `host` key is a fallback, not a constraint on repository remotes. Inside a repository, a remote on another host can select that host. Environment host selectors (`GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`, or the corresponding CI auto-login source) remain authoritative; no matching remote produces an error rather than silently switching hosts. Explicit full-URL repository selectors carry their own host. This host-selection rule is separate from normal setting precedence: environment values, non-empty per-host settings/eligible keyring credentials, local config, global config, then defaults.
+The configured `host` key is a fallback, not a constraint on repository remotes. Inside a repository, a remote on another host can select that host. Environment host selectors (`GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`, or the corresponding CI auto-login source) remain authoritative; no matching remote produces an error rather than silently switching hosts. Explicit full-URL repository selectors carry their own host. This host-selection rule is separate from normal setting precedence: environment values, non-empty per-host settings/eligible keyring credentials, local config, global config, then defaults. Managed state skips local config; with glab v1.133.0+, so do `editor`, `browser`, and `glab_pager`, including their aliases. See [program selection](#programs-selected-by-configuration) and the [runtime environment exceptions](#non-interactive-prompts-and-config-validation).
 
 Environment credential precedence applies only to trusted hosts; a host supplied solely in a command argument receives no environment token. See [glab-auth](../glab-auth/SKILL.md#environment-credentials-and-trusted-hosts) for default-host, configured-host, `GITLAB_REPO`, port, and CI rules. Host selection and credential eligibility are separate checks.
 
@@ -2234,7 +2278,7 @@ Files are not merged. If both the legacy and platform-specific XDG files exist, 
 
 ## glab-managed global state
 
-State that glab maintains for itself stays in the global config: update-check timestamps, `last_seen_version`, `last_whatsnew_version`, and Duo/Orbit managed-binary version, path, checksum, and update timestamps. Stale copies in repository-local config are ignored on reads. For these keys, an unscoped `config set` writes to the global file even without `--global` and reports that routing; ordinary user settings retain their existing local/global behavior. This does not make every config key global-only or move OAuth/token handling into this category. Do not edit managed state to suppress diagnostics or trigger downloads; inspect the relevant help and approve any configuration change separately.
+State that glab maintains for itself stays in the global config: update-check timestamps, `last_seen_version`, `last_whatsnew_version`, and Duo/Orbit managed-binary version, path, checksum, and update timestamps. Stale copies in repository-local config are ignored on reads. For these keys, an unscoped `config set` writes to the global file even without `--global` and reports that routing. With glab v1.133.0+, the user settings `editor`, `browser`, and `glab_pager` (including aliases) also skip local reads and route writes to the global file; see [program selection](#programs-selected-by-configuration). Other ordinary user settings retain their existing local/global behavior. This does not make every config key global-only or move OAuth/token handling into this category. Do not edit managed state to suppress diagnostics or trigger downloads; inspect the relevant help and approve any configuration change separately.
 
 ## Locate the active global config
 
@@ -2274,21 +2318,21 @@ Use distinct GitLab bot/service accounts when agents need distinct visible ident
 
 ## Non-interactive prompts and config validation
 
-Use `GLAB_NO_PROMPT=1` for non-interactive automation that must fail instead of prompting. Upstream docs now prefer the `GLAB_`-prefixed name; older `NO_PROMPT` is deprecated and should not be used in new scripts.
+Use `GLAB_NO_PROMPT=1` for non-interactive automation that must fail instead of prompting, and unset inherited `NO_PROMPT` for that invocation: the deprecated variable is checked first, even when empty or false. Upstream docs now prefer the `GLAB_`-prefixed name; older `NO_PROMPT` should not be used in new scripts.
 
 ```bash
-GLAB_NO_PROMPT=1 glab repo prune --dry-run
+env -u NO_PROMPT GLAB_NO_PROMPT=1 glab repo prune --dry-run
 ```
 
-For configuration-backed environment overrides, use the environment-variable list from the config schema: the first set variable wins, in the order shown per key by `glab config --help` or on the [configuration documentation’s environment-variable section](https://docs.gitlab.com/cli/configuration/#environment-variables), which is generated from the same schema. Prefer the `GLAB_`-prefixed names in new automation when one exists; older names remain compatibility fallbacks later in that same ordered list.
+For keys resolved through the config lookup, such as `editor`, `browser`, `remote_alias`, and `glamour_style`, the first nonempty environment variable wins in schema order, shown per key by `glab config --help` or the [configuration documentation’s environment-variable section](https://docs.gitlab.com/cli/configuration/#environment-variables). Prefer the `GLAB_`-prefixed names in new automation when one exists; older names remain compatibility fallbacks in that lookup. Runtime initialization can take a different path; the schema list alone is not a universal runtime precedence rule.
 
 Representative schema-order examples:
 
 - `remote_alias`: `GLAB_REMOTE_ALIAS`, `GIT_REMOTE_URL_VAR`, `GIT_REMOTE_ALIAS`, `REMOTE_ALIAS`, `REMOTE_NICKNAME`, `GIT_REMOTE_NICKNAME`
 - `editor`: `GLAB_EDITOR`, `VISUAL`, `EDITOR`
-- `check_update`: `GLAB_CHECK_UPDATE`, `CHECK_UPDATE`
+- `check_update`: `GLAB_CHECK_UPDATE`, `CHECK_UPDATE` (runtime exception below)
 - `glamour_style`: `GLAB_GLAMOUR_STYLE`, `GLAMOUR_STYLE`
-- `no_prompt`: `GLAB_NO_PROMPT`, `NO_PROMPT`, `PROMPT_DISABLED`
+- `no_prompt`: `GLAB_NO_PROMPT`, `NO_PROMPT`, `PROMPT_DISABLED` (runtime exception below)
 - `api_protocol`: `GLAB_API_PROTOCOL`, `API_PROTOCOL`
 - `artifact_registry_domains`: `GLAB_ARTIFACT_REGISTRY_DOMAINS`, `ARTIFACT_REGISTRY_DOMAINS`
 - `container_registry_domains`: `GLAB_CONTAINER_REGISTRY_DOMAINS`, `CONTAINER_REGISTRY_DOMAINS`
@@ -2298,6 +2342,14 @@ Representative schema-order examples:
 - `proxy`: `GLAB_PROXY` only; there is no `PROXY` compatibility fallback. A nonempty `GLAB_PROXY` takes precedence over the stored per-host `proxy`; if neither selects a proxy, standard protocol-specific proxy handling applies. Confirm the intended route rather than assuming a generic `PROXY` variable is honored.
 - `skip_tls_verify` and `use_keyring`: `GLAB_SKIP_TLS_VERIFY` / `SKIP_TLS_VERIFY`, `GLAB_USE_KEYRING` / `USE_KEYRING`
 
+Runtime exceptions:
+
+- Prompt initialization checks `NO_PROMPT` first, then `GLAB_NO_PROMPT`, then config lookup for `no_prompt`. Either environment variable, when set, decides immediately: `0`/`false` leaves prompts enabled; an empty or invalid boolean warns and also yields false. A set `NO_PROMPT` therefore overrides even `GLAB_NO_PROMPT=1`.
+- Update checks first parse a set `GLAB_CHECK_UPDATE`, including empty/invalid values (warning and false), before consulting config lookup for `check_update`. Empty does not fall through to `CHECK_UPDATE` or stored config on this runtime path.
+- Pager initialization distinguishes a set-but-empty `GLAB_PAGER` from an unset variable; see [program selection](#programs-selected-by-configuration).
+
+Source: [runtime initialization and update checks](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/cmd/glab/main.go), [boolean environment parsing](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/utils/utils.go), and [config environment lookup](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/config/config.go).
+
 Existing GitLab-specific names such as `GITLAB_HOST`, `GITLAB_API_HOST`, `GITLAB_CLIENT_ID`, `GITLAB_SSH_HOST`, `GITLAB_SUBFOLDER`, and token variables retain their documented names. Do not rename secrets or host selectors speculatively.
 
 `glab config set` validates keys against the canonical config schema. If a set operation fails, check the spelling and whether the setting is host-scoped (`--host`) or global (`--global`) rather than forcing an unknown key into the config file.
@@ -2305,6 +2357,14 @@ Existing GitLab-specific names such as `GITLAB_HOST`, `GITLAB_API_HOST`, `GITLAB
 Registered aliases are accepted case-insensitively and persist under their canonical key. For example, `glab config set visual nano --global` updates `editor`; both `glab config get visual --global` and `glab config get editor --global` then resolve the same value. Prefer canonical names in new automation even though aliases remain supported.
 
 `glab_pager` and `debug` are valid global settings. `GLAB_PAGER` takes precedence over `glab_pager`, which takes precedence over `PAGER`; `GLAB_DEBUG` can override the persisted debug setting.
+
+## Programs selected by configuration
+
+With glab v1.133.0+, repository-local configuration cannot choose `editor`, `browser`, or `glab_pager`. Their canonical keys and registered aliases skip local values; `config set` routes these keys to the global file even without `--global` and reports that routing. Use explicit `--global` when making an approved change. Ordinary repository settings such as `git_protocol` still use local overrides; this is not a blanket restriction on local configuration.
+
+Environment selection remains active and skips empty values: editor uses `GLAB_EDITOR`, `VISUAL`, then `EDITOR`; browser uses `GLAB_BROWSER`, then `BROWSER`. The pager is initialized from `GLAB_PAGER` (when set) or `PAGER`, then a nonempty effective `glab_pager` config value replaces it; the config lookup itself honors `GLAB_PAGER` first. An empty `GLAB_PAGER` suppresses the initial `PAGER` fallback, but a nonempty stored `glab_pager` still replaces it because config lookup ignores empty environment values. These settings still select executable programs from the user's environment/global configuration; this change does not make untrusted environment values safe or replace execution approval.
+
+Source: [config lookup](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/config/config.go), [key schema](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/config/schema.go), [global write routing](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/commands/config/set/config_set.go), [pager initialization](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/cmd/glab/main.go) and [environment fallback](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/iostreams/pager.go). Historical captured help retains its original provenance and may describe the older local lookup order.
 
 ## Shell completion
 
@@ -2462,6 +2522,20 @@ Check package URLs, run supported package managers through GitLab Dependency Fir
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
+## Outage fallback and Maven alias
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+Wrappers and the job proxy can apply the project's unexpired `allow` or `warn` unreachable fallback when GitLab cannot be reached. They fetch and store `.gitlab/df/policy-summary.json`; a stored summary is usable only for the matching host/project and only when Git confirms the file is untracked. The job needs `git` and a repository checkout; `GIT_STRATEGY: none` has no stored fallback. A separately approved CI cache can preserve this file through `cache:paths`. Never commit it, forge its contents, extend its expiry, or change policy to bypass a block.
+
+Expiry is checked on every evaluation. Missing, expired, mismatched, unknown or block-valued summaries keep errors blocked. The implementation recognizes selected unreachable conditions, including HTTP 429 and most 5xx except 501, and some dial/temporary network errors. Authentication/TLS failures, DNS not-found, and canceled/expired contexts are not a general allow path. A 60-second evaluation deadline still blocks. The separate 404/422 not-evaluating behavior still allows the project for the run; neither that nor an outage fallback proves a dependency passed policy. The standalone `package` command does not acquire this wrapper/job-proxy fallback.
+
+`mvn` is an alias for `maven`, including `glab df mvn`. Use `glab help dependency-firewall mvn` or `glab help df mvn` to inspect it without launching Maven. Unknown firewall subcommands now fail instead of printing help with a successful exit; invoking the parent without a subcommand still prints help. Maven settings parsing joins multiline XML declarations before checking their encoding; this does not add arbitrary-encoding support or remove the settings fallback limitations.
+
+Proxy clarification: verified against glab v1.134.0 source; this clarification does not raise the commands' earlier compatibility minima. This proxy is not an egress filter: out-of-scope traffic is forwarded and supported inspection does not constrain all reachable hosts. A missing manager-specific proxy selection leaves the caller's default registry transport in effect: HTTPS uses `HTTPS_PROXY`, HTTP uses `HTTP_PROXY` with HTTPS fallback when absent outside CGI, and `NO_PROXY` applies. An explicit manager direct-selection is different from no selection. The job daemon uses the default registry transport, not Maven's selector. GitLab API proxy/trust settings and Go's module fetcher remain separate. Review the actual configured destinations without printing proxy credentials.
+
+Source: [summary.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/dependencyfirewall/policy/summary.go), [cache.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/dependencyfirewall/policy/cache.go), [pm.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/dependencyfirewall/pm/pm.go), [serve.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/dependencyfirewall/session/serve.go), [upstream.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/dependencyfirewall/pm/upstream.go), [proxy.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/dependencyfirewall/proxy/proxy.go), [mavensettings.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/dependencyfirewall/pm/mavensettings.go), [df.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/df/df.go), [maven.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/df/maven/maven.go).
+
 ## Proxy arguments, trust, and policy failures
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -2487,6 +2561,16 @@ Source: [pm.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd
 The daemon retains the caller's outbound proxy settings for corporate egress. JVM routing/trust setup is best-effort and can warn without failing start: verify Maven/Gradle coverage instead of treating successful startup as proof. Run `ci-summary` last in `script` to make a blocked package fail the job; GitLab ignores the exit code in `after_script`. Logs are anchored to the job project directory even after directory changes.
 
 `GLAB_DF_JOB_PROXY_STATE_DIR` selects the per-run state directory and is exported by start; `stop` needs that same directory, signals its recorded process, and attempts to remove the installed system CA even if stopping fails. Cleanup is best-effort and does not restore the current shell's exported environment. Confirm cleanup on a persistent runner; do not share state directories across jobs. Hidden `serve --state-dir` is the internal foreground daemon, not an additional setup step. Captured upstream examples are reference output, not permission to start a proxy.
+
+## Maven settings and job-proxy JVM trust
+
+With glab v1.133.0+, the Maven wrapper follows the launcher's project-base selection when locating `.mvn/maven.config`, expands supported settings-path expressions, and warns when a settings merge drops the caller's mirrors, credentials or profiles. A missing explicit plain `-s`/`--settings` file stops the build; uncertain expression/quoted/glob paths can instead warn and use firewall-only settings. A missing default settings file remains quiet. Upstream proxy credential discovery still excludes project-local settings and `.mvn/maven.config`; that is distinct from merging the settings Maven will consume.
+
+Also with v1.133.0+, the job-level proxy imports supported trust anchors from the JVM truststores Maven and Gradle would load, using the job project directory for Maven configuration and relative paths. Different Maven and Gradle stores contribute to the registry trust pool. The daemon selects and loads those anchors once during startup; later JVM environment or `.mvn` file changes do not reload its registry trust pool. Truststore-import warnings go to `daemon.log` under `GLAB_DF_JOB_PROXY_STATE_DIR`, not normally to the job's stderr (startup readiness failures include a log tail). In contrast, `start` emits override warnings on the job's stderr for `_JAVA_OPTIONS`, `MAVEN_DEBUG_OPTS`, and Maven 3 properties in `MAVEN_ARGS` or `.mvn/maven.config`, which can replace the generated client truststore. Unsupported JKS/JCEKS limitations and best-effort setup still apply. Startup success does not prove registry trust or inspection coverage. Inspect only approved diagnostics and do not expose credentials or truststore passwords.
+
+See the [self-contained settings and trust details](references/proxy-and-trust.md#maven-settings-resolution) for precedence, parser limits and source links. Historical help retains its original version attribution.
+
+Source (kept inline for single-file exports that omit references): [Maven settings lookup/parser](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/dependencyfirewall/pm/mavensettings.go), [Maven setup/merge](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/dependencyfirewall/pm/maven.go), [job JVM roots/override warnings](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/dependencyfirewall/pm/upstreamtrust.go), [daemon trust initialization](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/dependencyfirewall/session/serve.go), and [daemon logging/start warnings](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/commands/df/jobproxy/start/start.go).
 
 ## NuGet and blocked-package diagnostics
 
@@ -2514,7 +2598,7 @@ Module paths and versions, including private ones, reach the policy API and can 
 
 Package checks contact GitLab; wrappers also launch package-manager processes that can download, install, execute build scripts, or upload packages. Approve the target repository, network destinations, and underlying operation before invoking a wrapper. Help is not authorization to install or publish packages. Keep integrity checks enabled and use the `glab help dependency-firewall <wrapper>` discovery path.
 
-For wrappers, policy transport errors, including a nonresponsive API reaching the 60-second evaluation deadline, become blocked results rather than allowing downloads. The standalone `package` check reports transport failure as exit `1`. Failed checks remain retryable within the run. There is a distinct exception: the API's not-evaluating result (HTTP 404 when the feature is off or the project is inaccessible, or HTTP 422 when policy is not enforced) is logged and allows that project for the rest of the run. An allowed run therefore does not prove enforcement was enabled. Confirm project access and policy enforcement; do not bypass a block or mistake a not-evaluating message for a policy approval.
+Except for the v1.134.0+ unreachable fallback described above, wrapper policy transport errors, including a nonresponsive API reaching the 60-second evaluation deadline, become blocked results rather than allowing downloads. The standalone `package` check reports transport failure as exit `1`. Failed checks remain retryable within the run. There is a distinct exception: the API's not-evaluating result (HTTP 404 when the feature is off or the project is inaccessible, or HTTP 422 when policy is not enforced) is logged and allows that project for the rest of the run. An allowed run therefore does not prove enforcement was enabled. Confirm project access and policy enforcement; do not bypass a block or mistake a not-evaluating message for a policy approval.
 
 The Yarn wrapper supports Classic 1.x and Yarn 3.2 or later, and rejects 2.x through 3.1. For Berry, a temporary injected plugin clears merged per-host `networkSettings` from every rc-file tier (project, ancestors, and home) before requests, keeping traffic on the firewall proxy. Existing registry configuration is retained, but per-host proxy/CA/network overrides are ignored during the run. Review compatibility before starting the approved install; this does not persistently rewrite rc files.
 
@@ -2571,7 +2655,7 @@ Run wrappers inside a Git repository whose GitLab remote identifies the intended
 
 ## Unparseable package traffic
 
-The proxy fails closed when it recognizes an in-scope package upload or download but cannot determine its package coordinates. Examples include malformed publish metadata, uploads beyond the inspection limit, and malformed artifact filenames or paths. Such requests are blocked with HTTP 403 and recorded as blocks before contacting the upstream registry or policy checker. A policy-check transport error also blocks the request; the distinct not-evaluating result is described above.
+The proxy fails closed when it recognizes an in-scope package upload or download but cannot determine its package coordinates. Examples include malformed publish metadata, uploads beyond the inspection limit, and malformed artifact filenames or paths. Such requests are blocked with HTTP 403 and recorded as blocks before contacting the upstream registry or policy checker. A policy-check transport error also blocks the request unless the v1.134.0+ unreachable fallback above applies; the distinct not-evaluating result is described above.
 
 Metadata, indexes, and sidecar requests classified as out of scope still pass through; this is not a claim that every possible package protocol is inspected. Check the recorded reason and the package manager's request format when troubleshooting. Do not retry outside the wrapper to bypass a parsing or policy block. Internal ecosystem matchers do not imply additional CLI wrappers are available.
 
@@ -2708,9 +2792,17 @@ See [references/commands.md](references/commands.md) for full `--help` output.
 
 # glab deploy-token
 
-Current captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
+Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
 Manage deploy-token metadata and explicitly approved creation or deletion for a project or group. Deploy tokens authenticate with a username/token pair and are separate from personal, project, and group access tokens.
+
+## Group selectors and token status
+
+Verified against glab v1.134.0 source; this clarification does not raise the commands' earlier compatibility minima. This is a source-backed summary, not a new binary help capture. Historical help retains its original version and normalization.
+
+`get --group` and `list --group` accept a numeric group ID or full group path. `GITLAB_GROUP` supplies the default group only when an explicit `--group` or `--repo` does not take precedence; `list --instance` ignores it. This is documentation clarification, not a new scope or hostname flag. UI-revoked tokens remain visible as revoked, whereas REST-deleted tokens disappear. `--active` excludes both revoked and expired entries; use the full inventory when verifying an approved deletion. Existing token values cannot be recovered by these metadata reads.
+
+Source: [get.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/deploy-token/get/get.go), [list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/deploy-token/list/list.go), [envvars.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/config/envvars.go).
 
 ## Instance inventory
 
@@ -2768,7 +2860,7 @@ glab deploy-token delete 42 --group group/subgroup --yes
 
 After an approved deletion, rerun the full metadata `list` with the same explicit target and confirm that ID is absent. Do not use `--active` for this check: expired or revoked tokens are also absent from active-only output. A failed read does not prove deletion. Never verify by authenticating with the secret, printing credentials, or automatically creating a replacement.
 
-See [current captured help](references/help-206ebab4f.md) for complete captured parent, create, get, list, and delete help.
+See [historical captured help](references/help-206ebab4f.md) for complete captured parent, create, get, list, and delete help.
 
 ---
 
@@ -2862,6 +2954,24 @@ Configure and operate GitLab's experimental AI agent governance support for exte
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
+## Project sessions, configuration and human setup
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+`minder setup` and `minder setup --uninstall` refuse execution when glab detects a coding agent, even with `--yes`. Have the user perform an explicitly approved setup/removal in their own terminal. Do not remove detection variables, change agent identity or use a wrapper to evade the refusal. Detection is environment-based and is not proof that an undetected invocation is human. Setup still does not authorize trust/approval-state changes or transcript uploads beyond the agreed scope.
+
+`CLAUDE_CONFIG_DIR`, when set, selects Claude Code's settings and transcript directory instead of `~/.claude`; it must be absolute for hook setup. Doctor uses that location too. Relative paths are rejected for hook handling; uninstall may remove other components while reporting unreadable hooks, so verify completion. Existing hooks/jobs need an explicitly approved configuration update; changing an environment variable alone does not migrate records or prove a background service sees the same directory.
+
+A session working in multiple GitLab projects now becomes a separate GitLab session per eligible project. Claude Code supplies folders per entry; Codex supplies them per turn and shell call; OpenCode and Cursor supply one folder per session. Attribution follows the recorded shell folder, not every target in a shell command, `git -C`, absolute path or API request. A hook-recorded folder and its same-repository descendants use that mapping; other folders use `origin`. Entries with no folder use the last hook folder or `--repo` fallback.
+
+Only projects on the original session host and in its original top-level group are eligible; that original boundary does not move when hooks later run elsewhere. Activity outside those projects, or in folders without a GitLab project, is not uploaded later. If one project accepts the session and another does not, the rejected project's activity is not later replayed; if none accepts it, sync retries. Approval must cover every eligible project and the actual prompts, arguments, response metadata (model and token usage), and other uploaded metadata; response text is not uploaded. `--repo` is not a promise to keep an entire multi-project session in one project.
+
+Subsequent sync reuses each project's recorded GitLab project/session IDs instead of recreating the session on every turn. A 404 on a reused session can trigger creation/lookup under its recorded key to distinguish a removed session from disabled governance. Local records therefore matter for continuity; do not delete them to force a replay. Doctor checks the glab paths used by Claude hooks, the OpenCode plugin and fallback job for missing binaries, missing `minder` command and build drift. A bare `glab` in a hook uses the agent's PATH, which can differ from the interactive shell. Diagnose privately and let the user approve repair; do not automatically install/update or rerun setup.
+
+The release also adds schema-v2 policy-snapshot parsing and local tool-call matching primitives (shell, file and MCP patterns, block/ask-user actions). They have no operational hook/command caller in this tag. They do not establish active enforcement, snapshot freshness, support for skipped custom Rego rules, or a new command to configure policy.
+
+Source: [setup.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/setup/setup.go), [claudehooks.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/internal/claudehooks/claudehooks.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/audit/sync/sync.go), [parts.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/audit/sync/parts.go), [hookprograms.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/doctor/hookprograms.go), [policysnapshot.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/internal/policysnapshot/policysnapshot.go), [toolcallmatcher.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/govern/internal/toolcallmatcher/toolcallmatcher.go).
+
 ## Managed agent routing and session consent
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -2874,7 +2984,7 @@ Fresh setup defaults to activity after each agent's first recorded setup, includ
 
 Cursor has no event timestamps: setup records existing transcript ends, and later appended activity is eligible. A copied chat with a new ID counts as new and can upload in full. Manual `audit sync --hook cursor` accepts Cursor stop/sessionEnd JSON and launches silent background sync; setup still does not install Cursor or Codex hooks. Cursor workspace mapping must be unambiguous; sessionEnd does not immediately complete a session (24-hour idle completion applies). Approve any separately installed hook and its upload scope.
 
-Removing owned Claude hooks or the OpenCode plugin pauses even already-open sessions' single-session sync, as well as fallback sync. Uninstall removes local session records last, after removing the writers, and forgets setup times/selection; unreadable hook/plugin state can retain records for a later approved retry. This does not delete audit data already uploaded to GitLab. Active discovered sessions without a GitLab remote are reported as skipped. Project-splitting types and tests are groundwork, not an enabled per-entry routing feature: sync still posts each session to its recorded project. Audit event IDs use SHA-256-derived UUIDv8 instead of SHA-1 UUIDv5; consumers must not assume the older derivation or replay transcripts to migrate IDs. Shared redaction retains its best-effort limits; moving it to a shared module does not broaden secret coverage.
+Removing owned Claude hooks or the OpenCode plugin pauses even already-open sessions' single-session sync, as well as fallback sync. Uninstall removes local session records last, after removing the writers, and forgets setup times/selection; unreadable hook/plugin state can retain records for a later approved retry. This does not delete audit data already uploaded to GitLab. Active discovered sessions without a GitLab remote are reported as skipped. With glab v1.134.0+, per-entry routing is enabled as described above; earlier versions post each session to its recorded project. Audit event IDs use SHA-256-derived UUIDv8 instead of SHA-1 UUIDv5; consumers must not assume the older derivation or replay transcripts to migrate IDs. Shared redaction retains its best-effort limits; moving it to a shared module does not broaden secret coverage.
 
 Source: [minder.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/minder/minder.go), [minder.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/binarymgr/binaries/minder.go), [setup.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/setup/setup.go), [since_setup.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/since_setup.go), [hook.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/hook.go), [sync.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/sync.go), [parts.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471aadd5a2e44f6ff1befeeb/internal/commands/govern/audit/sync/parts.go).
 
@@ -2882,7 +2992,7 @@ Source: [minder.go](https://gitlab.com/gitlab-org/cli/-/blob/00f5b8fe102e1a07471
 
 `minder audit sync --hook codex` accepts the JSON supplied on stdin by a Codex Stop hook, including the session ID, transcript path, and working directory. It starts a detached sync in the session's directory, prints nothing, and returns success even when hook input or background startup fails; success is not evidence of upload. It cannot be combined with `--all`, `--complete`, or `--repo`. Codex must already be enabled. Setup still configures Codex/Cursor as discovery-only agents and does not install a Codex hook; the existing fallback-sync requirements remain. A separately configured Stop hook needs explicit authorization for both the settings change and transcript upload scope.
 
-Transcript readers retain each entry's working directory where the source provides it (including Codex turn context and tool-specific working directories). This is internal transcript metadata, not a promise of a new audit-event `cwd` field or automatic per-entry project routing. A session started without a GitLab remote is retained for diagnostics as unsynced. When it later gains a GitLab project, prior activity is skipped before recording that target; do not expect backfill of activity from the earlier folder.
+Transcript readers retain each entry's working directory where the source provides it (including Codex turn context and tool-specific working directories). This is internal transcript metadata, not a promise of a new audit-event `cwd` field. Before glab v1.134.0, it did not enable automatic per-entry project routing; with v1.134.0+, entries follow the project-session routing and approval boundaries above. A session started without a GitLab remote is retained for diagnostics as unsynced. When it later gains a GitLab project, prior activity is skipped before recording that target; do not expect backfill of activity from the earlier folder.
 
 Audit batching accounts for JSON-encoded size: up to 500 events, 4,500 JSON elements, and a 4 MiB request target below GitLab's 5 MB body limit. Large prompt content is truncated, oversized tool arguments are replaced, and event details have their own encoded-size limit. On supported JSON-limit errors, batches split; an individually unpostable event can be skipped and counted. With fallback sync installed, a hook leaves this work for fallback. Earlier successful batches remain posted and are deduplicated on replay. Use doctor/status to assess partial uploads; do not relax upload approval or manually resend entire transcripts.
 
@@ -2919,7 +3029,7 @@ Claude Code JSONL parsing defers a final line without a newline, even if its JSO
 ## Safety and scope
 
 - Governance sync is an external data upload, not just local diagnostic logging. Uploaded data can include user prompts, tool-call arguments (commands, file paths, edits; replaced with a marker over 8 KB), outcomes/errors/durations, model, token usage, version metadata, and Codex tool namespaces. Tool output and response text are not uploaded. Pattern-based redaction reduces some exposure but does not guarantee these fields are free of secrets.
-- On a fresh setup without an agent selection, `glab minder setup` selects Claude Code, installs its `Stop` and `SessionEnd` hooks in `~/.claude/settings.json`, and installs a durable fallback periodic sync job on macOS/Linux. Later runs reuse the previously selected agents. Obtain approval for both the settings change and transcript upload scope before running setup.
+- On a fresh setup without an agent selection, `glab minder setup` selects Claude Code, installs its `Stop` and `SessionEnd` hooks in Claude Code's settings file (`$CLAUDE_CONFIG_DIR/settings.json` when set on v1.134.0+, otherwise `~/.claude/settings.json`), and installs a durable fallback periodic sync job on macOS/Linux. Later runs reuse the previously selected agents. Obtain approval for both the settings change and transcript upload scope before running setup.
 - Use `--no-fallback-sync` to install selected hooks/plugins without installing or replacing the fallback job. By itself it does not remove an existing job or clear stored agents; verify those separately before treating the machine as hooks-only. The hooks still upload audit events. This is not a no-upload mode.
 - `--agents codex,cursor` enables transcript discovery without agent hooks for repositories on GitLab hosts you are logged in to. Before glab v1.132.0, enabling these agents also uploads pre-existing sessions from the last 89 days and requires explicit approval for historical uploads. With glab v1.132.0 or later, the setup-time/history rules above apply; an older fallback-job binary can still use historical discovery, so inspect doctor version-drift diagnostics before approving the scope. Enabling these agents needs explicit approval for the selected upload times and all eligible repositories, not just the current checkout.
 - This integration does not automatically govern Hermes. `--agents opencode` installs a global OpenCode plugin with upload scope across every OpenCode project; obtain explicit approval for that scope.
@@ -2935,7 +3045,7 @@ glab minder audit sync --help
 glab minder doctor
 ```
 
-After reviewing the target host, visible GitLab actor, eligible repositories, and upload contents, choose exactly the approved setup scope:
+After reviewing the target host, visible GitLab actor, eligible repositories, and upload contents, have the user run exactly the approved setup scope in their own terminal:
 
 ```bash
 # Previously selected agents (Claude Code on a fresh setup) plus fallback sync
@@ -2952,13 +3062,13 @@ glab minder setup --agents codex,cursor
 
 `--agents opencode --no-fallback-sync` installs the selected plugin without installing/replacing the job. Explicit Codex/Cursor selection cannot be combined with `--no-fallback-sync`; they rely on the fallback job. A retained discovery-only selection without hooks/plugins is also rejected with that flag. If hooks/plugins and stored discovery already coexist, `--no-fallback-sync` can leave discovery and an existing job intact. It is never a way to narrow upload scope.
 
-Use `--yes` only after approving the complete retained and added upload scope. Existing hooks are not duplicated and ordinary setup replaces the fallback job. An empty `--agents ""` is invalid. To remove an agent, explicitly approve `setup --uninstall`, verify removal, then separately approve setup with exactly the desired agents. Uninstall forgets the selection, so the next setup without `--agents` defaults to Claude Code again. `--agents` and `--uninstall` are mutually exclusive. Inspect settings/plugin/job files and rerun `glab minder doctor` after changes. A failed fallback installation can leave the previous job removed while other installation steps remain; do not assume the “Setup complete” line means every component succeeded.
+For v1.134.0+, the user must run setup/uninstall in their own terminal even after approval. Use `--yes` only after approving the complete retained and added upload scope. Existing hooks are not duplicated and ordinary setup replaces the fallback job. An empty `--agents ""` is invalid. To remove an agent, explicitly approve `setup --uninstall`, verify removal, then separately approve setup with exactly the desired agents. Uninstall forgets the selection, so the next setup without `--agents` defaults to Claude Code again. `--agents` and `--uninstall` are mutually exclusive. Inspect settings/plugin/job files and rerun `glab minder doctor` after changes. A failed fallback installation can leave the previous job removed while other installation steps remain; do not assume the “Setup complete” line means every component succeeded.
 
 ## Fallback periodic sync
 
 On macOS, setup installs `~/Library/LaunchAgents/com.gitlab.glab-govern-audit-sync.plist`. On Linux it installs the user timer `~/.config/systemd/user/glab-govern-audit-sync.timer`. The fallback job runs `glab minder audit sync --all` every 30 minutes (also 5 minutes after boot on Linux) until removed. It uses stored credentials and the glab configuration directory selected at setup. Windows has no fallback periodic sync.
 
-`--all` sends each recorded/discovered session to its own project and host, not simply the current checkout or one `--repo` target. It marks sessions complete after 24 hours of inactivity. Claude Code sessions are paused while the glab Stop hook is missing; OpenCode sessions are paused while the glab plugin is missing. `doctor` reports fallback configuration, the last-run result, and whether the job's configured glab binary reports a different version from the running CLI. A drift warning recommends rerunning setup; that is a settings/job change requiring the same upload-scope approval, not an automatic repair.
+`--all` sends recorded/discovered activity to its eligible projects under the project-splitting rules above, not simply the current checkout or one `--repo` target. It marks sessions complete after 24 hours of inactivity. Claude Code sessions are paused while the glab Stop hook is missing; OpenCode sessions are paused while the glab plugin is missing. `doctor` reports fallback configuration, the last-run result, and whether the job's configured glab binary reports a different version from the running CLI. A drift warning recommends rerunning setup; that is a settings/job change requiring the same upload-scope approval, not an automatic repair.
 
 A never-synced session inactive for 89 days is not uploaded. If an instance does not yet accept an agent's sessions, those sessions are skipped permanently; upgrading the instance does not backfill them, while sessions created after the upgrade are eligible.
 
@@ -2974,7 +3084,7 @@ glab api --hostname "$GITLAB_HOST" user
 glab minder audit sync --repo "https://$GITLAB_HOST/my-group/my-project"
 ```
 
-The normal target comes from `-R/--repo` when supplied (namespace path, full URL, or Git URL), otherwise the current checkout's Git remote. Do not run from an arbitrary checkout. Use `--complete` only when the session should be completed. `--silent` hides output for hooks; avoid it during initial verification. Do not use `--all` as a harmless connectivity test.
+The initial/fallback target comes from `-R/--repo` when supplied (namespace path, full URL, or Git URL), otherwise the current checkout's Git remote; v1.134.0+ still splits recorded activity among eligible projects as described above. Do not run from an arbitrary checkout. Use `--complete` only when the session should be completed. `--silent` hides output for hooks; avoid it during initial verification. Do not use `--all` as a harmless connectivity test.
 
 Agent limitations:
 - OpenCode does not send prompts/responses; an outcome is included only if the tool call was complete when first synced.
@@ -2984,7 +3094,7 @@ Agent limitations:
 ## Uninstall and pause
 
 ```bash
-# After approving removal of the local job and agent discovery
+# User runs in their own terminal after approving removal and discovery scope
 glab minder setup --uninstall
 ```
 
@@ -2992,7 +3102,7 @@ Uninstall removes the installed Claude Code hooks, glab-owned OpenCode plugin, a
 
 ## Troubleshooting
 
-- Missing hooks: inspect the settings file and the glab executable's non-interactive `PATH`; rerun setup only within approved scope.
+- Missing hooks: inspect the settings file and the glab executable's non-interactive `PATH`; have the user rerun setup in their own terminal only within approved scope. With glab v1.134.0+, setup refuses detected coding-agent execution even with `--yes`; do not evade detection.
 - Failed auth/connectivity: verify the intended actor using `glab auth status` and `glab api user`; never print tokens or upload a transcript just to test access.
 - Unexpected uploads: inspect the fallback job, stored host credentials, agent list, and per-session repository mappings. Stop the approved job/hooks before changing credentials or project state.
 - Wrong project or potentially sensitive prompts/arguments: stop before sync; do not treat outcome labels, omitted responses, or argument truncation as content redaction.
@@ -3102,6 +3212,22 @@ This command has no subcommands.
 
 > **Help provenance — capture key `9b430a11f`:** official macOS arm64 glab v1.130.0; source commit `9b430a11f95ec78d87f19be071d1c381d8803630`; binary archive SHA-256 `5791b652e774e4eca85afba1ebfd9db8498138c3311e0ed0a39d19590311f232`. Adjacent `9b430a11f` markers preserve complete binary stdout except trailing spaces/tabs, including Fang headings and original product spelling. Existing legacy product-spelling normalization remains separately scoped; it is not byte-exact.
 
+## Relative list dates
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+The `incident list` flags `--created-after`, `--created-before`, `--updated-after`, and `--updated-before` support these forms.
+
+Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--created-after=-7d` and a separate `-7d` argument are accepted where that flag exists; this does not apply to every glab date flag.
+
+Source: [issuable_list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/issuable/list/issuable_list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go).
+
+## URL parsing
+
+With glab v1.134.0+, the shared issue URL parser used by incident commands accepts one-character namespace/project segments in supported incident URL forms. This does not enable arbitrary URL/path forms.
+
+Source: [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/url_parser.go).
+
 ## Comments with attachments and complete reads
 
 For comment body selection, attachment stdin, and write-safety checks, follow [Piped note bodies](#piped-note-bodies) below.
@@ -3205,6 +3331,22 @@ See [references/commands.md](references/commands.md) for full `--help` output.
 
 Create, view, update, and manage GitLab issues.
 
+## Relative list dates
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+The `issue list` flags `--created-after`, `--created-before`, `--updated-after`, and `--updated-before` support these forms.
+
+Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--created-after=-7d` and a separate `-7d` argument are accepted where that flag exists; this does not apply to every glab date flag.
+
+Source: [issuable_list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/issuable/list/issuable_list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go).
+
+## URL parsing
+
+With glab v1.134.0+, supported issue URL forms accept one-character namespace/project segments. This does not enable arbitrary URL/path forms.
+
+Source: [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/url_parser.go).
+
 ## Templates with a repository override
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -3229,7 +3371,7 @@ For `create --template`, a bare name (with optional `.md`) resolves under the lo
 
 ## Assignment, dates, and internal notes
 
-`issue list --assignee @none` selects unassigned issues; `--assignee @any` selects assigned issues, while `@me` selects your issues. Date filters are `--created-after`, `--created-before`, `--updated-after`, and `--updated-before`, with RFC 3339 timestamps including the timezone. Group listing preserves `--confidential` and `--iteration` filters.
+`issue list --assignee @none` selects unassigned issues; `--assignee @any` selects assigned issues, while `@me` selects your issues. Date filters are `--created-after`, `--created-before`, `--updated-after`, and `--updated-before`. RFC 3339 timestamps including the timezone work on earlier versions too; glab v1.134.0+ additionally accepts date-only and relative forms as described above. Group listing preserves `--confidential` and `--iteration` filters.
 
 ```bash
 glab issue list --assignee @none --updated-after 2026-10-01T00:00:00Z
@@ -3849,6 +3991,20 @@ Create, view, and manage GitLab merge requests.
 
 Historical captured help and immutable provenance: [command reference](references/help-206ebab4f.md). Older [command captures](references/commands.md) retain their original provenance and describe earlier interfaces.
 
+## Relative list dates
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+The `mr list` flags `--created-after`, `--created-before`, `--deployed-after`, and `--deployed-before` support these forms.
+
+Date filters accept `YYYY-MM-DD`, RFC 3339 timestamps, or signed offsets with `d`, `w`, `m`, or `y` (for example `-7d`, `2w`, `-1m`, `1y`). Positive offsets are in the future; `0d` is today. Dates and offsets resolve to local midnight, so a before-date excludes that day. Month/year arithmetic clamps to the last day of the target month. Use an explicit RFC 3339 timestamp for reproducible CI/scripts, or `TZ=UTC` on Linux/macOS. Both `--created-after=-7d` and a separate `-7d` argument are accepted where that flag exists; this does not apply to every glab date flag.
+
+## Missing refs and URL parsing
+
+Requires glab v1.134.0 or later for the diagnostic and parser changes described here. When `mr create --fill` cannot resolve local source/target refs, its error identifies them. After reviewing the refs, separately approve any fetch/branch creation, or provide an approved `--title` and `--description` without `--fill`. Do not automatically fetch or publish to repair this diagnostic. The MR URL parser accepts one-character namespace/project segments in supported URL forms.
+
+Source: [mr_list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/mr/list/mr_list.go), [date_flag.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/date_flag.go), [relative_date.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/utils/relative_date.go), [mr_create.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/mr/create/mr_create.go), [url_parser.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/cmdutils/url_parser.go).
+
 ## Selective updates, templates, and merge behavior
 
 Requires glab v1.132.0 or later for the behavior in this section. This is a source-backed summary; retained help captures keep their original immutable version and are not v1.132.0 binary verification.
@@ -3880,6 +4036,12 @@ Comment display follows all note pages from the selected starting page. Do not a
 `mr rebase` and `mr merge --rebase` wait for the queued server rebase to visibly complete rather than treating an initial `rebase_in_progress=false` as success. Polling is bounded to 300 attempts at one-second intervals and responds to cancellation. Rebase errors/timeouts stop the merge; verify server state before an approved retry. `--sha` and `--rebase` are mutually exclusive because rebasing changes the head SHA; `--squash` and `--rebase` are also exclusive. These commands mutate branches/MRs and require approval for the exact target.
 
 `mr for` and `mr create --related-issue` retry branch creation only for HTTP 400 name/hierarchy collisions, trying suffixes `-1` through `-100`. Authentication, permissions, invalid refs, network failures, and unrelated errors stop immediately. Diagnose the original error instead of repeatedly creating branches or retrying all failures. Confirm the issue, project, base branch, and intended writes first.
+
+## Numeric discussion prefixes
+
+With glab v1.133.0+, `mr note resolve` and `mr note reopen` (also under `mr comment`) first look up an integer identifier as a note ID. A matching note wins. Only when no note matches does an all-digit identifier of at least eight characters fall back to discussion-prefix lookup. API failures do not trigger that fallback, and ambiguous prefixes still fail. Values that cannot parse as a signed 64-bit integer go directly to discussion-prefix lookup. Confirm the full discussion and MR before approving a state change.
+
+Source: [resolve/reopen lookup](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/commands/mr/note/mr_note_resolve.go). The shared eight-character minimum for replies and draft replies is unchanged.
 
 ## Resolve or reopen in another repository
 
@@ -4423,8 +4585,8 @@ glab mr list --order updated_at --sort desc
 glab mr list --order merged_at --sort asc
 
 # Date range filtering
-glab mr list --created-after 2026-01-01
-glab mr list --created-before 2026-03-01
+glab mr list --created-after 2026-01-01T00:00:00Z
+glab mr list --created-before 2026-03-01T00:00:00Z
 
 # Search in title/description
 glab mr list --search "login fix"
@@ -4444,7 +4606,7 @@ glab mr list \
   --order updated_at \
   --sort desc \
   --search "auth" \
-  --created-after 2026-01-01
+  --created-after 2026-01-01T00:00:00Z
 ```
 
 ## Structured output
@@ -5381,6 +5543,18 @@ Work with GitLab repositories and projects.
 
 Repository URLs returned by the API are validated before glab passes them to Git. Supported URL schemes and scp-like SSH syntax are accepted; option-like strings, remote-helper transports, whitespace, and control characters are rejected. If a clone, fork, or remote operation fails with an invalid remote URL, inspect the exact trusted project/host metadata rather than bypassing validation or handing that string directly to Git.
 
+## Complete listings and configured clone hosts
+
+Requires glab v1.134.0 or later. This is a source-backed summary, not a new binary help capture. Historical help below or in references retains its original version and normalization.
+
+`repo list --paginate` (also `repo ls --paginate`) fetches all pages starting at `--page`, retaining the selected ownership, group or user filters. Without it, only one page is fetched. `--all` removes the ownership filter; it does not enable pagination. For example, `glab repo list --group my-group --paginate --output json` returns the collected pages as one JSON result. The paginated text header reports the number collected instead of a single-page header.
+
+`repo clone configured.example.com/group/project` recognizes the default host or another host in glab configuration. A dotted but unconfigured prefix remains part of the namespace because GitLab group names can contain dots; use a full URL for an unconfigured host. A configured hostname wins over a same-named group: include both host and group or use a full URL. This changes parsing, not clone authorization or credential requirements. Existing leaf-group destination/collision rules remain in force.
+
+Archived projects are excluded from automatic push-target candidates, including fork lookup and head-repository selection. If all known local push remotes are archived, selection errors; review an active target before any separately approved push. This does not filter ordinary project listings unless requested, unarchive a repository, or authorize a push/fork.
+
+Source: [list.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/project/list/list.go), [repo_clone.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/project/clone/repo_clone.go), [repo.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/glrepo/repo.go), [resolver.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/glrepo/resolver.go), [fork.go](https://gitlab.com/gitlab-org/cli/-/blob/589b73a5b7ab21689e28cf26176bd5a4b589df16/internal/commands/project/fork/fork.go).
+
 ## Full clone URLs and host routing
 
 A plain `repo clone <full-URL>` passes the URL to Git without requiring a GitLab API client or current-user lookup. Git still handles transport authentication; this does not make a private clone anonymous. Namespace/project shorthand and group cloning still use the selected GitLab host/API context.
@@ -5388,6 +5562,14 @@ A plain `repo clone <full-URL>` passes the URL to Git without requiring a GitLab
 A full-URL `--wiki` clone does use the API on the URL's own host, including a port, rather than the configured default host. It strips that host's configured `subfolder` before the project lookup and obtains the wiki URL from the project. Review the exact URL host before cloning: stored or environment credentials can be sent to it. A trusted authenticated `host:port/group/project` repository selector is recognized by `--repo`; use a full URL to make a nonstandard endpoint unambiguous.
 
 `repo view` reads the README even when the default branch contains a slash. Fork creation waits between import-status polls; allow it to finish and inspect the existing fork before retrying. Clone writes locally and fork creation writes remotely, so approve the intended destinations and side effects first.
+
+## Clone from a leaf group
+
+With glab v1.133.0+, `repo clone --group org/platform/backend --preserve-namespace --leaf-group --paginate` places a project such as `org/platform/backend/services/api` under `backend/services/api`, relative to the destination directory. `--leaf-group` requires both `--group` and `--preserve-namespace`. Group paths and numeric IDs are resolved through the API to the group's full path. Subgroup paths below that group remain intact; shared projects outside it keep their full namespace.
+
+The command checks the selected projects for destination collisions before cloning. If two projects map to the same directory, it stops; review the targets and rerun without `--leaf-group`, or use `--with-shared=false` when shared projects are intentionally excluded. Pagination and subgroup filters still determine the selected set. Approve the local destination before cloning.
+
+Source: [clone implementation](https://gitlab.com/gitlab-org/cli/-/blob/093bdd1b82d84dd066eefc9fac91d382e3128899/internal/commands/project/clone/repo_clone.go). Historical help in the command reference predates this option.
 
 ## Quick start
 

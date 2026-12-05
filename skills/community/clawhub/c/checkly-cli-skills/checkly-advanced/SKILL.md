@@ -62,6 +62,10 @@ File reporters (`github`, `json`) send progress to stderr. Only the first suppli
 
 With no explicit reporter, CI and agents use `ci`, other runs use `list`. Results go to stdout, diagnostics to stderr. Timed-out checks produce `Timed out` in JSON / `T` in dot output and exit 1. `--max-failures` on test/trigger reports unfinished checks separately; see `checkly-test`.
 
+### Playwright runtime refusal and output
+
+With CLI **10.6.0+**, Playwright Node versions/ranges are sent to Checkly after whitespace/leading-`v` normalization, without local major remapping. Invalid/unsupported requests can fail `test` and `pw-test` with the server message before normal results exist; fix the intended engine source with approval rather than assuming an empty/missing report means success. Deploy/preview Node request lines are stdout output from deploy, not a new test reporter field or artifact. Existing JSON/GitHub file destinations and stderr progress rules still apply. [Immutable engine source](https://github.com/checkly/checkly-cli/blob/c54a1f87902bafe6800e03be82214d6e7bc6acc8/packages/cli/src/constructs/playwright-check.ts).
+
 ### List reporter (default outside CI and agent mode)
 
 ```bash
@@ -91,6 +95,8 @@ npx checkly test --reporter=github
 Writes a Markdown summary to `./checkly-github-report.md`, or the path in
 `CHECKLY_REPORTER_GITHUB_OUTPUT`. It does not emit GitHub Actions annotations or
 configure a Checkly GitHub Check's Re-run button.
+
+With CLI **10.5.0+**, when a session supplies a `Link` column, a run-error row without a result ID retains an empty link cell. If any row needs a `Filename` column, missing source files render as `-` for both completed and unfinished checks. These are source-backed output semantics, not captured help or binary output. [Immutable reporter source](https://github.com/checkly/checkly-cli/blob/0d8b571a18ee1ef2a35b6ac991349ab2abdb4384/packages/cli/src/reporters/github.ts).
 
 ### CI reporter
 

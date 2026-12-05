@@ -162,6 +162,17 @@ test('changelogSections splits Keep-a-Changelog files; refVersion reads action/p
 
 // ---------------- CI traps ----------------
 const scan = (yml, over = {}) => runTraps([{ file: 'w.yml', text: yml }], defaultContext(over)).map(f => f.id);
+
+test('Tauri updater audit recognizes the upload option for both Action generations', () => {
+  const check = (ref, option) => scan(`jobs:\n  release:\n    steps:\n      - uses: tauri-apps/tauri-action@${ref}\n        with:\n          ${option}\n`, {
+    usesTauriUpdater: true, tauriCreateUpdaterArtifacts: true,
+  }).includes('tauri-updater-manifest');
+  assert.equal(check('v0', 'includeUpdaterJson: false'), true);
+  assert.equal(check('action-v0.6.1', 'includeUpdaterJson: "false"'), true);
+  assert.equal(check('v1', "uploadUpdaterJson: 'false'"), true);
+  assert.equal(check('v1', 'includeUpdaterJson: false'), false);
+  assert.equal(check('v1', 'uploadUpdaterJson: true'), false);
+});
 test('stripComments keeps line numbers and ignores # inside quotes', () => {
   const t = stripComments("a: 1 # gh release create\nb: 'x # y'\n# whole line");
   assert.equal(t.split('\n').length, 3); assert.equal(t.includes('gh release create'), false); assert.match(t, /'x # y'/);
@@ -261,15 +272,36 @@ test('tauri-linux-deps is scoped to the Ubuntu job that actually builds Tauri', 
 });
 test('tag/version traps require a recognizable versionAsserted marker', () => {
   const base = "on:\n  push:\n    tags: [v*]\npermissions:\n  contents: write\njobs:\n  release:\n    if: github.ref_type == 'tag'\n    steps:\n      - uses: tauri-apps/tauri-action@v1\n        with:\n          tagName: ${{ github.ref_name }}\n";
-  assert.equal(scan(base, { isTauri: true }).includes('tagname-from-ref-unasserted'), false);
-  assert.equal(scan(base, { isTauri: true }).includes('version-single-source'), false);
-  const noMarker = base.replace("    if: github.ref_type == 'tag'\n", '') + '      - run: echo "tag checked"\n';
-  assert.ok(scan(noMarker, { isTauri: true }).includes('tagname-from-ref-unasserted'));
-  assert.ok(scan(noMarker, { isTauri: true }).includes('version-single-source'));
+  for (const id of ['tagname-from-ref-unasserted', 'version-single-source']) {
+    assert.ok(scan(base, { isTauri: true }).includes(id));
+    const apply = '      - run: node .github/scripts/release-version.mjs apply tauri\n';
+    assert.ok(!scan(base.replace('      - uses:', apply + '      - uses:'), { isTauri: true }).includes(id));
+    const onlyReads = base.replace('    steps:', '    steps:\n      - run: version=' + '$' + '{GITHUB_REF_NAME#v}');
+    assert.ok(scan(onlyReads, { isTauri: true }).includes(id));
+    assert.ok(scan(base + apply, { isTauri: true }).includes(id));
+  }
 });
 test('tagName from ref is judged in its own job, not by a marker elsewhere', () => {
   const yml = "on:\n  push:\n    tags: [v*]\npermissions:\n  contents: write\njobs:\n  validate:\n    if: github.ref_type == 'tag'\n    steps:\n      - run: echo ok\n  build:\n    steps:\n      - uses: tauri-apps/tauri-action@v1\n        with:\n          tagName: ${{ github.ref_name }}\n";
   assert.ok(scan(yml, { isTauri: true }).includes('tagname-from-ref-unasserted'));
+});
+test('branch releases require a branch filter and a reachable test and plan', () => {
+  const branch = "on:\n  push:\n    branches: [main]\njobs:\n  test:\n    steps: []\n  plan:\n    needs: test\n    steps: []\n  publish:\n    needs: plan\n    steps:\n      - uses: softprops/action-gh-release@v3\n";
+  const flagged = source => scan(source).includes('release-trigger-missing');
+  assert.equal(flagged(branch), false);
+  assert.equal(flagged(branch.replace('needs: plan', 'needs: [test, plan]')), false);
+  assert.equal(flagged(branch.replace('needs: test', 'runs-on: ubuntu-latest')), true);
+  assert.equal(flagged(branch.replace('needs: plan', 'needs: test')), true);
+  assert.equal(flagged(branch.replace('branches: [main]', "branches: ['**']")), true);
+});
+
+test('a version written on a separate runner does not set the build version', () => {
+  const source = "on:\n  push:\n    tags: [v*]\njobs:\n  validate:\n    steps:\n      - run: npm version $VERSION --no-git-tag-version\n  build:\n    needs: validate\n    steps:\n      - run: npx electron-builder --win --publish never\n  publish:\n    needs: build\n    steps:\n      - uses: softprops/action-gh-release@v3\n";
+  const flagged = workflow => scan(workflow, {hasElectron: true}).includes('version-single-source');
+  assert.ok(flagged(source));
+  const assertion = 'test "$pkg" = "$VERSION"';
+  assert.ok(flagged(source.replace('--no-git-tag-version', '--no-git-tag-version && ' + assertion)));
+  assert.equal(flagged(source.replace('npm version $VERSION --no-git-tag-version', assertion)), false);
 });
 test('every trap has a unique id and P0/P1/P2 severity', () => {
   const ids = TRAPS.map(t => t.id); assert.equal(new Set(ids).size, ids.length);

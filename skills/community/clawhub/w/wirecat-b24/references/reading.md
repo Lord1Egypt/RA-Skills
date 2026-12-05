@@ -3,9 +3,18 @@
 The profile rule, the store and the portal, and "missing is not absent" are in [SKILL.md](../SKILL.md). This file has
 the detail behind them.
 
+## Contents
+
+- [Query lists](#query-lists) · [By meaning](#by-meaning) · [Client files](#client-files)
+- [A deal or a lead](#a-deal-or-a-lead) · [Custom fields](#custom-fields)
+- [Activities, tasks and comments on a deal](#activities-tasks-and-comments-on-a-deal) · [Who is who](#who-is-who)
+- [Whose data the copy holds](#whose-data-the-copy-holds) ·
+  [Phones and e-mails of other people's clients are counted](#phones-and-e-mails-of-other-peoples-clients-are-counted)
+- [Pace](#pace)
+
 ## Query lists
 
-- `b24 work deals list status:open stage:"Quote sent" pipeline:Sales`. `b24 help deals list` lists the fields.
+- `b24 work deals list status:open stage:"Quote sent" pipeline:Sales`. `b24 deals list --help` lists the fields.
   `deals list` and `leads list` also take `updated:>=1d`, `created:>=30d`, `closed:>=7d` and `owner:` (`owner:me` is
   your own portal user), and `--format csv` prints a page as a table.
 - `people list` and `organizations list` filter by the portal's own fields too, by code or label. `people`,
@@ -14,12 +23,15 @@ the detail behind them.
 
 ## By meaning
 
-- **Ask by meaning before reading every comment.** «Кто жаловался, что монтаж перенесли» or "who got a cheaper offer"
-  is one `search all "<the question in plain words>" --json`: with the `activities` setting on, it finds deals and
-  leads by what their timeline comments, e-mails, calls and tasks mean, in Russian or any language, once
-  `sync --embed` has built their vectors (it says so when they are missing; run it again while it offers to).
+- **Ask by meaning before reading every comment.** «Кто жаловался, что монтаж перенесли» or "who got a cheaper offer" is
+  one `wcat search all "<the question in plain words>" --json` (without wcat, `b24 <profile> search all`): with the
+  `activities` setting on, it finds deals and leads by what their timeline comments, e-mails, calls and tasks mean, in
+  Russian or any language, once `sync --embed` has built their vectors (it says so when they are missing; run it again
+  while it offers to).
 - It also corrects a misspelt name or a Russian name typed in Latin letters (and the reverse) and lists
   near-duplicate names after the exact ones (`match: corrected`): check those before you answer from the first hit.
+- **A deal or a client with wcat:** `wcat deals list status:open`, `wcat deals context <ref> --brief` and
+  `wcat search people <name>` read the synced copy; pass the ref a hit printed. Without wcat, the commands below.
 - List and read every activity only when that search finds nothing.
 
 ## Client files
@@ -91,6 +103,7 @@ unless the owner made the link.
 
 ## Phones and e-mails of other people's clients are counted
 
+Client data goes to the owner only: phones, e-mails and names never into logs, files, commits or other tools.
 A list gives them only for the webhook user's own clients (assigned to them, or on their deals and leads), unless
 the user is an administrator. `people show` or `organizations show` of anyone else gives them, at most 100 a day for
 the user and their agents together (reason `crm.foreign-contacts-spent` when spent). Show only the one the task

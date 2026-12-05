@@ -50,7 +50,7 @@ CMD ["node", "server.js"]
 node_modules
 .next
 .git
-.appcli
+.lagecli
 .env*
 !.env.example
 data

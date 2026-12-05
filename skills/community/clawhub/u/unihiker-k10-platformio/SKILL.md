@@ -170,9 +170,9 @@ Scripted input drives the firmware: `1.2 press btnA 200` holds A for 200 ms at t
 Two facts the board model encodes, both useful on real hardware:
 
 - The panel is an ILI9341 240×320 on SPI SCLK 12 / MOSI 21 / CS 14 / DC 13, 16 MB flash, 8 MB PSRAM. `k10-sim.sh` passes those sizes; a bare `--flash-mb` default will not boot this firmware.
-- Buttons are **not on GPIO pads**. `digital_read()` in the K10 library addresses a PCA9555 I2C expander at `0x20`. With no expander present the read returns zeros, so the firmware believes A and B are held from the first instruction.
+- Buttons are **not on GPIO pads**. `digital_read()` in the K10 library addresses an **XL9535QF24** I2C expander at `0x20` — a QFN24 part with the PCA9555 register map, so PCA9555/TCA9555 drivers apply (`INT` on GPIO43, `A2A1A0` strapped to 0x20). With no expander present the read returns zeros, so the firmware believes A and B are held from the first instruction.
 
-Only the display, buttons, I2C/SPI/UART and timers are modelled. Camera, microphone, IMU, light sensor, ASR/TTS and the AI model partitions are not: those projects verify UI only. Read `references/k10-esp32sim-simulation.md` for setup details, the board model source, script syntax, and troubleshooting.
+The display, A/B buttons, AHT20, LTR303ALS and SC7A20H are modelled at register level. Camera, microphone, ASR/TTS and the AI model partitions are not: those projects verify UI only. Inject sensor readings with `--light 3000 --temp 31.5 --humidity 72 --tilt left` (or `--sensors values.env` for KEY=VALUE lines); `--shake` fires one pulse and `--accel X,Y,Z` overrides raw counts. Scripted `press btnA` and `press btnB` drive separate input bits now (KeyA port 1 bit 4, KeyB port 0 bit 2). Read `references/k10-esp32sim-simulation.md` for the full flag list, gesture mapping, board model source, and troubleshooting.
 
 ## Bundled Scripts
 

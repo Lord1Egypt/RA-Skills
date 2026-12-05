@@ -316,7 +316,7 @@ Other LinkedIn text, image and video posts need no config object.
 ```json
 {
   "threadsConnectionIds": ["threads-connection-id"],
-  "threadsConfigs": [{ "connectionId": "threads-connection-id", "aiGenerated": true }]
+  "threadsConfigs": [{ "connectionId": "threads-connection-id", "aiGenerated": true, "topicTag": "Product Design" }]
 }
 ```
 
@@ -324,6 +324,7 @@ Other LinkedIn text, image and video posts need no config object.
 | --- | --- | --- | --- |
 | `connectionId` | string | **yes** | Threads account connection ID; must match an entry in `threadsConnectionIds` |
 | `aiGenerated` | boolean | no | Disclose AI-generated content. Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send `false` for no label. The post reads it back as `threadsAiGenerated` |
+| `topicTag` | string | no | Topic of the Threads post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no periods (`.`) or ampersands (`&`); anything else returns `400`. One topic per post; thread replies don't carry it. Other platforms ignore it. The post reads it back as `threadsTopicTag` |
 
 ## Google Business Profile — `googleBusinessConfigs`
 
@@ -439,7 +440,7 @@ One entry per location in `googleBusinessConnectionIds`. A location without an e
 
 ## Platforms Without Config Objects
 
-These platforms use only connection ID arrays, plus `twitterConfigs` for an X quote or AI label and `threadsConfigs` for a Threads AI label:
+These platforms use only connection ID arrays, plus `twitterConfigs` for an X quote or AI label and `threadsConfigs` for a Threads AI label or topic:
 
 ### X (Twitter)
 
@@ -471,7 +472,7 @@ These platforms use only connection ID arrays, plus `twitterConfigs` for an X qu
 
 ### Threads
 
-- Uses `threadsConnectionIds` array; `threadsConfigs` only for `aiGenerated`
+- Uses `threadsConnectionIds` array; `threadsConfigs` only for `aiGenerated` and `topicTag`
 - Text + images + video supported
 - Carousels: up to 10 images and videos
 - Top-level `threadReplies` with `platform: THREADS` turns the post into a thread of up to 25 replies, 500 characters each, with up to 4 images per reply

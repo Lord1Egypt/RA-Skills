@@ -33,6 +33,13 @@ STEP_PAT = re.compile(
     r')', re.MULTILINE | re.IGNORECASE
 )
 
+# 指令章节识别关键词（两个步骤统计函数共用，避免口径漂移）
+INSTRUCTION_SECTION_KEYWORDS = (
+    'instruction', 'usage', 'quick', 'steps', 'flow',
+    'workflow', 'procedure', '指南', '指令', '步骤', '流程', '工作流',
+    '使用', '快速开始', 'how to', 'getting started', 'setup',
+)
+
 # ── 各指标计算 ──────────────────────────────────────────────────
 
 def _count_steps(md):
@@ -45,11 +52,7 @@ def _count_steps(md):
     for line in lines:
         if re.match(r'^## ', line):
             heading = line.lower()
-            in_instructions = any(kw in heading for kw in (
-                'instruction', 'usage', 'quick', 'steps', 'flow',
-                'workflow', 'procedure', '指南', '指令', '步骤', '流程',
-                '使用', '快速开始', 'how to', 'getting started', 'setup',
-            ))
+            in_instructions = any(kw in heading for kw in INSTRUCTION_SECTION_KEYWORDS)
             continue
         if in_instructions and STEP_PAT.search(line):
             count += 1
@@ -71,11 +74,7 @@ def _count_workflow_steps(md):
     for line in lines:
         if re.match(r'^## ', line):
             heading = line.lower()
-            in_instructions = any(kw in heading for kw in (
-                'instruction', 'usage', 'quick', 'steps', 'flow',
-                'workflow', 'procedure', '指南', '指令', '步骤', '流程',
-                '使用', '快速开始', 'how to', 'getting started', 'setup',
-            ))
+            in_instructions = any(kw in heading for kw in INSTRUCTION_SECTION_KEYWORDS)
             continue
         if not in_instructions:
             continue
@@ -387,40 +386,50 @@ def _table_complexity(md):
 
 
 def _instruction_density(md):
-    """指令密度 = (祈使句 + 步骤项 + 代码块 + 条件分支) / 总行数，0-10 归一化。"""
+    """指令密度 = 含指令信号的行数 / 总行数 × 50，0-10 归一化。
+
+    每行最多计 1 个信号；×50 表示每 50 行 1 个信号 = 1 分、每 10 行 = 5 分、每 5 行 = 10 分。
+    """
     if not md:
         return 0
     lines = md.splitlines()
     total = max(len(lines), 1)
 
     # 祈使句：精确匹配——避免「请用/请使用」等示例型问法
-    imperatives = len(re.findall(
-        r'(?i)(?:'
+    imperative_pat = re.compile(
+        r'(?:'
         r'you\s+(?:should|must|cannot|need|have)\b|'
         r'\b[Mm]ake\s+sure\b|\b[Ee]nsure\b|\b[Dd]o\s+not\b|'
         r'\b[Nn]ever\s+|\b[Aa]lways\s+|'
         r'必须|应该|务必|切勿|禁止|'
         r'请(?:确保|检查|确认|不要|勿|执行|运行|参照|参考|遵循|记录|保存|输出)'
-        r')',
-        md
-    ))
-    steps = _count_steps(md)
-    code_blocks = len(re.findall(r'```', md)) // 2  # 每对 ``` 算一个块
-
+        r')', re.IGNORECASE
+    )
     # 条件分支：中文 + 英文的 if/else/when/unless 等
-    conditionals = len(re.findall(
-        r'(?i)(?:'
+    conditional_pat = re.compile(
+        r'(?:'
         r'如果|若[^干]|否则|取决于|视.*而定|'
         r'\bif\s+(?!in\b)\w|\belse\b|\bunless\b|'
         r'\bwhen\s+(?!in\b|it\b|user|running|executing|reading|using|the\b)(?:'
         r'\w+\s+(?:is|has|does|was|can|will|should|\w+s\b)|\w+\s*[=!<>])|'
         r'\bdepending\s+on\b'
-        r')',
-        md
-    ))
+        r')', re.IGNORECASE
+    )
 
-    density = (imperatives + steps + code_blocks + conditionals) / total
-    return min(density * 100, 10)
+    signal_lines = 0
+    in_code_block = False
+    for line in lines:
+        if '```' in line:
+            if not in_code_block:
+                signal_lines += 1
+                in_code_block = True
+            else:
+                in_code_block = False
+            continue
+        if imperative_pat.search(line) or conditional_pat.search(line) or STEP_PAT.search(line):
+            signal_lines += 1
+
+    return min(signal_lines / total * 50, 10)
 
 
 # ── 主评估函数 ──────────────────────────────────────────────────
@@ -441,9 +450,10 @@ def _script_coverage_ratio(info):
     workflow_steps = _count_workflow_steps(md)  # 有脚本引用的步骤数
     script_refs = _count_script_refs(info)
 
-    # 无步骤 → 跳过
+    # 无步骤 → 跳过，但仍按同一公式给出 coverage 分数，保持调用方解包一致
     if total_steps == 0:
-        return 0.3, 1.0, total_steps, workflow_steps, script_refs
+        multiplier = 0.3
+        return multiplier, 1.0, total_steps, workflow_steps, script_refs, 10 * multiplier
 
     ratio = min(workflow_steps / total_steps, 1.0)
 
@@ -458,8 +468,8 @@ def _script_coverage_ratio(info):
 def check_complexity(info, skill_type='code-engineered'):
     """复杂度与可维护性评估。
 
-    代码工程型：7 项指标 + 脚本覆盖比乘数
-    纯方法论型：5 项指标（无脚本/代码相关），无乘数
+    代码工程型：11 项指标 + 脚本覆盖比乘数
+    纯方法论型：9 项指标（无脚本/代码相关），无乘数
     """
     md = info.get('skill_md', '') or ''
     is_code = skill_type == 'code-engineered'

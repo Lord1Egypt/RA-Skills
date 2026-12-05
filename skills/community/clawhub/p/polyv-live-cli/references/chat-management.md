@@ -146,6 +146,48 @@
 
 > 警告：删除操作不可恢复，执行前会有确认提示。
 
+### chat speak-summary - 场次发言人数和条数
+
+```bash
+# 指定场次：返回发言人数（按观众去重）和发言条数
+<CLI> chat speak-summary --room-id <频道ID> --session-id <场次ID> -o json
+
+# 不指定场次：查该频道当前正在进行的场次，没有正在进行的场次时接口报错
+<CLI> chat speak-summary --room-id <频道ID> -o json
+```
+
+输出是 `uv`（发言人数）和 `pv`（发言条数）。本场没有人发言或超过 24 小时，两者都是 0。这条接口不需要签名，也不走 `--baseUrl`。
+
+### chat speak-times - 场次真实发言次数
+
+```bash
+<CLI> chat speak-times -c <频道ID> --session-id <场次ID> -o json
+```
+
+返回场次当前累计的真实发言次数 `speakTimes`。频道和场次都要给，和 `chat speak-summary` 的区别是不查“当前正在进行的场次”。场次 ID 不存在时接口同样返回 `speakTimes: 0`，不报错，先确认场次存在。
+
+### chat online-user-count - 频道展示在线人数
+
+```bash
+<CLI> chat online-user-count --room-id <频道ID> -o json
+```
+
+返回 `displayCount`（展示在线人数，含列表外虚拟人数加成，与监控页和观看页一致）、`dummyCount`（列表内虚拟人数）和 `realCount`（真实在线人数）。与 `chat message online-count`（只返回旧接口在线总数）不同，本命令区分真实与虚拟人数。
+
+### chat role teacher-get / teacher-update - 频道的主讲信息
+
+读和改后台「主讲设置」里这位主讲的头衔（`actor`）、昵称（`nickname`）、密码（`passwd`，就是频道密码）、头像（`avatar`）。
+
+```bash
+# 读这个频道的主讲信息
+<CLI> chat role teacher-get -c <频道ID> -o json
+
+# 改：只带要改的选项，没带的保持不变，至少带一个
+<CLI> chat role teacher-update -c <频道ID> --actor "讲师" --nickname "王老师" --passwd "Abc12345" --force -o json
+```
+
+`teacher-update` 的取值由 CLI 在发请求前校验：头衔 1-10 个字、昵称不能为空、密码 6-16 位字母数字，一个选项都不带也报错，不会发出请求。报错原文和字段对照见 channel-management.md「主讲信息」。账号级的「主讲管理」是 `platform anchor`，不是这两条命令。
+
 ---
 
 ## 禁言踢人管理 (Story 11-2)
@@ -347,6 +389,31 @@
 
 ---
 
+## 严禁词管理
+
+### chat badword - 添加、查看、删除严禁词
+
+```bash
+# 查看账号级严禁词
+<CLI> chat badword list
+
+# 添加账号级严禁词。--user-id 必填，是账号 ID，见 `account current`；多个词用逗号分隔
+<CLI> chat badword add --user-id <账号ID> --words "词一,词二" --force
+
+# 添加频道级严禁词
+<CLI> chat badword add --user-id <账号ID> -c <频道ID> --words "词一" --force
+
+# 删除账号级严禁词，返回删除后的列表
+<CLI> chat badword delete --words "词一,词二" --force
+
+# JSON 格式输出
+<CLI> chat badword list -o json
+```
+
+> `add` 和 `delete` 都会弹确认，非交互环境加 `--force` 或全局 `--yes`。`chat banned list --type badword` 查的是禁言词列表，和这里的严禁词增删不是同一组命令。
+
+---
+
 ## 常见工作流程
 
 ### 1. 发送直播公告
@@ -373,6 +440,40 @@
 <CLI> chat delete -c <频道ID> --clear
 ```
 
+## 虚拟预约人数设置
+
+### chat robot virtual-booking-update - 设置频道虚拟预约人数
+
+单独设置频道虚拟预约人数，不影响聊天室虚拟人数。
+
+```bash
+<CLI> chat robot virtual-booking-update -c <频道ID> --virtual-booking-number <人数> --add-robot-model <timely|fixed_time> [选项]
+```
+
+#### 选项
+
+| 选项 | 说明 |
+|------|------|
+| `-c, --channel-id <id>` | 频道 ID（必填） |
+| `--virtual-booking-number <number>` | 虚拟预约人数（必填） |
+| `--add-robot-model <model>` | 生效模式：`timely`（立即生效）或 `fixed_time`（分时生效）（必填） |
+| `--change-time <seconds>` | 生效时间（秒，20-18000，`fixed_time` 模式必填） |
+| `-f, --force` | 跳过确认提示 |
+| `-o, --output <格式>` | 输出格式：table（默认）或 json |
+
+#### 示例
+
+```bash
+# 立即设置虚拟预约人数为 100
+<CLI> chat robot virtual-booking-update -c <频道ID> --virtual-booking-number 100 --add-robot-model timely -f -o json
+```
+
+写入后用 `chat robot setting-get -c <频道ID> -o json` 读回 `virtualBookingNumber` 确认。接口返回 `success: true` 只说明请求通过了校验，保存出错时服务端只记日志，接口同样返回成功。账号未开通虚拟预约人数时，接口返回成功但不保存。
+
+读回结果里的 `addRobotModel`、`changeTime` 和 `leftTime` 属于聊天室虚拟人数，不属于虚拟预约人数。用 `fixed_time` 写入后读到 `addRobotModel: "timely"` 是正常现象。CLI 读不回虚拟预约人数的生效模式，不要据此判断写入失败而重复写入。
+
+`fixed_time` 让展示的人数在 `--change-time` 秒内从旧值逐渐变到新值，读回的 `virtualBookingNumber` 是目标值。`timely` 模式下服务端忽略 `--change-time`。
+
 ## 错误处理
 
 | 错误信息 | 原因 | 解决方案 |
@@ -380,6 +481,7 @@
 | `channelId is required` | 未指定频道 ID | 使用 `-c` 参数指定频道 |
 | `msg or imgUrl is required` | 发送消息时未提供内容 | 使用 `-m` 或 `-i` 参数 |
 | `messageId is required when --clear is not specified` | 删除时未指定消息 ID | 使用 `-m` 参数或 `--clear` 选项 |
+| `changeTime is required for fixed_time model and must be an integer between 20 and 18000` | `fixed_time` 模式缺少 `--change-time`，或取值不在 20-18000 内 | 补上 `--change-time <seconds>` |
 
 ## API 参考
 

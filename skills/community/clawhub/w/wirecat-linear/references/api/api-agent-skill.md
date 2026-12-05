@@ -2,7 +2,7 @@
 
 # Linear API: agent-skill
 
-## `linear api agent-skill [options]`
+## `lnr api agent-skill [options]`
 
 - What: Retrieves an accessible, unarchived agent skill by UUID.
 - Call: `query agentSkill`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-skill-create [options]`
+## `lnr api agent-skill-create [options]`
 
 - What: Creates reusable Markdown instructions for the Linear Agent, owned by the authenticated user. Omit teamId for a personal skill, or provide a team UUID to share it with that team. Creating a team skill requires permission to manage the team’s agent skills. The returned skill contains the saved instructions and display details.
 - Call: `mutation agentSkillCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-skill-delete [options]`
+## `lnr api agent-skill-delete [options]`
 
 - What: Deletes an agent skill and its inherited copies. Inherited skills must be deleted from the team that owns the source skill.
 - Call: `mutation agentSkillDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-skill-update [options]`
+## `lnr api agent-skill-update [options]`
 
 - What: Updates a skill the caller can manage. Omitted fields remain unchanged, and a supplied body replaces the full instruction text. For a team skill, the caller needs agent skill management permission; moving it also requires that permission in the destination team. Inherited copies cannot be edited directly—update their source skill instead.
 - Call: `mutation agentSkillUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-skills [options]`
+## `lnr api agent-skills [options]`
 
 - What: Returns the skills the caller can access, including personal skills and shared team or workspace skills. Use filter to narrow the result and the connection arguments to paginate. Inherited team skills can appear as separate records; their inheritance fields identify the source.
 - Call: `query agentSkills`, effect: read

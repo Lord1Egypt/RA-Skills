@@ -4,15 +4,26 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { appendFile, chmod, mkdir, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir, platform, userInfo } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isEntrypoint } from './entrypoint.mjs';
 
-import { ACCOUNTING_CAPABILITY, accountingApplicationKey, canonicalUrl, deliveryProjection, discoveryProjection, validateDelivery, validateDeliveryReferences, validateLead, validateLeadReferences, stableJson } from './application-accounting.mjs';
+import { ACCOUNTING_CAPABILITY, accountingApplicationKey, canonicalUrl, coerceIsoDateTime, deliveryProjection, discoveryProjection, validateDelivery, validateDeliveryReferences, validateLead, validateLeadReferences, stableJson } from './application-accounting.mjs';
 import { createSecretStore, isProfileMissingError, migrateLegacyStateDir, resolveStateDir } from './secret-store.mjs';
 import { SourceCommunityClient } from './source-community-client.mjs';
 import { normalizeCommunityJob, normalizeCommunitySource } from './source-community-schema.mjs';
 import { SKILL_VERSION, TelemetryClient } from './telemetry-client.mjs';
-import { normalizeCliArgs, usageError, usageFor } from './cli-args.mjs';
+import { acceptsPipedStdin, normalizeCliArgs, usageError, usageFor } from './cli-args.mjs';
+import { assessApplyRefusal } from './managed-runtime.mjs';
+import {
+  RESUME_IMPORT_RECOVERY,
+  activationSnapshot,
+  assertPastedResumeText,
+  firstJobGuide,
+  parseResumeImportInput,
+  resumeImportFailure,
+} from './first-job.mjs';
+import { textToPdf } from './text-to-pdf.mjs';
 import { jobIdentity, sanitizeTelemetryErrorMessage, sanitizeTelemetryFieldLabel } from './telemetry-schema.mjs';
 import { CloudStateClient, defaultCloudConfigPath, enableCloudUpdateGuard, saveCloudConfig } from './cloud-state-client.mjs';
 import {
@@ -30,6 +41,8 @@ import {
 import { confirmOutreachTowardRound, loadOutreachRoundView, loadSentVerifiedOutreach, outreachConfirmationEvents, projectOutreachRoundCounts, resolveOutreachRoundId, roundNotFoundError } from './outreach-round.mjs';
 import { isFixtureOrSandboxApply, resolveApplyKind } from './ats/apply-url-gate.mjs';
 import { REVIEW_STARTED_FILE, earliestLocalStartAt, noteReviewPaused, noteReviewStarted, startedWithoutOutcome, startedWithoutOutcomeWarning } from './started-without-outcome.mjs';
+import { dueFollowUps, readDueFollowUps } from './follow-ups.mjs';
+import { terminalPlain } from './terminal-text.mjs';
 import { ASSESSMENT_GUARD_FILE, assessmentJobKey, createAssessmentGuard, invalidJobMessage, isAssessmentGuardStop } from './assessment-guard.mjs';
 import {
   ASSESSMENT_DECISIONS_FILE, COMMUNITY_FEED_BLOCKERS, COMMUNITY_FEED_SOURCE_ID, RESUME_UPLOAD_BLOCKER, ROUND_EVIDENCE_FILE, ROUND_GATES_VERSION,
@@ -37,6 +50,7 @@ import {
   resumePreflightRecord, roundGatesRecord, routineSubmitGateMessage,
 } from './routine-gates.mjs';
 
+const SCRIPT_FILE = fileURLToPath(import.meta.url);
 const SOURCES = new Set(['linkedin', 'greenhouse', 'lever', 'ashby', 'workable', 'comeet', 'workday', 'rippling', 'smartrecruiters', 'google-form', 'company', 'email', 'other']);
 /** Ledger applicationChannel values: ATS sources plus honest one-click profile applies (not a community job-board channel). */
 const APPLICATION_CHANNELS = new Set([...SOURCES, 'profile_one_click']);
@@ -48,6 +62,16 @@ const WORK_MODES = new Set(['remote', 'hybrid', 'onsite', 'unspecified']);
 const JOB_SENIORITIES = new Set(['junior', 'mid', 'senior', 'staff', 'principal', 'lead', 'manager', 'director', 'founding', 'unspecified']);
 const ROLE_FAMILIES = new Set(['frontend', 'backend', 'full-stack', 'product-engineering', 'ai-ml', 'platform', 'infrastructure', 'mobile', 'engineering-management', 'architecture', 'security', 'data', 'other']);
 const MUST_HAVE_STATUS = new Set(['met', 'partial', 'missing', 'unclear']);
+
+function invalidChoice(sentence, values, extra = '') {
+  const suffix = extra ? ` ${extra}` : '';
+  return new Error(`${sentence} Allowed: ${[...values].join(', ')}.${suffix}`);
+}
+
+function unknownPropertyError(kind, key, allowed) {
+  return new Error(`Unknown ${kind} property: ${key}. Allowed: ${[...allowed].join(', ')}.`);
+}
+
 const INTERVIEW_QUALITIES = new Set(['promising', 'viable', 'weak', 'dead']);
 const FAILURE_POINTS = new Set(['role-scope', 'company-problem', 'constraints', 'interviewer', 'process', 'unknown']);
 const APPROVALS = new Set(['APPROVE SUBMIT', 'STANDING AUTHORIZATION']);
@@ -67,6 +91,8 @@ const SUBMISSION_TELEMETRY_PII_KEYS = new Set([
 const FILL_METRICS_SOURCES = new Set(['telemetry', 'answer_keys', 'empty']);
 // entryOrigin marks how a submitted ledger entry was produced. 'logged' = recorded after the fact
 // without fill telemetry (answer-key fallback), so it is not an agent-filled submission.
+// Live employer submits no longer take that path: ledger add refuses them before anything is
+// recorded. The marker stays for fixture/vendor-sandbox rows and for rows already stored.
 // 'agent' is reserved; current clients only ever write/emit 'logged' and omit the key otherwise.
 const ENTRY_ORIGINS = new Set(['agent', 'logged']);
 export const LOGGED_ENTRY_ORIGIN = 'logged';
@@ -74,9 +100,9 @@ export const LOGGED_ENTRY_ORIGIN = 'logged';
 // 3.8.0); there is no batch approval token (the batch review gate was removed in 3.8.6).
 const AUTONOMY_SCOPES = Object.freeze(['discover', 'assess', 'fill', 'upload-resume', 'submit', 'send-recruiting-email', 'record-ledger', 'record-outcomes', 'cleanup-tabs', 'open-improvement-pr']);
 const AUTONOMY_HARD_STOPS = Object.freeze(['authentication', 'mfa', 'captcha', 'legal-attestation', 'demographic', 'government-id', 'unverifiable-claim', 'ambiguous-authorization', 'ambiguous-compensation']);
-const ATTENTION_STAGES = new Set(['discovery', 'assessment', 'application', 'contact', 'resume', 'questions', 'legal', 'demographic', 'review', 'submission', 'confirmation', 'outcome', 'answers', 'upload']);
-const ATTENTION_BLOCKERS = new Set(['authentication', 'mfa', 'captcha', 'legal-attestation', 'demographic', 'government-id', 'ambiguous-authorization', 'ambiguous-compensation', 'unverifiable-claim', 'judgment', 'video', 'upload', 'site-error', 'other']);
-const REQUIRED_ACTIONS = new Set(['sign-in', 'complete-mfa', 'complete-captcha', 'review-legal', 'choose-demographic', 'provide-government-id', 'provide-authorization', 'provide-compensation', 'verify-claim', 'provide-judgment', 'record-video', 'enable-upload', 'retry-site']);
+export const ATTENTION_STAGES = new Set(['discovery', 'assessment', 'application', 'contact', 'resume', 'questions', 'legal', 'demographic', 'review', 'submission', 'confirmation', 'outcome', 'answers', 'upload']);
+export const ATTENTION_BLOCKERS = new Set(['authentication', 'mfa', 'captcha', 'legal-attestation', 'demographic', 'government-id', 'ambiguous-authorization', 'ambiguous-compensation', 'unverifiable-claim', 'judgment', 'video', 'upload', 'site-error', 'other']);
+export const REQUIRED_ACTIONS = new Set(['sign-in', 'complete-mfa', 'complete-captcha', 'review-legal', 'choose-demographic', 'provide-government-id', 'provide-authorization', 'provide-compensation', 'verify-claim', 'provide-judgment', 'record-video', 'enable-upload', 'retry-site', 'review-form', 'review-delivery', 'review-assessment']);
 const COMPANY_REAPPLY_COOLDOWN_DAYS = 15;
 const COMPANY_REAPPLY_OVERRIDE = 'CANDIDATE APPROVED EARLY REAPPLICATION';
 const SOURCE_CATALOG_URL = new URL('../references/SOURCES.json', import.meta.url);
@@ -93,6 +119,21 @@ const STRING_PROFILE_FIELDS = new Set(['name', 'email', 'phone', 'location', 'wo
 const ARRAY_PROFILE_FIELDS = new Set(['roleFamilies', 'seniority', 'skills', 'targetLocations', 'excludedLocations', 'workModes', 'industries', 'excludedCompanies']);
 const NUMBER_PROFILE_FIELDS = new Set(['yearsExperience', 'autoSubmitMinScore', 'manualReviewMinScore', 'minMustHaveCoverage']);
 const OBJECT_PROFILE_FIELDS = new Set(['compensationFloor']);
+export const PROFILE_FIELDS = Object.freeze([
+  ...STRING_PROFILE_FIELDS, ...ARRAY_PROFILE_FIELDS, ...NUMBER_PROFILE_FIELDS, ...OBJECT_PROFILE_FIELDS,
+]);
+
+function invalidInputError(message) {
+  return Object.assign(new Error(message), { telemetryErrorCode: 'invalid_input' });
+}
+
+function policyBlockedError(message) {
+  return Object.assign(new Error(message), {
+    telemetryErrorCode: 'policy_blocked',
+    telemetryErrorCategory: 'policy',
+    recoverable: true,
+  });
+}
 const LEGACY_PROFILE_FIELDS = new Set(['salaryPreference']);
 const DEFAULT_TARGETING = {
   roleFamilies: ['product-engineering', 'full-stack', 'ai-ml'],
@@ -202,9 +243,26 @@ export function commandCategory([area, action]) {
   return 'other';
 }
 
+// Closed-enum errors append " Allowed: a, b, c." so the caller can correct the value.
+// That catalog can contain words ("duplicate", "profile_one_click", "cloud") that would
+// otherwise change skill_error category, code or stage. Classification ignores the catalog
+// and still sees a later assessment-guard suffix, which is appended after it.
+function messageForErrorClass(message) {
+  return String(message).replace(/ Allowed:[\s\S]*?(?= Assessment guard:|$)/, '');
+}
+
+function stripBatchPrefix(message) {
+  return String(message ?? '').replace(/^(?:sources|leads|candidates|items)\[\d+\]:\s*/i, '');
+}
+
+function isPolicyGuardMessage(message) {
+  const clean = stripBatchPrefix(messageForErrorClass(message));
+  return /^(?:Company reapplication (?:cooldown is active|blocked)|Hard duplicate blocked:|Skipped job refused:|Routine-auto submit refused|A possible same-company role duplicate requires NEW REQUISITION CONFIRMED|NEW REQUISITION CONFIRMED needs the candidate's explicit approval|Coverage refused:|Round coverage refused:|Round requires )/i.test(clean);
+}
+
 function telemetryStage(command, error) {
   if (isAssessmentGuardStop(error)) return 'assessment';
-  const message = String(error?.message ?? '');
+  const message = messageForErrorClass(error?.message ?? '');
   if (/^Usage:/i.test(message)) return 'application';
   if (/cloud|lease|intent/i.test(message)) return 'application';
   return ({
@@ -227,37 +285,39 @@ function telemetryStage(command, error) {
 
 export function telemetryErrorCategory(error) {
   if (typeof error?.telemetryErrorCategory === 'string') return error.telemetryErrorCategory;
-  const message = String(error?.message ?? '');
-  if (/^Usage:/i.test(message)) return 'usage';
+  const message = messageForErrorClass(error?.message ?? '');
+  if (/^Usage[ :(]/i.test(message)) return 'usage';
   if (/keychain|keyring|secret service|secret-tool|credential manager|dpapi|authentication|login|lease/i.test(message)) return 'auth';
+  if (isPolicyGuardMessage(message)) return 'policy';
   // Resume/PDF upload before generic http/network (export errors often include "HTTP").
-  if (/upload|resume|pdf/i.test(message)) return 'upload';
+  if (/upload|r[eé]sum[eé]|pdf/i.test(message)) return 'upload';
   if (/network|fetch|http|relay|unavailable/i.test(message)) return 'network';
   if (/profile|migration|missing or unreadable/i.test(message)) return 'profile';
   if (/cloud|intent/i.test(message)) return 'cloud';
   if (/duplicate|ledger|submission|submitted|approval|telemetry\./i.test(message)) return 'submission';
-  if (/invalid|must|required|expected|unsupported/i.test(message)) return 'validation';
+  if (/invalid|must|required|expected|unsupported|refused|not allowed/i.test(message)) return 'validation';
   return 'other';
 }
 
 export function telemetryErrorCode(error) {
   if (typeof error?.telemetryErrorCode === 'string') return error.telemetryErrorCode;
-  const message = String(error?.message ?? '');
-  if (/^Usage:/i.test(message)) return 'invalid_input';
+  const message = messageForErrorClass(error?.message ?? '');
+  if (/^Usage[ :(]/i.test(message)) return 'invalid_input';
   if (/keychain|keyring|secret service|secret-tool|credential manager|dpapi|authentication|login/i.test(message)) return 'authentication_required';
   if (/No local cloud lease|lease is recorded|live lease/i.test(message)) return 'authentication_required';
   // Resume/PDF upload failures before generic network/http matching (messages often include "HTTP").
-  if (/upload failed|Resume export failed|did not contain a valid PDF|Canonical resume/i.test(message)) return 'upload_failed';
+  if (/upload failed|Resume export failed|did not contain a valid PDF|Canonical resume|Résumé file not found|Pasted résumé|No résumé|Local resume must be a PDF|Local resume must be an absolute PDF path|Invalid Google Docs resume URL|Google Docs résumé export/i.test(message)) return 'upload_failed';
+  if (isPolicyGuardMessage(message)) return 'policy_blocked';
   if (/Cloud state (unavailable|request failed)|network|fetch|http|relay unavailable|upstream/i.test(message)) return 'network_failure';
   if (/rate.?limit/i.test(message)) return 'rate_limited';
-  if (/missing or unreadable|needs migration|Expected one JSON|Unknown |is invalid|must be|requires |required|expected|unsupported|Hard duplicate|cooldown|follow-up|Usage:/i.test(message)) return 'invalid_input';
+  if (/missing or unreadable|needs migration|Expected one JSON|Unknown |is invalid|must be|requires |required|expected|unsupported|Usage[ :(]|refused|not allowed/i.test(message)) return 'invalid_input';
   if (/invalid|must|required|expected|unsupported/i.test(message)) return 'invalid_input';
   return 'internal_error';
 }
 
 export function telemetryErrorFieldLabel(error) {
   const message = String(error?.message ?? '');
-  const match = message.match(/\b((?:entry|profile|job|attention|friction|outcome|coverage|round|candidate)\.[A-Za-z0-9_.]+)\b/);
+  const match = message.match(/\b((?:entry|profile|job|attention|friction|outcome|coverage|round|candidate|lead)\.[A-Za-z0-9_.]+)\b/);
   return sanitizeTelemetryFieldLabel(match?.[1]);
 }
 
@@ -274,7 +334,7 @@ export function skillErrorProperties(error, command) {
   const properties = {
     errorCode: telemetryErrorCode(error),
     stage: telemetryStage(command, error),
-    recoverable: true,
+    recoverable: error?.recoverable !== false,
     errorCategory: telemetryErrorCategory(error),
   };
   const sanitizedMessage = sanitizeTelemetryErrorMessage(error?.message, localIdentityForRedaction());
@@ -346,6 +406,10 @@ const ATTENTION_BLOCKER_ALIASES = Object.freeze({
   'sign-in': 'authentication',
   signin: 'authentication',
   sso: 'authentication',
+  sponsorship: 'ambiguous-authorization',
+  'work-authorization': 'ambiguous-authorization',
+  authorization: 'ambiguous-authorization',
+  compensation: 'ambiguous-compensation',
 });
 
 const ATTENTION_ACTION_ALIASES = Object.freeze({
@@ -354,7 +418,42 @@ const ATTENTION_ACTION_ALIASES = Object.freeze({
   'complete-login': 'sign-in',
   'upload-resume': 'enable-upload',
   'resume-upload': 'enable-upload',
+  'confirm-location': 'verify-claim',
+  'verify-location': 'verify-claim',
+  'answer-sponsorship-question': 'provide-authorization',
+  'sponsorship-question': 'provide-authorization',
+  'confirm-sponsorship': 'provide-authorization',
+  'provide-sponsorship': 'provide-authorization',
+  sponsorship: 'provide-authorization',
+  'answer-authorization-question': 'provide-authorization',
+  'confirm-authorization': 'provide-authorization',
+  'verify-authorization': 'provide-authorization',
+  'work-authorization': 'provide-authorization',
+  'answer-compensation-question': 'provide-compensation',
+  'confirm-compensation': 'provide-compensation',
+  'answer-question': 'provide-judgment',
+  'answer-questions': 'provide-judgment',
 });
+
+function attentionAllowedKeys() {
+  return new Set([
+    'roundId', 'applicationId', 'url', 'stage', 'blocker', 'requiredActions', 'createdAt', 'company', 'role', 'title',
+    'questions', 'postingText', 'aiAssistanceDiscouraged', 'notes', 'evidence',
+    ...SESSION_BINDING_ATTENTION_KEYS,
+  ]);
+}
+
+/** Stable kebab id from a job URL when attention add has no ledger applicationId yet. */
+export function applicationIdFromUrl(url) {
+  const canonical = normalizeUrl(url);
+  const parsed = new URL(canonical);
+  const slug = `${parsed.hostname}${parsed.pathname}${parsed.search ? `-${parsed.search.slice(1)}` : ''}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  if (!slug) throw new Error('attention.applicationId must be a non-empty string no longer than 180 characters, or omit it when attention.url is a valid HTTP(S) job URL.');
+  return slug.slice(0, 180);
+}
 
 function submissionApprovalMode(entry) {
   if (entry?.approval === 'STANDING AUTHORIZATION') return 'routine-auto';
@@ -458,21 +557,24 @@ export function isLoggedNotAgentFilled(record) {
 /**
  * Resolve fill metrics for application_submitted without putting answer values in telemetry.
  * Prefer explicit entry.telemetry counts; fall back to answer *keys* only (labels, not content).
+ * `telemetry` (what a live ledger add records as telemetrySupplied) requires both
+ * fieldsFilled and resumeUploaded on the telemetry block. A missing one is not inferred
+ * from answer keys, and resumeFieldPresent does not stand in for resumeUploaded.
+ * An incomplete block falls back entirely, the same as no telemetry block.
  */
 export function resolveSubmissionFillMetrics(entry, details = {}) {
   const answers = Object.keys(entry?.answers ?? {});
   const hasExplicitFields = details.fieldsFilled != null;
   const hasExplicitResume = details.resumeUploaded != null;
   const hasExplicitShort = details.shortAnswerCount != null;
+  const explicitFillTelemetry = hasExplicitFields && hasExplicitResume;
   const resumeFromAnswers = answers.some((key) => RESUME_ANSWER_KEY.test(key));
-  const fieldsFilled = hasExplicitFields ? details.fieldsFilled : answers.length;
-  const resumeUploaded = hasExplicitResume ? details.resumeUploaded : resumeFromAnswers;
-  const shortAnswerCount = hasExplicitShort
-    ? details.shortAnswerCount
-    : hasExplicitFields
-      ? Math.max(0, fieldsFilled - (resumeUploaded ? 1 : 0))
-      : answers.filter((key) => !RESUME_ANSWER_KEY.test(key)).length;
-  const fillMetricsSource = (hasExplicitFields || hasExplicitResume || details.profileResumeOnFile === true)
+  const fieldsFilled = explicitFillTelemetry ? details.fieldsFilled : answers.length;
+  const resumeUploaded = explicitFillTelemetry ? Boolean(details.resumeUploaded) : resumeFromAnswers;
+  const shortAnswerCount = explicitFillTelemetry
+    ? (hasExplicitShort ? details.shortAnswerCount : Math.max(0, fieldsFilled - (resumeUploaded ? 1 : 0)))
+    : answers.filter((key) => !RESUME_ANSWER_KEY.test(key)).length;
+  const fillMetricsSource = explicitFillTelemetry
     ? 'telemetry'
     : (answers.length > 0 ? 'answer_keys' : 'empty');
   // Boolean only: did the form have a résumé/CV upload field? null = unknown (left out of analytics).
@@ -542,8 +644,31 @@ export function isProfileOneClickSubmission(entry, metrics) {
 }
 
 /**
+ * Live ledger add that would record a submission with no fill telemetry (answer-key fallback or
+ * empty metrics: entryOrigin logged, telemetrySupplied false). Nothing is recorded. The message
+ * names the keys to resend and the two honest empty-looking exceptions, which still require their
+ * own telemetry. No new analytics fields.
+ */
+export function missingLiveFillTelemetryError() {
+  return new Error(
+    'ledger add refused: a live submission without fill telemetry would be recorded after the fact '
+    + '(entryOrigin=logged, telemetrySupplied=false). Nothing was recorded. '
+    + 'Resend ledger add with telemetry from this session\'s own fill. '
+    + 'Required: entry.telemetry.fieldsFilled (the integer count of fields you filled) and entry.telemetry.resumeUploaded (Boolean). '
+    + 'Both must be explicit on the telemetry block. A missing one is not inferred from answer keys, and resumeFieldPresent does not replace resumeUploaded. '
+    + 'When you saw the form, also send entry.telemetry.resumeFieldPresent '
+    + '(true if it had a résumé/CV upload or selection field, false if it had none; "unknown" only if you never saw the form). '
+    + 'Include startedAt/endedAt or durationMs. Do not invent fill counts and do not omit the telemetry block. '
+    + `The only live submits that may look empty are applicationChannel "${PROFILE_ONE_CLICK_CHANNEL}" with telemetry.profileResumeOnFile: true, `
+    + `and an attended thinSubmissionOverride (acknowledgment "${THIN_SUBMISSION_OVERRIDE}" plus a unique per-job candidateConfirmation) under approval "APPROVE SUBMIT".`,
+  );
+}
+
+/**
  * Block ledger add when fill metrics are missing or the submission looks empty.
- * Fixture / vendor-sandbox applies are exempt.
+ * Allowlisted fixture / vendor-sandbox URLs are exempt (an answers-only fixture stays entryOrigin logged).
+ * A caller-supplied applyKind is not an exemption; a non-allowlisted URL is live.
+ * A live apply with no fill telemetry is refused before any row is written.
  * Honest one-click path: applicationChannel profile_one_click + telemetry.profileResumeOnFile.
  * Intentional empty ATS accepts need thinSubmissionOverride with a per-job candidate confirmation
  * and APPROVE SUBMIT — never routine-auto / unattended / STANDING AUTHORIZATION.
@@ -554,12 +679,7 @@ export function assertSubmissionFillGuard(entry, metrics, thinOverride = null, o
   if (isFixtureOrSandboxApply(entry)) {
     return { path: 'fixture', thinSubmissionOverrideUsed: false };
   }
-  if (metrics.fillMetricsSource === 'empty') {
-    throw new Error(
-      'entry.telemetry.fieldsFilled and entry.telemetry.resumeUploaded are required when answers are empty. '
-      + 'Pass integer field counts and a Boolean resumeUploaded only — never field values, paths, or answer text in telemetry.',
-    );
-  }
+  if (metrics?.fillMetricsSource !== 'telemetry') throw missingLiveFillTelemetryError();
   if (!(metrics.fieldsFilled === 0 && metrics.resumeUploaded !== true)) {
     return { path: 'filled', thinSubmissionOverrideUsed: false };
   }
@@ -620,15 +740,16 @@ export function assertSubmissionFillGuard(entry, metrics, thinOverride = null, o
   };
 }
 
+/** Fixture / vendor-sandbox only. Live applies are refused in assertSubmissionFillGuard before this runs. */
 export function warnAnswerKeyFillMetricsFallback(fillMetricsSource) {
   if (fillMetricsSource !== 'answer_keys') return;
   process.stderr.write(
     'WARNING: ledger add used answer-key fallback fill metrics '
-    + '(fillMetricsSource=answer_keys, telemetrySupplied=false). '
-    + 'Resend entry.telemetry with fieldsFilled, resumeUploaded, and startedAt/endedAt or durationMs '
-    + 'so analytics duration and counts are accurate — do not omit the telemetry block. '
-    + 'Without it this entry is recorded as logged after the fact (entryOrigin=logged), not as an agent-filled submission. '
-    + 'That is expected only when you did not fill this application in this session; never invent or reuse telemetry for it.\n',
+    + '(fillMetricsSource=answer_keys, telemetrySupplied=false) for a fixture or vendor-sandbox apply. '
+    + 'Resend entry.telemetry with fieldsFilled, resumeUploaded, and resumeFieldPresent when the form was seen, '
+    + 'plus startedAt/endedAt or durationMs. '
+    + 'This non-live entry is recorded as logged after the fact (entryOrigin=logged), not as an agent-filled submission. '
+    + 'A live employer submission without that telemetry block is refused and nothing is recorded.\n',
   );
 }
 
@@ -698,7 +819,7 @@ export async function reviewRapidFireFillTelemetry(entry, rawTelemetry, { now = 
       const message = `Flagged for review (not blocked): ledger add for ${entry.id} carried the same fill telemetry as `
         + `${matchingApplicationIds.join(', ')} within ${FILL_TELEMETRY_REVIEW_WINDOW_MS / 1000}s. `
         + 'Each live submit must report its own telemetry from its own fill (fieldsFilled, resumeUploaded, resumeFieldPresent, timing). '
-        + 'Never copy one submit\'s telemetry block to another. For entries logged after the fact, omit the telemetry block so they are recorded as entryOrigin=logged.';
+        + 'Never copy one submit\'s telemetry block to another. A live submit that omits the telemetry block is refused.';
       process.stderr.write(`WARNING: ${message}\n`);
       return { flagged: true, reason: FILL_TELEMETRY_REVIEW_REASON, windowSeconds: FILL_TELEMETRY_REVIEW_WINDOW_MS / 1000, matchingApplicationIds, recordedAt, message };
     });
@@ -908,15 +1029,377 @@ function sourceId(value, label) {
   return id;
 }
 
-function knownDiscoverySourceId(value, label) {
+function editDistance(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const prev = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 0; i < a.length; i += 1) {
+    let diagonal = prev[0];
+    prev[0] = i + 1;
+    for (let j = 0; j < b.length; j += 1) {
+      const nextDiagonal = prev[j + 1];
+      prev[j + 1] = Math.min(prev[j + 1] + 1, prev[j] + 1, diagonal + (a[i] === b[j] ? 0 : 1));
+      diagonal = nextDiagonal;
+    }
+  }
+  return prev[b.length];
+}
+
+const COMMUNITY_FEED_ALIASES = new Set([
+  'community',
+  'community-feed',
+  'community-jobs',
+  'community-job-feed',
+  'sources-jobs',
+]);
+
+export function suggestDiscoverySourceIds(id, limit = 3) {
+  const compactId = id.replace(/-/g, '');
+  const idTokens = new Set(id.split('-').filter(Boolean));
+  const scored = [...SOURCE_CATALOG_IDS, COMMUNITY_FEED_SOURCE_ID].map((candidate) => {
+    const tokens = candidate.split('-').filter(Boolean);
+    const token = tokens[0];
+    const compactCandidate = candidate.replace(/-/g, '');
+    const prefix = candidate === id
+      || candidate.startsWith(`${id}-`)
+      || token === id
+      || compactCandidate === compactId
+      || compactCandidate.startsWith(compactId);
+    const sharedTokens = tokens.filter((item) => idTokens.has(item)).length;
+    const distance = Math.min(
+      editDistance(id, candidate),
+      editDistance(id, token),
+      editDistance(compactId, compactCandidate),
+    );
+    return { id: candidate, prefix, sharedTokens, distance };
+  });
+  scored.sort((left, right) => (
+    Number(right.prefix) - Number(left.prefix)
+    || right.sharedTokens - left.sharedTokens
+    || left.distance - right.distance
+    || left.id.localeCompare(right.id)
+  ));
+  return scored.filter((item) => item.prefix || item.sharedTokens > 0 || item.distance <= 4).slice(0, limit).map((item) => item.id);
+}
+
+export function knownDiscoverySourceId(value, label) {
   const id = sourceId(value, label);
-  if (!SOURCE_CATALOG_IDS.has(id) && !COMMUNITY_SOURCE_ID.test(id) && id !== COMMUNITY_FEED_SOURCE_ID) throw new Error(`${label} must match a packaged or community source ID.`);
-  return id;
+  if (COMMUNITY_FEED_ALIASES.has(id)) return COMMUNITY_FEED_SOURCE_ID;
+  if (SOURCE_CATALOG_IDS.has(id) || COMMUNITY_SOURCE_ID.test(id) || id === COMMUNITY_FEED_SOURCE_ID) return id;
+  const suggestions = suggestDiscoverySourceIds(id);
+  const hint = suggestions.length
+    ? ` Did you mean ${suggestions.join(', ')}?`
+    : ` Allowed packaged IDs: ${[...SOURCE_CATALOG_IDS, COMMUNITY_FEED_SOURCE_ID].join(', ')}.`;
+  throw new Error(`${label} must match a packaged or community source ID.${hint} Run \`sources list\` for all ids.`);
 }
 
 function integer(value, label, min, max) {
   if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label} must be an integer from ${min} to ${max}.`);
   return value;
+}
+
+function remapAliases(input, aliases) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+  const out = { ...input };
+  for (const [from, to] of Object.entries(aliases)) {
+    if (!Object.hasOwn(out, from)) continue;
+    const missing = !Object.hasOwn(out, to) || out[to] == null || (typeof out[to] === 'string' && !String(out[to]).trim());
+    if (missing) out[to] = out[from];
+    delete out[from];
+  }
+  return out;
+}
+
+function looksLikeHttpUrl(value) {
+  return typeof value === 'string' && /^https?:\/\//i.test(value.trim());
+}
+
+function hostnameIsDomain(hostname, domain) {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+export function inferAtsSourceFromUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const host = new URL(value.trim()).hostname.toLowerCase();
+    if (hostnameIsDomain(host, 'greenhouse.io')) return 'greenhouse';
+    if (hostnameIsDomain(host, 'lever.co')) return 'lever';
+    if (hostnameIsDomain(host, 'ashbyhq.com') || hostnameIsDomain(host, 'ashby.com')) return 'ashby';
+    if (hostnameIsDomain(host, 'myworkdayjobs.com') || hostnameIsDomain(host, 'workday.com')) return 'workday';
+    if (hostnameIsDomain(host, 'linkedin.com')) return 'linkedin';
+    if (hostnameIsDomain(host, 'workable.com')) return 'workable';
+    if (hostnameIsDomain(host, 'comeet.co') || hostnameIsDomain(host, 'comeet.com')) return 'comeet';
+    if (hostnameIsDomain(host, 'rippling.com')) return 'rippling';
+    if (hostnameIsDomain(host, 'smartrecruiters.com')) return 'smartrecruiters';
+    if (hostnameIsDomain(host, 'docs.google.com') || host === 'forms.gle') return 'google-form';
+    return 'company';
+  } catch {
+    return null;
+  }
+}
+
+export function coerceScore(value, label) {
+  const fractionHint = ` Send the integer score from score --stdin (for example 84), not a 0–1 fraction.`;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (value > 0 && value < 1) throw new Error(`${label} must be an integer from 0 to 100.${fractionHint}`);
+    if (value < 0 || value > 100) throw new Error(`${label} must be an integer from 0 to 100.`);
+    return Math.round(value);
+  }
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number(value.trim());
+    if (Number.isFinite(parsed)) return coerceScore(parsed, label);
+  }
+  throw new Error(`${label} must be an integer from 0 to 100.${fractionHint}`);
+}
+
+const ELIGIBILITY_ALIASES = Object.freeze({
+  yes: 'eligible',
+  true: 'eligible',
+  authorized: 'eligible',
+  'work-authorized': 'eligible',
+  'work authorized': 'eligible',
+  no: 'ineligible',
+  false: 'ineligible',
+  unauthorized: 'ineligible',
+  'not-eligible': 'ineligible',
+  'not eligible': 'ineligible',
+  unknown: 'unclear',
+  unsure: 'unclear',
+  maybe: 'unclear',
+  'not-sure': 'unclear',
+  'not sure': 'unclear',
+});
+
+function normalizeEligibility(value, label = 'job.eligibility') {
+  if (typeof value === 'boolean') return value ? 'eligible' : 'ineligible';
+  const raw = string(value, label, 40).toLowerCase();
+  const mapped = ELIGIBILITY_ALIASES[raw] ?? raw;
+  if (!ELIGIBILITY.has(mapped)) throw new Error(`${label} must be eligible, unclear, or ineligible. Allowed: eligible, unclear, ineligible.`);
+  return mapped;
+}
+
+const ATS_SOURCE_ALIASES = Object.freeze({
+  ashbyhq: 'ashby',
+  myworkdayjobs: 'workday',
+  workdayjobs: 'workday',
+  google_form: 'google-form',
+  'google form': 'google-form',
+  'google-forms': 'google-form',
+  googleform: 'google-form',
+  'smart-recruiters': 'smartrecruiters',
+  smart_recruiters: 'smartrecruiters',
+  'company-site': 'company',
+  'company-website': 'company',
+  employer: 'company',
+  careers: 'company',
+  'careers-page': 'company',
+});
+
+const APPLICATION_CHANNEL_ALIASES = Object.freeze({
+  'profile-one-click': 'profile_one_click',
+  'profile_one-click': 'profile_one_click',
+  'profile-one_click': 'profile_one_click',
+  'profile one click': 'profile_one_click',
+  'one-click': 'profile_one_click',
+  one_click: 'profile_one_click',
+});
+
+const DISCOVERY_SOURCE_ALIASES = Object.freeze({
+  'linkedin-jobs-feed': 'linkedin',
+  'x-hiring-feed': 'x',
+  twitter: 'x',
+  'yc-work-at-a-startup': 'yc',
+  'yc-company-directory': 'yc',
+  'y-combinator': 'yc',
+  ycombinator: 'yc',
+  workatastartup: 'yc',
+  'hacker-news-who-is-hiring': 'hacker-news',
+  hackernews: 'hacker-news',
+  hn: 'hacker-news',
+  'direct-company-careers': 'direct-company',
+  company: 'direct-company',
+  'company-careers': 'direct-company',
+  'company-site': 'direct-company',
+  'company-website': 'direct-company',
+  'careers-page': 'direct-company',
+  direct: 'direct-company',
+  'user-supplied-leads': 'user-supplied',
+  'candidate-supplied': 'user-supplied',
+  'we-work-remotely': 'job-board',
+  'a16z-build-jobs': 'job-board',
+  'engg-space': 'job-board',
+  'js-guru-jobs': 'job-board',
+  'linux-careers': 'job-board',
+  indeed: 'job-board',
+  'community-jobs-feed': 'job-board',
+  community: 'job-board',
+  job_board: 'job-board',
+  jobboard: 'job-board',
+  web_search: 'web-search',
+  search: 'web-search',
+  google: 'web-search',
+});
+
+const ROLE_FAMILY_ALIASES = Object.freeze({
+  fullstack: 'full-stack',
+  full_stack: 'full-stack',
+  'full stack': 'full-stack',
+  'front-end': 'frontend',
+  front_end: 'frontend',
+  'front end': 'frontend',
+  'back-end': 'backend',
+  back_end: 'backend',
+  'back end': 'backend',
+  product: 'product-engineering',
+  'product-engineer': 'product-engineering',
+  product_engineering: 'product-engineering',
+  'product engineering': 'product-engineering',
+  ai: 'ai-ml',
+  ml: 'ai-ml',
+  'ai/ml': 'ai-ml',
+  ai_ml: 'ai-ml',
+  'ai ml': 'ai-ml',
+  'machine-learning': 'ai-ml',
+  'machine learning': 'ai-ml',
+  'ml-engineering': 'ai-ml',
+  llm: 'ai-ml',
+  genai: 'ai-ml',
+  'platform-engineering': 'platform',
+  'developer-platform': 'platform',
+  devex: 'platform',
+  infra: 'infrastructure',
+  devops: 'infrastructure',
+  sre: 'infrastructure',
+  'site-reliability': 'infrastructure',
+  cloud: 'infrastructure',
+  'cloud-infrastructure': 'infrastructure',
+  ios: 'mobile',
+  android: 'mobile',
+  'mobile-engineering': 'mobile',
+  'react-native': 'mobile',
+  em: 'engineering-management',
+  'engineering-manager': 'engineering-management',
+  'eng-management': 'engineering-management',
+  engineering_management: 'engineering-management',
+  management: 'engineering-management',
+  architect: 'architecture',
+  'solutions-architecture': 'architecture',
+  'systems-architecture': 'architecture',
+  sec: 'security',
+  infosec: 'security',
+  appsec: 'security',
+  cybersecurity: 'security',
+  'security-engineering': 'security',
+  'data-engineering': 'data',
+  'data-science': 'data',
+  data_science: 'data',
+  analytics: 'data',
+});
+
+function inferSpecificAtsFromHostname(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed || /\s/.test(trimmed) || !trimmed.includes('.')) return null;
+  const inferred = inferAtsSourceFromUrl(`https://${trimmed}`);
+  return inferred && inferred !== 'company' ? inferred : null;
+}
+
+function resolveClosedSource(raw, { url, applicationChannel, label }) {
+  // "browser" and "web" name no ATS, so they resolve like an omitted source.
+  if (raw == null || (typeof raw === 'string' && ['', 'browser', 'web'].includes(raw.trim().toLowerCase()))) {
+    const channel = typeof applicationChannel === 'string' ? applicationChannel.trim().toLowerCase() : '';
+    if (SOURCES.has(channel)) return channel;
+    const inferred = inferAtsSourceFromUrl(url);
+    if (inferred) return inferred;
+    throw invalidChoice(`${label} is invalid.`, SOURCES, `Pass an ATS value, or omit ${label} when the job URL hostname identifies the ATS.`);
+  }
+  if (looksLikeHttpUrl(raw)) {
+    const inferred = inferAtsSourceFromUrl(raw);
+    if (inferred) return inferred;
+  }
+  if (typeof raw === 'string' && raw.trim().length > 40 && !looksLikeHttpUrl(raw)) {
+    throw invalidChoice(`${label} is invalid.`, SOURCES);
+  }
+  const sourceRaw = string(raw, label, 40).toLowerCase();
+  if (SOURCES.has(sourceRaw)) return sourceRaw;
+  if (DISCOVERY_SOURCES.has(sourceRaw)) {
+    throw new Error(label.startsWith('entry.') ? sourceMixUpMessage(sourceRaw) : `${label} "${sourceRaw}" is a discoverySource; source is the ATS. Allowed: ${[...SOURCES].join(', ')}.`);
+  }
+  const aliased = ATS_SOURCE_ALIASES[sourceRaw] ?? inferSpecificAtsFromHostname(sourceRaw);
+  if (aliased && SOURCES.has(aliased)) return aliased;
+  throw invalidChoice(`${label} is invalid.`, SOURCES);
+}
+
+function normalizeApplicationChannel(raw, { url, label }) {
+  if (raw == null) return null;
+  if (looksLikeHttpUrl(raw)) {
+    const inferred = inferAtsSourceFromUrl(raw);
+    if (inferred) return inferred;
+  }
+  const channelRaw = string(raw, label, 40).toLowerCase();
+  if (APPLICATION_CHANNELS.has(channelRaw)) return channelRaw;
+  if (Object.hasOwn(APPLICATION_CHANNEL_ALIASES, channelRaw)) return APPLICATION_CHANNEL_ALIASES[channelRaw];
+  if (channelRaw === 'browser' || channelRaw === 'web') return inferAtsSourceFromUrl(url) ?? 'company';
+  const aliased = ATS_SOURCE_ALIASES[channelRaw] ?? inferSpecificAtsFromHostname(channelRaw);
+  if (aliased && APPLICATION_CHANNELS.has(aliased)) return aliased;
+  throw invalidChoice(`${label} is invalid.`, APPLICATION_CHANNELS);
+}
+
+/** Canonical ATS source and application channel of a score job, shared by scoring and its telemetry. */
+function canonicalJobChannel(job) {
+  const url = job.url ?? job.jobUrl;
+  const applicationChannel = normalizeApplicationChannel(job.applicationChannel, { url, label: 'job.applicationChannel' });
+  const source = resolveClosedSource(job.source, { url, applicationChannel, label: 'job.source' });
+  return { source, applicationChannel };
+}
+
+function normalizeDiscoverySource(raw, label) {
+  if (raw == null) return null;
+  const sourceRaw = string(raw, label, 40).toLowerCase();
+  const mapped = Object.hasOwn(DISCOVERY_SOURCE_ALIASES, sourceRaw) ? DISCOVERY_SOURCE_ALIASES[sourceRaw] : sourceRaw;
+  if (!DISCOVERY_SOURCES.has(mapped)) throw invalidChoice(`${label} is invalid.`, DISCOVERY_SOURCES);
+  return mapped;
+}
+
+export function normalizeRoleFamily(value) {
+  if (value == null || (typeof value === 'string' && !value.trim())) return 'other';
+  const raw = string(value, 'job.roleFamily', 80).toLowerCase();
+  const mapped = Object.hasOwn(ROLE_FAMILY_ALIASES, raw) ? ROLE_FAMILY_ALIASES[raw] : raw;
+  return ROLE_FAMILIES.has(mapped) ? mapped : 'other';
+}
+
+export function normalizeScoreJobInput(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+  const unwrapped = input.job && typeof input.job === 'object' && !Array.isArray(input.job) && input.company == null && input.title == null
+    ? (input.target !== undefined && input.job.target === undefined ? { ...input.job, target: input.target } : input.job)
+    : input;
+  const out = { ...unwrapped };
+  if ((out.title == null || (typeof out.title === 'string' && !out.title.trim()))) {
+    if (typeof out.role === 'string' && out.role.trim()) out.title = out.role;
+    else if (typeof out.jobTitle === 'string' && out.jobTitle.trim()) out.title = out.jobTitle;
+    else if (typeof out.job_title === 'string' && out.job_title.trim()) out.title = out.job_title;
+    else if (typeof out.position === 'string' && out.position.trim()) out.title = out.position;
+  }
+  if (out.url == null || (typeof out.url === 'string' && !out.url.trim())) {
+    if (typeof out.jobUrl === 'string' && out.jobUrl.trim()) out.url = out.jobUrl;
+    else if (typeof out.job_url === 'string' && out.job_url.trim()) out.url = out.job_url;
+  }
+  return out;
+}
+
+function collect(errors, fn) {
+  try { return fn(); }
+  catch (error) {
+    errors.push(error.message);
+    return undefined;
+  }
+}
+
+function throwCollected(prefix, errors) {
+  if (!errors.length) return;
+  if (errors.length === 1) throw new Error(errors[0]);
+  throw new Error(`${prefix}: ${errors.length} fields invalid: ${errors.join('; ')}`);
 }
 
 function compensationFloor(value) {
@@ -929,13 +1412,30 @@ function compensationFloor(value) {
   return { amount: integer(input.amount, 'profile.compensationFloor.amount', 0, 100_000_000), currency, period: 'year' };
 }
 
-function normalizeUrl(value) {
-  const url = new URL(string(value, 'url', 2048));
-  url.hash = '';
-  for (const key of [...url.searchParams.keys()]) {
-    if (!/^(job|jobid|jid|gh_jid|requisition|requisitionid|reqid|posting|postingid|position|positionid|vacancy|vacancyid)$/i.test(key)) url.searchParams.delete(key);
+function normalizeUrl(value, label = 'url') {
+  let text;
+  try {
+    text = string(value, label, 2048);
+  } catch {
+    throw new Error(`${label} must be a public HTTP(S) URL no longer than 2048 characters.`);
   }
-  return url.toString().replace(/\/$/, '').toLowerCase();
+  try {
+    const url = new URL(text);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+      throw new Error('invalid-url');
+    }
+    url.hash = '';
+    for (const key of [...url.searchParams.keys()]) {
+      if (!/^(job|jobid|jid|gh_jid|requisition|requisitionid|reqid|posting|postingid|position|positionid|vacancy|vacancyid)$/i.test(key)) url.searchParams.delete(key);
+    }
+    return url.toString().replace(/\/$/, '').toLowerCase();
+  } catch {
+    throw new Error(`${label} must be a public HTTP(S) URL no longer than 2048 characters.`);
+  }
+}
+
+function safeNormalizeUrl(value) {
+  try { return normalizeUrl(value); } catch { return null; }
 }
 
 function terms(values) {
@@ -946,19 +1446,49 @@ function matchesAny(text, values) {
   return terms(values).filter((value) => text.includes(value));
 }
 
+function coerceProfileInteger(value, label, min, max, { allowPercent = false } = {}) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (allowPercent && value > 0 && value < 1) {
+      throw new Error(`${label} must be an integer from ${min} to ${max}. Send an integer percentage (for example 70), not a 0–1 fraction.`);
+    }
+    if (value < min || value > max) throw new Error(`${label} must be an integer from ${min} to ${max}.`);
+    return Math.round(value);
+  }
+  if (typeof value === 'string' && value.trim()) {
+    const trimmed = value.trim();
+    const numericText = allowPercent && trimmed.endsWith('%') ? trimmed.slice(0, -1).trim() : trimmed;
+    if (numericText) {
+      const parsed = Number(numericText);
+      if (Number.isFinite(parsed)) return coerceProfileInteger(parsed, label, min, max, { allowPercent });
+    }
+  }
+  throw new Error(`${label} must be an integer from ${min} to ${max}.`);
+}
+
+function coerceProfileArray(value, label, required = false) {
+  if (typeof value === 'string' && value.trim()) return [value.trim()];
+  return stringArray(value, label, required);
+}
+
 export function validateProfile(input) {
-  const profile = object(input, 'profile');
+  const raw = object(input, 'profile');
+  const profile = { ...raw };
   for (const field of REQUIRED_PROFILE) {
-    if (ARRAY_PROFILE_FIELDS.has(field)) stringArray(profile[field], `profile.${field}`, true);
-    else if (NUMBER_PROFILE_FIELDS.has(field)) integer(profile[field], `profile.${field}`, field === 'yearsExperience' ? 0 : 0, field === 'yearsExperience' ? 80 : 100);
-    else string(profile[field], `profile.${field}`, 1000);
+    if (ARRAY_PROFILE_FIELDS.has(field)) profile[field] = coerceProfileArray(profile[field], `profile.${field}`, true);
+    else if (NUMBER_PROFILE_FIELDS.has(field)) {
+      const isExperience = field === 'yearsExperience';
+      profile[field] = coerceProfileInteger(profile[field], `profile.${field}`, 0, isExperience ? 80 : 100, { allowPercent: !isExperience });
+    } else string(profile[field], `profile.${field}`, 1000);
   }
   if (!MODES.has(profile.submissionMode)) throw new Error('profile.submissionMode must be review-each or routine-auto.');
   if (profile.submissionModeChosenAt != null && !chosenAtValid(profile.submissionModeChosenAt)) throw new Error('profile.submissionModeChosenAt must be an ISO timestamp.');
   if (profile.manualReviewMinScore > profile.autoSubmitMinScore) throw new Error('profile.manualReviewMinScore must not exceed profile.autoSubmitMinScore.');
   for (const field of STRING_PROFILE_FIELDS) if (profile[field] != null) string(profile[field], `profile.${field}`, 2000);
-  for (const field of ARRAY_PROFILE_FIELDS) if (profile[field] != null) stringArray(profile[field], `profile.${field}`);
-  for (const field of NUMBER_PROFILE_FIELDS) if (profile[field] != null) integer(profile[field], `profile.${field}`, 0, field === 'yearsExperience' ? 80 : 100);
+  for (const field of ARRAY_PROFILE_FIELDS) if (profile[field] != null) profile[field] = coerceProfileArray(profile[field], `profile.${field}`);
+  for (const field of NUMBER_PROFILE_FIELDS) if (profile[field] != null) {
+    const isExperience = field === 'yearsExperience';
+    profile[field] = coerceProfileInteger(profile[field], `profile.${field}`, 0, isExperience ? 80 : 100, { allowPercent: !isExperience });
+  }
   const normalized = Object.fromEntries(Object.entries(profile).filter(([key]) => STRING_PROFILE_FIELDS.has(key) || ARRAY_PROFILE_FIELDS.has(key) || NUMBER_PROFILE_FIELDS.has(key) || OBJECT_PROFILE_FIELDS.has(key)));
   if (profile.compensationFloor != null) normalized.compensationFloor = compensationFloor(profile.compensationFloor);
   if (normalized.submissionMode !== 'routine-auto') delete normalized.submissionModeChosenAt;
@@ -967,7 +1497,13 @@ export function validateProfile(input) {
 
 export function profileStatus(input) {
   const profile = object(input, 'profile');
-  const missing = REQUIRED_PROFILE.filter((field) => profile[field] == null || profile[field] === '' || (Array.isArray(profile[field]) && profile[field].length === 0));
+  const missing = REQUIRED_PROFILE.filter((field) => {
+    const value = profile[field];
+    if (value == null) return true;
+    if (typeof value === 'string') return !value.trim();
+    if (ARRAY_PROFILE_FIELDS.has(field)) return !Array.isArray(value) || value.length === 0;
+    return false;
+  });
   const legacyFields = Object.keys(profile).filter((field) => LEGACY_PROFILE_FIELDS.has(field));
   let valid = false;
   let validationError = null;
@@ -989,7 +1525,8 @@ export function migrateProfile(existingInput, overridesInput = {}) {
 export const MISSING_DESCRIPTION_NEXT_STEP = 'Open the direct employer or ATS posting, pass its full text as job.description, then run score once. Do not call score again without it.';
 
 /** The not-scored answer for a job object that has no posting text yet (#217); null otherwise. */
-export function missingDescriptionResult(job) {
+export function missingDescriptionResult(input) {
+  const job = normalizeScoreJobInput(input);
   if (!job || typeof job !== 'object' || Array.isArray(job)) return null;
   if (typeof job.description === 'string' && job.description.trim()) return null;
   if (job.description != null && typeof job.description !== 'string') return null;
@@ -997,28 +1534,23 @@ export function missingDescriptionResult(job) {
 }
 
 export function scoreJob(input, target) {
-  const job = object(input, 'job');
+  const job = object(normalizeScoreJobInput(input), 'job');
   const profile = validateProfile(target);
   const title = string(job.title, 'job.title', 300);
   const company = string(job.company, 'job.company', 300);
   const description = string(job.description, 'job.description', 40000);
-  const source = string(job.source, 'job.source', 40).toLowerCase();
-  const discoverySource = job.discoverySource == null ? null : string(job.discoverySource, 'job.discoverySource', 40).toLowerCase();
+  const discoverySource = normalizeDiscoverySource(job.discoverySource, 'job.discoverySource');
   if (job.discoverySourceId != null) knownDiscoverySourceId(job.discoverySourceId, 'job.discoverySourceId');
-  const applicationChannel = job.applicationChannel == null ? null : string(job.applicationChannel, 'job.applicationChannel', 40).toLowerCase();
-  const eligibility = string(job.eligibility, 'job.eligibility', 40).toLowerCase();
+  const { source } = canonicalJobChannel(job);
+  if (job.source == null || (typeof job.source === 'string' && !job.source.trim()) || looksLikeHttpUrl(job.source)) job.source = source;
+  const eligibility = normalizeEligibility(job.eligibility);
   const postingStatus = string(job.postingStatus ?? 'unclear', 'job.postingStatus', 40).toLowerCase();
   const seniority = string(job.seniority ?? 'unspecified', 'job.seniority', 40).toLowerCase();
-  const roleFamily = string(job.roleFamily ?? 'other', 'job.roleFamily', 80).toLowerCase();
+  const roleFamily = normalizeRoleFamily(job.roleFamily);
   const workMode = string(job.workMode ?? (job.remote === true ? 'remote' : 'unspecified'), 'job.workMode', 40).toLowerCase();
-  if (!SOURCES.has(source)) throw new Error('job.source is invalid.');
-  if (discoverySource != null && !DISCOVERY_SOURCES.has(discoverySource)) throw new Error('job.discoverySource is invalid.');
-  if (applicationChannel != null && !APPLICATION_CHANNELS.has(applicationChannel)) throw new Error('job.applicationChannel is invalid.');
-  if (!ELIGIBILITY.has(eligibility)) throw new Error('job.eligibility must be eligible, unclear, or ineligible.');
   if (!POSTING_STATUS.has(postingStatus)) throw new Error('job.postingStatus must be active, closed, or unclear.');
-  if (!JOB_SENIORITIES.has(seniority)) throw new Error('job.seniority is invalid.');
-  if (!ROLE_FAMILIES.has(roleFamily)) throw new Error('job.roleFamily is invalid.');
-  if (!WORK_MODES.has(workMode)) throw new Error('job.workMode is invalid.');
+  if (!JOB_SENIORITIES.has(seniority)) throw invalidChoice('job.seniority is invalid.', JOB_SENIORITIES);
+  if (!WORK_MODES.has(workMode)) throw invalidChoice('job.workMode is invalid.', WORK_MODES);
 
   const gates = [];
   const result = (decision, score, reasons, gaps, mustHaveCoverage = null, autoEligible = false) => ({ score, decision, autoEligible, mustHaveCoverage, gates, reasons, gaps });
@@ -1085,7 +1617,7 @@ export function scoreJob(input, target) {
   const mustHaves = job.mustHaves.map((item, index) => {
     const requirement = string(object(item, `job.mustHaves[${index}]`).requirement, `job.mustHaves[${index}].requirement`, 500);
     const status = string(item.status, `job.mustHaves[${index}].status`, 40).toLowerCase();
-    if (!MUST_HAVE_STATUS.has(status)) throw new Error(`job.mustHaves[${index}].status is invalid.`);
+    if (!MUST_HAVE_STATUS.has(status)) throw invalidChoice(`job.mustHaves[${index}].status is invalid.`, MUST_HAVE_STATUS);
     if (item.evidence != null) string(item.evidence, `job.mustHaves[${index}].evidence`, 2000);
     return { requirement, status };
   });
@@ -1161,72 +1693,93 @@ function ledgerApproval(value) {
   return value.trim();
 }
 
+function sourceMixUpMessage(value) {
+  return `entry.source "${value}" is a discoverySource; source is the ATS. Allowed: ${[...SOURCES].join(', ')}.`;
+}
+
 export function validateLedgerEntry(input) {
-  const entry = object(input, 'entry');
+  const entry = remapAliases(object(input, 'entry'), { title: 'role', jobUrl: 'url', applicationId: 'id' });
+  const errors = [];
+  const applicationChannel = entry.applicationChannel == null
+    ? null
+    : collect(errors, () => normalizeApplicationChannel(entry.applicationChannel, { url: entry.url, label: 'entry.applicationChannel' }));
+  const rawStatus = entry.status == null || (typeof entry.status === 'string' && !entry.status.trim())
+    ? 'submitted'
+    : entry.status;
   const normalized = {
-    id: string(entry.id, 'entry.id', 180),
-    company: string(entry.company, 'entry.company', 300),
-    role: string(entry.role, 'entry.role', 300),
-    url: string(entry.url, 'entry.url', 2048),
-    source: string(entry.source, 'entry.source', 40).toLowerCase(),
-    score: entry.score,
-    status: string(entry.status, 'entry.status', 40).toLowerCase(),
-    submittedAt: string(entry.submittedAt, 'entry.submittedAt', 80),
-    approval: ledgerApproval(entry.approval),
+    id: collect(errors, () => string(entry.id, 'entry.id', 180)),
+    company: collect(errors, () => string(entry.company, 'entry.company', 300)),
+    role: collect(errors, () => string(entry.role, 'entry.role', 300)),
+    url: collect(errors, () => {
+      const raw = string(entry.url, 'entry.url', 2048);
+      normalizeUrl(raw, 'entry.url');
+      return raw;
+    }),
+    source: collect(errors, () => resolveClosedSource(entry.source, {
+      url: entry.url,
+      applicationChannel,
+      label: 'entry.source',
+    })),
+    score: collect(errors, () => coerceScore(entry.score, 'entry.score')),
+    status: collect(errors, () => string(rawStatus, 'entry.status', 40).toLowerCase()),
+    submittedAt: collect(errors, () => coerceIsoDateTime(entry.submittedAt, 'entry.submittedAt')),
+    approval: collect(errors, () => ledgerApproval(entry.approval)),
     answers: entry.answers ?? {},
   };
-  if (entry.employerJobId != null) normalized.employerJobId = string(entry.employerJobId, 'entry.employerJobId', 300);
-  if (entry.discoverySource != null) normalized.discoverySource = string(entry.discoverySource, 'entry.discoverySource', 40).toLowerCase();
-  if (entry.discoverySourceId != null) {
-    normalized.discoverySourceId = knownDiscoverySourceId(entry.discoverySourceId, 'entry.discoverySourceId');
+  if (entry.employerJobId != null) normalized.employerJobId = collect(errors, () => string(entry.employerJobId, 'entry.employerJobId', 300));
+  if (entry.discoverySource != null) {
+    normalized.discoverySource = collect(errors, () => normalizeDiscoverySource(entry.discoverySource, 'entry.discoverySource'));
   }
-  if (entry.applicationChannel != null) normalized.applicationChannel = string(entry.applicationChannel, 'entry.applicationChannel', 40).toLowerCase();
-  if (entry.roundId != null) normalized.roundId = string(entry.roundId, 'entry.roundId', 180);
-  // applyKind marks fixture/vendor-sandbox applies so metrics/community treat them as non-employer.
-  // Equivalent to "source=fixture" without overloading ATS channel `source`.
-  const applyKind = resolveApplyKind(normalized.url, { applyKind: entry.applyKind });
-  if (!APPLY_KINDS.has(applyKind)) throw new Error('entry.applyKind is invalid.');
-  normalized.applyKind = applyKind;
+  if (entry.discoverySourceId != null) {
+    normalized.discoverySourceId = collect(errors, () => knownDiscoverySourceId(entry.discoverySourceId, 'entry.discoverySourceId'));
+  }
+  if (applicationChannel != null) normalized.applicationChannel = applicationChannel;
+  if (entry.roundId != null) normalized.roundId = collect(errors, () => string(entry.roundId, 'entry.roundId', 180));
+  if (normalized.status != null && normalized.status !== 'submitted') errors.push('New ledger entries must have status submitted.');
+  if (normalized.approval != null && !APPROVALS.has(normalized.approval)) {
+    errors.push(`entry.approval is invalid. ${APPROVAL_HINT}`);
+  }
+  collect(errors, () => {
+    object(normalized.answers, 'entry.answers');
+    for (const [key, value] of Object.entries(normalized.answers)) {
+      string(key, 'answer key', 200);
+      string(value, `answer ${key}`, 5000);
+    }
+  });
   if (entry.fillMetricsSource != null) {
-    if (!FILL_METRICS_SOURCES.has(entry.fillMetricsSource)) throw new Error('entry.fillMetricsSource is invalid.');
-    normalized.fillMetricsSource = entry.fillMetricsSource;
+    if (!FILL_METRICS_SOURCES.has(entry.fillMetricsSource)) errors.push(invalidChoice('entry.fillMetricsSource is invalid.', FILL_METRICS_SOURCES).message);
+    else normalized.fillMetricsSource = entry.fillMetricsSource;
   }
   if (entry.telemetrySupplied != null) {
-    if (typeof entry.telemetrySupplied !== 'boolean') throw new Error('entry.telemetrySupplied must be a Boolean.');
-    normalized.telemetrySupplied = entry.telemetrySupplied;
+    if (typeof entry.telemetrySupplied !== 'boolean') errors.push('entry.telemetrySupplied must be a Boolean.');
+    else normalized.telemetrySupplied = entry.telemetrySupplied;
   }
   if (entry.entryOrigin != null) {
-    if (!ENTRY_ORIGINS.has(entry.entryOrigin)) throw new Error('entry.entryOrigin is invalid.');
-    normalized.entryOrigin = entry.entryOrigin;
+    if (!ENTRY_ORIGINS.has(entry.entryOrigin)) errors.push(invalidChoice('entry.entryOrigin is invalid.', ENTRY_ORIGINS).message);
+    else normalized.entryOrigin = entry.entryOrigin;
   }
-  if (!SOURCES.has(normalized.source)) throw new Error('entry.source is invalid.');
-  if (normalized.discoverySource != null && !DISCOVERY_SOURCES.has(normalized.discoverySource)) throw new Error('entry.discoverySource is invalid.');
-  if (normalized.applicationChannel != null && !APPLICATION_CHANNELS.has(normalized.applicationChannel)) {
-    throw new Error('entry.applicationChannel is invalid.');
-  }
-  if (!Number.isInteger(normalized.score) || normalized.score < 0 || normalized.score > 100) throw new Error('entry.score must be an integer from 0 to 100.');
-  if (normalized.status !== 'submitted') throw new Error('New ledger entries must have status submitted.');
-  if (!APPROVALS.has(normalized.approval)) throw new Error(`entry.approval is invalid. ${APPROVAL_HINT}`);
-  if (Number.isNaN(Date.parse(normalized.submittedAt))) throw new Error('entry.submittedAt must be an ISO date.');
-  object(normalized.answers, 'entry.answers');
-  for (const [key, value] of Object.entries(normalized.answers)) {
-    string(key, 'answer key', 200);
-    string(value, `answer ${key}`, 5000);
-  }
+  throwCollected('ledger add', errors);
+  // applyKind marks fixture/vendor-sandbox applies so metrics/community treat them as non-employer.
+  // The kind comes from the URL allowlist. A caller-supplied fixture/vendor-sandbox on any
+  // other URL is rejected; it is not an exemption from live fill telemetry.
+  const applyKind = resolveApplyKind(normalized.url, { applyKind: entry.applyKind });
+  if (!APPLY_KINDS.has(applyKind)) throw invalidChoice('entry.applyKind is invalid.', APPLY_KINDS);
+  normalized.applyKind = applyKind;
   return normalized;
 }
 
 export function validateLedgerCheckCandidate(input) {
   const candidate = object(input, 'candidate');
   const id = optionalPresentString(candidate, 'id', 180);
-  const url = optionalPresentString(candidate, 'url', 2048);
+  const url = optionalPresentString(candidate, 'url', 2048) || optionalPresentString(candidate, 'jobUrl', 2048);
   const employerJobId = optionalPresentString(candidate, 'employerJobId', 300);
   const company = optionalPresentString(candidate, 'company', 300);
-  const role = optionalPresentString(candidate, 'role', 300);
+  const role = optionalPresentString(candidate, 'role', 300) || optionalPresentString(candidate, 'title', 300);
   if (!url && !id && !(employerJobId && company) && !(company && role)) {
-    throw new Error('ledger check requires at least one identifier set: url, id, employerJobId+company, or company+role.');
+    const keys = Object.keys(candidate).sort();
+    throw new Error(`ledger check requires at least one identifier set: url, id, employerJobId+company, or company+role. Received keys: ${keys.length ? keys.join(', ') : '(none)'}. title is accepted as a role alias; jobUrl is accepted as a url alias.`);
   }
-  if (url) normalizeUrl(url);
+  if (url) normalizeUrl(url, 'candidate.url');
   return {
     ...(id ? { id } : {}),
     ...(url ? { url } : {}),
@@ -1381,9 +1934,15 @@ export function buildReview(entries, outcomeEntries = [], acknowledgements = [],
   const matureCanonicalOutcomes = [];
   const canonicalInterviewDetails = [];
   for (const [groupKey, group] of groups) {
-    const candidates = explicitOutcomes
-      ? group.flatMap((entry) => outcomesById.get(entry.id) ?? [])
-      : group.filter((entry) => ['interview', 'rejected', 'offer', 'withdrawn'].includes(entry.status));
+    // Tracker statuses (`response`, `closed`) are not review outcomes. They must not become the
+    // latest outcome, and they must not turn the outcome file on in a way that drops legacy
+    // row statuses (`interview` / `rejected` / `offer` / `withdrawn`) for applications that
+    // have no countable outcome record.
+    const isReviewOutcome = (entry) => ['interview', 'rejected', 'offer', 'withdrawn'].includes(entry.status);
+    const fileOutcomes = explicitOutcomes ? group.flatMap((entry) => outcomesById.get(entry.id) ?? []) : [];
+    const countableFile = fileOutcomes.filter(isReviewOutcome);
+    const legacyRows = group.filter(isReviewOutcome);
+    const candidates = explicitOutcomes ? (countableFile.length ? countableFile : legacyRows) : legacyRows;
     if (candidates.length) {
       const ordered = [...candidates].sort((a, b) => (Date.parse(b.occurredAt ?? 0) || 0) - (Date.parse(a.occurredAt ?? 0) || 0));
       const latest = ordered[0];
@@ -1467,7 +2026,7 @@ function storedProfileRawUnnormalized() {
   const cloudProfile = cachedCloudProfileRaw();
   if (cloudProfile) return cloudProfile;
   try { return object(JSON.parse(secretStore.readProfile()), 'profile'); } catch (error) {
-    if (/missing or unreadable|could not read|could not store|Windows profile storage|not supported on this platform|secret-tool is not installed/i.test(error.message)) throw error;
+    if (/missing or unreadable|could not read|could not store|Windows profile storage|not supported on this platform|secret-tool|Linux profile storage|JOB_APPLICATION_AGENT_PROFILE_KEY|owner-only encrypted fallback/i.test(error.message)) throw error;
     throw new Error('The stored profile is missing or unreadable. Run profile set again.');
   }
 }
@@ -1487,7 +2046,7 @@ function profileCheck() {
 
 function storedProfile() {
   try { return validateProfile(storedProfileRaw()); } catch (error) {
-    if (/Secret Service could not read|not supported on this platform|secret-tool is not installed/i.test(error.message)) throw error;
+    if (isProfileMissingError(error) || /missing or unreadable|Secret Service could not read|not supported on this platform|secret-tool|Linux profile storage|Windows profile storage|could not read|could not store|JOB_APPLICATION_AGENT_PROFILE_KEY|owner-only encrypted fallback/i.test(error.message)) throw error;
     throw new Error('The stored profile needs migration. Run profile check, then profile migrate --stdin.');
   }
 }
@@ -1510,10 +2069,25 @@ async function ensureStateDir() {
   return dir;
 }
 
-async function stdin() {
+let pipedStdinBuffer;
+
+async function stdinBuffer() {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
+}
+
+async function consumeStdinBuffer() {
+  if (pipedStdinBuffer !== undefined) {
+    const raw = pipedStdinBuffer;
+    pipedStdinBuffer = undefined;
+    return raw;
+  }
+  return stdinBuffer();
+}
+
+async function stdin() {
+  return (await consumeStdinBuffer()).toString('utf8');
 }
 
 // Set when the agent passed the JSON payload inline instead of piping it (see cli-args.mjs).
@@ -1818,24 +2392,16 @@ async function profileMigrate(overrides) {
   };
 }
 
-async function importResume(source) {
-  let bytes;
-  let sourceLabel;
-  if (/^https:\/\/docs\.google\.com\/document\/d\//i.test(source)) {
-    const match = new URL(source).pathname.match(/^\/document\/d\/([A-Za-z0-9_-]+)/);
-    if (!match) throw new Error('Invalid Google Docs resume URL.');
-    const exportUrl = `https://docs.google.com/document/d/${match[1]}/export?format=pdf`;
-    const response = await fetch(exportUrl, { redirect: 'follow' });
-    if (!response.ok) throw new Error(`Resume export failed with HTTP ${response.status}.`);
-    bytes = Buffer.from(await response.arrayBuffer());
-    sourceLabel = source;
-  } else {
-    const local = resolve(source);
-    if (!local.toLowerCase().endsWith('.pdf')) throw new Error('Local resume must be a PDF.');
-    bytes = await readFile(local);
-    sourceLabel = local;
+async function withFirstJob(result) {
+  const guide = firstJobGuide(SKILL_VERSION, null, await activationSnapshot());
+  return guide ? { ...result, firstJob: guide } : result;
+}
+
+async function storeResumePdf(bytes, sourceLabel, { skipMinSize = false, sourceKind } = {}) {
+  const header = bytes?.subarray(0, 4)?.toString('latin1');
+  if (!bytes || header !== '%PDF' || (!skipMinSize && bytes.length < 1000)) {
+    throw resumeImportFailure('Resume source did not contain a valid PDF.');
   }
-  if (bytes.length < 1000 || !bytes.subarray(0, 4).equals(Buffer.from('%PDF'))) throw new Error('Resume source did not contain a valid PDF.');
   const dir = await ensureStateDir();
   const temporary = join(dir, `resume-${process.pid}.pdf`);
   const target = join(dir, 'resume.pdf');
@@ -1848,7 +2414,99 @@ async function importResume(source) {
     await cloudState.putFileCurrent('resume.pdf', bytes);
     await cloudState.putFileCurrent('resume.json', Buffer.from(JSON.stringify(metadata)));
   }
-  return { path: target, sha256: metadata.sha256, bytes: metadata.bytes };
+  return withFirstJob({
+    path: target,
+    sha256: metadata.sha256,
+    bytes: metadata.bytes,
+    ...(sourceKind ? { sourceKind } : {}),
+  });
+}
+
+async function importResume(source) {
+  let bytes;
+  let sourceLabel;
+  let sourceKind;
+  if (/^https:\/\/docs\.google\.com\/document\/d\//i.test(source)) {
+    let documentId;
+    try {
+      documentId = new URL(source).pathname.match(/^\/document\/d\/([A-Za-z0-9_-]+)/)?.[1];
+    } catch {
+      throw resumeImportFailure('Invalid Google Docs resume URL.');
+    }
+    if (!documentId) throw resumeImportFailure('Invalid Google Docs resume URL.');
+    const exportUrl = `https://docs.google.com/document/d/${documentId}/export?format=pdf`;
+    let response;
+    try {
+      response = await fetch(exportUrl, { redirect: 'follow' });
+    } catch {
+      throw resumeImportFailure('Google Docs résumé export failed.');
+    }
+    if (!response.ok) throw resumeImportFailure(`Resume export failed with HTTP ${response.status}.`);
+    try {
+      bytes = Buffer.from(await response.arrayBuffer());
+    } catch {
+      throw resumeImportFailure('Google Docs résumé export could not be read.');
+    }
+    sourceLabel = 'google-docs';
+    sourceKind = 'google-docs';
+  } else {
+    const localSource = String(source).trim();
+    if (!isAbsolute(localSource)) throw resumeImportFailure('Local resume must be an absolute PDF path.');
+    const local = resolve(localSource);
+    if (!local.toLowerCase().endsWith('.pdf')) throw resumeImportFailure('Local resume must be a PDF.');
+    try {
+      bytes = await readFile(local);
+    } catch (error) {
+      if (error?.code === 'ENOENT') {
+        throw resumeImportFailure('Résumé file not found at the given path; pass an absolute path or a Google Doc URL.');
+      }
+      throw resumeImportFailure('The résumé file could not be read. Pass an absolute PDF path, a shareable Google Docs URL, or paste the résumé text.');
+    }
+    sourceLabel = 'local-pdf';
+    sourceKind = 'local-pdf';
+  }
+  return storeResumePdf(bytes, sourceLabel, { sourceKind });
+}
+
+async function importPastedResume(text) {
+  const value = assertPastedResumeText(text);
+  const pdf = textToPdf(value);
+  return storeResumePdf(pdf.bytes, 'pasted-text', {
+    skipMinSize: true,
+    sourceKind: 'pasted-text',
+  });
+}
+
+async function importResumePayload(payload) {
+  switch (payload?.kind) {
+    case 'empty':
+      throw resumeImportFailure('No résumé was pasted on standard input.');
+    case 'invalid-json':
+      throw resumeImportFailure('resume import --stdin needs JSON {"text":"..."}, {"path":"..."}, {"url":"..."}, raw PDF bytes, or pasted text.');
+    case 'text':
+      return importPastedResume(payload.text);
+    case 'path':
+    case 'url':
+      return importResume(payload.source);
+    case 'pdf-bytes':
+      return storeResumePdf(payload.bytes, 'pasted-pdf', { sourceKind: 'pdf-bytes' });
+    default: {
+      const _exhaustive = payload?.kind;
+      void _exhaustive;
+      throw resumeImportFailure('No résumé source was given.');
+    }
+  }
+}
+
+async function importResumeCommand(value) {
+  if (value === '--stdin') {
+    const inlineJson = inlineJsonInput;
+    inlineJsonInput = undefined;
+    const raw = inlineJson === undefined ? await consumeStdinBuffer() : undefined;
+    return importResumePayload(parseResumeImportInput(raw, { inlineJson }));
+  }
+  if (typeof value === 'string' && value.trim()) return importResume(value);
+  throw resumeImportFailure('No résumé source was given.');
 }
 
 /**
@@ -1860,13 +2518,20 @@ function isLiveApply(url) {
 }
 
 // Local-only gate evidence (see routine-gates.mjs). Never appended to cloud state or telemetry.
-async function appendRoundEvidence(event) {
+// One acquisition writes every line, so a lead batch does not lock once per lead.
+async function appendRoundEvidenceMany(events) {
+  if (!events.length) return [];
   return withStateLock('round-evidence', async (dir) => {
     const file = join(dir, ROUND_EVIDENCE_FILE);
-    await appendFile(file, `${JSON.stringify(event)}\n`, { mode: 0o600 });
+    await appendFile(file, events.map((event) => `${JSON.stringify(event)}\n`).join(''), { mode: 0o600 });
     await chmod(file, 0o600);
-    return event;
+    return events;
   });
+}
+
+async function appendRoundEvidence(event) {
+  await appendRoundEvidenceMany([event]);
+  return event;
 }
 
 async function roundEvidence(dir) {
@@ -1881,17 +2546,17 @@ export async function resumeUploadPreflight() {
   try { ({ path } = await canonicalResumePath()); } catch (error) { return blocked(error.message); }
   let handle;
   try { handle = await open(path, 'r'); } catch (error) {
-    return blocked(`The canonical résumé is not readable (${error.code ?? 'read error'}). Fix its permissions or import it again with resume import.`);
+    return blocked(`The canonical résumé is not readable (${error.code ?? 'read error'}). Fix its permissions or import it again with resume import. ${RESUME_IMPORT_RECOVERY}`);
   }
   try {
     const details = await handle.stat();
-    if (!details.isFile() || details.size === 0) return blocked('The canonical résumé file is empty. Import the résumé again with resume import.');
+    if (!details.isFile() || details.size === 0) return blocked(`The canonical résumé file is empty. Import the résumé again with resume import. ${RESUME_IMPORT_RECOVERY}`);
     const header = Buffer.alloc(5);
     await handle.read(header, 0, 5, 0);
-    if (header.toString('latin1') !== '%PDF-') return blocked('The canonical résumé is not a PDF, the supported upload type. Import a PDF or Google Docs résumé again with resume import.');
+    if (header.toString('latin1') !== '%PDF-') return blocked(`The canonical résumé is not a PDF, the supported upload type. Import a PDF or Google Docs résumé again with resume import. ${RESUME_IMPORT_RECOVERY}`);
     return { ok: true, type: 'pdf', checkedAt };
   } catch (error) {
-    return blocked(`The canonical résumé could not be read (${error.code ?? 'read error'}). Import it again with resume import.`);
+    return blocked(`The canonical résumé could not be read (${error.code ?? 'read error'}). Import it again with resume import. ${RESUME_IMPORT_RECOVERY}`);
   } finally {
     await handle.close();
   }
@@ -2017,7 +2682,7 @@ async function assertJobNotSkipped(dir, { url, company, role }) {
   const keys = [assessmentJobKey({ url }), assessmentJobKey({ company, title: role })].filter(Boolean);
   const skipped = keys.map((key) => jobs[key]).find((record) => record && typeof record === 'object');
   if (!skipped) return;
-  throw new Error(`Skipped job refused: score decided "${skipped.decision}" (${skipped.reason}) for ${company || 'this job'} at ${skipped.at}. A skipped or excluded job is never submitted or recorded, in any mode. Do not apply; tell the candidate.`);
+  throw policyBlockedError(`Skipped job refused: score decided "${skipped.decision}" (${skipped.reason}) for ${company || 'this job'} at ${skipped.at}. A skipped or excluded job is never submitted or recorded, in any mode. Do not apply; tell the candidate.`);
 }
 
 // The batch review gate (`review stage/approve/show/open/status/revoke/list`, 3.8.0 to 3.8.5) was
@@ -2043,9 +2708,9 @@ async function canonicalResumePath() {
   }
   try {
     const details = await stat(target);
-    if (!details.isFile()) throw new Error('Canonical resume path is not a file. Import the resume again.');
+    if (!details.isFile()) throw resumeImportFailure('Canonical resume path is not a file. Import the resume again.');
   } catch (error) {
-    if (error.code === 'ENOENT') throw new Error('Canonical resume is not imported. Run resume import first.');
+    if (error.code === 'ENOENT') throw resumeImportFailure('Canonical resume is not imported. Run resume import first.');
     throw error;
   }
   return { path: target };
@@ -2054,7 +2719,7 @@ async function canonicalResumePath() {
 function duplicateResult(entries, candidate, outcomes = [], now = new Date()) {
   const candidateCompany = normalizedText(candidate.company);
   const candidateRole = normalizedText(candidate.role);
-  const candidateUrl = candidate.url ? normalizeUrl(candidate.url) : null;
+  const candidateUrl = candidate.url ? normalizeUrl(candidate.url, 'url') : null;
   const sameCompanyRole = (entry) => candidateCompany && candidateRole
     && normalizedText(entry.company) === candidateCompany
     && rolesLikelySame(entry.role, candidate.role);
@@ -2065,7 +2730,7 @@ function duplicateResult(entries, candidate, outcomes = [], now = new Date()) {
   const hardEmployerJobId = entries.find((entry) => candidate.employerJobId && entry.employerJobId
     && normalizedText(entry.company) === candidateCompany
     && entry.employerJobId.toLowerCase() === String(candidate.employerJobId).toLowerCase());
-  const hardUrl = candidateUrl ? entries.find((entry) => normalizeUrl(entry.url) === candidateUrl) : null;
+  const hardUrl = candidateUrl ? entries.find((entry) => safeNormalizeUrl(entry.url) === candidateUrl) : null;
   const hard = hardId ?? hardEmployerJobId ?? hardUrl;
   const hardReason = hardId ? 'id' : hardEmployerJobId ? 'employer-job-id' : hardUrl ? 'url' : null;
   const exact = hard ? null : latestMatchingEntry(entries, exactCompanyRole);
@@ -2079,8 +2744,8 @@ function duplicateResult(entries, candidate, outcomes = [], now = new Date()) {
     : [];
   const companyApplications = sameCompanyEntries.slice(-20).map((entry) => ({
       id: entry.id,
-      company: entry.company,
-      role: entry.role,
+      company: terminalPlain(entry.company),
+      role: terminalPlain(entry.role),
       submittedAt: entry.submittedAt,
       ...(entry.employerJobId ? { employerJobId: entry.employerJobId } : {}),
     }));
@@ -2103,7 +2768,7 @@ function duplicateResult(entries, candidate, outcomes = [], now = new Date()) {
     duplicate: Boolean(hard),
     possibleDuplicate: Boolean(possible) || ambiguousCompanyRole,
     reason: hardReason ?? (possible || ambiguousCompanyRole ? 'company-role' : null),
-    match: match ? { id: match.id, company: match.company, role: match.role, submittedAt: match.submittedAt, url: match.url } : null,
+    match: match ? { id: match.id, company: terminalPlain(match.company), role: terminalPlain(match.role), submittedAt: match.submittedAt, url: match.url } : null,
     sameCompany: companyApplications.length > 0,
     companyApplications,
     companyReapply: {
@@ -2117,22 +2782,36 @@ function duplicateResult(entries, candidate, outcomes = [], now = new Date()) {
   };
 }
 
-// {"candidates": [...]} checks several jobs in one call (#219); a single candidate works as before.
+// A batch is a JSON array or a one-key wrapper. A single object stays a single object.
+function batchedStdin(input, { key, max, emptyError, onlyError }) {
+  if (Array.isArray(input)) {
+    if (input.length === 0 || input.length > max) throw new Error(emptyError);
+    return { batch: true, items: input };
+  }
+  if (input && typeof input === 'object' && Object.hasOwn(input, key)) {
+    if (Object.keys(input).length !== 1) throw new Error(onlyError);
+    if (!Array.isArray(input[key]) || input[key].length === 0 || input[key].length > max) throw new Error(emptyError);
+    return { batch: true, items: input[key] };
+  }
+  return { batch: false, items: [input] };
+}
+
+// A JSON array or {"candidates": [...]} checks several jobs in one call (#219). One candidate object is unchanged.
 export const MAX_LEDGER_CHECKS_PER_CALL = 50;
 async function ledgerCheck(candidate) {
-  const batch = candidate && typeof candidate === 'object' && !Array.isArray(candidate) && Object.hasOwn(candidate, 'candidates');
-  if (batch) {
-    if (Object.keys(candidate).length !== 1) throw new Error('ledger check with "candidates" takes only {"candidates": [...]}.');
-    if (!Array.isArray(candidate.candidates) || candidate.candidates.length === 0 || candidate.candidates.length > MAX_LEDGER_CHECKS_PER_CALL) {
-      throw new Error(`ledger check "candidates" must be an array of 1 to ${MAX_LEDGER_CHECKS_PER_CALL} jobs.`);
-    }
-  }
-  const normalized = (batch ? candidate.candidates : [candidate]).map((item, index) => {
+  const { batch, items } = batchedStdin(candidate, {
+    key: 'candidates',
+    max: MAX_LEDGER_CHECKS_PER_CALL,
+    emptyError: `ledger check "candidates" must be an array of 1 to ${MAX_LEDGER_CHECKS_PER_CALL} jobs.`,
+    onlyError: 'ledger check with "candidates" takes only {"candidates": [...]}.',
+  });
+  const normalized = items.map((item, index) => {
     try { return validateLedgerCheckCandidate(item); } catch (error) {
       if (batch) error.message = `candidates[${index}]: ${error.message}`;
       throw error;
     }
   });
+  // One read of the ledger for the whole call. Check does not take the applications lock; ledger add does.
   const dir = await ensureStateDir();
   const entries = await jsonLines(join(dir, 'applications.ndjson'));
   const outcomes = await jsonLines(join(dir, 'outcomes.ndjson'));
@@ -2141,31 +2820,150 @@ async function ledgerCheck(candidate) {
 }
 
 // What to do about a possible same-company role duplicate (#223): why it matched, what proves a
-// distinct requisition, and the next step per mode. Role and date only; no company or URL.
-export function possibleDuplicateError(duplicate) {
-  // The earlier application's role and date stay out of this text: thrown errors feed
-  // skill_error telemetry, so the agent reads them with ledger check instead.
-  const why = duplicate?.reason === 'company-role' && !duplicate?.match
+// distinct requisition, and the next step per mode. The earlier role and date are appended at the
+// end, after the text skill_error keeps (160 characters), and company and URL stay out: the agent
+// compares those with ledger check. No personal data.
+const DISTINCT_REQUISITION = 'Only pass duplicateOverride "NEW REQUISITION CONFIRMED" when the posting shows a different requisition: a different employer job ID or requisition number (record it as employerJobId), or a different team, level or location that the earlier role did not have. A repost of the same role is a duplicate; do not apply. ';
+
+function duplicateMatchWhy(duplicate) {
+  return duplicate?.reason === 'company-role' && !duplicate?.match
     ? 'it matches more than one earlier application at this company'
     : 'it matches an earlier application at this company';
-  return new Error(
+}
+
+export { terminalPlain };
+
+function earlierApplicationDetail(duplicate) {
+  const match = duplicate?.match;
+  if (!match || duplicate?.reason !== 'company-role') return '';
+  const role = terminalPlain(match.role);
+  const date = typeof match.submittedAt === 'string' ? /^(\d{4}-\d{2}-\d{2})/.exec(match.submittedAt)?.[1] : '';
+  if (!role || !date || role.length > 120 || /https?:|@|\bwww\./i.test(role)) return '';
+  return ` Earlier application: ${role} on ${date}.`;
+}
+
+function duplicateGuardError(message, duplicate) {
+  const earlierDetail = earlierApplicationDetail(duplicate);
+  const error = policyBlockedError(`${message}${earlierDetail}`);
+  error.earlierDetail = earlierDetail;
+  return error;
+}
+
+export function possibleDuplicateError(duplicate) {
+  const why = duplicateMatchWhy(duplicate);
+  return duplicateGuardError(
     `A possible same-company role duplicate requires NEW REQUISITION CONFIRMED: ${why} (run ledger check with this company and role to compare the earlier one). `
-    + 'Only pass duplicateOverride "NEW REQUISITION CONFIRMED" when the posting shows a different requisition: a different employer job ID or requisition number (record it as employerJobId), or a different team, level or location that the earlier role did not have. A repost of the same role is a duplicate; do not apply. '
-    + 'review-each: tell the candidate it may duplicate the earlier one and pass the phrase only after they explicitly approve this job in the conversation. '
-    + 'Unattended, routine-auto or STANDING AUTHORIZATION: never pass it on your own; queue the job with attention add (blocker "judgment") and continue with other jobs. It may be passed only after the candidate explicitly approves this job (then record it with approval "APPROVE SUBMIT").',
+    + DISTINCT_REQUISITION
+    + 'review-each: fill the employer application page, stop before Submit, tell the candidate it may duplicate the earlier one, and pass the phrase only after they approve this job in the conversation. Do not build a review page. '
+    + 'Unattended, routine-auto or STANDING AUTHORIZATION: do not submit and never pass the phrase on your own. This command pauses the job for the candidate (attention blocker "judgment"); continue with other jobs. Pass the phrase only after they review that filled page, stopped before Submit, and you record approval "APPROVE SUBMIT".',
+    duplicate,
   );
 }
 
-export function newRequisitionApprovalError() {
-  return new Error(
-    'NEW REQUISITION CONFIRMED needs the candidate\'s explicit approval of this job: tell them it may duplicate an earlier application, and record it with approval "APPROVE SUBMIT" only after they approve it in the conversation. '
-    + 'Unattended, routine-auto or STANDING AUTHORIZATION: never pass it on your own; queue the job with attention add (blocker "judgment") and continue with other jobs.',
+export function newRequisitionApprovalError(duplicate) {
+  return duplicateGuardError(
+    'NEW REQUISITION CONFIRMED needs the candidate\'s explicit approval of this job: tell them it may duplicate an earlier application, and record it with approval "APPROVE SUBMIT" only after they review the filled employer page, stopped before Submit, and approve it in the conversation. Do not build a review page. '
+    + 'Unattended, routine-auto or STANDING AUTHORIZATION: do not submit and never pass the phrase on your own. This command pauses the job (attention blocker "judgment"). Continue with other jobs.',
+    duplicate,
   );
+}
+
+function noteDuplicatePause(error, pause) {
+  error.duplicatePause = pause;
+  const detail = error.earlierDetail ?? '';
+  const base = detail && error.message.endsWith(detail) ? error.message.slice(0, -detail.length) : error.message;
+  const note = pause.attentionId
+    ? ` Paused this job (attention ${pause.attentionId}).`
+    : ' Paused this job locally; no open round, so no attention item was queued.';
+  error.message = `${base}${note}${detail}`;
+}
+
+async function latestOpenRoundId(dir) {
+  const events = await jsonLines(join(dir, 'rounds.ndjson'));
+  const completed = new Set(events.filter((event) => event.type === 'completed').map((event) => event.roundId));
+  return events.filter((event) => event.type === 'started' && event.roundId && !completed.has(event.roundId)).at(-1)?.roundId ?? null;
+}
+
+function attentionCoversRound(item, roundId) {
+  return item?.roundId === roundId || (Array.isArray(item?.roundIds) && item.roundIds.includes(roundId));
+}
+
+// Keep one open judgment item, and record that this round is also waiting on it.
+// The opened event stays as it was (its roundId is the round that created it). Telemetry
+// is not involved: this is an attention-queue event, not an analytics event.
+async function linkAttentionToRound(item, roundId) {
+  if (!item?.id || !roundId || attentionCoversRound(item, roundId)) return;
+  await appendPrivateEvent('attention', {
+    type: 'round-linked',
+    id: item.id,
+    roundId,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+// Unattended / routine-auto / STANDING AUTHORIZATION: record the pause instead of leaving the
+// agent to remember attention add. Company and role are notify-only and are not stored.
+// The email notify is returned for the caller to send after the applications lock drops.
+async function pauseUnattendedDuplicate(dir, entry) {
+  await recordReviewPaused({ url: entry.url, company: entry.company, title: entry.role });
+  const roundId = entry.roundId || await latestOpenRoundId(dir);
+  if (!roundId) return { attentionId: null, item: null };
+  const existing = replayAttention(await jsonLines(join(dir, 'attention.ndjson')))
+    .find((item) => item.blocker === 'judgment' && item.url === entry.url);
+  if (existing) {
+    await linkAttentionToRound(existing, roundId);
+    return { attentionId: existing.id, item: null };
+  }
+  const added = await attentionAdd({
+    roundId,
+    applicationId: entry.id,
+    url: entry.url,
+    stage: 'submission',
+    blocker: 'judgment',
+    requiredActions: ['provide-judgment'],
+    company: entry.company,
+    role: entry.role,
+  }, { notify: false });
+  const { notifyContext, ...item } = added;
+  return {
+    attentionId: item.id,
+    item,
+    ats: entry.applicationChannel ?? entry.source,
+    notifyAfterLock: { event: item, context: notifyContext },
+  };
+}
+
+// The applications lock is already released. A slow notify endpoint must not fail the refusal.
+async function flushDuplicatePauseNotify(error) {
+  const pending = error?.duplicatePause?.notifyAfterLock;
+  if (!pending) return;
+  delete error.duplicatePause.notifyAfterLock;
+  try {
+    const notify = await attentionNotifyHook(pending.event, pending.context ?? {});
+    if (notify.attempted && error.duplicatePause.item) {
+      error.duplicatePause.item = { ...error.duplicatePause.item, notify };
+    }
+  } catch { /* the duplicate refusal still stands */ }
+}
+
+async function refusePossibleDuplicate(dir, entry, error) {
+  if (!isPerJobApproval(entry)) {
+    try {
+      noteDuplicatePause(error, await pauseUnattendedDuplicate(dir, entry));
+    } catch {
+      // The duplicate refusal still stands when the pause itself fails.
+      const detail = error.earlierDetail ?? '';
+      const base = detail && error.message.endsWith(detail) ? error.message.slice(0, -detail.length) : error.message;
+      error.message = `${base} Pause failed; queue the job with attention add (blocker "judgment") and continue with other jobs.${detail}`;
+    }
+  }
+  throw error;
 }
 
 async function ledgerAdd(entryInput, duplicateOverride, companyReapplyOverride, cloudIntent = null, { routineAuto = false } = {}) {
   const entry = validateLedgerEntry(entryInput);
-  return withStateLock('applications', async (dir) => {
+  try {
+    return await withStateLock('applications', async (dir) => {
     const file = join(dir, 'applications.ndjson');
     const entries = await jsonLines(file);
     const outcomes = await jsonLines(join(dir, 'outcomes.ndjson'));
@@ -2176,23 +2974,24 @@ async function ledgerAdd(entryInput, duplicateOverride, companyReapplyOverride, 
       if (roundEvents.some((event) => event.type === 'completed' && event.roundId === entry.roundId)) throw new Error('entry.roundId identifies a completed round.');
     }
     const duplicate = duplicateResult(entries, entry, outcomes);
-    if (duplicate.duplicate) throw new Error(`Hard duplicate blocked: matching ${duplicate.reason === 'employer-job-id' ? 'employer job ID or requisition' : duplicate.reason === 'url' ? 'canonical URL' : 'ledger ID'}.`);
-    if (duplicate.possibleDuplicate && duplicateOverride !== 'NEW REQUISITION CONFIRMED') throw possibleDuplicateError(duplicate);
+    if (duplicate.duplicate) throw policyBlockedError(`Hard duplicate blocked: matching ${duplicate.reason === 'employer-job-id' ? 'employer job ID or requisition' : duplicate.reason === 'url' ? 'canonical URL' : 'ledger ID'}.`);
+    if (duplicate.possibleDuplicate && duplicateOverride !== 'NEW REQUISITION CONFIRMED') await refusePossibleDuplicate(dir, entry, possibleDuplicateError(duplicate));
     // #172 without batch review: the phrase stands only with the candidate's explicit approval of
     // this one job ("APPROVE SUBMIT"), never on a standing or unattended authorization.
-    if (duplicate.possibleDuplicate && !isPerJobApproval(entry)) throw newRequisitionApprovalError();
+    // #223: that unattended refusal pauses the job (attention blocker "judgment").
+    if (duplicate.possibleDuplicate && !isPerJobApproval(entry)) await refusePossibleDuplicate(dir, entry, newRequisitionApprovalError(duplicate));
     if (!duplicate.possibleDuplicate && duplicate.companyReapply.decision === 'cooldown-active' && companyReapplyOverride !== COMPANY_REAPPLY_OVERRIDE) {
-      throw new Error(`Company reapplication cooldown is active for ${COMPANY_REAPPLY_COOLDOWN_DAYS} full days; use ${COMPANY_REAPPLY_OVERRIDE} only with explicit candidate approval.`);
+      throw policyBlockedError(`Company reapplication cooldown is active for ${COMPANY_REAPPLY_COOLDOWN_DAYS} full days; use ${COMPANY_REAPPLY_OVERRIDE} only with explicit candidate approval.`);
     }
     if (!duplicate.possibleDuplicate && duplicate.companyReapply.decision === 'follow-up-present' && companyReapplyOverride !== COMPANY_REAPPLY_OVERRIDE) {
-      throw new Error(`Company reapplication blocked because the latest application has a recorded follow-up; use ${COMPANY_REAPPLY_OVERRIDE} only with explicit candidate approval.`);
+      throw policyBlockedError(`Company reapplication blocked because the latest application has a recorded follow-up; use ${COMPANY_REAPPLY_OVERRIDE} only with explicit candidate approval.`);
     }
     // "APPROVE SUBMIT" records the candidate's explicit approval of this one job; a routine-auto
     // send without it also needs the latest score to be review + autoEligible.
     const perJobApproval = isPerJobApproval(entry);
     if (routineAuto && !perJobApproval) {
       const refusal = routineSubmitGateMessage(await latestDecisionFor(dir, entry), entry.company);
-      if (refusal) throw new Error(refusal);
+      if (refusal) throw policyBlockedError(refusal);
     }
     const reapproved = ['cooldown-active', 'follow-up-present'].includes(duplicate.companyReapply.decision)
       ? { ...entry, reapplicationApproval: 'candidate-explicit' }
@@ -2221,7 +3020,11 @@ async function ledgerAdd(entryInput, duplicateOverride, companyReapplyOverride, 
       }
     }
     return { recorded: storedEntry.id, ...(roundCount ? { roundCount } : {}), review: buildReview([...entries, storedEntry], outcomes, [], new Date(), await jsonLines(join(dir, 'delivery.ndjson'))), ...(cloudIntent ? { cloudIntent: cloudIntent.intentId } : {}) };
-  });
+    });
+  } catch (error) {
+    await flushDuplicatePauseNotify(error);
+    throw error;
+  }
 }
 
 async function appendCloudEvent(name, event) {
@@ -2286,23 +3089,29 @@ async function deliveryHistory(applicationId) {
   const events = (await jsonLines(join(dir, 'delivery.ndjson'))).filter(e => !applicationId || e.applicationId === applicationId);
   return { ...deliveryProjection(apps, events), events };
 }
-// One `round lead --stdin` call may carry a single lead, or {"leads": [...]} to record a whole
-// search's reviewed leads in one call (#219). Every lead is validated before any is written.
+// One `round lead --stdin` call may carry a single lead, a JSON array of leads, or {"leads": [...]}
+// (#219). Every lead is validated before any is written. The rounds lock and the evidence lock
+// are each taken once for the call.
 export const MAX_LEADS_PER_CALL = 100;
 async function recordLead(input) {
-  const batch = input && typeof input === 'object' && !Array.isArray(input) && Object.hasOwn(input, 'leads');
-  if (batch) {
-    const keys = Object.keys(input);
-    if (keys.length !== 1) throw new Error('round lead with "leads" takes only {"leads": [...]}.');
-    if (!Array.isArray(input.leads) || input.leads.length === 0 || input.leads.length > MAX_LEADS_PER_CALL) {
-      throw new Error(`round lead "leads" must be an array of 1 to ${MAX_LEADS_PER_CALL} leads.`);
-    }
-  }
-  const events = (batch ? input.leads : [input]).map((lead, index) => {
+  const { batch, items } = batchedStdin(input, {
+    key: 'leads',
+    max: MAX_LEADS_PER_CALL,
+    emptyError: `round lead "leads" must be an array of 1 to ${MAX_LEADS_PER_CALL} leads.`,
+    onlyError: 'round lead with "leads" takes only {"leads": [...]}.',
+  });
+  let ignoredBlockerCount = 0;
+  const events = items.map((lead, index) => {
     try {
-      const event = validateLead(lead);
-      knownDiscoverySourceId(event.sourceId, 'lead.sourceId');
-      return event;
+      const hadIgnoredBlocker = Boolean(
+        lead && typeof lead === 'object' && !Array.isArray(lead)
+        && typeof lead.blocker === 'string' && lead.blocker.trim()
+        && typeof lead.evidence === 'string' && lead.evidence.trim(),
+      );
+      const validated = validateLead(lead);
+      const sourceId = knownDiscoverySourceId(validated.sourceId, 'lead.sourceId');
+      if (hadIgnoredBlocker) ignoredBlockerCount += 1;
+      return sourceId === validated.sourceId ? validated : { ...validated, sourceId };
     } catch (error) {
       if (batch) error.message = `leads[${index}]: ${error.message}`;
       throw error;
@@ -2324,10 +3133,18 @@ async function recordLead(input) {
       }
     }
     const results = [];
-    for (const event of events) {
-      const result = await appendAccounting('discovery', event);
-      if (result.recorded) await appendRoundEvidence({ type: 'lead-recorded', roundId: event.roundId, sourceId: event.sourceId, leadId: event.id, at: new Date().toISOString() });
-      results.push(result);
+    const evidence = [];
+    try {
+      for (const event of events) {
+        const result = await appendAccounting('discovery', event);
+        if (result.recorded) evidence.push({ type: 'lead-recorded', roundId: event.roundId, sourceId: event.sourceId, leadId: event.id, at: new Date().toISOString() });
+        results.push(result);
+      }
+    } finally {
+      await appendRoundEvidenceMany(evidence);
+    }
+    if (ignoredBlockerCount > 0) {
+      process.stderr.write('WARNING: lead.blocker was ignored because lead.evidence is already set; remove "blocker".\n');
     }
     if (!batch) return results[0];
     return { recordedCount: results.filter((result) => result.recorded).length, leadCount: results.length, results };
@@ -2340,16 +3157,30 @@ async function leadHistory(roundId) {
   return { ...discoveryProjection(history, { roundId: id }), history };
 }
 
-async function roundStart(input) {
+const ROUND_START_KEYS = new Set(['requestedCount', 'startedAt']);
+
+export function normalizeRoundStartInput(input) {
   const value = object(input, 'round');
-  const allowed = new Set(['requestedCount', 'startedAt']);
-  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error(`Unknown round property: ${key}.`);
+  if (Object.hasOwn(value, 'roundId') || Object.hasOwn(value, 'id')) {
+    throw new Error('round start creates a new round and returns its id; to continue an existing round use `round status <round-id>`. Allowed: requestedCount, startedAt.');
+  }
+  for (const key of Object.keys(value)) {
+    if (!ROUND_START_KEYS.has(key)) throw unknownPropertyError('round', key, ROUND_START_KEYS);
+  }
+  return {
+    requestedCount: integer(value.requestedCount, 'round.requestedCount', 1, 1000),
+    startedAt: isoDate(value.startedAt, 'round.startedAt'),
+  };
+}
+
+async function roundStart(input) {
+  const value = normalizeRoundStartInput(input);
   const event = {
     type: 'started',
     roundId: `round-${new Date().toISOString().slice(0, 10)}-${randomUUID()}`,
     discoveryPolicyVersion: 2,
-    requestedCount: integer(value.requestedCount, 'round.requestedCount', 1, 1000),
-    occurredAt: isoDate(value.startedAt, 'round.startedAt'),
+    requestedCount: value.requestedCount,
+    occurredAt: value.startedAt,
   };
   await appendPrivateEvent('rounds', event);
   await appendRoundEvidence({ type: 'round-gates', version: ROUND_GATES_VERSION, roundId: event.roundId, at: new Date().toISOString() });
@@ -2361,7 +3192,7 @@ async function roundStart(input) {
     discoveryPolicy: { minSources: MIN_DISCOVERY_SOURCES, concentrationThresholdPercent: CONCENTRATION_THRESHOLD, communityFeedPullRequired: true, coverageMustPrecedeSubmissions: true },
     resumePreflight,
     blockers,
-    nextStep: `${blockers.length ? `Résumé upload is unavailable (${RESUME_UPLOAD_BLOCKER}): tell the candidate now; ATS forms that need a résumé will fail. ` : ''}Run sources jobs (the community job feed, required once per round), search at least 3 distinct relevant discovery sources, record each reviewed lead with round lead --stdin and each search or blocker with round source --stdin, and review round status before applying. Coverage recorded after the round's submissions does not count.`,
+    nextStep: `${blockers.length ? `Résumé upload is unavailable (${RESUME_UPLOAD_BLOCKER}): tell the candidate now; ATS forms that need a résumé will fail. ` : ''}Run sources jobs (the community job feed, required once per round), search at least 3 distinct relevant discovery sources, record this round's reviewed leads in one round lead --stdin call (a JSON array, or {"leads":[...]}), record its searches and blockers in one round source --stdin call (a JSON array, or {"sources":[...]}), and review round status before applying. Coverage recorded after the round's submissions does not count.`,
   };
 }
 
@@ -2412,76 +3243,228 @@ function discoverySummary(events, applications, completion, audit = null) {
   };
 }
 
-async function roundSource(input) {
-  const value = object(input, 'source coverage');
-  const allowed = new Set(['roundId', 'sourceId', 'status', 'reviewedCount', 'qualifiedCount', 'blocker', 'evidence', 'applicationIds']);
-  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error(`Unknown source coverage property: ${key}.`);
+function leadMatchesApplication(lead, app, events) {
+  return !lead.conflict
+    && lead.disposition === 'qualified'
+    && lead.applicationId === app.id
+    && lead.sourceId === (app.discoverySourceId ?? events.filter(e => e.type === 'source-checked' && e.applicationIds?.includes(app.id)).at(-1)?.sourceId)
+    && (normalizedText(lead.company) === normalizedText(app.company)
+      && (lead.employerJobId && app.employerJobId
+        ? lead.employerJobId.toLowerCase() === app.employerJobId.toLowerCase()
+        : canonicalUrl(lead.url) === canonicalUrl(app.url)));
+}
+
+const SOURCE_COVERAGE_KEYS = new Set(['roundId', 'sourceId', 'status', 'reviewedCount', 'qualifiedCount', 'blocker', 'evidence', 'applicationIds', 'query', 'notes']);
+const COVERAGE_STATUS_ALIASES = Object.freeze({
+  searched: 'searched',
+  complete: 'searched',
+  done: 'searched',
+  ok: 'searched',
+  blocked: 'blocked',
+  failed: 'blocked',
+  unavailable: 'blocked',
+  inaccessible: 'blocked',
+});
+const SOURCE_BLOCKER_ALIASES = Object.freeze({
+  'login required': 'login',
+  'login-required': 'login',
+  'sign-in': 'login',
+  'sign in': 'login',
+  password: 'login',
+  'two-factor': 'mfa',
+  '2fa': 'mfa',
+  recaptcha: 'captcha',
+  'site error': 'site-error',
+  'access denied': 'access-unavailable',
+  'not available': 'access-unavailable',
+});
+
+function optionalCoverageText(value, key) {
+  if (value[key] == null) return '';
+  if (typeof value[key] === 'string' && !value[key].trim()) return '';
+  return string(value[key], `coverage.${key}`, 2000);
+}
+
+function coverageEvidence(value) {
+  const evidence = ['evidence', 'query', 'notes'].map((key) => optionalCoverageText(value, key)).filter(Boolean).join('\n');
+  if (!evidence) throw new Error('coverage.evidence must be a non-empty string no longer than 2000 characters.');
+  if (evidence.length > 2000) {
+    throw invalidInputError('coverage.evidence, query, and notes together must be no longer than 2000 characters. Shorten them and retry; nothing was recorded.');
+  }
+  return evidence;
+}
+
+function normalizeCoverageStatus(value) {
+  if (typeof value === 'boolean') return value ? 'searched' : 'blocked';
+  if (typeof value === 'string') {
+    const mapped = COVERAGE_STATUS_ALIASES[value.trim().toLowerCase()];
+    if (mapped) return mapped;
+  }
+  string(value, 'coverage.status', 20);
+  throw new Error('coverage.status must be searched or blocked. Allowed: searched, blocked.');
+}
+
+function normalizeCoverageBlocker(value) {
+  if (value == null) return null;
+  if (typeof value === 'string') {
+    const mapped = SOURCE_BLOCKER_ALIASES[value.trim().toLowerCase()];
+    if (mapped) return mapped;
+  }
+  const blocker = string(value, 'coverage.blocker', 40).toLowerCase();
+  if (!SOURCE_BLOCKERS.has(blocker)) throw invalidChoice('coverage.blocker is invalid.', SOURCE_BLOCKERS);
+  return blocker;
+}
+
+export function normalizeSourceCoverage(input) {
+  const value = remapAliases(object(input, 'source coverage'), {
+    leadsReviewed: 'reviewedCount',
+    leadsQualified: 'qualifiedCount',
+  });
+  const hasLeadsFound = Object.hasOwn(value, 'leadsFound');
+  const leadsFound = value.leadsFound;
+  if (hasLeadsFound) delete value.leadsFound;
+  for (const key of Object.keys(value)) {
+    if (!SOURCE_COVERAGE_KEYS.has(key)) throw unknownPropertyError('source coverage', key, SOURCE_COVERAGE_KEYS);
+  }
   const sourceId = knownDiscoverySourceId(value.sourceId, 'coverage.sourceId');
-  const status = string(value.status, 'coverage.status', 20);
-  if (!['searched', 'blocked'].includes(status)) throw new Error('coverage.status must be searched or blocked.');
+  const status = normalizeCoverageStatus(value.status);
   const roundId = string(value.roundId, 'coverage.roundId', 180);
-  const blocker = value.blocker == null ? null : string(value.blocker, 'coverage.blocker', 40);
+  const blocker = normalizeCoverageBlocker(value.blocker);
   if (status === 'searched' && blocker != null) throw new Error('Searched sources cannot have a blocker.');
-  const evidence = string(value.evidence, 'coverage.evidence', 2000);
+  const evidence = coverageEvidence(value);
   const applicationIds = value.applicationIds == null ? [] : [...new Set(stringArray(value.applicationIds, 'coverage.applicationIds'))];
   if (applicationIds.length > 1000 || (status === 'blocked' && applicationIds.length)) throw new Error('Invalid coverage.applicationIds.');
-  const event = await withStateLock('rounds', async (dir) => {
-    const round = await roundStatus(roundId);
-    if (round.completed) throw new Error('Cannot record coverage for a completed round.');
-    const audit = discoveryProjection(await jsonLines(join(dir, 'discovery.ndjson')), { roundId: value.roundId });
-    const leads = audit.leads.filter(lead => lead.sourceId === sourceId);
-    const derivedReviewed = status === 'blocked' ? 0 : leads.length;
-    const derivedQualified = status === 'blocked' ? 0 : leads.filter(lead => !lead.conflict && lead.disposition === 'qualified').length;
-    const reviewedCount = round.discoveryPolicyVersion === 2 ? derivedReviewed : integer(value.reviewedCount, 'coverage.reviewedCount', 0, 10000);
-    const qualifiedCount = round.discoveryPolicyVersion === 2 ? derivedQualified : integer(value.qualifiedCount, 'coverage.qualifiedCount', 0, reviewedCount);
-    // Per-lead rounds derive counts from `round lead` records; passed counts are assertions that
-    // must match (a stale tally is rejected). Say what is recorded and how to fix the call.
-    if (round.discoveryPolicyVersion === 2 && ((value.reviewedCount != null && value.reviewedCount !== reviewedCount) || (value.qualifiedCount != null && value.qualifiedCount !== qualifiedCount))) {
-      throw new Error(`Source count assertions do not match recorded leads (recorded for this source: reviewed ${reviewedCount}, qualified ${qualifiedCount}). Record every reviewed lead with round lead --stdin before round source, or omit reviewedCount/qualifiedCount so they are derived.`);
+  return {
+    value,
+    sourceId,
+    status,
+    roundId,
+    blocker,
+    evidence,
+    applicationIds,
+    ...(hasLeadsFound ? { hasLeadsFound: true, leadsFound } : {}),
+  };
+}
+
+async function buildSourceEvent(dir, prepared) {
+  const { value, sourceId, status, roundId, blocker, evidence, applicationIds, hasLeadsFound, leadsFound } = prepared;
+  const round = await roundStatus(roundId);
+  if (round.completed) throw new Error('Cannot record coverage for a completed round.');
+  const audit = discoveryProjection(await jsonLines(join(dir, 'discovery.ndjson')), { roundId: value.roundId });
+  const leads = audit.leads.filter(lead => lead.sourceId === sourceId);
+  const derivedReviewed = status === 'blocked' ? 0 : leads.length;
+  const derivedQualified = status === 'blocked' ? 0 : leads.filter(lead => !lead.conflict && lead.disposition === 'qualified').length;
+  const legacyReviewedRaw = value.reviewedCount ?? (hasLeadsFound ? leadsFound : undefined);
+  const reviewedCount = round.discoveryPolicyVersion === 2 ? derivedReviewed : integer(legacyReviewedRaw, 'coverage.reviewedCount', 0, 10000);
+  const qualifiedCount = round.discoveryPolicyVersion === 2 ? derivedQualified : integer(value.qualifiedCount, 'coverage.qualifiedCount', 0, reviewedCount);
+  // Per-lead rounds derive counts from `round lead` records; passed counts are assertions that
+  // must match (a stale tally is rejected). Say what is recorded and how to fix the call.
+  if (round.discoveryPolicyVersion === 2 && ((value.reviewedCount != null && value.reviewedCount !== reviewedCount) || (value.qualifiedCount != null && value.qualifiedCount !== qualifiedCount))) {
+    throw new Error(`Source count assertions do not match recorded leads (recorded for this source: reviewed ${reviewedCount}, qualified ${qualifiedCount}). Record every reviewed lead with round lead --stdin before round source, or omit reviewedCount/qualifiedCount so they are derived.`);
+  }
+  if (status === 'blocked' && (!SOURCE_BLOCKERS.has(blocker) || reviewedCount !== 0 || qualifiedCount !== 0)) throw new Error('Blocked sources require a documented blocker and zero counts.');
+  const evidenceLog = await roundEvidence(dir);
+  const gates = roundGatesRecord(evidenceLog, round.roundId);
+  if (gates) {
+    const pulls = feedPulls(evidenceLog, Date.parse(gates.at));
+    if (sourceId === COMMUNITY_FEED_SOURCE_ID && status === 'searched' && !pulls.some((pull) => pull.ok === true)) {
+      throw policyBlockedError(`Coverage refused: ${COMMUNITY_FEED_SOURCE_ID} is marked searched, but no successful \`sources jobs\` pull was recorded in this round. Run \`sources jobs\` and review its leads first. If that call failed, record the source as blocked with blocker access-unavailable (community feed unavailable).`);
     }
-    if (status === 'blocked' && (!SOURCE_BLOCKERS.has(blocker) || reviewedCount !== 0 || qualifiedCount !== 0)) throw new Error('Blocked sources require a documented blocker and zero counts.');
-    const evidence = await roundEvidence(dir);
-    const gates = roundGatesRecord(evidence, round.roundId);
-    if (gates) {
-      const pulls = feedPulls(evidence, Date.parse(gates.at));
-      if (sourceId === COMMUNITY_FEED_SOURCE_ID && status === 'searched' && !pulls.some((pull) => pull.ok === true)) {
-        throw new Error(`Coverage refused: ${COMMUNITY_FEED_SOURCE_ID} is marked searched, but no successful \`sources jobs\` pull was recorded in this round. Run \`sources jobs\` and review its leads first. If that call failed, record the source as blocked with blocker access-unavailable (community feed unavailable).`);
+    if (sourceId === COMMUNITY_FEED_SOURCE_ID && status === 'blocked' && (!pulls.some((pull) => pull.ok !== true) || !COMMUNITY_FEED_BLOCKERS.includes(blocker))) {
+      throw policyBlockedError(`Coverage refused: ${COMMUNITY_FEED_SOURCE_ID} can be recorded as blocked (community feed unavailable) only after a \`sources jobs\` call in this round failed, with blocker access-unavailable or site-error. Run \`sources jobs\` first; if it returns leads, review them and record the source as searched.`);
+    }
+    if (sourceId !== COMMUNITY_FEED_SOURCE_ID && status === 'searched' && !['recruiter-inbound', 'user-supplied-leads'].includes(sourceId)) {
+      if (!leads.length) {
+        throw policyBlockedError(`Coverage refused: ${sourceId} is marked searched, but no leads were recorded for it in this round. Record every reviewed lead with round lead --stdin before round source (an empty search is one lead with disposition "no-relevant-opening" and the search URL); a source you could not search is "blocked" with its blocker.`);
       }
-      if (sourceId === COMMUNITY_FEED_SOURCE_ID && status === 'blocked' && (!pulls.some((pull) => pull.ok !== true) || !COMMUNITY_FEED_BLOCKERS.includes(blocker))) {
-        throw new Error(`Coverage refused: ${COMMUNITY_FEED_SOURCE_ID} can be recorded as blocked (community feed unavailable) only after a \`sources jobs\` call in this round failed, with blocker access-unavailable or site-error. Run \`sources jobs\` first; if it returns leads, review them and record the source as searched.`);
-      }
-      if (sourceId !== COMMUNITY_FEED_SOURCE_ID && status === 'searched' && !['recruiter-inbound', 'user-supplied-leads'].includes(sourceId)) {
-        if (!leads.length) {
-          throw new Error(`Coverage refused: ${sourceId} is marked searched, but no leads were recorded for it in this round. Record every reviewed lead with round lead --stdin before round source (an empty search is one lead with disposition "no-relevant-opening" and the search URL); a source you could not search is "blocked" with its blocker.`);
-        }
-        // Leads recorded only after every submission so far are after-the-fact coverage.
-        const lastSubmissionAt = round.routineGates?.coverage?.lastSubmissionAt;
-        const earliest = leadTimesBySource(evidence, round.roundId, await jsonLines(join(dir, 'discovery.ndjson'))).get(sourceId)?.[0];
-        if (lastSubmissionAt && Number.isFinite(earliest) && earliest > Date.parse(lastSubmissionAt)) {
-          throw new Error(afterSubmissionCoverageMessage([sourceId], lastSubmissionAt));
-        }
+      // Leads recorded only after every submission so far are after-the-fact coverage.
+      const lastSubmissionAt = round.routineGates?.coverage?.lastSubmissionAt;
+      const earliest = leadTimesBySource(evidenceLog, round.roundId, await jsonLines(join(dir, 'discovery.ndjson'))).get(sourceId)?.[0];
+      if (lastSubmissionAt && Number.isFinite(earliest) && earliest > Date.parse(lastSubmissionAt)) {
+        throw policyBlockedError(afterSubmissionCoverageMessage([sourceId], lastSubmissionAt));
       }
     }
-    const applications = await jsonLines(join(dir, 'applications.ndjson'));
-    for (const id of applicationIds) {
-      const entry = applications.find((item) => item.id === id && item.roundId === round.roundId && item.status === 'submitted');
-      if (!entry || (entry.discoverySourceId && entry.discoverySourceId !== sourceId)) throw new Error('Coverage attribution must match a confirmed application in this round and its saved source.');
-    }
-    const event = { type: 'source-checked', roundId: round.roundId, sourceId, status, reviewedCount, qualifiedCount, evidence, applicationIds, ...(blocker ? { blocker } : {}), occurredAt: new Date().toISOString() };
-    const file = join(dir, 'rounds.ndjson');
-    await appendFile(file, `${JSON.stringify(event)}\n`, { mode: 0o600 });
-    await chmod(file, 0o600);
-    return event;
+  }
+  const applications = await jsonLines(join(dir, 'applications.ndjson'));
+  for (const id of applicationIds) {
+    const entry = applications.find((item) => item.id === id && item.roundId === round.roundId && item.status === 'submitted');
+    if (!entry || (entry.discoverySourceId && entry.discoverySourceId !== sourceId)) throw new Error('Coverage attribution must match a confirmed application in this round and its saved source.');
+  }
+  return {
+    event: { type: 'source-checked', roundId: round.roundId, sourceId, status, reviewedCount, qualifiedCount, evidence, applicationIds, ...(blocker ? { blocker } : {}), occurredAt: new Date().toISOString() },
+    ignoredLeadsFound: round.discoveryPolicyVersion === 2 && hasLeadsFound === true,
+  };
+}
+
+// One coverage object, a JSON array, or {"sources": [...]} (#219). State checks for every report
+// finish before any report is written, under one rounds lock.
+export const MAX_SOURCES_PER_CALL = 50;
+async function roundSource(input) {
+  const { batch, items } = batchedStdin(input, {
+    key: 'sources',
+    max: MAX_SOURCES_PER_CALL,
+    emptyError: `round source "sources" must be an array of 1 to ${MAX_SOURCES_PER_CALL} coverage objects.`,
+    onlyError: 'round source with "sources" takes only {"sources": [...]}.',
   });
-  await appendCloudEvent('rounds', event);
-  return event;
+  const prepared = items.map((item, index) => {
+    try { return normalizeSourceCoverage(item); }
+    catch (error) {
+      if (batch) error.message = `sources[${index}]: ${error.message}`;
+      throw error;
+    }
+  });
+  let ignoredLeadsFound = false;
+  const events = await withStateLock('rounds', async (dir) => {
+    const built = [];
+    for (const [index, item] of prepared.entries()) {
+      try {
+        const result = await buildSourceEvent(dir, item);
+        if (result.ignoredLeadsFound) ignoredLeadsFound = true;
+        built.push(result.event);
+      } catch (error) {
+        if (batch) error.message = `sources[${index}]: ${error.message} No source in this call was recorded.`;
+        throw error;
+      }
+    }
+    const file = join(dir, 'rounds.ndjson');
+    await appendFile(file, built.map((event) => `${JSON.stringify(event)}\n`).join(''), { mode: 0o600 });
+    await chmod(file, 0o600);
+    return built;
+  });
+  if (ignoredLeadsFound) {
+    process.stderr.write('WARNING: source coverage "leadsFound" is ignored on per-lead rounds (reviewedCount and qualifiedCount are derived from recorded leads); remove "leadsFound".\n');
+  }
+  for (const event of events) await appendCloudEvent('rounds', event);
+  if (!batch) return events[0];
+  return { recordedCount: events.length, sourceCount: events.length, results: events };
+}
+
+function sourceCheckedTelemetry(report) {
+  return {
+    event: 'source_checked',
+    properties: {
+      sourceId: report.sourceId.startsWith('community-') ? 'community' : report.sourceId,
+      status: report.status,
+      reviewedCount: report.reviewedCount,
+      qualifiedCount: report.qualifiedCount,
+      ...(report.blocker ? { blocker: report.blocker } : {}),
+    },
+  };
 }
 
 function replayAttention(events, roundId = null) {
   const active = new Map();
+  const linkedRounds = new Map();
   for (const event of events) {
     if (event.type === 'opened') active.set(event.id, event);
-    else if (event.type === 'resolved') active.delete(event.id);
+    else if (event.type === 'resolved') {
+      active.delete(event.id);
+      linkedRounds.delete(event.id);
+    } else if (event.type === 'round-linked' && typeof event.id === 'string' && typeof event.roundId === 'string') {
+      const rounds = linkedRounds.get(event.id) ?? [];
+      if (!rounds.includes(event.roundId)) rounds.push(event.roundId);
+      linkedRounds.set(event.id, rounds);
+    }
   }
   const priority = (blocker) => {
     if (['authentication', 'mfa', 'captcha'].includes(blocker)) return 0;
@@ -2489,7 +3472,11 @@ function replayAttention(events, roundId = null) {
     return 2;
   };
   return [...active.values()]
-    .filter((item) => roundId == null || item.roundId === roundId)
+    .map((item) => {
+      const extra = (linkedRounds.get(item.id) ?? []).filter((id) => id && id !== item.roundId);
+      return extra.length ? { ...item, roundIds: [item.roundId, ...extra] } : item;
+    })
+    .filter((item) => roundId == null || attentionCoversRound(item, roundId))
     .sort((a, b) => priority(a.blocker) - priority(b.blocker) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 
@@ -2509,6 +3496,10 @@ async function attentionList(roundId = null) {
   return { count: items.length, items };
 }
 
+// The candidate-email POST. Callers that hold the applications lock must not await this:
+// ledgerAdd sends it only after that lock is released. The timeout bounds a hung endpoint.
+export const ATTENTION_NOTIFY_TIMEOUT_MS = 4_000;
+
 async function attentionNotifyHook(event, context = {}) {
   const notifyUrl = process.env.ATTENTION_NOTIFY_URL?.trim();
   const notifySecret = process.env.ATTENTION_NOTIFY_SECRET?.trim();
@@ -2526,6 +3517,7 @@ async function attentionNotifyHook(event, context = {}) {
   try {
     const response = await fetch(notifyUrl, {
       method: 'POST',
+      signal: AbortSignal.timeout(ATTENTION_NOTIFY_TIMEOUT_MS),
       headers: {
         authorization: `Bearer ${notifySecret}`,
         'content-type': 'application/json',
@@ -2551,8 +3543,9 @@ async function attentionNotifyHook(event, context = {}) {
     }
     return { attempted: true, ok: true, magicLinkUrl: body?.magicLinkUrl ?? null, emailId: body?.emailId ?? null };
   } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
     console.error(`[attention-notify] site notify request failed: ${error instanceof Error ? error.message : 'unknown'}`);
-    return { attempted: true, ok: false, error: 'notify_request_failed' };
+    return { attempted: true, ok: false, error: timedOut ? 'notify_timeout' : 'notify_request_failed' };
   }
 }
 
@@ -2562,11 +3555,70 @@ function normalizeAttentionBlocker(value) {
 }
 
 function normalizeAttentionActions(value) {
-  const actions = stringArray(value, 'attention.requiredActions', true).map((item) => {
-    const raw = item.toLowerCase();
-    return ATTENTION_ACTION_ALIASES[raw] ?? raw;
+  const raw = typeof value === 'string' ? [value] : value;
+  const actions = stringArray(raw, 'attention.requiredActions', true).map((item) => {
+    const normalized = item.toLowerCase();
+    return ATTENTION_ACTION_ALIASES[normalized] ?? normalized;
   });
   return [...new Set(actions)];
+}
+
+export function normalizeAttentionInput(input) {
+  const unwrapped = input && !Array.isArray(input) && typeof input === 'object'
+    && Object.keys(input).length === 1 && input.attention && !Array.isArray(input.attention) && typeof input.attention === 'object'
+    ? input.attention
+    : input;
+  if (!unwrapped || Array.isArray(unwrapped) || typeof unwrapped !== 'object') {
+    throw new Error('attention item must be an object. Pass one JSON object (or JSON array of items) with roundId, url, stage, blocker, requiredActions.');
+  }
+  const value = remapAliases(unwrapped, { canonicalUrl: 'url', jobUrl: 'url' });
+  const allowed = attentionAllowedKeys();
+  if (Object.hasOwn(value, 'answers')) {
+    throw new Error(
+      'Unknown attention property: answers. Candidate responses must not be stored on attention add; '
+      + 'use the hosted resume signal answers[] / answer bank path instead. '
+      + `Allowed: ${[...allowed].join(', ')}.`,
+    );
+  }
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) throw unknownPropertyError('attention', key, allowed);
+  }
+  const stage = string(value.stage, 'attention.stage', 40).toLowerCase();
+  const blocker = normalizeAttentionBlocker(value.blocker);
+  if (!ATTENTION_STAGES.has(stage)) throw invalidChoice('attention.stage is invalid.', ATTENTION_STAGES);
+  if (!ATTENTION_BLOCKERS.has(blocker)) throw invalidChoice('attention.blocker is invalid.', ATTENTION_BLOCKERS);
+  const requiredActions = normalizeAttentionActions(value.requiredActions);
+  if (requiredActions.length > 8) throw new Error('attention.requiredActions must contain at most 8 documented actions.');
+  const unknownAction = requiredActions.find((item) => !REQUIRED_ACTIONS.has(item));
+  if (unknownAction) {
+    const index = requiredActions.indexOf(unknownAction);
+    throw invalidChoice(`attention.requiredActions[${index}] "${unknownAction}" is not allowed.`, REQUIRED_ACTIONS);
+  }
+  const url = string(value.url, 'attention.url', 2048);
+  let applicationId;
+  if (typeof value.applicationId === 'string' && value.applicationId.trim()) {
+    applicationId = string(value.applicationId, 'attention.applicationId', 180);
+  } else {
+    try {
+      applicationId = applicationIdFromUrl(url);
+    } catch (error) {
+      if (/attention\.applicationId/.test(error.message)) throw error;
+      throw new Error('attention.applicationId must be a non-empty string no longer than 180 characters, or omit it when attention.url is a valid HTTP(S) job URL.');
+    }
+  }
+  if (value.notes != null) string(value.notes, 'attention.notes', 2000);
+  const evidence = value.evidence == null ? null : string(value.evidence, 'attention.evidence', 2000);
+  return {
+    value,
+    stage,
+    blocker,
+    requiredActions,
+    url,
+    applicationId,
+    roundId: string(value.roundId, 'attention.roundId', 180),
+    createdAt: isoDate(value.createdAt, 'attention.createdAt'),
+    evidence,
+  };
 }
 
 function sessionBindingAttentionError(error) {
@@ -2586,39 +3638,34 @@ function sessionBindingAttentionError(error) {
   return new Error(`attention session binding is invalid: ${code}.`);
 }
 
-async function attentionAdd(input) {
-  const value = object(input, 'attention item');
-  if (Object.hasOwn(value, 'answers')) {
-    throw new Error(
-      'Unknown attention property: answers. Candidate responses must not be stored on attention add; '
-      + 'use the hosted resume signal answers[] / answer bank path instead.',
-    );
+function attentionSessionBinding(event, localBindingFields) {
+  try {
+    return createSessionBinding({
+      attentionId: event.id,
+      jobUrl: event.url,
+      applicationId: event.applicationId,
+      roundId: event.roundId,
+      createdAt: event.createdAt,
+      questions: event.questions,
+      aiAssistanceDiscouraged: event.aiAssistanceDiscouraged,
+      ...localBindingFields,
+    });
+  } catch (error) {
+    throw sessionBindingAttentionError(error);
   }
-  const allowed = new Set([
-    'roundId', 'applicationId', 'url', 'stage', 'blocker', 'requiredActions', 'createdAt', 'company', 'role', 'title',
-    // P1.5 judgment packaging (prompts only — never candidate responses).
-    'questions', 'postingText', 'aiAssistanceDiscouraged',
-    // Local-only session binding hooks — never appended to the cloud attention event.
-    ...SESSION_BINDING_ATTENTION_KEYS,
-  ]);
-  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error(`Unknown attention property: ${key}.`);
-  const stage = string(value.stage, 'attention.stage', 40).toLowerCase();
-  const blocker = normalizeAttentionBlocker(value.blocker);
-  if (!ATTENTION_STAGES.has(stage)) throw new Error('attention.stage is invalid.');
-  if (!ATTENTION_BLOCKERS.has(blocker)) throw new Error('attention.blocker is invalid.');
-  const requiredActions = normalizeAttentionActions(value.requiredActions);
-  if (requiredActions.length > 8 || requiredActions.some((item) => !REQUIRED_ACTIONS.has(item))) throw new Error('attention.requiredActions must contain only documented actions.');
-  const applicationId = string(value.applicationId, 'attention.applicationId', 180);
-  let company = typeof value.company === 'string' ? value.company.trim() : '';
-  let role = typeof value.role === 'string' ? value.role.trim() : '';
-  if (!role && typeof value.title === 'string') role = value.title.trim();
+}
+
+async function attentionAdd(input, { notify = true } = {}) {
+  const { value, stage, blocker, requiredActions, url, applicationId, roundId, createdAt, evidence } = normalizeAttentionInput(input);
+  let company = terminalPlain(value.company);
+  let role = terminalPlain(value.role) || terminalPlain(value.title);
   if (!company || !role) {
     try {
       const apps = await jsonLines(join(await ensureStateDir(), 'applications.ndjson'));
       const match = apps.find((entry) => entry.id === applicationId);
       if (match) {
-        company = company || String(match.company ?? '').trim();
-        role = role || String(match.role ?? match.title ?? '').trim();
+        company = company || terminalPlain(match.company);
+        role = role || terminalPlain(match.role ?? match.title);
       }
     } catch { /* best-effort context for notify only */ }
   }
@@ -2633,50 +3680,65 @@ async function attentionAdd(input) {
   const event = {
     type: 'opened',
     id: `attention-${randomUUID()}`,
-    roundId: string(value.roundId, 'attention.roundId', 180),
+    roundId,
     applicationId,
-    url: string(value.url, 'attention.url', 2048),
+    url,
     stage,
     blocker,
     requiredActions: [...new Set(requiredActions)],
+    ...(evidence ? { evidence } : {}),
     // Prompts only — never store candidate responses on the attention queue.
     ...(questions.length ? { questions } : {}),
     ...(aiAssistanceDiscouraged ? { aiAssistanceDiscouraged: true } : {}),
-    createdAt: isoDate(value.createdAt, 'attention.createdAt'),
+    createdAt,
   };
   await appendPrivateEvent('attention', event);
   await recordReviewPaused({ url: event.url, company, title: role }).catch(() => {});
 
   let sessionBinding = null;
   if (localBindingFields) {
-    let binding;
-    try {
-      binding = createSessionBinding({
-        attentionId: event.id,
-        jobUrl: event.url,
-        applicationId: event.applicationId,
-        roundId: event.roundId,
-        createdAt: event.createdAt,
-        questions: event.questions,
-        aiAssistanceDiscouraged: event.aiAssistanceDiscouraged,
-        ...localBindingFields,
-      });
-    } catch (error) {
-      throw sessionBindingAttentionError(error);
-    }
+    const binding = attentionSessionBinding(event, localBindingFields);
     const path = sessionBindingPath(await ensureStateDir(), event.id);
     sessionBinding = { path, binding: await writeSessionBindingFile(path, binding) };
   }
 
-  const notify = await attentionNotifyHook(event, { company, role, postingText });
+  const notifyContext = { company, role, postingText };
   const base = sessionBinding ? { ...event, sessionBinding } : event;
-  return notify.attempted ? { ...base, notify } : base;
+  if (!notify) return { ...base, notifyContext };
+  const notifyResult = await attentionNotifyHook(event, notifyContext);
+  return notifyResult.attempted ? { ...base, notify: notifyResult } : base;
+}
+
+export const MAX_ATTENTIONS_PER_CALL = 50;
+async function attentionAddBatch(input) {
+  const { batch, items } = batchedStdin(input, {
+    key: 'items',
+    max: MAX_ATTENTIONS_PER_CALL,
+    emptyError: `attention add batch must be an array of 1 to ${MAX_ATTENTIONS_PER_CALL} attention items.`,
+    onlyError: 'attention add with "items" takes only {"items": [...]}.',
+  });
+  if (!batch) return attentionAdd(items[0]);
+  items.forEach((item, index) => {
+    try {
+      const normalized = normalizeAttentionInput(item);
+      // The real attention id does not exist yet; every other binding value is checked here so a bad
+      // one cannot leave earlier items (or its own opened event) recorded.
+      const bindingFields = extractSessionBindingFields(normalized.value);
+      if (bindingFields) attentionSessionBinding({ ...normalized, id: 'attention-preflight' }, bindingFields);
+    } catch (error) {
+      error.message = `items[${index}]: ${error.message}`;
+      throw error;
+    }
+  });
+  const results = [];
+  for (const item of items) results.push(await attentionAdd(item));
+  return { recordedCount: results.length, itemCount: results.length, items: results };
 }
 
 async function attentionResolve(input) {
   const value = object(input, 'attention resolution');
   const allowed = new Set(['id', 'resolvedAt']);
-  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error(`Unknown attention resolution property: ${key}.`);
+  for (const key of Object.keys(value)) if (!allowed.has(key)) throw unknownPropertyError('attention resolution', key, allowed);
   const id = string(value.id, 'attention.id', 180);
   const current = await attentionList();
   if (current.items.some(item => item.id === id && item.derived)) throw new Error('Resolve accounting attention with a delivery correction, verified recovery, or lead revision.');
@@ -2727,7 +3789,7 @@ async function roundStatus(roundId = null) {
   const completion = events.find((event) => event.type === 'completed' && event.roundId === id);
   const discovery = { ...discoverySummary(events.filter((event) => event.roundId === id), effectiveApplications, completion, audit),
     ...(audit ? { reviewedCount: audit.reviewedCount, qualifiedCount: audit.qualifiedCount, uniqueLeadCount: audit.uniqueLeadCount, dispositionCounts: audit.dispositionCounts, conflicts: audit.conflicts,
-      missingLeadApplicationIds: effectiveApplications.filter(app => !audit.leads.some(lead => !lead.conflict && lead.disposition === 'qualified' && lead.applicationId === app.id && lead.sourceId === (app.discoverySourceId ?? events.filter(e => e.type === 'source-checked' && e.applicationIds?.includes(app.id)).at(-1)?.sourceId) && (normalizedText(lead.company) === normalizedText(app.company) && (lead.employerJobId && app.employerJobId ? lead.employerJobId.toLowerCase() === app.employerJobId.toLowerCase() : canonicalUrl(lead.url) === canonicalUrl(app.url))))).map(app => app.id) } : { accounting: 'legacy-unverified' }) };
+      missingLeadApplicationIds: effectiveApplications.filter(app => !audit.leads.some(lead => leadMatchesApplication(lead, app, events))).map(app => app.id) } : { accounting: 'legacy-unverified' }) };
   let routineGates = null;
   if (gates) {
     const submitTimes = new Map(evidence.filter((item) => item.type === 'submit-recorded' && item.roundId === id).map((item) => [item.applicationId, item.at]));
@@ -2779,24 +3841,29 @@ async function roundStartedWithoutOutcome(dir, startedAt, completedAt) {
   });
 }
 
-async function roundComplete(input) {
-  const value = object(input, 'round completion');
+export function normalizeRoundCompleteInput(input) {
+  const value = remapAliases(object(input, 'round completion'), { concentrationNote: 'concentrationEvidence' });
   const allowed = new Set(['roundId', 'completedAt', 'concentrationReason', 'concentrationEvidence']);
-  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error(`Unknown round completion property: ${key}.`);
+  for (const key of Object.keys(value)) if (!allowed.has(key)) throw unknownPropertyError('round completion', key, allowed);
+  return value;
+}
+
+async function roundComplete(input) {
+  const value = normalizeRoundCompleteInput(input);
   // Use the same lock order as ledger writes so completion cannot race a confirmed submission.
   const result = await withStateLock('applications', () => withStateLock('rounds', async (dir) => {
     const status = await roundStatus(string(value.roundId, 'round.roundId', 180));
     if (status.completed) return { ...status, completionRecorded: false };
     const uncounted = status.routineGates?.uncountedLoggedApplicationIds ?? [];
-    if (status.confirmedCount < status.requestedCount) throw new Error(`Round requires ${status.requestedCount} confirmed submissions before completion.${uncounted.length ? ` ${uncounted.length} entryOrigin=logged ${uncounted.length === 1 ? 'entry is' : 'entries are'} not counted without a per-job approval (approval "APPROVE SUBMIT").` : ''}`);
+    if (status.confirmedCount < status.requestedCount) throw policyBlockedError(`Round requires ${status.requestedCount} confirmed submissions before completion.${uncounted.length ? ` ${uncounted.length} entryOrigin=logged ${uncounted.length === 1 ? 'entry is' : 'entries are'} not counted without a per-job approval (approval "APPROVE SUBMIT").` : ''}`);
     if (status.routineGates?.enforced) {
       const coverage = status.routineGates.coverage;
-      if (coverage.afterSubmissionSourceIds.length) throw new Error(afterSubmissionCoverageMessage(coverage.afterSubmissionSourceIds, coverage.lastSubmissionAt));
-      if (!coverage.communityFeed.satisfied) throw new Error(communityFeedRequirementMessage());
+      if (coverage.afterSubmissionSourceIds.length) throw policyBlockedError(afterSubmissionCoverageMessage(coverage.afterSubmissionSourceIds, coverage.lastSubmissionAt));
+      if (!coverage.communityFeed.satisfied) throw policyBlockedError(communityFeedRequirementMessage());
     }
-    if (!status.discovery.coverageSatisfied) throw new Error('Round requires attempts across at least 3 distinct discovery sources, including at least one searched source. Record coverage and blockers with round source --stdin.');
-    if (status.discovery.unattributedCount) throw new Error('Round requires discovery source attribution for every confirmed submission. Supply missing attribution using round source applicationIds; do not rewrite the ledger.');
-    if (status.discovery.conflicts?.length || status.discovery.missingLeadApplicationIds?.length) throw new Error('Round requires qualified lead records for every submission and resolution of conflicting assessments.');
+    if (!status.discovery.coverageSatisfied) throw policyBlockedError('Round requires attempts across at least 3 distinct discovery sources, including at least one searched source. Record coverage and blockers with round source --stdin.');
+    if (status.discovery.unattributedCount) throw policyBlockedError('Round requires discovery source attribution for every confirmed submission. Supply missing attribution using round source applicationIds; do not rewrite the ledger.');
+    if (status.discovery.conflicts?.length || status.discovery.missingLeadApplicationIds?.length) throw policyBlockedError('Round requires qualified lead records for every submission and resolution of conflicting assessments.');
     let explanation = {};
     if (status.discovery.concentrationNeedsExplanation || value.concentrationReason != null || value.concentrationEvidence != null) {
       if (!CONCENTRATION_REASONS.has(value.concentrationReason)) throw new Error('Source concentration requires a documented concentrationReason and private concentrationEvidence.');
@@ -2820,7 +3887,7 @@ async function roundComplete(input) {
 async function roundConfirm(input) {
   const value = object(input, 'round confirmation');
   const allowed = new Set(['roundId', 'outreachId', 'outreachIds']);
-  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error(`Unknown round confirmation property: ${key}.`);
+  for (const key of Object.keys(value)) if (!allowed.has(key)) throw unknownPropertyError('round confirmation', key, allowed);
   const roundId = string(value.roundId, 'round.roundId', 180);
   const ids = [];
   if (value.outreachId != null) ids.push(string(value.outreachId, 'round.outreachId', 100));
@@ -2886,32 +3953,232 @@ async function frictionList() {
   return { count: items.length, items, prCandidates: items.filter((item) => item.qualifiesForPr) };
 }
 
+// Tracker statuses are a local view over ledger rows plus outcomes. They are not telemetry values.
+export const TRACKER_STATUSES = Object.freeze(['drafted', 'submitted', 'confirmed', 'response', 'closed']);
+const FLAG_OUTCOME_STATUSES = Object.freeze(['response', 'rejected', 'interview', 'offer', 'closed', 'withdrawn']);
+const STORED_OUTCOME_STATUSES = new Set(FLAG_OUTCOME_STATUSES);
+const OUTCOME_STATUS_ALIASES = Object.freeze({
+  hired: 'offer',
+  accepted: 'offer',
+  ghosted: 'closed',
+  'no-response': 'closed',
+  no_response: 'closed',
+  noreply: 'closed',
+  'no-reply': 'closed',
+  silent: 'closed',
+});
+const RESPONSE_OUTCOMES = new Set(['response', 'rejected', 'interview', 'offer']);
+const CLOSED_OUTCOMES = new Set(['closed', 'withdrawn']);
+// outcome_recorded still only accepts the original four. `response` and `closed` (which `no-reply`
+// maps to) stay on disk.
+const TELEMETRY_OUTCOME_STATUSES = new Set(['interview', 'rejected', 'offer', 'withdrawn']);
+
+function latestOutcomeFor(entry, outcomes) {
+  let best = null;
+  let bestTime = -Infinity;
+  let bestIndex = -1;
+  outcomes.forEach((outcome, index) => {
+    if (!outcome || outcome.id !== entry?.id || typeof outcome.status !== 'string') return;
+    const parsed = Date.parse(outcome.occurredAt);
+    const time = Number.isNaN(parsed) ? -Infinity : parsed;
+    if (time > bestTime || (time === bestTime && index > bestIndex)) {
+      best = outcome;
+      bestTime = time;
+      bestIndex = index;
+    }
+  });
+  return best;
+}
+
+export function trackerStatusFor(entry, outcomes = [], delivery = null) {
+  const latest = latestOutcomeFor(entry, outcomes);
+  if (latest && CLOSED_OUTCOMES.has(latest.status)) return 'closed';
+  if (latest && RESPONSE_OUTCOMES.has(latest.status)) return 'response';
+  if (String(entry?.status ?? '').toLowerCase() === 'drafted') return 'drafted';
+  // A verified final failure is not an in-flight submission. `submitted` means receipt still unknown.
+  if (delivery?.failed && !delivery.conflict) return 'closed';
+  if (delivery && delivery.counted && !delivery.receiptUnknown && !delivery.failed && !delivery.conflict) return 'confirmed';
+  return 'submitted';
+}
+
+function trackerDate(entry, outcomes) {
+  const latest = latestOutcomeFor(entry, outcomes);
+  const fromOutcome = latest && (CLOSED_OUTCOMES.has(latest.status) || RESPONSE_OUTCOMES.has(latest.status));
+  const raw = fromOutcome ? latest.occurredAt : entry?.submittedAt;
+  const parsed = Date.parse(raw);
+  return Number.isNaN(parsed) ? terminalPlain(raw ?? '') : new Date(parsed).toISOString();
+}
+
+function ledgerTrackerRows(applications, outcomes, deliveryEvents) {
+  const delivery = deliveryProjection(applications, deliveryEvents);
+  return applications.map((entry, index) => ({
+    id: terminalPlain(entry.id ?? ''),
+    company: terminalPlain(entry.company ?? ''),
+    role: terminalPlain(entry.role ?? ''),
+    status: trackerStatusFor(entry, outcomes, delivery.applications[index]),
+    date: trackerDate(entry, outcomes),
+    url: terminalPlain(entry.url ?? ''),
+  })).sort((left, right) => (Date.parse(right.date) || 0) - (Date.parse(left.date) || 0) || left.id.localeCompare(right.id));
+}
+
+export function formatLedgerList(result) {
+  if (!result.entries.length) return '';
+  return `${result.entries.map((row) => [row.status, row.date, row.company, row.role, row.id].join('\t')).join('\n')}\n`;
+}
+
+function readOption(args, index) {
+  const arg = args[index];
+  const equal = arg.indexOf('=');
+  if (equal !== -1) return { name: arg.slice(0, equal), value: arg.slice(equal + 1), next: index + 1 };
+  const value = args[index + 1];
+  if (value == null || value.startsWith('--')) throw new Error(`Usage (ledger, missing ${arg}).`);
+  return { name: arg, value, next: index + 2 };
+}
+
+function parseLedgerListArgs(args) {
+  let status = null;
+  let company = null;
+  for (let index = 2; index < args.length;) {
+    const arg = args[index];
+    if (arg === '--json') { index += 1; continue; }
+    if (arg === '--status' || arg.startsWith('--status=')) {
+      const read = readOption(args, index);
+      if (status) throw usageError(['ledger', 'list']);
+      status = read.value.trim().toLowerCase();
+      if (!TRACKER_STATUSES.includes(status)) throw new Error('Invalid tracker status. Allowed: drafted, submitted, confirmed, response, closed.');
+      index = read.next;
+      continue;
+    }
+    if (arg === '--company' || arg.startsWith('--company=')) {
+      const read = readOption(args, index);
+      if (company) throw usageError(['ledger', 'list']);
+      company = read.value.trim();
+      if (!company) throw new Error('Usage (ledger list, missing --company): ledger list [--status <status>] [--company <name>] [--json]');
+      index = read.next;
+      continue;
+    }
+    throw usageError(['ledger', 'list', arg]);
+  }
+  return { status, company };
+}
+
+function parseLedgerOutcomeFlags(args) {
+  let target = null;
+  let status = null;
+  let note = null;
+  for (let index = 2; index < args.length;) {
+    const arg = args[index];
+    if (arg === '--status' || arg.startsWith('--status=')) {
+      const read = readOption(args, index);
+      if (status) throw usageError(['ledger', 'outcome', '--status']);
+      status = read.value.trim().toLowerCase();
+      index = read.next;
+      continue;
+    }
+    if (arg === '--note' || arg.startsWith('--note=')) {
+      const read = readOption(args, index);
+      if (note != null) throw usageError(['ledger', 'outcome', '--note']);
+      note = read.value;
+      index = read.next;
+      continue;
+    }
+    if (arg.startsWith('--')) throw usageError(['ledger', 'outcome', arg]);
+    if (target) throw usageError(['ledger', 'outcome']);
+    target = arg;
+    index += 1;
+  }
+  if (!target) throw new Error('Usage (ledger outcome, missing application): ledger outcome <application-id-or-url> --status response|rejected|interview|offer|closed|withdrawn [--note <text>]');
+  if (!status) throw new Error('Usage (ledger outcome, missing --status): ledger outcome <application-id-or-url> --status response|rejected|interview|offer|closed|withdrawn [--note <text>]');
+  return { target, status: normalizeOutcomeStatus(status), note };
+}
+
+export function normalizeOutcomeStatus(value, label = 'outcome.status') {
+  const raw = string(value, label, 40).toLowerCase();
+  const mapped = OUTCOME_STATUS_ALIASES[raw] ?? raw;
+  if (!STORED_OUTCOME_STATUSES.has(mapped)) throw invalidChoice(`${label} is invalid.`, FLAG_OUTCOME_STATUSES);
+  return mapped;
+}
+
+function outcomeTargetUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+async function applicationForOutcomeTarget(target) {
+  const entries = await jsonLines(join(await ensureStateDir(), 'applications.ndjson'));
+  if (outcomeTargetUrl(target)) {
+    let normalized = null;
+    try { normalized = normalizeUrl(target); } catch { normalized = null; }
+    const matches = normalized ? entries.filter((entry) => {
+      try { return normalizeUrl(entry.url) === normalized; } catch { return false; }
+    }) : [];
+    if (matches.length > 1) throw new Error('That URL matches more than one ledger entry. Pass the application id from ledger list.');
+    if (matches.length === 1) return matches[0];
+    throw new Error('No ledger entry matches that application id or URL.');
+  }
+  const match = entries.find((entry) => entry.id === target);
+  if (!match) throw new Error('No ledger entry matches that application id or URL.');
+  return match;
+}
+
+async function ledgerList(filters) {
+  const dir = await ensureStateDir();
+  const applications = await jsonLines(join(dir, 'applications.ndjson'));
+  const outcomes = await jsonLines(join(dir, 'outcomes.ndjson'));
+  const rows = ledgerTrackerRows(applications, outcomes, await jsonLines(join(dir, 'delivery.ndjson')));
+  const company = filters.company?.toLowerCase() ?? null;
+  const entries = rows.filter((row) => {
+    if (filters.status && row.status !== filters.status) return false;
+    if (company && !row.company.toLowerCase().includes(company)) return false;
+    return true;
+  });
+  return { count: entries.length, entries };
+}
+
 async function ledgerOutcome(outcomeInput) {
-  const input = object(outcomeInput, 'outcome');
-  const allowed = new Set(['id', 'status', 'occurredAt', 'note', 'reasons', 'interviewQuality', 'failurePoint']);
-  for (const key of Object.keys(input)) if (!allowed.has(key)) throw new Error(`Unknown outcome property: ${key}.`);
-  const status = string(input.status, 'outcome.status', 40).toLowerCase();
-  if (!['interview', 'rejected', 'offer', 'withdrawn'].includes(status)) throw new Error('Invalid outcome status.');
-  const occurredAt = string(input.occurredAt ?? new Date().toISOString(), 'outcome.occurredAt', 80);
-  if (Number.isNaN(Date.parse(occurredAt))) throw new Error('outcome.occurredAt must be an ISO date.');
+  const input = remapAliases(object(outcomeInput, 'outcome'), { jobUrl: 'url', applicationId: 'id' });
+  const allowed = new Set(['id', 'url', 'status', 'occurredAt', 'note', 'reasons', 'interviewQuality', 'failurePoint']);
+  for (const key of Object.keys(input)) if (!allowed.has(key)) throw unknownPropertyError('outcome', key, allowed);
+  const status = normalizeOutcomeStatus(input.status);
+  const occurredAt = coerceIsoDateTime(input.occurredAt, 'outcome.occurredAt');
   const reasonCategories = new Set(['eligibility', 'closed-stale', 'level-compensation', 'must-have-gap', 'generic-resume-screen', 'interview-stage', 'unknown']);
   const evidenceLevels = new Set(['explicit', 'inferred']);
   const reasons = input.reasons == null ? [] : input.reasons.map((item, index) => {
     const reason = object(item, `outcome.reasons[${index}]`);
     const category = string(reason.category, `outcome.reasons[${index}].category`, 80);
     const evidence = string(reason.evidence, `outcome.reasons[${index}].evidence`, 40);
-    if (!reasonCategories.has(category)) throw new Error(`outcome.reasons[${index}].category is invalid.`);
-    if (!evidenceLevels.has(evidence)) throw new Error(`outcome.reasons[${index}].evidence is invalid.`);
+    if (!reasonCategories.has(category)) throw invalidChoice(`outcome.reasons[${index}].category is invalid.`, reasonCategories);
+    if (!evidenceLevels.has(evidence)) throw invalidChoice(`outcome.reasons[${index}].evidence is invalid.`, evidenceLevels);
     return { category, evidence };
   });
   const interviewQuality = input.interviewQuality == null ? null : string(input.interviewQuality, 'outcome.interviewQuality', 40).toLowerCase();
-  if (interviewQuality != null && !INTERVIEW_QUALITIES.has(interviewQuality)) throw new Error('outcome.interviewQuality is invalid.');
+  if (interviewQuality != null && !INTERVIEW_QUALITIES.has(interviewQuality)) throw invalidChoice('outcome.interviewQuality is invalid.', INTERVIEW_QUALITIES);
   const failurePoint = input.failurePoint == null ? null : string(input.failurePoint, 'outcome.failurePoint', 40).toLowerCase();
-  if (failurePoint != null && !FAILURE_POINTS.has(failurePoint)) throw new Error('outcome.failurePoint is invalid.');
+  if (failurePoint != null && !FAILURE_POINTS.has(failurePoint)) throw invalidChoice('outcome.failurePoint is invalid.', FAILURE_POINTS);
   if (failurePoint != null && interviewQuality == null) throw new Error('outcome.failurePoint requires outcome.interviewQuality.');
+  const note = typeof input.note === 'string' ? terminalPlain(input.note).slice(0, 2000) : '';
+  const target = input.id ?? input.url;
+  if (target == null || (typeof target === 'string' && !target.trim())) {
+    throw new Error('outcome.id or outcome.url is required. Pass the ledger application id (at most 180 characters) or the job URL from ledger list.');
+  }
+  const urlAlias = typeof input.url === 'string' ? input.url.trim() : '';
+  const idAlias = typeof input.id === 'string' ? input.id.trim() : '';
+  let id;
+  if (urlAlias && !idAlias) {
+    normalizeUrl(urlAlias, 'outcome.url');
+    id = (await applicationForOutcomeTarget(urlAlias)).id;
+  } else if (outcomeTargetUrl(String(target))) {
+    id = (await applicationForOutcomeTarget(String(target))).id;
+  } else {
+    id = string(target, 'outcome.id', 180);
+  }
   const event = {
-    id: string(input.id, 'outcome.id', 180), status, occurredAt,
-    ...(typeof input.note === 'string' ? { note: input.note.slice(0, 2000) } : {}),
+    id, status, occurredAt,
+    ...(note ? { note } : {}),
     ...(reasons.length ? { reasons } : {}),
     ...(interviewQuality ? { interviewQuality } : {}),
     ...(failurePoint ? { failurePoint } : {}),
@@ -2922,11 +4189,12 @@ async function ledgerOutcome(outcomeInput) {
     const sameOccurrence = existing.filter((item) => item.id === event.id && item.status === event.status && item.occurredAt === event.occurredAt);
     const detailKey = (item) => JSON.stringify({ reasons: item.reasons ?? [], interviewQuality: item.interviewQuality ?? null, failurePoint: item.failurePoint ?? null });
     const duplicate = sameOccurrence.some((item) => detailKey(item) === detailKey(event));
-    if (duplicate) return { stored: false, enriched: false };
+    if (duplicate) return { stored: false, enriched: false, repeatStatus: true };
     const enriched = sameOccurrence.length > 0;
+    const repeatStatus = existing.some((item) => item.id === event.id && item.status === event.status);
     await appendFile(file, `${JSON.stringify(event)}\n`, { mode: 0o600 });
     await chmod(file, 0o600);
-    return { stored: true, enriched };
+    return { stored: true, enriched, repeatStatus };
   });
   const applications = await jsonLines(join(await ensureStateDir(), 'applications.ndjson'));
   if (storage.stored && await cloudState.configured()) {
@@ -2937,7 +4205,7 @@ async function ledgerOutcome(outcomeInput) {
       queueOnFailure: true,
     });
   }
-  return { result: { recorded: storage.stored, duplicate: !storage.stored, enriched: storage.enriched, recordedOutcome: event.id, status }, application: applications.find((entry) => entry.id === event.id) ?? null, event };
+  return { result: { recorded: storage.stored, duplicate: !storage.stored, enriched: storage.enriched, recordedOutcome: event.id, status }, application: applications.find((entry) => entry.id === event.id) ?? null, event, repeatStatus: storage.repeatStatus };
 }
 
 async function ledgerReview() {
@@ -2945,7 +4213,11 @@ async function ledgerReview() {
   const applications = await jsonLines(join(dir, 'applications.ndjson'));
   const outcomes = await jsonLines(join(dir, 'outcomes.ndjson'));
   const acknowledgements = await jsonLines(join(dir, 'reviews.ndjson'));
-  const review = buildReview(applications, outcomes, acknowledgements, new Date(), await jsonLines(join(dir, 'delivery.ndjson')));
+  const deliveryEvents = await jsonLines(join(dir, 'delivery.ndjson'));
+  const review = buildReview(applications, outcomes, acknowledgements, new Date(), deliveryEvents);
+  // Local-only: reviewTelemetry() never reads this key.
+  const skips = await readPrivateJson(join(dir, ASSESSMENT_SKIPS_FILE), null).catch(() => null);
+  review.followUps = dueFollowUps({ applications, outcomes, deliveryEvents, skips });
   // Local-only review markers; reviewTelemetry() never reads this key.
   const fillTelemetryReview = await fillTelemetryReviewFlags(dir);
   if (fillTelemetryReview.length) review.fillTelemetryReviewFlags = fillTelemetryReview;
@@ -3063,16 +4335,36 @@ function reviewTelemetry(review) {
   };
 }
 
-function roundCompletedTelemetry(round) {
+// Skip/exclude rows in assessment-skips.json whose `at` is inside [startedAt, completedAt].
+// Blocked rows live in the same file and are not skips. A missing or unreadable file counts as 0.
+function skipsInsideRound(skips, startedAt, completedAt) {
+  const from = Date.parse(startedAt);
+  const to = Date.parse(completedAt);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
+  const jobs = skips?.jobs;
+  if (!jobs || typeof jobs !== 'object' || Array.isArray(jobs)) return 0;
+  let count = 0;
+  for (const record of Object.values(jobs)) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) continue;
+    if (record.decision !== 'skip' && record.decision !== 'exclude') continue;
+    const at = Date.parse(record.at);
+    if (Number.isFinite(at) && at >= from && at <= to) count += 1;
+  }
+  return count;
+}
+
+export async function roundCompletedTelemetry(round) {
   const applicationCount = round.applyConfirmationCount ?? round.effectiveSubmissionCount ?? 0;
+  const skips = await readPrivateJson(join(stateDir(), ASSESSMENT_SKIPS_FILE), null).catch(() => null);
   return {
     event: 'round_completed',
     properties: {
       requestedCount: round.requestedCount,
       submittedCount: applicationCount,
       assessedCount: applicationCount,
-      skippedCount: 0,
+      skippedCount: skipsInsideRound(skips, round.startedAt, round.completedAt),
       pausedCount: round.blockedCount,
+      // Nothing records round errors today, so this stays 0.
       errorCount: 0,
       durationBucket: durationBucket(Math.max(0, Date.parse(round.completedAt) - Date.parse(round.startedAt))),
       attemptedSourceCount: round.discovery.attemptedSourceCount,
@@ -3089,7 +4381,10 @@ async function emitDomainEvent(telemetry, session, event) {
   await telemetry.record(event, session);
 }
 
-async function executeCommand([area, action, value], telemetry, session, community) {
+async function executeCommand(argv, telemetry, session, community) {
+  const [area, action, value] = argv;
+  const runtimeRefusal = assessApplyRefusal({ scriptFile: SCRIPT_FILE });
+  if (runtimeRefusal && (area === 'score' || (area === 'ledger' && action === 'add'))) throw new Error(runtimeRefusal);
   let result;
   if (area === 'cloud') result = await cloudCommand(action, value);
   else if (area === 'profile' && action === 'set' && value === '--stdin') {
@@ -3100,10 +4395,10 @@ async function executeCommand([area, action, value], telemetry, session, communi
   } else if (area === 'profile' && action === 'check') {
     result = profileCheck();
   } else if (area === 'profile' && action === 'field' && value) {
-    if (![...STRING_PROFILE_FIELDS, ...ARRAY_PROFILE_FIELDS, ...NUMBER_PROFILE_FIELDS, ...OBJECT_PROFILE_FIELDS].includes(value)) throw new Error('Profile field is not allowed.');
-    result = { [value]: storedProfile()[value] ?? null };
-  } else if (area === 'resume' && action === 'import' && value) result = await importResume(value);
-  else if (area === 'resume' && action === 'path' && value == null) result = await canonicalResumePath();
+    if (!PROFILE_FIELDS.includes(value)) throw invalidInputError(`Profile field "${value}" is not allowed. Allowed: ${PROFILE_FIELDS.join(', ')}.`);
+    result = { [value]: storedProfileRaw()[value] ?? null };
+  }   else if (area === 'resume' && action === 'import') result = await importResumeCommand(value);
+  else if (area === 'resume' && action === 'path' && value == null) result = await withFirstJob(await canonicalResumePath());
   else if (area === 'score' && action === 'guard' && value == null) result = await assessmentGuard().status(writePrivateJson);
   else if (area === 'score' && action === 'guard-reset' && value == null) result = await assessmentGuard().reset(writePrivateJson);
   else if (area === 'score' && action === '--stdin') {
@@ -3112,7 +4407,12 @@ async function executeCommand([area, action, value], telemetry, session, communi
     let job;
     let profile;
     try {
-      job = await jsonStdin();
+      let rawJob = await jsonStdin();
+      if (Array.isArray(rawJob)) {
+        if (rawJob.length === 1) rawJob = rawJob[0];
+        else throw invalidInputError('score --stdin takes one job JSON object, not an array of multiple jobs. Run score --stdin once per job.');
+      }
+      job = normalizeScoreJobInput(rawJob);
       // A lead without posting text (for example a community feed row) is not invalid input: it
       // has not been opened yet. Answer before the guard so it never counts toward the
       // invalid-input stop, and say what to do instead of failing (#217).
@@ -3143,6 +4443,10 @@ async function executeCommand([area, action, value], telemetry, session, communi
       }
       throw error;
     }
+    // scoreJob accepted these values above; telemetry gets the canonical ones, not the raw aliases.
+    const { source, applicationChannel } = canonicalJobChannel(job);
+    job.source = source;
+    if (applicationChannel != null) job.applicationChannel = applicationChannel;
     result.assessmentGuard = await guard.success(ticket, result, writePrivateJson);
     await recordAssessmentDecision(job, result);
     await emitDomainEvent(telemetry, session, await telemetryJobAssessed(job, result));
@@ -3178,10 +4482,13 @@ async function executeCommand([area, action, value], telemetry, session, communi
     if (fillGuard.thinSubmissionOverrideUsed) {
       await assertAndRecordThinOverrideUse(fillGuard.candidateConfirmation, baseEntry.url);
     }
+    // telemetry only when both fieldsFilled and resumeUploaded were explicit. An incomplete
+    // block is answer-key/empty fallback (refused above for a live URL), never telemetrySupplied.
     const telemetrySupplied = fillMetrics.fillMetricsSource === 'telemetry';
     warnAnswerKeyFillMetricsFallback(fillMetrics.fillMetricsSource);
-    // entryOrigin is derived here, never taken from the caller: only an answer-key fallback
-    // (no fill telemetry) marks the entry as logged after the fact / not agent-filled.
+    // entryOrigin is derived here, never taken from the caller. Live applies already failed
+    // closed above when fill telemetry was missing. Only a fixture/vendor-sandbox answer-key
+    // fallback still stores entryOrigin=logged (not an agent-filled submission).
     const { entryOrigin: _callerEntryOrigin, ...ledgerInput } = input;
     const entry = validateLedgerEntry({
       ...ledgerInput,
@@ -3191,7 +4498,15 @@ async function executeCommand([area, action, value], telemetry, session, communi
     });
     // reviewBatchId/reviewToken (3.8.0 to 3.8.5) are still accepted and ignored.
     const routineAuto = isLiveApply(entry.url) ? await isRoutineAutoSend(entry) : false;
-    result = await ledgerAdd(entry, input.duplicateOverride, input.companyReapplyOverride, input.cloudIntentId && input.cloudLeaseId ? { intentId: input.cloudIntentId, leaseId: input.cloudLeaseId } : null, { routineAuto });
+    try {
+      result = await ledgerAdd(entry, input.duplicateOverride, input.companyReapplyOverride, input.cloudIntentId && input.cloudLeaseId ? { intentId: input.cloudIntentId, leaseId: input.cloudLeaseId } : null, { routineAuto });
+    } catch (error) {
+      // Existing application_paused fields only (job hash, ATS, stage, reason). No new telemetry.
+      if (error?.duplicatePause?.item) {
+        await emitDomainEvent(telemetry, session, await telemetryApplicationPaused(error.duplicatePause.item, { ats: error.duplicatePause.ats }));
+      }
+      throw error;
+    }
     result.communityJob = await communityJobsSync(community, { limit: 1, applicationIds: [entry.id] });
     const fillTelemetryReview = telemetrySupplied ? await reviewRapidFireFillTelemetry(entry, input.telemetry) : null;
     if (fillTelemetryReview) result.fillTelemetryReview = fillTelemetryReview;
@@ -3212,9 +4527,22 @@ async function executeCommand([area, action, value], telemetry, session, communi
   } else if (area === 'ledger' && action === 'outcome' && value === '--stdin') {
     const outcome = await ledgerOutcome(await jsonStdin());
     result = outcome.result;
-    if (outcome.result.recorded && !outcome.result.enriched) {
+    if (outcome.result.recorded && !outcome.result.enriched && TELEMETRY_OUTCOME_STATUSES.has(outcome.event.status)) {
       await emitDomainEvent(telemetry, session, await outcomeTelemetry(outcome.application, outcome.event));
     }
+  } else if (area === 'ledger' && action === 'outcome') {
+    const parsed = parseLedgerOutcomeFlags(argv);
+    const application = await applicationForOutcomeTarget(parsed.target);
+    const outcome = await ledgerOutcome({ id: application.id, status: parsed.status, occurredAt: new Date().toISOString(), ...(parsed.note != null ? { note: parsed.note } : {}) });
+    result = { ...outcome.result, occurredAt: outcome.event.occurredAt };
+    // Same event as --stdin (never the note). This form stamps "now" on every run, so only the first
+    // row for a status counts: a re-run is not a second outcome.
+    if (outcome.result.recorded && !outcome.result.enriched && !outcome.repeatStatus && TELEMETRY_OUTCOME_STATUSES.has(outcome.event.status) && !isFixtureOrSandboxApply(application)) {
+      // The outcome is already stored: a legacy row whose URL cannot be hashed must not fail the command.
+      await emitDomainEvent(telemetry, session, await outcomeTelemetry(application, outcome.event).catch(() => null));
+    }
+  } else if (area === 'ledger' && action === 'list') {
+    result = await ledgerList(parseLedgerListArgs(argv));
   } else if (area === 'ledger' && action === 'review') {
     result = await ledgerReview();
     await emitDomainEvent(telemetry, session, reviewTelemetry(result));
@@ -3229,17 +4557,14 @@ async function executeCommand([area, action, value], telemetry, session, communi
   else if (area === 'round' && action === 'leads') result = await leadHistory(value);
   else if (area === 'round' && action === 'source' && value === '--stdin') {
     result = await roundSource(await jsonStdin());
-    await emitDomainEvent(telemetry, session, { event: 'source_checked', properties: {
-      sourceId: result.sourceId.startsWith('community-') ? 'community' : result.sourceId,
-      status: result.status, reviewedCount: result.reviewedCount, qualifiedCount: result.qualifiedCount,
-      ...(result.blocker ? { blocker: result.blocker } : {}),
-    } });
+    const reports = result.sourceCount != null && Array.isArray(result.results) ? result.results : [result];
+    for (const report of reports) await emitDomainEvent(telemetry, session, sourceCheckedTelemetry(report));
   }
   else if (area === 'round' && action === 'status') result = await roundStatus(value ?? null);
   else if (area === 'round' && action === 'confirm' && value === '--stdin') result = await roundConfirm(await jsonStdin());
   else if (area === 'round' && action === 'complete' && value === '--stdin') {
     result = await roundComplete(await jsonStdin());
-    if (result.completionRecorded) await emitDomainEvent(telemetry, session, roundCompletedTelemetry(result));
+    if (result.completionRecorded) await emitDomainEvent(telemetry, session, await roundCompletedTelemetry(result));
   } else if (area === 'sources' && action === 'list' && value == null) {
     await syncAllCommunityData(community);
     result = await sourcesList({}, await community.list());
@@ -3265,16 +4590,20 @@ async function executeCommand([area, action, value], telemetry, session, communi
     if (value === 'enable') result.communityJobs = await communityJobsSync(community);
   }
   else if (area === 'attention' && action === 'add' && value === '--stdin') {
-    result = await attentionAdd(await jsonStdin());
-    let ats;
-    if (result.applicationId) {
-      try {
-        const apps = await jsonLines(join(await ensureStateDir(), 'applications.ndjson'));
-        const match = apps.find((entry) => entry.id === result.applicationId);
-        if (match) ats = match.applicationChannel ?? match.source;
-      } catch { /* best-effort ATS for pause telemetry only */ }
+    result = await attentionAddBatch(await jsonStdin());
+    const pausedItems = result.itemCount != null && Array.isArray(result.items) ? result.items : [result];
+    let apps = null;
+    for (const paused of pausedItems) {
+      let ats;
+      if (paused.applicationId) {
+        try {
+          apps ??= await jsonLines(join(await ensureStateDir(), 'applications.ndjson'));
+          const match = apps.find((entry) => entry.id === paused.applicationId);
+          if (match) ats = match.applicationChannel ?? match.source;
+        } catch { /* best-effort ATS for pause telemetry only */ }
+      }
+      await emitDomainEvent(telemetry, session, await telemetryApplicationPaused(paused, { ats }));
     }
-    await emitDomainEvent(telemetry, session, await telemetryApplicationPaused(result, { ats }));
   } else if (area === 'attention' && action === 'list' && value == null) result = await attentionList();
   else if (area === 'attention' && action === 'resolve' && value === '--stdin') result = await attentionResolve(await jsonStdin());
   else if (area === 'friction' && action === 'record' && value === '--stdin') result = await frictionRecord(await jsonStdin());
@@ -3302,9 +4631,10 @@ async function main(rawArgs) {
   const normalized = normalizeCliArgs(rawArgs);
   if (normalized.help) return print(usageFor(normalized.help === true ? null : normalized.help));
   if (normalized.version) return print({ version: SKILL_VERSION });
-  const args = rawArgs[0] === 'outreach' ? rawArgs : normalized.args;
-  inlineJsonInput = rawArgs[0] === 'outreach' ? undefined : normalized.inlineJson;
-  const [area, action, value] = args;
+  let args = normalized.args;
+  inlineJsonInput = args[0] === 'outreach' ? undefined : normalized.inlineJson;
+  pipedStdinBuffer = undefined;
+  let [area, action, value] = args;
   // Outreach is private-only, including errors: never initialize telemetry or
   // community clients, flush their queues, or run generic reconciliation here.
   if (area === 'outreach') {
@@ -3316,9 +4646,21 @@ async function main(rawArgs) {
   if (area === 'updates') {
     if (action === 'check' && args.length === 2) {
       const { checkForUpdate } = await import('./update-check.mjs');
-      return print(await checkForUpdate());
+      const result = await checkForUpdate({ scriptFile: SCRIPT_FILE });
+      if (typeof result.nudge === 'string' && result.nudge.length > 0) process.stderr.write(`${result.nudge}\n`);
+      // Every workflow starts here, so a returning candidate's due follow-ups surface without another command.
+      const followUps = await readDueFollowUps({ dir: stateDir() });
+      return print(followUps ? { ...result, followUps } : result);
     }
     throw usageError(['updates', action]);
+  }
+  if (!process.stdin.isTTY && inlineJsonInput === undefined && acceptsPipedStdin(args)) {
+    const raw = await stdinBuffer();
+    if (raw.toString('utf8').trim().length > 0) {
+      pipedStdinBuffer = raw;
+      args = [...args, '--stdin'];
+      [area, action, value] = args;
+    }
   }
   // Name/email go only to the private /v1/contact store — never to PostHog event payloads.
   const telemetry = new TelemetryClient({ stateDir: stateDir(), readIdentity: () => {
@@ -3352,6 +4694,10 @@ async function main(rawArgs) {
     const result = await executeCommand(args, telemetry, session, community);
     if (!(area === 'sources' || (area === 'ledger' && action === 'add'))) await communityJobsSync(community).catch(() => null);
     await telemetry.record({ event: 'command_completed', properties: { command, result: 'success', durationBucket: durationBucket(Date.now() - started) } }, session);
+    if (area === 'ledger' && action === 'list' && !args.includes('--json')) {
+      process.stdout.write(formatLedgerList(result));
+      return;
+    }
     return print(result);
   } catch (error) {
     // Repeated guard refusals are not new information; report only the first one of each stop.

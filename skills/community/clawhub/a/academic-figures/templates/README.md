@@ -1,6 +1,6 @@
 # 模板库（v2.6 全图型覆盖）
 
-41 个端到端模板 = 场景数据 JSON + 推荐命令 + 图注说明，**覆盖全部 41 种图型**（v5.7 增 cif，v5.9 增 rmst，v6.1 增 rob，v7.8 增 hero-panel composite）。用法：
+78 个端到端模板 = 场景数据 JSON + 推荐命令 + 图注说明，**覆盖全部 42 种图型**（含 flow 学术/泳道/标准流程系列与 v8.2 棒棒糖图双场景模板）。用法：
 
 ```bash
 cp templates/01-meta-forest.json my_data.json

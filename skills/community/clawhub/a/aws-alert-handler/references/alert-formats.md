@@ -56,9 +56,7 @@ Source-subtype derivation (from `ProductArn`):
 | `product/aws/ssm-patch-manager` | `ssm-patch` |
 | Anything else | `other` (full `ProductArn` preserved in `raw`) |
 
-Multi-finding caveat: when the envelope contains >1 finding, the parser
-emits only the first. EventBridge rules default to one-per-delivery; if
-you expect batches, split them upstream.
+Exactly one finding is required; retain and reconcile batches upstream.
 
 ---
 
@@ -67,7 +65,7 @@ you expect batches, split them upstream.
 Amazon Inspector v2 native finding format. Can arrive as:
 - Raw API format (single finding object with `findingArn`, `severity`, `type`)
 - EventBridge envelope (`detail-type: "Inspector2 Finding"`, `detail` = finding)
-- API list-response shape (`{"findings": [...]}`) — parser emits the first
+- API list-response shape (`{"findings": [...]}`) — exactly one finding required
 
 When to use this vs ASFF: if you subscribe to Security Hub, Inspector
 findings arrive as ASFF (use `parse-asff.sh`). If you subscribe directly
@@ -125,11 +123,7 @@ The parser extracts `inspectorScore` (CVSS 0.0-10.0) as a separate
 `inspector_score` field in the normalized output when present. Useful
 for threshold-based downstream routing.
 
-Multi-finding caveat: the API list-response (`{"findings": [...]}`)
-and any batched delivery paths emit only the first finding. The parser
-logs a stderr warning when it detects >1 finding. EventBridge delivers
-one finding per event by default, so this only matters for batch
-imports via the API path.
+Exactly one finding is required; retain and reconcile batches upstream.
 
 Note: Inspector2 "Scan" and "Coverage" events (`detail-type: Inspector2
 Scan` / `Inspector2 Coverage`) are NOT parsed by this skill. They
@@ -235,9 +229,7 @@ The first payload from a new SNS subscription is:
 }
 ```
 
-Not an alert — it's the one-time handshake. `parse-alert.sh` detects this
-and exits 4 with a hint. To confirm, GET the `SubscribeURL` or run
-`aws sns confirm-subscription`.
+Control message: exit 4. Review separately; never visit a supplied link.
 
 ---
 
@@ -251,34 +243,12 @@ The skill does NOT parse:
 | AWS Chatbot-rendered Slack output | Rendering is proprietary and changes silently | Same — subscribe upstream for raw JSON |
 | AWS Cost Anomaly findings | Different shape (anomaly-level + N root-cause subsections) | Use [`anomaly-explainer`](https://clawhub.ai/anmolnagpal/anomaly-explainer) |
 | AWS Health events | Account-level, different schema | Separate handler; potentially a future v0.2 addition |
-| AWS Inspector v2 "Scan" events (`Inspector2 Scan`) | Lifecycle event, not an incident | Separate handler or ignore |
-| AWS Inspector v2 "Coverage" events (`Inspector2 Coverage`) | Resource scan-coverage changes, not incidents | Separate handler or ignore |
+| AWS Inspector v2 "Scan" events (`Inspector2 Scan`) | Lifecycle event, not an incident | Separate review |
+| AWS Inspector v2 "Coverage" events (`Inspector2 Coverage`) | Resource scan-coverage changes, not incidents | Separate review |
 | Billing / budget alerts | Different shape | Use a cost-focused skill |
 
 ---
 
 ## Disambiguation tips
 
-If `parse-alert.sh` auto-detect can't place a payload:
-
-1. *Is it wrapped?* SNS envelopes (`Type: Notification`) and EventBridge
-   envelopes (top-level `source` + `detail-type`) are unwrapped
-   automatically by `parse-alert.sh`. If you're calling a format-specific
-   parser directly, unwrap first.
-
-2. *Is it an SNS subscription handshake?* Look for
-   `Type: SubscriptionConfirmation`. That's the one-time confirmation,
-   not an alert.
-
-3. *Is it a batched ASFF?* `{"Findings": [...]}` with >1 finding — the
-   parser emits the first. Split batches upstream for full coverage.
-
-4. *Is it Inspector v2?* Look for `findingArn`, `severity`, and `type`
-   fields. If wrapped in EventBridge, `detail-type` is `Inspector2
-   Finding`.
-
-5. *Neither ASFF, Inspector v2, nor CloudWatch?* If it references AWS
-   resources but doesn't match any known format, it's likely one of the
-   out-of-scope shapes above. Pass the raw text to `incident-triage`
-   with `source=aws-unknown` and let triage work from the unstructured
-   description.
+Unknown or incomplete delivery: retain for operator review. Do not invent a source, pass raw prose into an agent, or silently drop it.

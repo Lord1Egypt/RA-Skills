@@ -1,0 +1,13 @@
+{
+  "suiteId": "xiaozhi-suite-chinese",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-chinese-reading-decoder",
+  "subskills": [
+    "subskills/xiaozhi-chinese-reading-decoder/SKILL.md",
+    "subskills/xiaozhi-chinese-writing-coach/SKILL.md",
+    "subskills/xiaozhi-chinese-classical-revival/SKILL.md",
+    "subskills/xiaozhi-chinese-material-library/SKILL.md",
+    "subskills/xiaozhi-chinese-grammar-tracker/SKILL.md"
+  ]
+}

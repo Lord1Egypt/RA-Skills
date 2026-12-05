@@ -1,6 +1,6 @@
 # Secrets: `metacomputer secrets`
 
-The user keeps passwords, one-time-code seeds, saved browser logins, API keys and payment cards in a vault on the Mac. You use them in the VM without the values passing through the conversation. Background: SECURITY.md, "Secrets and logins", in the project folder (`metacomputer where`).
+The user keeps passwords, one-time-code seeds, saved browser logins, API keys and payment cards in a vault on the Mac. You use them in the VM without the values passing through the conversation. The fills and tokens below are an Ubuntu computer's: they aren't on macOS computers yet (they refuse there, saying so), so a sign-in on a macOS computer is the user's (`metacomputer handoff --why login`). Background: SECURITY.md, "Secrets and logins", in the project folder (`metacomputer where`).
 
 ## Who runs what
 
@@ -9,7 +9,9 @@ The user keeps passwords, one-time-code seeds, saved browser logins, API keys an
   - Never run them, never try, and never ask for the passphrase, a password, a code or a key in chat. Give the user the exact command to run in their own terminal (not a `!` command here: its output lands in this conversation).
   - If the user offers a value in chat, ask them to keep it out and store it themselves: `metacomputer secrets set NAME --kind password --origin https://site --username U` (`--kind totp` for a 2FA seed, `--kind api --api-host api.example.com` for an API key).
 - **Only the user, from any terminal:** `approve ID`, `rule add` (including `rule add code|relay`), `give ID` and `presence on|off|auto`. They show macOS's Touch ID / password dialog (or ask for the passphrase, or read the code they type): never run them yourself, even though you could make the dialog appear. Tell the user the command.
-- **You:** `list`, `merchant-rules`, `pay` (a purchase: the user approves it), `ap2 key|sign`, `wba status|directory|sign`, `metacomputer shop status|login|complete|card`, `fill`, `login`, `session save|load`, `token`, `token renew`, `tokens`, `revoke`, `requests`, `deny ID` (to withdraw a request of yours), `rule list`, `status`, `audit`, `audit-sink list|test`, `settle`, and for one-time codes `ask`, `code` (only with a value a script produces, never one you typed), `relay` and `fill --request`. `lock` only if the user asks you to lock the vault. And `metacomputer claude` (below), which asks for its own token.
+- **Only the user, in their own terminal (keys a site makes):** `rule add capture`, `dest add|remove`, `capture-policy` and `capture rollback`. Never run them; give the user the exact lines ([Keys a site makes](#keys-a-site-makes-capture)).
+- **Only the user, in their own terminal (keys made on the Mac):** `mint setup`, `mint revoke`, `mint resolve`, `mint remove`, `rule add mint` and `rule remove` of a mint rule. Never run them; give the user the exact lines ([Keys made on the Mac](#keys-made-on-the-mac-mint)).
+- **You:** `list`, `merchant-rules`, `pay` (a purchase: the user approves it), `ap2 key|sign`, `wba status|directory|sign`, `metacomputer shop status|login|complete|card`, `fill`, `login`, `session save|load`, `token`, `token renew`, `tokens`, `revoke`, `requests`, `deny ID` (to withdraw a request of yours), `rule list`, `status`, `audit`, `audit-sink list|test`, `settle`, and for one-time codes `ask`, `code` (only with a value a script produces, never one you typed), `relay` and `fill --request`; for keys a site makes `capture` (and `capture --rules`, `--status`, `--begin`, `--end`) and `dest list`; for keys made on the Mac `mint`, `mint retry`, `mint --rules` and `mint --kinds`. `lock` only if the user asks you to lock the vault. And `metacomputer claude` (below), which asks for its own token.
 
 ## First: what's stored
 
@@ -113,6 +115,183 @@ When the user asks for Claude inside the VM ("Claude inside the metacomputer", "
 6. **When done:** `metacomputer claude stop --revoke` ends the session and its token. While the inner Claude works, the computer counts as in use by your session (`metacomputer who` shows it), so other sessions are refused: stop it when you're finished. If `stop` exits non-zero, something was left undone (the VM unreachable, the revocation unconfirmed): run it again. The hub's guards apply to what you send it, not to what it does in the VM with its own tools.
 7. **Answers:** exit 3 the vault is locked (ask the user to unlock); 125 refused (another session, `VM_SHELL`/bounded mode, the vault's answer, a secret Claude Code can't use: pass the reason on); 6 the session isn't running or Claude Code ended (its last screen comes with it); 124 `--wait` timed out (it's still working: `claude wait`); 255 couldn't run (the VM is off, an install failed).
 
+## Keys a site makes (capture)
+
+**When it applies:** you're setting up an integration in the VM, and a site's console creates a credential for the user: an API key, an access key and its secret, a token, a signing or webhook secret, an OAuth client secret, a connection string. It must reach the user's stores (their key store, the vault, a deploy platform's secrets) without anyone seeing it: not you, not your transcript, not a recording or a log. Background: SECURITY.md, "Keys a site makes (capture)".
+
+**How it works.** The hub hides every credential it finds in what you read from the computer (a window's accessibility tree, a page read, a browser state, a script's result, the clipboard) and shows you a handle instead:
+
+`⟦secret h7kq2mf: 40 chars, looks like an access key ID, https://console.example.com⟧`
+
+The value stays in the hub's memory for about 5 minutes after it was last read, bound to the computer, the window and the page's site. `metacomputer secrets capture` hands it to the vault, which stores it only where the user's own **capture rules** allow: the page's site, the name (`NS/NAME`, like `myapp/API_KEY`), the destinations the user defined, and whether an existing value may be replaced. Inside a rule nothing asks. From the read that showed a key until a whole read of that window (no `query`) shows none, screenshots of that window (and of the whole desktop) are withheld or refused, `run_script` doesn't run, the driver's recording is stopped and kept out of what metacomputer copies to the Mac, `metacomputer get` and `task finish` refuse, and the desktop recording is blanked for that time.
+
+**What it guards against, and what it doesn't.** Masking keeps a key out of your reads by accident. It can't stop a page, or anything in the VM, from sending the key somewhere itself, nor from spelling it in some other way: for that, start a network allowlist before you create the key, with only the sites the task needs (`metacomputer net allow console.example.com --for 1h`, [the network allowlist](SKILL.md)).
+
+**Not yet run on a live computer.** Capture has run only against the hub with a stand-in driver, never with a real browser on a real site's console. When a step doesn't go as this section says, stop and tell the user what happened; never work around it.
+
+### The flow, in order
+
+1. **Check the rules and destinations:** `metacomputer secrets capture --rules` (read-only; `--json` too). It lists each capture rule (its site, its name patterns, its destinations in order, new names only or `--rotate`), each destination's name, and what was captured (names and fingerprints, never values). Exit 3: the vault is locked: ask the user to run `metacomputer secrets unlock` in their own terminal.
+2. **No rule covers this site and name?** Stop and give the user the exact lines to run in their own terminal (below), then wait for them to say it's done; or fall back to the old way (the user stores the key themselves, [Never](#never)).
+3. **Shield the window first** (recommended): `metacomputer secrets capture --begin --window-id W --site https://console.example.com`. Until `--end` (or the page navigates away, or 10 minutes pass: `--for 30m` at most), reads of that window mask every long random string, screenshots of it are withheld and recordings pause. It refuses when the window shows another site. It also clears the VM's clipboard, so a copy button's key can be captured from it (below).
+4. **Click Create by element:** `run_steps` with a role and name target (no screenshot is coming, so no pixel clicks).
+5. **Read the page without a screenshot:** `get_window_state` with `include_screenshot: false` (a `query` for the key's label helps). The key shows as a handle. Note its id (`h7kq2mf`) and its length.
+6. **Capture it:** `metacomputer secrets capture h7kq2mf --as myapp/API_KEY --window-id W` (add `--to DEST` for one of the rule's destinations; without it, the rule's destinations, the first one first). Several keys: one capture each (an access key ID and its secret: two names).
+7. **Check the result:** exit 0 and a line with the name, the length (the handle's), a fingerprint, what it looked like, the site and the destinations it went to. That is the whole check: never read the value back, anywhere.
+8. **Click Done** (by element), then `metacomputer secrets capture --end` if you shielded the window, and read the window once more, whole (no `query`): screenshots of it come back once that read shows no key.
+
+Then write code that reads the key from its environment (the user's app gets it from the store it went to), never from a file you wrote.
+
+### When no handle appears
+
+Detection is a heuristic: a key in a format the hub doesn't know, shown away from any label, on a site no rule names, can show as plain text. **Don't copy it, say it or work with it**: start the shield (`--begin`, step 3: inside it every long random string is a handle), read again, and capture the handle. If there is still none, capture it from where it is, with the shield on:
+- **a field:** `metacomputer secrets capture --from field --role ROLE --name "Secret access key" --window-id W --as myapp/API_SECRET` (the field's role and accessible name from a read; exactly one field must match). The hub reads the value itself and never returns it.
+- **the clipboard:** only inside a `--begin` shield on that window (which cleared the clipboard as it started): click the site's copy button (by element), then `metacomputer secrets capture --from clipboard --window-id W --as myapp/API_KEY`. The VM's clipboard is cleared afterwards. Outside a shield it's refused: what's on the clipboard could have come from anywhere.
+- **the selection:** select the key, then `metacomputer secrets capture --from selection --window-id W --as myapp/API_KEY` (the hub clears the clipboard, sends the computer's own copy keys to that window, Ctrl+C or on macOS Cmd+C, and takes only what arrived: nothing new is a refusal; then it clears the clipboard again).
+
+A value a `--from` capture took is masked in every later read from then on (no detector would find it), and its window's screenshots are withheld like a handle's.
+
+The page's site for these is the window's (its address bar), as for a handle.
+
+### Answers
+
+| Exit | Means | Do |
+| --- | --- | --- |
+| 0 | stored | report the name, length and fingerprint; carry on |
+| 2 | refused; the reason says why (or a usage error, which says "usage") | a rule's limit (another site, a name outside its patterns, a destination it doesn't name, an unknown destination, the name already exists and the rule doesn't say `--rotate`): tell the user the reason and, if they want it allowed, the line to run. An expired handle ("no live handle"): read the page again for a fresh one and capture that. A handle from another window or computer: capture it from the window it was read in. The user has the computer, or another session uses it: wait, as for any acting call |
+| 3 | the vault is locked | ask the user to run `metacomputer secrets unlock` in their own terminal |
+| 4 | error (the hub or the vault couldn't be reached, a destination failed) | say what it says; a destination after the first that failed is listed by name: the key is in the ones that took it, and the same capture again (the same handle, the same name) sends it only to the ones that didn't |
+
+A refused capture is the user's decision: never retry it another way (another name or destination to fit a rule, a screenshot, the clipboard, `metacomputer sh`, typing the key somewhere).
+
+### No rule yet: what the user runs
+
+Give the user these lines, filled in for their case, to run in their own terminal (each asks for the vault passphrase, or Touch ID for the rule). Destinations are theirs: suggest the shape, never a program of your choosing.
+
+```
+metacomputer secrets dest add keys --run /absolute/path/to/their-key-store-tool --arg set --arg '{name}' --stdin line --check-arg has --check-arg '{name}'
+metacomputer secrets rule add capture --site https://console.example.com --names 'myapp/API_*' --to keys
+```
+
+- `{name}` is the capture's `NS/NAME` (`{ns}` and `{var}` its two parts); the value always arrives on the program's standard input, never in its arguments. `--stdin env` sends `VAR=value` (for a deploy platform's "secrets import"; a value with a line break, or a name that isn't a variable's, is refused for it and for `--stdin line`), `--check-arg ...` lets the program say whether a name already exists (exit 0 yes, 1 no).
+- A rule for new names only needs every command destination it names to have `--check-arg`, so it can tell; for one that can't, the user adds `--allow-unchecked` to the rule if overwriting there is acceptable to them.
+- `--to keys --to deploy` fans out, the first one first: nothing goes on to the next when the first fails.
+- `--rotate` lets a capture replace a stored value (the previous one, when it too came through a capture, is kept: `metacomputer secrets capture rollback NS/NAME` puts it back). Without it, an existing name refuses.
+- Or, instead of a rule: `metacomputer secrets capture-policy --outside-rules ask` makes a capture no rule covers ask the user once (at their vault terminal, Touch ID or `approve ID`); tell them it's waiting.
+
+### Capture, then fill (from one console to another)
+
+To move a key from one SaaS console into another's form, capture it into the vault, then fill it: the key never leaves the vault. The user defines the vault destination once, with the sites it may be filled into:
+
+```
+metacomputer secrets dest add vault-fill --vault --kind text --origin https://other-console.example.com
+metacomputer secrets rule add capture --site https://console.example.com --names 'myapp/*' --to vault-fill
+```
+
+Then capture as usual (`--as myapp/WEBHOOK_SECRET`; the vault stores it as `myapp.WEBHOOK_SECRET`), open the other console, focus its field by element and `metacomputer secrets fill myapp.WEBHOOK_SECRET --field text` ([Signing in to a site (fill)](#signing-in-to-a-site-fill): page mode, or `--human`). A destination with `--vault --kind api --api-host api.example.com` stores an API key instead, for `metacomputer secrets token myapp.API_KEY` from the VM ([tokens](#using-an-api-key-from-the-vm-tokens)).
+
+### What never to do
+
+- Take a screenshot (`get_window_state` with a screenshot, `zoom`, `get_desktop_state`, `metacomputer shot`, a step of `run_steps`), run a script or start a recording while a window shows a key: the hub withholds or refuses them, and `metacomputer get`, `task finish` and `recordings --sync` refuse or leave out what was made then; don't look for another way.
+- Try to reveal a handle's value: no "show" buttons after the capture, no reading the field or the clipboard yourself, no developer tools, no `metacomputer sh` or `get` of a file holding it.
+- Define a destination, pass a program or arguments, or change a rule: only the user does, in their own terminal.
+- Retry a refused capture another way, or capture a key into a name the user didn't mean for it.
+
+### Example
+
+The user: "Create an API key for myapp on console.example.com and store it." `capture --rules` shows a rule for `https://console.example.com`, names `myapp/API_*`, to `keys` then `deploy`, new names only.
+
+```
+metacomputer secrets capture --begin --window-id 41943043 --site https://console.example.com
+(run_steps: click the button "Create API key" by element; get_window_state include_screenshot:false query:"key")
+  text "Your new key" value="⟦secret h7kq2mf: 40 chars, looks like a labelled secret, https://console.example.com⟧"
+metacomputer secrets capture h7kq2mf --as myapp/API_KEY --window-id 41943043
+  stored myapp/API_KEY: 40 chars, fingerprint 9c1e0f3a27b4d8e6, looks like a labelled secret, from https://console.example.com, in keys, deploy, under rule 4f2a9c1e.
+(run_steps: click "Done"); metacomputer secrets capture --end
+```
+
+Tell the user: the key is stored as `myapp/API_KEY` (40 characters, fingerprint `9c1e0f3a27b4d8e6`) in keys and deploy.
+
+## Keys made on the Mac (mint)
+
+**When it applies:** an integration needs a new credential from a vendor that has an API for making keys, and this
+install has an adapter for it (`metacomputer secrets mint --kinds`: today an AWS IAM user's access key, a Cloudflare
+API token from a template the user wrote, a Fly.io deploy token for one app). The vault makes the key on the Mac and
+sends it straight to the user's stores: no browser, no VM, no handle, and the value never reaches you. Background:
+SECURITY.md, "Keys made on the Mac (mint)"; the user's setup: docs/mint.md.
+
+**Not yet run against the real vendors:** the adapters have run only against stand-ins of the vendors' APIs. When a
+mint fails in a way this section doesn't cover, tell the user what it said; never make the key another way.
+
+**Mint or capture?** Mint when the vendor's kind is listed and a mint rule covers what you need (`--rules` says).
+Otherwise capture: create the key in the vendor's console in the VM ([Keys a site makes](#keys-a-site-makes-capture)).
+Never both for one key.
+
+### The flow
+
+1. **Check what's set up:** `metacomputer secrets mint --rules` (read-only; `--json` too). It lists the kinds set up
+   (what each makes and what `--for` names), each mint rule (its kind, targets, names, destinations, new names only or
+   `--rotate`, the keys' lifetime), and every key minted (names, the vendor's key id, fingerprint, where it went, its
+   expiry or rotate-by date). Exit 3: the vault is locked: ask the user to run `metacomputer secrets unlock` in their
+   own terminal.
+2. **No kind set up, or no rule covers it?** Stop and give the user the lines to run (below), then wait for them to
+   say it's done.
+3. **Mint it:** `metacomputer secrets mint KIND --for TARGET --as NS/NAME` (an AWS access key also needs its ID's name:
+   `--id-as NS/NAME`; `--to DEST` for one of the rule's destinations, else all of them, the first one first).
+   - `aws-access-key --for ci-deploy --as myapp/AWS_SECRET_ACCESS_KEY --id-as myapp/AWS_ACCESS_KEY_ID`
+   - `cloudflare-token --for dns --as myapp/CLOUDFLARE_API_TOKEN` (`dns`: a template the user wrote)
+   - `fly-deploy-token --for my-app --as myapp/FLY_API_TOKEN`
+4. **Check the result:** exit 0 and a line with the name, the kind and target, the vendor's key id, the length, a
+   fingerprint, the expiry (or rotate-by date) and the destinations. That's the whole check: never read the value back.
+5. Write code that reads the key from its environment (the user's app gets it from the store it went to).
+
+**Replacing one** (a rotation): the same command with `--rotate`, under a rule that says `--rotate`, with the same
+`--for` and `--id-as` as before and no `--to` (a rotation reaches every destination the old key went to). The new key
+goes to every destination first; the old one is deleted at the vendor only then. Never `mint revoke` (the user's), and
+never a new name to get around new-names-only.
+
+### Answers
+
+| Exit | Means | Do |
+| --- | --- | --- |
+| 0 | made and stored everywhere | report the name, key id and fingerprint. A `note` about the old key ("still active at the vendor") means its delete failed: run `metacomputer secrets mint retry NS/NAME` once, and tell the user if it still fails |
+| 2 | refused; the reason says why (or a usage error) | a rule's limit (a kind not set up, a target, name or destination outside the rule, a name that exists without `--rotate`, a template the user didn't write, a rotation that changes the target, `--id-as` or destinations): tell the user the reason and, if they want it allowed, the lines to run. "isn't finished": `mint retry NS/NAME` first. "mint resolve": a mint got no usable answer, so the vendor may hold a key: tell the user (below). A retry "only the owner can finish": the rule is gone; tell the user to run `metacomputer secrets mint retry NS/NAME` in their own terminal |
+| 3 | the vault is locked | ask the user to run `metacomputer secrets unlock` in their own terminal |
+| 4 | the vendor refused, or not every destination took it | read the reason. "the rest didn't take it": the key works and is in the destinations listed; run `metacomputer secrets mint retry NS/NAME` once the failing one is fixed (it sends the same key, and then deletes a rotation's old key). "deleted at the vendor again": nothing was stored and nothing is left. "no usable answer": the vendor may have made a key; tell the user to look there (what for, and when: `mint --rules`), delete any such key, then run `metacomputer secrets mint resolve NS/NAME` in their own terminal |
+
+A refusal is the user's decision: never retry it another way (another name, target or destination to fit a rule, the
+vendor's console in the VM, the vendor's CLI with a key of the user's).
+
+### No kind or rule yet: what the user runs
+
+Give the user these, filled in for their case, to run in their own terminal (docs/mint.md has each vendor's
+least-privilege admin credential and its steps):
+
+```
+metacomputer secrets mint setup aws-access-key        # asks for the passphrase, then the admin credential, typed hidden
+metacomputer secrets rule add mint --kind aws-access-key --targets 'ci-*' --names 'myapp/AWS_*' --to keys
+```
+
+- A destination is theirs too (`metacomputer secrets dest add ...`, as for capture); suggest the shape, never a program.
+- `--rotate` on the rule lets you replace a key you minted; `--lifetime 30d` makes keys shorter-lived (90 days unless
+  said; AWS keys don't expire, so it's their rotate-by date); `--project DIR` limits it to sessions working there.
+- Instead of a rule, `metacomputer secrets capture-policy --outside-rules ask` makes a mint no rule covers ask them
+  once (never a rotation); tell them it's waiting at their unlock terminal.
+
+### What never to do
+
+- Ask for, type or handle the admin credential, or any key: only the user types them, into `mint setup`'s hidden prompts.
+- Run `mint setup`, `mint revoke`, `mint remove`, `rule add mint` or `dest add`: they're the user's, at their own terminal.
+- Pass permissions, scopes or a template's contents: a kind's keys do what its adapter and the user's template say.
+- Make a key with the vendor's own CLI or console because a mint was refused.
+
+### Fewer long-lived keys
+
+When you design an integration, prefer credentials that expire on their own where the vendor offers them, and say so to
+the user: cloud SSO or IAM Roles Anywhere instead of an access key, a GitHub App instead of a personal token, OIDC from
+CI (GitHub Actions to the cloud, Fly.io's OIDC) instead of a stored key. To move a secret one console makes into
+another, capture it into the vault and fill it there ([Capture, then fill](#capture-then-fill-from-one-console-to-another)).
+
 ## Paying for things
 
 The user's cards are in the vault (`kind: card` in `secrets list`, with a label and how it pays: `pay: ask` asks the user
@@ -171,3 +350,4 @@ Rules:
 - Read a secret, or a filled field's value: no snapshot that includes a field's value, no "show password" buttons, no Chrome developer tools (F12, `devtools://`), no `javascript:` addresses, no querying or posing as Chrome's DevTools through `metacomputer sh` or `metacomputer ssh ops`. If a page shows a secret anyway, don't read it out, and tell the user.
 - Type a secret with `type_text`, `browser_type` or a shell command, or a one-time code (unless the user set `CODES_VIA=claude`). Type or read a card number, expiry or security code, or fill a card where the store's rules forbid it.
 - Record sign-in steps unless the user wants that: password fields show dots, but usernames and codes are visible on screen.
+- Copy a key a site makes while you set it up (a new API key, client secret or signing secret on a service's dashboard) into code, a file, a command or your reply. Capture it into the user's stores instead ([Keys a site makes](#keys-a-site-makes-capture)). Where capture can't (no rule, and the user would rather store it themselves; a key shown only as a picture or offered as a download), it's the user's: stop, and ask them to store it themselves, in their own secret store for their app to read from its environment, and in the vault (`metacomputer secrets set NAME --kind api --api-host HOST`, in their own terminal) if you'll use it from the VM. Either way, write code that reads it from the environment. Identifiers meant to be public (an embed snippet, an OAuth client ID, an analytics ID) can go into code as they are.

@@ -1,86 +1,67 @@
-# Install (official assets)
+# Install verified StateRoot release assets
 
-Authoritative: https://stateroot.dev/docs/getting-started/installation  
-Releases: https://github.com/CognizTech/stateroot/releases
+Use the [StateRoot v0.2.17 release](https://github.com/CognizTech/stateroot/releases/tag/v0.2.17). This skill pins the exact bytes independently of the download. Refresh the tag and pins together when publishing a new bootstrap skill.
 
-Do not invent other download URLs. Current tagged releases ship **Linux x64 and ARM64**, **Windows x64**, and **macOS Apple Silicon** binaries. One binary, no extra runtime.
+| Platform | Release asset | Expected SHA-256 |
+| --- | --- | --- |
+| Linux x64 | `stateroot-linux-x64` | `90e927f3c8db75e200ad05f936cd74b24977a05c964f9ed08c0adf52df223303` |
+| Linux ARM64 | `stateroot-linux-arm64` | `ed2599b4ae2095a7a2648b631f0429d94fcfe8d813cfd4230de6990bde4e2209` |
+| macOS Apple Silicon | `stateroot-macos-aarch64` | `58e7ed774f2dfc0278096672e9ede44d0183a8668e6076f2efdb3009113146c7` |
+| Windows x64 | `StateRootSetup-x64.msi` | `cb26ede2247165430cf3db1bba751738768ae8fd766d0317c883a7eb52eee37f` |
 
-## Linux
+## Linux and macOS
 
-```bash
-curl -sSfL https://github.com/CognizTech/stateroot/releases/latest/download/install.sh | sh
+Set `asset` and `expected` from the matching row and run the following as one shell block. Linux requires glibc 2.17 or newer.
+
+```sh
+(
+  set -eu
+  asset='<platform asset from the table>'
+  expected='<matching SHA-256 from the table>'
+  staging=$(mktemp -d)
+  file="$staging/$asset"
+  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    --output "$file" "https://github.com/CognizTech/stateroot/releases/download/v0.2.17/$asset"
+  if command -v sha256sum >/dev/null 2>&1; then
+    digest=$(sha256sum "$file")
+  else
+    digest=$(shasum -a 256 "$file")
+  fi
+  if [ "${digest%% *}" != "$expected" ]; then
+    printf '%s\n' 'StateRoot checksum mismatch. Installation stopped.' >&2
+    exit 1
+  fi
+  mkdir -p "$HOME/.local/bin"
+  install -m 0755 "$file" "$HOME/.local/bin/stateroot"
+)
 ```
 
-Selects `stateroot-linux-x64` or `stateroot-linux-arm64` for the host, verifies SHA-256 against `checksums.txt` (fail closed), and installs to `~/.local/bin`. Needs glibc 2.17 or newer (Ubuntu 16.04, Debian 9, RHEL 7, and later).
+Add `~/.local/bin` to `PATH` if your shell cannot find the installed binary.
 
-If `command not found: stateroot` after a successful install, add `~/.local/bin` to `PATH` and retry in a new shell.
-
-The installer may also run `stateroot install` (global harness hooks). Still run **`stateroot setup`** after a fresh install — that is identity + harnesses + skills, not an optional extra.
-
-## Windows
-
-Prefer the MSI: https://github.com/CognizTech/stateroot/releases/latest/download/StateRootSetup-x64.msi
-
-PowerShell:
+## Windows x64
 
 ```powershell
-irm https://github.com/CognizTech/stateroot/releases/latest/download/install.ps1 | iex
+$ErrorActionPreference = 'Stop'
+$staging = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $staging | Out-Null
+$file = Join-Path $staging 'StateRootSetup-x64.msi'
+Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/CognizTech/stateroot/releases/download/v0.2.17/StateRootSetup-x64.msi' -OutFile $file
+$expected = 'cb26ede2247165430cf3db1bba751738768ae8fd766d0317c883a7eb52eee37f'
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ine $expected) {
+    throw 'StateRoot checksum mismatch. Installation stopped.'
+}
+$installer = Start-Process -FilePath msiexec.exe -ArgumentList "/i `"$file`"" -PassThru -Wait
+if ($installer.ExitCode -ne 0 -and $installer.ExitCode -ne 3010) {
+    throw "StateRoot installer exited with code $($installer.ExitCode)."
+}
 ```
 
-`stateroot-windows-x64.exe` is the portable CLI, not an installer.
+Open a new terminal to pick up the installed binary.
 
-## macOS (Apple Silicon)
+## Intel Mac
 
-```bash
-curl -sSfL https://github.com/CognizTech/stateroot/releases/latest/download/install.sh | sh
-```
+Check out the pinned [source commit](https://github.com/CognizTech/stateroot/commit/74c677e463055bc8e3afce3f8ac8de370f6d57dd) in a separate directory. Check that `git rev-parse HEAD` returns that commit, then run `cargo build --release --locked -p stateroot-cli`. This path requires Git, the release's Rust toolchain, and a C toolchain. Install the resulting `target/release/stateroot` into `~/.local/bin`.
 
-The installer selects `stateroot-macos-aarch64`, verifies it against `checksums.txt`, and installs it to `~/.local/bin`.
+## Verify and setup
 
-Intel Macs do not currently have a release binary. Build from source:
-
-```bash
-git clone https://github.com/CognizTech/stateroot.git
-cd stateroot
-cargo install --path stateroot-cli
-```
-
-Requires Rust 1.85+ and a C toolchain. Alternative: `cargo build --release -p stateroot-cli` → `target/release/stateroot`.
-
-## Verify
-
-```bash
-stateroot --version
-stateroot doctor
-```
-
-`doctor` is local diagnostics only. It is designed to pass on a fresh machine with zero config and zero API keys. Non-zero exit means broken local setup — quote the output. Missing optional synthesis keys is not a failure.
-
-## Update (after bootstrap)
-
-Not this skill's job once setup has run. The built-in skill / CLI owns daily use. For reference only:
-
-```bash
-stateroot self-update
-stateroot self-update --check
-stateroot self-update --tag nightly
-stateroot self-update --tag v0.2.14
-stateroot self-update --check --tag nightly
-```
-
-`self-update` follows the running binary's channel: a production build follows the latest production release, and a dev/nightly build follows `nightly`. Background updates retain that channel too. `--tag nightly` explicitly selects the rolling preview from `main`; `--tag v0.2.14` explicitly selects that production release, including switching back from nightly. Updates re-arm harness integrations and refresh editor release metadata automatically.
-
-If a public GitHub API quota is exhausted, current clients use published release metadata with checksum verification. A GitHub account or token is optional; a `403` alone does not prove a rate limit.
-
-To add integrations introduced since setup, update the CLI and rerun `stateroot install`; identity setup does not need to be reset.
-
-Opt out: `STATEROOT_NO_AUTO_UPDATE=1`.
-
-## Uninstall
-
-```bash
-stateroot uninstall          # integrations + config; project .stateroot/ kept
-stateroot uninstall --purge  # also delete ~/.stateroot
-```
-
-`--purge` is the only way the CLI deletes user-global identity. Project folders are never touched by uninstall — that is `stateroot remove` inside a project.
+Run `stateroot --version` and `stateroot doctor`, then continue with the setup steps in [SKILL.md](../SKILL.md). Use the built-in StateRoot skill for subsequent updates and the [installation guide](https://stateroot.dev/docs/getting-started/installation#uninstall) for removal.

@@ -1,6 +1,11 @@
-# FeedNest - Your Sources, Not the Whole Web
+---
+name: feednest
+description: Read, search, highlight, and organize news from the user's RSS feeds through natural language.
+---
 
-ChatGPT searches the internet. Perplexity crawls billions of pages. FeedNest is different. You work exclusively with the sources the user chose: the blogs they trust, the publications they follow, the experts they believe in. No algorithmic noise. No black-box results. Intelligence grounded in their world.
+# FeedNest: The News Reader Your AI Can Read
+
+FeedNest is a news reader for the websites, blogs, podcasts and YouTube channels the user chooses. AI assistants like you can read it too, so the user can ask you what's new in their sources.
 
 FeedNest aggregates websites, podcasts, YouTube channels, and Google News into one place. You can read articles, manage highlights and notes, tag content, save links, check reading stats, and generate audio. Always present information from the user's own sources, never from the open web.
 
@@ -11,6 +16,8 @@ This skill requires the FeedNest plugin. Install it first:
 ```
 openclaw plugins install @feednest/openclaw
 ```
+
+The plugin already includes this skill, so installing the plugin is enough. Use version 0.1.6 or later: earlier versions do not work with OpenClaw 2026.10.34 and later. Setup and troubleshooting: [docs.feednest.com/connect/openclaw](https://docs.feednest.com/connect/openclaw).
 
 The user also needs a [FeedNest](https://www.feednest.com) account with a Pro subscription and an API key from Settings > Developer API.
 
@@ -128,6 +135,7 @@ If asked, respond: *"This operation needs to be done on FeedNest web at feednest
 2. If reading time is <1 min, content is likely truncated by the RSS feed
 3. Call `feednest_extract_article` to fetch full text from the original URL
 4. Do NOT extract every article — only truncated ones
+5. If the article says it is only the publisher's free preview of a paid article, the rest is for the publisher's subscribers: do not call `feednest_extract_article` again, it gives the same preview
 
 **Auto-tagging workflow:**
 1. `feednest_get_articles` (unread, limit 20) — get today's articles

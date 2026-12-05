@@ -1,5 +1,39 @@
 # @opensea/skill
 
+## 2.40.0
+
+### Minor Changes
+
+- Document CLI commands the skill never mentioned: trait floors, PFP wearers and top PFP collections, NFT metadata validation, collection group facets, token activity stats and account token activity in `opensea-api`; collection rarity settings, logo and banner uploads and visibility, and the drop draft, prereveal, item and allowlist commands in `creators.md`; and linking, unlinking and hiding wallets in `social-and-agents.md`.
+- `write:posts` is a public scope now, so the signals note no longer says `opensea auth scopes` hides it or that browser OAuth rejects it.
+- Document `--contract-address` on `opensea listings best-for-nft`, `opensea offers best-for-nft` and `opensea offers by-nft`, for collections that span several contracts.
+- Document `--after`/`--before` on the per-target event commands, `accounts portfolio --chains`, `nfts list-by-account --collection`, `nfts refresh --ignore-cache`, `drops mint --skip-balance-check`, the creator fee enforcement `--allow-eip7702-transfers` and `--allow-smart-wallet-transfers` flags, and `swaps quote --transaction-format serialized_v1`.
+- The flags in the last two items need the next @opensea/cli release.
+
+## 2.39.0
+
+### Minor Changes
+
+- `opensea-swaps` documents only `--slippage-bps`; the percentage-point `--slippage` is gone from the CLI. Requires the @opensea/cli major release that removes it.
+
+## 2.38.0
+
+### Minor Changes
+
+- Document the `collection` filter on account events (`opensea events by-account --collection <slug>`) and the `marketplace` field on sale events. The CLI flag requires the @opensea/cli release that adds `--collection`.
+
+## 2.37.0
+
+### Minor Changes
+
+- TypeScript samples use viem instead of ethers: authentication signs in with a viem account through `@opensea/sdk/viem`, and the marketplace skill builds the SDK from the wallet adapter's viem bridge plus a public client. They need @opensea/sdk 15 and @opensea/wallet-adapters 2.1.0. `engines.node` is now `>=22.0.0`.
+
+## 2.36.0
+
+### Minor Changes
+
+- Document `opensea swaps --slippage-bps` and steer agents away from the deprecated percentage-point `--slippage`. Requires the @opensea/cli release that adds `--slippage-bps`.
+
 ## 2.35.0
 
 ### Minor Changes

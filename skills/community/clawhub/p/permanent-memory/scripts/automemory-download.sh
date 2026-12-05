@@ -8,7 +8,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./_lib.sh
+# shellcheck source=SCRIPTDIR/_lib.sh
 source "$SCRIPT_DIR/_lib.sh"
 am_warn_git_bash
 am_require_tools curl

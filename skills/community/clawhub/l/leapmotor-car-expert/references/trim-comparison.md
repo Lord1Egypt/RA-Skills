@@ -21,8 +21,8 @@
 |---|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|---|
 | c10-290-zx | 290 智享版 | 增程 | 12.58 万 | L1 | 290 km | 190 km | 38.7 kWh | 200 kW／360 N·m | 约 16 分钟 | 3.5 h | 1995 kg | 7.38 s | 510–1809 L* |
 | c10-290-lidar | 290 激光雷达版 | 增程 | 13.58 万 | L1 | 290 km | 190 km | 38.7 kWh | 200 kW／360 N·m | 约 16 分钟 | 3.5 h | 1995 kg | 7.38 s | 510–1809 L* |
-| c10-660-zx | 660 智享版 | 纯电 | 13.28 万 | L1 | 660 km | — | 81.9 kWh | 230 kW／360 N·m | 约 16 分钟 | 7.5 h | 2040 kg | 6.02 s | 510–1809 L* |
-| c10-660-lidar | 660 激光雷达版 | 纯电 | 14.28 万 | L1 | 660 km | — | 81.9 kWh | 230 kW／360 N·m | 约 16 分钟 | 7.5 h | 2040 kg | 6.02 s | 510–1809 L* |
+| c10-660-zx | 660 智享版 | 纯电 | 13.28 万 | L1 | 660 km | — | 81.9 kWh | 230 kW／360 N·m | 约 16 分钟 | 7.5 h | 2040 kg | 6.02 s | 510–1809 L |
+| c10-660-lidar | 660 激光雷达版 | 纯电 | 14.28 万 | L1 | 660 km | — | 81.9 kWh | 230 kW／360 N·m | 约 16 分钟 | 7.5 h | 2040 kg | 6.02 s | 510–1809 L |
 
 ### C11（5 版）
 
@@ -65,10 +65,10 @@
 | c10-660-zx | adas_chip、adas_sensor_count | unknown / indirect | —（无来源，不得作确定值） |
 | c10-660-zx | cltc_pure_range、seats、dimensions、motor_power_torque、fast_charge_30_80、curb_weight、accel_0_100 | confirmed / partial | `autohome-c10-config-2027` |
 | c10-660-zx | battery_capacity、slow_charge | confirmed / partial | `yiche-c10-config-2027` |
-| c10-660-zx | boot_capacity_l | media / partial | `yiche-c10-config-2027` |
+| c10-660-zx | boot_capacity_l | confirmed / partial | `official-c10-ev-boot-20261121`、`yiche-c10-config-2027` |
 | c10-660-lidar | cltc_pure_range、seats、dimensions、motor_power_torque、fast_charge_30_80、curb_weight、accel_0_100 | confirmed / partial | `autohome-c10-config-2027` |
 | c10-660-lidar | battery_capacity、slow_charge | confirmed / partial | `yiche-c10-config-2027` |
-| c10-660-lidar | boot_capacity_l | media / partial | `yiche-c10-config-2027` |
+| c10-660-lidar | boot_capacity_l | confirmed / partial | `official-c10-ev-boot-20261121`、`yiche-c10-config-2027` |
 | c11-300-lidar | adas_lidar | media / direct | `official-c11-page-cn` |
 | c11-300-lidar | guidance_price | L1* / indirect | `official-c11-page-cn`、`yiche-c11-config-2027` |
 | c11-300-lidar | cltc_pure_range、battery_capacity、seats、dimensions、motor_power_torque、fast_charge_30_80、slow_charge、curb_weight 等 9 项 | confirmed / indirect | `yiche-c11-config-2027` |
@@ -134,7 +134,7 @@
 
 | 冲突 | 字段 | 涉及版本 | 各方主张 | 状态 |
 |---|---|---|---|---|
-| c16-boot-6 | boot_capacity_l | c16-280-zx-6、c16-280-lidar-6、c16-630-zx-6、c16-630-lidar-6 | 275 L／放倒 1066 L（`sina-c16-2027`）；209 L／放倒 1022 L（`youjia-c16-conflict-sample`） | unresolved |
+| c16-boot-6 | boot_capacity_l | c16-280-zx-6、c16-280-lidar-6、c16-630-zx-6、c16-630-lidar-6 | 275／1,066 L（`sina-c16-2027`）；209／1,022 L（`youjia-c16-conflict-sample`） | unresolved |
 | c11-boot-纯电 | boot_capacity_l | c11-640-zx、c11-640-lidar、c11-640-zun | 537–1203 L（`autohome-c11-config-2027`）；523 L（`modiauto-c11-14799`） | unresolved |
 | c10-ar-hud | ar_hud_60in | c10-290-zx、c10-290-lidar、c10-660-zx、c10-660-lidar | 仅激光雷达版增加 60 英寸 AR-HUD（`yoojia-c10-trim-diff`、`zjchewang-c10-discount`）；全系标配 60 英寸 AR-HUD（`sina-c10-2027`）；官方页列于座舱亮点，未限定版本（`official-c10-page`） | unresolved |
 
@@ -149,3 +149,4 @@
 | 争议未决 | 7 条（3 组冲突） |
 | 非直读证据 | 222 条 |
 
+<!-- MATRIX:END -->

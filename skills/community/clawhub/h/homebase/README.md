@@ -73,7 +73,7 @@ WhatsApp message
   features/trips/         ← trip_detector, travel_window
   features/health/        ← health_tracker
   features/shopping/      ← shopping_list
-  features/dining/        ← restaurant_tracker, media_watcher
+  features/dining/        ← restaurant_tracker
   features/bills/         ← watcher
       ↓
   household/*.json        ← local state files (no database)
@@ -244,13 +244,12 @@ gitignored — they live on your machine only:
 | `household/restaurants.json` | Restaurant visit log and ratings |
 | `household/snack_schedule.json` | School snack schedule |
 | `household/health_config.json` | Kid weights for dosage calculations |
-| `household/health_log.json` | Medication/fever/symptom log (children's health data; correcting an assumed dose replaces that entry) |
+| `household/health_log.json` | Medication/fever/symptom log (children's health data; a correction replaces an entry but keeps the original inside it, under `corrected_from`) |
 | `household/kid_profiles.json` | Per-child observation notes for trip prep |
 | `household/trip_prep_sent.json` | Sent trip prep messages (idempotency) |
 | `household/briefing_reliability.json` | 60-day morning briefing reliability tracker |
 | `household/bills_processed.json` | One-way ledger of bills already delivered |
 | `household/bills_auth_error_state.json` | Bills auth-error notify-once state |
-| `household/media_watcher_state.json` | Directory-scanner triage state |
 
 ---
 

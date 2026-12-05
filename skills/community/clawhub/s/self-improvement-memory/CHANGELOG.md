@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 (2026-12-04)
+
+- Preserve escaped literal pipes in index free-text cells and accept terminal `.`, `!` or `?` on explicit closure markers without accepting arbitrary prose or missing observations.
+- Harden the read-only checker for duplicate rows/IDs, filename/status mismatches, exact frontmatter boundaries and unreadable or invalid UTF-8 data. Compare index open/pending presence without requiring identical wording.
+- Keep missing, empty or pending observations unresolved, including superseded attempts. Accept explicit closed dispositions and preserve older notes with omitted auxiliary fields.
+- Add shared-write coordination guidance, tool-agnostic search and clearer checker limits.
+- Add stdlib regressions and a developer-only equal-information/write-read case; historical benchmark artifacts remain unchanged.
+
+## 1.2.3 (2026-12-01)
+
+- Documentation only: Add direct README links to memory templates and release history. Update citation release metadata. Agent instructions, code, operational references, tests, templates, dependencies and configuration are unchanged.
+
 ## 1.2.2
 
 - `allowed-tools` now lists every tool the workflow uses: `Read Grep Glob` to search the memory, `Edit Write` to add notes, attempts and index lines, and `Bash(python3:*)` for `scripts/check_sim.py`. 1.2.1 listed only the read tools, which the registry audit flagged as a mismatch.

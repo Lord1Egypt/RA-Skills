@@ -5,7 +5,7 @@ Use this guide when something has gone wrong with a supplier or an order (an ite
 ## When something goes wrong
 
 1. **Get the facts**: order date, the delivery time the store promised, what the supplier says, the tracking status, the customer's country, how they paid, and whether a dispute or chargeback is already open.
-2. **Stop the next order from hitting the same problem**: if an item is out of stock, set it to out of stock or unpublish it in the store now.
+2. **Stop the next order from hitting the same problem**: if an item is out of stock, suggest setting it to out of stock or unpublishing it in the store now. Either change stops customers from buying it, so make it only after the user agrees.
 3. **Tell the customer before they ask**, with a real date or real options. Never say an order has shipped or is being processed when it has not.
 4. **Check the deadlines**: the delivery time the store promised, the customer's legal rights in their country, the payment dispute deadline, and the buyer protection period shown on the supplier order. Rules for the US, EU, UK, Shopify, and PayPal are in [rules.md](rules.md). Do not state an AliExpress protection period or dispute rule from memory; tell the user to read it on the order page.
 
@@ -28,7 +28,7 @@ Use this guide when something has gone wrong with a supplier or an order (an ite
 **Wrong, damaged, or not as described**
 - Ask the customer for photos of the item, the packaging, and the shipping label.
 - Agree on a fix with the customer: a replacement, a partial refund if they keep the item, or a full refund. Compare the cost of return shipping with the item's cost before asking for a return.
-- Use the photos to open a dispute with the supplier within its protection period.
+- Use the photos to open a dispute with the supplier within its protection period. Before sending the shipping label photo, cover the customer's name, address, and phone number, and leave the tracking number readable.
 
 **Cancellations and returns**
 - Not yet shipped: cancel and refund, and cancel the supplier order if it can still be cancelled.

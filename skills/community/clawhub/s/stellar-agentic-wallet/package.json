@@ -1,6 +1,6 @@
 {
   "name": "stellar-agent-wallet",
-  "version": "1.8.8",
+  "version": "1.8.18",
   "description": "Stellar USDC wallet for AI agents. Pay 402-gated APIs (x402 or MPP Router), check balances, add USDC trustlines, swap XLM→USDC on the DEX, and send/bridge USDC cross-chain to EVM, Solana, or back to Stellar via Rozo. File-based secret storage, sponsored mode, testnet and mainnet.",
   "type": "module",
   "private": true,
@@ -9,11 +9,15 @@
   "homepage": "https://www.mpprouter.dev/",
   "keywords": ["stellar","wallet","usdc","x402","mpp","mpprouter","payments","crypto","402","bridge","rozo","agent"],
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "^16.2.0",
-    "mppx": "^0.4.11",
-    "tsx": "^4.0.0"
+    "@stellar/stellar-sdk": "16.4.1",
+    "mppx": "0.8.19",
+    "tsx": "4.23.12"
+  },
+  "overrides": {
+    "viem": "2.55.19",
+    "ws": "8.23.1"
   }
 }

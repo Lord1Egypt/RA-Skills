@@ -1,0 +1,5 @@
+brand,client,main_site,color,physical_address,unsubscribe_method,send_regions
+Brand A,,https://brandalpha.example,#8B5CF6,"100 Example St, Austin, TX 78701, USA",one_click_header,"US,CA"
+Brand B,,https://brandbeta.example,#0E6BA8,"200 Sample Ave, Denver, CO 80202, USA",reply_stop,US
+Brand C,,https://brandgamma.example,#B5532A,"300 Demo Rd, Chicago, IL 60601, USA",one_click_header,"US,UK"
+Brand D,,https://branddelta.example,#64748B,"400 Test Blvd, Boston, MA 02108, USA",link_footer,"US,EU"

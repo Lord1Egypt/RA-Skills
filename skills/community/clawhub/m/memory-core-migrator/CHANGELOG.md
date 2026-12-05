@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0-rc.5
+
+- Preserved Markdown and QMD section structure in the canonical body. Bodies keep
+  internal whitespace and fenced code, headings stay on their own lines, and
+  `content_hash` is the SHA-256 of that canonical body.
+- Stopped treating a shared prefix as similarity 1. Approximate similarity is 1
+  only when the full normalized texts are equal.
+- Replaced pairwise Levenshtein with a token-Jaccard prefix filter that can
+  finish a 1,533-record corpus. Reports state the method, pair space, candidate
+  coverage, and that character-level edit distance was not computed. A truncated
+  scan is not evidence that unscored candidates are unique.
+- Aligned `SKILL.md`, `--help`, and recipes with a manual production-cutover
+  checklist. This CLI still does not change `plugins.slots.memory` or automate
+  cutover.
+
 ## 0.1.0-rc.4
 
 - Made `run-init` and `approve` dry-run by default. They create a local

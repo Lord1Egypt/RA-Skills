@@ -1,9 +1,11 @@
 ---
 name: desktop-app-standard
-description: Build, maintain or audit Tauri/Electron desktop apps, including dependencies, packaging, updates and CI. Next.js shell migration uses the corresponding nextjs-to-tauri or nextjs-to-electron Skill. 支持只读巡检，以及明确请求的 .NET SDK/TFM 静态审计；局部修复也检查已采用的建议依赖升级。
+description: >-
+  Scaffold, maintain or audit Tauri/Electron apps, packaging, updaters and release CI.
+  支持 WPF、Electron、Tauri 的“桌面整体验收”，以及 .NET SDK/TFM 静态审计。
 
 metadata:
-  version: "0.9.22"
+  version: "0.9.39"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/desktop-app-standard
     emoji: "📐"
@@ -18,6 +20,8 @@ metadata:
       - scripts/dotnet.mjs
       - scripts/review-baseline.mjs
       - scripts/checksums.mjs
+      - scripts/release-version.mjs
+      - scripts/release-state.mjs
       - scripts/release-assets.mjs
       - references/house-style.md
       - references/bootstrap.md
@@ -43,55 +47,56 @@ metadata:
 
 # Desktop App Standard
 
-从应用所属 workspace、锁文件和构建入口确认框架及实际版本。范围由用户目标决定，用户指定的组件、平台、版本和只读要求优先。`.NET --dotnet` 仅作静态审计，不套用 Tauri/Electron 的依赖与产物标准；WPF 实施使用 `wpf-desktop`。
+## 任务入口
 
-## 按目标选择入口
+Next.js 静态导出首次接入桌面壳用 `nextjs-to-tauri` 或 `nextjs-to-electron`。WPF 实现、排障与发布用 `wpf-desktop`。
 
-| 用户目标 | 检查、实施与验收 |
+设计、修改或评审桌面界面时，使用已安装的 `desktop-app-style` 选择验收项。窗口接线查本技能的框架指南，样式和交互在实际 Electron 或 Tauri 窗口中验收。[共享桌面样式指南](https://github.com/rockbenben/aishort-skills/blob/main/skills/desktop-app-style/SKILL.md)
+
+只读任务使用静态证据，禁止改动项目文件或执行会改变项目状态的安装、构建和测试。推送 tag、触发会公开 Release 的工作流、手动公开 Release、配置 secrets 和提交 winget 均按用户明确授权执行。
+
+实施时按 [默认策略与优先级](references/house-style.md#优先级) 处理用户要求、兼容性与项目偏离。Tauri/Electron 的可写任务，包括局部和 CI 修复，按 [建议依赖升级规则](references/upgrade-dependencies.md#已采用的建议依赖必须升级) 处理已采用的组件。
+
+先从应用所属 workspace、锁文件和构建入口确认框架与实际解析版本，再选择本次任务的入口。
+
+| 任务 | 执行入口 |
 | --- | --- |
-| 只给技能与仓库，或笼统要求维护 | 先运行在线审计，再按 [Tauri](references/tauri.md) 或 [Electron](references/electron.md) 检查框架配对、安全配置、启动与资源、打包和更新链路，并对照 [CI 模板](templates/workflows/ci.yml) 检查实际测试矩阵和门禁。用代码、锁文件或产物核实发现，落实范围内可验证的修复与 CI 缺口；其余差距说明阻碍和复查条件。 |
-| 新建、整体升级或按本技能全面改造 | 新项目先按[起手步骤](references/bootstrap.md)生成骨架。按[依赖升级](references/upgrade-dependencies.md)覆盖框架、前端、构建、测试和 CI，验证更新后的锁文件、启动及适用的发布产物。 |
-| 局部功能或故障 | 沿故障路径及下述建议依赖升级涉及的配套迁移实施，其余改动限于任务所需；按[验证与优化](references/verification-performance.md)验收受影响路径。 |
-| 只读巡检、评估或计划 | 从仓库文件、现有产物与上游版本采集证据。交付差距、影响和验证办法，保持项目文件及锁文件原样。 |
-| 排查 CI、草稿、更新清单、签名或 winget | 运行 `--ci-only`，按 [CI 陷阱](references/ci-traps.md) 核对命中的 job，按[发布流程](references/release-flow.md)检查实际送达。 |
-| 查 .NET 的 TFM 支持期、SDK 下限、rollForward 或 CI 配置 | 运行 `--dotnet`。WPF 的 XAML、DPI、托盘、安装包与单文件发布实现见独立技能 `wpf-desktop`。 |
-| 测启动速度、内存或体积 | 先按[性能验证](references/verification-performance.md)记录相同环境下的基准，再测改动。 |
+| 桌面整体验收 | 自动识别应用框架，按[整体验收流程](#桌面整体验收)完成对比、更新和应用及界面复验。 |
+| 通用维护 / 仅给仓库 | 运行在线审计，按 [Tauri](references/tauri.md) 或 [Electron](references/electron.md) 指南核查版本、安全、启动、打包和更新，并对照 [PR 检查模板](templates/workflows/ci.yml) 修复有证据的差距。 |
+| 新建 / 整体升级 | 新项目走 [骨架搭建](references/bootstrap.md)，整体升级走 [依赖升级](references/upgrade-dependencies.md)，版本迁移时查 [升级采用清单](references/adopt-checklist.md)。 |
+| 局部功能或故障 | 验证受影响的用户路径。Windows 安装版图标异常查 [Tauri 图标](references/tauri.md#windows-应用图标与任务栏) 或 [Electron 图标](references/electron.md#windows-图标排查与验收)。 |
+| 只读评估 / 计划 | 从文件、已有产物和上游资料取证，交付差距、影响和验证方案。 |
+| CI / 发布 / 清单 / winget | 取证用 `--ci-only` 和 [CI 排查](references/ci-traps.md)。实施用 [模板适配步骤](references/bootstrap.md#适配已有应用的-workflow) 与 [发布流程](references/release-flow.md)。 |
+| .NET SDK / TFM / CI 审计 | 运行 `--dotnet`，按 [报告解读](references/report-and-baseline.md#事实与推断) 判断 SDK pin、TFM 和 CI 证据。 |
+| 性能评估 / 优化 | 按 [性能测量约定](references/verification-performance.md#性能测量约定) 在同一环境建立基线并复测。 |
 
-## 已采用的建议依赖升级
+## 桌面整体验收
 
-Tauri/Electron 每次任务都按[建议依赖升级规则](references/upgrade-dependencies.md#已采用的建议依赖必须升级)检查已采用组件；允许修改时，低于所选目标必须升级，包含局部任务和必要配套迁移。版本选择、阻碍处理及其他依赖范围统一由该页规定，未采用的组件按需引入。
+用户说“桌面整体验收”时，从指定路径或当前仓库进入。默认全面对比、实施兼容的更新与有证据的修复，并复验。“只报告”完成同样的对比和允许的本地验证，源码和依赖保持原样。“只读”使用静态审计和已有运行证据。“全面检查”等泛指按用户给出的范围走任务表。
 
-## CI 与发布的日常检查
+1. 从实际应用入口识别框架。用应用 `.csproj` 的 `UseWPF` 确认 WPF，用 Tauri 配置和配套的 Cargo 清单确认 Tauri，用 Electron 依赖和主进程入口确认 Electron。多应用仓库按实际应用分别判断，区分共享前端与各自的桌面宿主。
+2. 逐项对比实际解析版和可用目标。Electron 和 Tauri 以[审计脚本](#审计与证据)取框架和 CI 证据，再按[整体依赖升级](references/upgrade-dependencies.md)核对生产、开发、构建与测试的全部直接依赖和工具链。WPF 加载本机 `wpf-desktop`，按其依赖升级指南核对 SDK、TFM、运行时、NuGet 和 CI，可用 `--dotnet` 补充静态证据。用适用的公告源检查锁定的传递依赖，追到受影响的直接依赖和平台。
+3. 按[验证矩阵](references/verification-performance.md#最小验证矩阵)检查应用的构建、测试、运行、打包、更新与系统集成。三种框架都加载本机 `desktop-app-style`，在可隔离配置和数据时启动目标桌面宿主，按实际界面选取验收项。Electron 和 Tauri 的 Web 渲染层按该技能查 `modern-web-guidance`。按[性能测量约定](references/verification-performance.md#性能测量约定)使用同条件基线判断优化机会。[共享桌面样式指南](https://github.com/rockbenben/aishort-skills/blob/main/skills/desktop-app-style/SKILL.md)
+4. 默认先建立原版本的验证基线，再按兼容组合更新依赖、锁文件和相关 CI。实施可复现的缺陷修复和有测量依据的优化，并复测受影响路径。较大的架构或产品行为调整列为建议。遇到缺工具链、缺目标平台或兼容性阻碍，记下当前版、候选版和复查条件，继续独立可做的更新。涉及发布等外部操作按任务入口的授权范围执行。
+5. 每个项目分别交付依赖与安全、构建与测试、打包与更新、系统集成、界面与交互、性能六方面的结论。列出关键依赖的原版本、候选版本和实际采用版本，以及问题证据、已实施改动、验证结果和待验原因。性能建议注明测量结果或待建立的基线。
 
-新建和全面维护时先确认实际分发渠道，再分别报告 PR 测试和 tag 交付的证据。GitHub Releases 项目采用下表的发布链；商店、内部或人工分发项目记录其现有交付入口与验收。已有工作流达到同等结果时沿用其结构。维护时按推荐的平台与产物矩阵补齐缺口；历史发布类型较少本身不构成缩减目标。用户当前明确要求和实际兼容性约束优先。相同可执行文件已打入便携 ZIP 时通常只发布 ZIP，更新协议必需的载体、签名和清单仍需保留。局部任务按故障修复及建议依赖升级影响的路径检查；只读任务给出差距与改法。
+## 审计与证据
 
-| 应用 | 推荐入口 | 构建与发布责任 |
-| --- | --- | --- |
-| Tauri | [release-tauri.yml](templates/workflows/release-tauri.yml) | 官方 tauri-apps/tauri-action 使用 releaseDraft: true 暂存全部平台，核对 updater 覆盖和摘要后自动公开。 |
-| Electron builder/updater | [release-electron.yml](templates/workflows/release-electron.yml) | 平台构建显式 --publish never；单一 publish 检查本地更新清单和摘要后用 softprops/action-gh-release 直接公开。示例只接受稳定版，beta 项目按真实 channel 生成和校验清单。 |
-| PR 检查 | [ci.yml](templates/workflows/ci.yml) | 使用实际应用工作目录、锁文件和 scripts；覆盖承诺的平台及受影响的打包运行路径。 |
-
-复制和改造按[模板适配步骤](references/bootstrap.md#适配已有应用的-workflow)，实际交付与重跑按[发布流程](references/release-flow.md)。默认自动发布；Tauri 草稿仅用于构建暂存，校验后自动公开，不增加人工审批。provenance 与额外证据按项目要求配置。reusable workflow 追到被调用文件和固定版本核实，大型项目参考见[工作流实例](references/workflow-examples.md)。
-
-默认 Tauri 模板调用 release-assets.mjs 的 verify-draft，在公开前检查资产归属、六平台 feed、签名对应和真实 SHA256；Electron 在 tag 校验中调用 delivery-checks.mjs 检查有效 NSIS 英文配置。随模板复制所声明脚本，按[适配清单](templates/release-plan.md)核对外置文件、缓存架构、实际更新方式与中央 winget 完整资产门禁。audit.mjs 也输出已知源码分发陷阱，静态候选需结合实际入口验证。
-
-## 运行审计
-
-从任意目录调用随附脚本，替换并引用实际路径。未指定 `--out` 时只输出终端；保存报告及基线时按[报告策略](references/report-and-baseline.md#基线策略)选用忽略目录，只读任务不为此修改 `.gitignore`。在线模式可读取 `GH_TOKEN` 或 `GITHUB_TOKEN`。
+`{SKILL_DIR}` 为技能根目录。审计需要 Node.js 22+，直接读取文件和上游元数据，无需执行目标项目脚本。
 
 ```sh
-node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --out "<report-dir>/audit.json"
+node "{SKILL_DIR}/scripts/audit.mjs" "<repo>"
 node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --ci-only
 node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --dotnet
 node "{SKILL_DIR}/scripts/audit.mjs" "<repo>" --offline --json
 ```
 
-审计只读项目，不运行应用脚本。`--out` 只创建指定的新文件。退出码 **0** 表示范围内采集完整，**2** 表示离线、限流、无法解析或范围受限，其他非零码表示调用失败。先读 warnings/errors，再判断优先级；离线结果仍可用于定位本地问题。
+默认输出终端。需要保存报告或供下次复查时，按 [基线策略](references/report-and-baseline.md#基线策略) 使用 `--out` 和审阅基线。
 
-## 判断与交付
+退出 0 表示已完成当前模式的采集，仍需审阅报告中的发现。退出 2 时读取已有报告的 `warnings` 和 `errors`，注明未核验的范围。`--offline` 跳过上游查询，预期返回 2，可继续使用本地证据。其他非零退出按错误信息排查。
 
-- [House style](references/house-style.md) 统一规定平台矩阵、英文安装／卸载界面、工具链与 Action 策略，并说明支持契约和 policy 的优先级；不将历史未验证状态当作跳过 CI 的理由。
-- 按[验证与优化](references/verification-performance.md)选择本次范围内的检查。只读评估不运行会改动状态的安装、构建或应用测试；配置、本机、远程 runner 与设备结果分别报告。
-- 用锁文件、仓库代码及[上游原文](references/sources.md)核实审计线索。`usageHints` 和 CI 字符串只是线索，按[升级采用清单](references/adopt-checklist.md)筛选本项目用到的变更。整体升级时用包管理器补查框架审计未覆盖的依赖。
-- 按[报告与基线](references/report-and-baseline.md)交付证据、实际改动、版本差距、验证结果及复查条件；性能结论使用可比测量，缺环境记为待验。需要跨次复查时再保存已审阅 release 基线。
-- 应用内更新按[发布验收](references/release-flow.md#下载说明与发布验收)从已安装 N 走通 N+1。远程 tag、公开 release、secrets 与 winget 按用户授权处理。
+多应用仓库先从仓库根目录采集共享 workflow，再到归属不清的应用目录核对其锁文件和入口。限流时可使用已有的 `GH_TOKEN` 或 `GITHUB_TOKEN`。修改前用锁文件、源码和[上游文档](references/sources.md)复核静态线索。
+
+## 验证与交付
+
+按 [验证矩阵](references/verification-performance.md#最小验证矩阵) 执行范围内检查。已获授权的发布按 [发布验收](references/release-flow.md#下载说明与发布验收) 跟踪到实际送达。按 [报告指南](references/report-and-baseline.md#按任务交付) 记录验证证据、改动和待验条件。

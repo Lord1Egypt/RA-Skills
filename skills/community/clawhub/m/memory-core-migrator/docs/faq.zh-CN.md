@@ -28,10 +28,19 @@ id 仅命名不同。
 
 ## 如何判断近似重复审计是否完整？
 
-检查 `completeness.approximate_audit_complete` 和
-`approximate_comparisons.coverage`。截断结果只证明已比较的候选对。可以增大
+检查 `completeness.approximate_audit_complete`、
+`approximate_comparisons.coverage` 和 `coverage_statement`。扫描只给
+token-Jaccard 候选对评分，不会对每一对计算字符级编辑距离。`coverage` 是已评分
+候选对占该集合的比例。`approximate_audit_complete: true` 只表示该集合已全部
+评分。截断结果不能证明未评分的候选对不是近重复。可以增大
 `--max-comparisons`，或使用 `--require-complete-approximate`，让截断以状态码
 2 退出。
+
+## CLI 会自动完成生产切槽吗？
+
+不会。生产切槽是 `SKILL.md` 和 `docs/recipes.zh-CN.md` 里的手工清单。CLI 不会
+修改 `plugins.slots.memory`，不会启用或停用插件，不会重启 OpenClaw，也不会退役
+后端。
 
 ## parsed、accepted、skipped、rejected 分别是什么？
 

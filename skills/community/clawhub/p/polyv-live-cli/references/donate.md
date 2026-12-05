@@ -15,6 +15,8 @@ The donate commands allow you to:
 
 Get the donate configuration for a channel.
 
+本命令调用新版接口 `/live/v4/channel/donate/get`（新版后台）。`web donate get` 调用旧版接口 `/live/v3/channel/donate/get`，两者的响应字段不同。
+
 ```bash
 <CLI> donate config get -c <channelId> [options]
 ```

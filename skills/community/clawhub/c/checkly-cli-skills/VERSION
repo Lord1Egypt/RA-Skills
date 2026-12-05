@@ -1,8 +1,21 @@
-1.0.23
+1.0.25
 
 Release/version change metadata for this skill set lives here, not in individual skill files.
 
 Historical notes consolidated from skill docs:
+
+- checkly-cli v10.6.0
+  - Reviewed all four release items and 51 changed Git leaves (48 compare entries including three renames) against official source c54a1f87902bafe6800e03be82214d6e7bc6acc8; supplied verification covers all 1833 blobs.
+  - Documented Rootly construction, custom payload migration, secret-safe import/codegen, entitlement refusal and write-back limits; added maintenance cron validation, occurrence/timezone requirements, omission resets and grouped write-back refusal.
+  - Reconciled Node detection priority and raw version/range forwarding, server resolution/refusal, explicit engines, deploy stdout lines and preview HTTP 400 failure. Preserved reporter contracts, compatibility minima and historical provenance; no binary/help capture claim.
+  - Assessed dependency/tooling/CI and fixture changes; no new operator workflow or host compatibility-floor change. Documentation-only candidate; offline checks and limits are recorded externally. No installation, service operation or publication/security clearance.
+
+- checkly-cli v10.5.0
+  - Reviewed all five commits and 30 changed source leaves from 10.4.0 against official source 0d8b571a18ee1ef2a35b6ac991349ab2abdb4384; supplied evidence verifies all 1823 Git blobs.
+  - Documented visible core validate, project-code execution and authenticated read-API boundaries, spinner/diagnostic order, managed alert integration entitlement refusal, Slack connection versus entitlement, exemptions and API-not-reported behavior. Channel removals and plan changes require explicit approval; no gate bypass or automatic purchase.
+  - Documented GitHub reporter empty Link cells for run errors and missing Filename placeholders. Assessed help/parser/minimatch/indent-string, TypeScript ESLint, pnpm and lockfile updates plus write-back type-only adaptations; no new operator workflow or compatibility-floor change is warranted.
+  - Review-candidate clarification: preserved standalone checks/import approval and entitlement guidance, included deploy without planning and normal import preview in validation refusal, corrected the unsupported validate example and discovery triggers, documented the supported hidden import alias while preferring explicit import plan examples, and made runtime-dependency flag scope and reporter/diagnostic compatibility minima explicit.
+  - Source-backed summaries only: no new binary or exact help capture. Preserved historical provenance, compatibility minima and frontmatter schema. Offline static verification only; runtime scripts and inherited publication/security concerns remain outside this refresh.
 
 - checkly-cli v10.3.0-v10.4.0
   - Reviewed all 9 cumulative commits and 38 changed source leaves since 10.2.0 against Git-blob-verified official source 34833c407768368d6ce64c759a979aec029b732f. Official interrelease comparison identifies 10.3.0 as c58d58c171152336dfc87f2e7b77e742f9b4ffa5 and isolates the five dashboard leaves in 10.4.0.

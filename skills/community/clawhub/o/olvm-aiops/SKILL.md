@@ -1,7 +1,7 @@
 ---
 name: olvm-aiops
 slug: olvm-aiops
-displayName: "OLVM AIops"
+displayName: "Oracle Linux Virtualization Manager Operations"
 summary: "Governed OLVM / oVirt 4.5 ops — 18 MCP tools: inventory, health, capacity, diagnosis; audited."
 license: MIT
 homepage: https://github.com/AIops-tools/OLVM-AIops

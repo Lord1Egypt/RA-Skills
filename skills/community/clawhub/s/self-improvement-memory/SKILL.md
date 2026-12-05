@@ -15,9 +15,9 @@ metadata:
 
 # Self-Improvement Memory (SIM)
 
-The harness is everything around the model: config, instruction files such as AGENTS.md or CLAUDE.md, prompts, skills, schedules, plugins, tool servers and the scripts an agent runs. When it breaks, the fix usually lands in the harness, and the reasoning behind it is forgotten by the next session. This memory keeps, for each recurring problem, every change tried, why, what it was expected to fix and what actually happened. Keep the evidence, not only the diagnosis.
+The harness surrounds the model: config, instruction files (AGENTS.md, CLAUDE.md), prompts, skills, schedules, plugins, tool servers and scripts. For each recurring problem, this memory keeps every change tried, why, its prediction and what happened. Keep evidence alongside the diagnosis.
 
-Typical triggers: a bot or agent goes silent again, a cron, CI, release or deploy run fails again, an error that was seen before, a question about what was already tried, or a plan to remove or revert a rule, setting or instruction.
+Typical triggers: a bot or agent goes silent again, a cron, CI, release or deploy run fails again, an error seen before, a question about past attempts, or a plan to remove or revert a rule, setting or instruction.
 
 ## Research basis
 
@@ -30,9 +30,11 @@ Use the folder the user or the agent's instructions name. Otherwise use `.sim/` 
 - `index.md`: one line per note with its status, what it covers, its open predictions and the date of its last attempt.
 - `P-NNN-<slug>.md`: one note per recurring problem.
 
+For shared writes, use existing host serialization or exclusive creation where available; reread the index and directory before allocating IDs or updating rows. Rereading alone is not mutual exclusion. Never overwrite another history on collision: preserve both, reconcile IDs/aliases and index rows, then validate. See shared-write guidance in `references/templates.md`.
+
 ## Before a change
 
-1. Read `index.md`, then search the notes for the symptom, component and error text, for example `grep -ril "<term>" <memory folder>`.
+1. Read `index.md`, then search the notes for the symptom, component and error text with available search tools.
 2. If a note explains the current failure, read its attempts. Treat them as evidence, not orders: you may choose a different change.
 3. Weigh each attempt by how close its setting is to yours. An attempt on the same agent, model and version counts most. After an upgrade, a model change or a move to another machine, re-check an old fix before reusing it.
 4. Retry a direction that already failed only when new evidence justifies it, and say what the new evidence is.
@@ -44,11 +46,11 @@ Use the folder the user or the agent's instructions name. Otherwise use `.sim/` 
 
 Fill **Observed** with the evidence: the test, run id or log line, and passed/total when a test ran. Sort each predicted check into **Fixed**, **Missed** or **Open** (not yet seen). Evidence must come from a check outside the change itself: a test, a real run, a log or a person's confirmation. An agent saying that its own change works is not evidence.
 
-Set `status` to `resolved` only when the evidence shows it and nothing is left open. If the change is later replaced, add a new attempt. In earlier attempts you may only update **Kept** (for example `replaced by` the new attempt) and move checks out of **Open** when the proof arrives; never rewrite or delete anything else.
+Set `status` to `resolved` only with evidence and nothing pending or open. Replacing an attempt does not close its risks. Append the replacement; in earlier attempts only update **Kept** and close **Open** checks with explicit disposition/evidence (see templates). Preserve everything else.
 
 Every time you create a note or add or complete an attempt, update that note's line in `index.md` in the same change. A note missing from the index is an incomplete change. When you work on a component, look at the index for open predictions about it: closing them is part of the work.
 
-To check the folder, run `python3 scripts/check_sim.py <memory folder>` from this skill's folder. It lists notes missing from the index, index lines that disagree with their note, and attempts still pending or open. It only reads.
+Run `python3 scripts/check_sim.py <memory folder>` from this skill's folder. It only reads, checking identities and index consistency and listing pending/open attempts. It cannot verify evidence truth, summary meaning or append-only history.
 
 ## Rules
 

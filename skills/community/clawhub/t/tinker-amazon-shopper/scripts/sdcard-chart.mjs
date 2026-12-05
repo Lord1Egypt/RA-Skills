@@ -10,52 +10,42 @@
 //   - The marking legend is part of the deliverable, not an appendix: A2/U3/V30
 //     are the whole reason two identical-looking cards cost different money.
 //
-// Usage: node sdcard-chart.mjs <dataset.json> <out.html> [--title "..."]
+//   - Only cards whose product page said "in stock" are drawn and picked. The others are listed below the
+//     chart: a card that cannot be bought keeps its page and its price, and would often be the cheapest.
+//
+// Usage: node sdcard-chart.mjs <checked.json> <out.html> [--title "..."] [--only-tomorrow]
+//   <checked.json>    a fast-search.mjs dataset after sdcard-stock.mjs
+//   --only-tomorrow   keep only cards whose search page showed delivery the next day
 
 import fs from "node:fs";
+import { cardRows } from "./sdcard-rows.mjs";
 
 const [, , inPath, outPath] = process.argv;
-const titleFlag = process.argv.indexOf("--title");
-const HEADING = titleFlag > -1 ? process.argv[titleFlag + 1] : "microSD — next-day delivery";
 if (!inPath || !outPath) {
-  console.error("usage: sdcard-chart.mjs <dataset.json> <out.html> [--title T]");
+  console.error("usage: sdcard-chart.mjs <checked.json> <out.html> [--title T] [--only-tomorrow]");
   process.exit(3);
 }
+const titleFlag = process.argv.indexOf("--title");
+const HEADING = titleFlag > -1 ? process.argv[titleFlag + 1] : "microSD cards in stock";
+const ONLY_TOMORROW = process.argv.includes("--only-tomorrow");
 
-const raw = JSON.parse(fs.readFileSync(inPath, "utf8"));
-
-// Accept RAW extractor rows as well as a pre-enriched dataset. Keeping a
-// separate "enriched" file format meant two places could disagree about what
-// €/GB means; enriching here makes fast-search's output directly chartable.
-const { parseSdCard } = await import("./sdcard-spec.mjs");
-const MIN_GB = Number(process.env.SDCARD_MIN_GB || 128);
-const rows = raw[0] && "eur_gb" in raw[0]
-  ? raw
-  : raw
-      .map((r) => {
-        const s = parseSdCard(r.title);
-        if (!s.capacity_gb || s.capacity_gb < MIN_GB) return null;
-        if (!r.current_price_eur || !r.delivery_tomorrow) return null;
-        const unit = r.current_price_eur / s.pack_count;
-        return {
-          asin: r.asin,
-          title: String(r.title).replace(/^[–-]\s*/, ""),
-          url: r.url,
-          price: r.current_price_eur,
-          unit_price: +unit.toFixed(2),
-          gb: s.capacity_gb,
-          pack: s.pack_count,
-          eur_gb: +(unit / s.capacity_gb).toFixed(4),
-          marks: s.marks_label,
-          tier: s.tier,
-          tierName: s.name,
-          rating: r.rating,
-          reviews: r.review_count,
-          delivery: r.delivery_free || r.delivery_fastest,
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.eur_gb - b.eur_gb);
+const cards = cardRows(JSON.parse(fs.readFileSync(inPath, "utf8"))).filter(
+  (c) => !ONLY_TOMORROW || c.delivery_tomorrow,
+);
+const rows = cards.filter((c) => c.stock === "available");
+const unchecked = cards.filter((c) => c.stock === "unknown");
+const unavailable = cards.filter((c) => c.stock === "unavailable");
+if (rows.length === 0) {
+  console.error(
+    "no card with checked stock in this dataset, so there is nothing to recommend. Run sdcard-stock.mjs first.",
+  );
+  process.exit(1);
+}
+const checkedAt = rows
+  .map((r) => r.stock_checked_at)
+  .sort()[0]
+  .slice(0, 16)
+  .replace("T", " ");
 
 const TIERS = {
   Pro: { color: "#e879f9", label: "Pro — UHS-II / V60+" },
@@ -68,8 +58,14 @@ const CAPS = [128, 256, 512, 1024];
 const capLabel = (g) => (g >= 1024 ? `${g / 1024} TB` : `${g} GB`);
 
 // ---- plot geometry -----------------------------------------------------
-const W = 980, H = 470, PAD_L = 74, PAD_R = 24, PAD_T = 26, PAD_B = 58;
-const plotW = W - PAD_L - PAD_R, plotH = H - PAD_T - PAD_B;
+const W = 980,
+  H = 470,
+  PAD_L = 74,
+  PAD_R = 24,
+  PAD_T = 26,
+  PAD_B = 58;
+const plotW = W - PAD_L - PAD_R,
+  plotH = H - PAD_T - PAD_B;
 // Scale to the BULK, not to the worst outlier: two overpriced cards at ~1.2
 // €/GB were squashing every real candidate into the bottom third. Off-scale
 // points are still drawn — pinned at the top edge with a ring and counted in
@@ -89,15 +85,20 @@ const xFor = (gb, i) => {
 };
 
 const esc = (s) =>
-  String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 // ---- marks -------------------------------------------------------------
 let pts = "";
 rows.forEach((r, i) => {
   if (!CAPS.includes(r.gb)) return;
-  const x = xFor(r.gb, i), y = yFor(r.eur_gb);
+  const x = xFor(r.gb, i),
+    y = yFor(r.eur_gb);
   const c = (TIERS[r.tierName] || TIERS.Unrated).color;
-  const tip = `${r.title}\n${capLabel(r.gb)} · ${r.marks || "no class marks"} · ${r.tierName}\n€${r.unit_price} (${r.eur_gb.toFixed(3)} €/GB)${r.pack > 1 ? ` · pack of ${r.pack}` : ""}\n${r.rating ? `${r.rating}★ (${r.reviews ?? "?"})` : "no rating"} · ${r.delivery}`;
+  const tip = `${r.title}\n${capLabel(r.gb)} · ${r.marks || "no class marks"} · ${r.tierName}\n€${r.unit_price} (${r.eur_gb.toFixed(3)} €/GB)${r.pack > 1 ? ` · pack of ${r.pack}` : ""}\n${r.rating ? `${r.rating}★ (${r.reviews ?? "?"})` : "no rating"}${r.delivery ? ` · delivery text on the search page: ${r.delivery}` : ""}`;
   const off = r.eur_gb > maxY;
   pts += `<a href="${esc(r.url)}" target="_blank" rel="noopener"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${c}" fill-opacity="${off ? 0.5 : 0.82}" stroke="${off ? "#f87171" : "#1c1410"}" stroke-width="${off ? 2 : 1}"${off ? ' stroke-dasharray="2,2"' : ""}><title>${esc(tip)}${off ? "\n(above the axis — poor value)" : ""}</title></circle></a>`;
 });
@@ -106,7 +107,8 @@ rows.forEach((r, i) => {
 let axes = "";
 const ticks = 5;
 for (let t = 0; t <= ticks; t++) {
-  const v = (maxY / ticks) * t, y = yFor(v);
+  const v = (maxY / ticks) * t,
+    y = yFor(v);
   axes += `<line x1="${PAD_L}" y1="${y.toFixed(1)}" x2="${W - PAD_R}" y2="${y.toFixed(1)}" stroke="#4a3a28" stroke-width="1" stroke-dasharray="2,4"/>`;
   axes += `<text x="${PAD_L - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#a89880">${v.toFixed(2)}</text>`;
 }
@@ -115,7 +117,8 @@ CAPS.forEach((cap, i) => {
   const n = rows.filter((r) => r.gb === cap).length;
   axes += `<text x="${cx}" y="${H - PAD_B + 24}" text-anchor="middle" font-size="14" font-weight="600" fill="#e8dcc8">${capLabel(cap)}</text>`;
   axes += `<text x="${cx}" y="${H - PAD_B + 41}" text-anchor="middle" font-size="11" fill="#a89880">${n} options</text>`;
-  if (i > 0) axes += `<line x1="${PAD_L + i * colW}" y1="${PAD_T}" x2="${PAD_L + i * colW}" y2="${PAD_T + plotH}" stroke="#3a2e20" stroke-width="1"/>`;
+  if (i > 0)
+    axes += `<line x1="${PAD_L + i * colW}" y1="${PAD_T}" x2="${PAD_L + i * colW}" y2="${PAD_T + plotH}" stroke="#3a2e20" stroke-width="1"/>`;
 });
 axes += `<text transform="translate(20,${PAD_T + plotH / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#a89880">€ per GB (lower = better value)</text>`;
 
@@ -127,7 +130,9 @@ function bestTable() {
     if (!inCap.length) continue;
     const cheapest = inCap.reduce((a, b) => (a.eur_gb <= b.eur_gb ? a : b));
     const fastPool = inCap.filter((r) => r.tierName === "Fast" || r.tierName === "Pro");
-    const bestFast = fastPool.length ? fastPool.reduce((a, b) => (a.eur_gb <= b.eur_gb ? a : b)) : null;
+    const bestFast = fastPool.length
+      ? fastPool.reduce((a, b) => (a.eur_gb <= b.eur_gb ? a : b))
+      : null;
     const mk = (r, tag) =>
       r
         ? `<tr><td>${capLabel(cap)}</td><td><span class="tag">${tag}</span></td>
@@ -140,6 +145,21 @@ function bestTable() {
     if (bestFast && bestFast.asin !== cheapest.asin) out += mk(bestFast, "best A2/fast");
   }
   return out;
+}
+
+// Not drawn and not picked: shown so that nobody reads the chart as the whole catalogue.
+function uncheckedCard() {
+  const items = unchecked
+    .slice(0, 20)
+    .map(
+      (c) =>
+        `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title.slice(0, 80))}</a> · ${capLabel(c.gb)} · €${c.unit_price}</li>`,
+    )
+    .join("");
+  const gone = unavailable.length ? `<p>${unavailable.length} more could not be bought.</p>` : "";
+  if (!items && !gone) return "";
+  return `<div class="card"><h2 style="font-size:15px;margin:0 0 10px">Stock not checked (${unchecked.length})</h2>
+  <p>No recommendation: their product page was not read, or did not say.</p><ul>${items}</ul>${gone}</div>`;
 }
 
 const legend = Object.entries(TIERS)
@@ -166,7 +186,7 @@ const html = `<!doctype html><meta charset="utf-8"><title>${esc(HEADING)}</title
  .mk b{color:#fbbf24;font-variant-numeric:tabular-nums}
 </style>
 <h1>${esc(HEADING)}</h1>
-<div class="sub">${rows.length} distinct cards, 128 GB and up, every one <b>showing next-day delivery in the captured dataset</b> — that is what the listing advertised when it was read, not a verified promise for your address. Each dot links to the product — hover for the full spec.${overflow.length ? ` ${overflow.length} card${overflow.length>1?"s":""} priced above ${maxY.toFixed(2)} €/GB ${overflow.length>1?"are":"is"} pinned at the top edge with a red ring.` : ""}</div>
+<div class="sub">${rows.length} cards whose product page said "in stock", read from ${checkedAt} UTC on. Stock and price change; open the product before you buy.${ONLY_TOMORROW ? " Their search page showed delivery the next day. That text is for a visitor with no account and is not a promise for your address." : ""} Each dot links to the product; hover for the full spec.${overflow.length ? ` ${overflow.length} card${overflow.length > 1 ? "s" : ""} priced above ${maxY.toFixed(2)} €/GB ${overflow.length > 1 ? "are" : "is"} pinned at the top edge with a red ring.` : ""}</div>
 
 <div class="card">
   <div style="margin-bottom:10px">${legend}</div>
@@ -192,6 +212,7 @@ const html = `<!doctype html><meta charset="utf-8"><title>${esc(HEADING)}</title
   <table><thead><tr><th>Size</th><th></th><th>Product</th><th>Marks</th><th>Price</th><th>€/GB</th><th>Rating</th></tr></thead>
   <tbody>${bestTable()}</tbody></table>
 </div>
+${uncheckedCard()}
 `;
 
 fs.writeFileSync(outPath, html);

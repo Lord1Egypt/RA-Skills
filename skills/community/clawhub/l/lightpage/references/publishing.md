@@ -8,7 +8,7 @@
 
 HTML src、link href、poster、srcset/imagesrcset、内联样式和 CSS url/@import 会检查本地资源是否存在。已识别的站点根路径、目录越界、file/内网地址、HTTP 混合内容、base 和平台明确禁用的 object/embed 会在上传前拒绝。动态 JS、SVG 和跨域代码只提供启发式提示，不下载、不执行或自动改写远端资源；不能当作完整语法检查或安全隔离。完整操作见[发布前审查](preflight.md)。
 
-每身份作品数量、每作品版本数量不限，usage.site_limit 与 usage.version_limit 均为 null。平台完全免费，作品不设到期时间，更新不改变链接。不设每身份总存储额度，usage.storage_limit_bytes=null；平台仍有整体存储和日流量预算。准确限制见 usage 和错误返回。没有付费或续期端点，免费不表示资源无限。
+每身份作品数量、每作品版本数量不限。平台完全免费，作品不设到期时间，更新不改变链接。不设每身份总存储额度；平台仍有整体存储和日流量预算。没有付费或续期端点，免费不表示资源无限。
 
 需要只做本地检查时：
 
@@ -81,11 +81,11 @@ Agent.md 可以只写概览，以及带有用途说明的参考链接，详细�
 
 ## 统一分享方式
 
-新任务优先使用一个 `--sharing public|link|password|approval`，与旧 `--visibility` 互斥；更新省略保留原设置。指定人可见、密码参数和审批操作见[访问授权](access.md)。
+新任务优先使用一个 `--sharing public|link|password|approval|onlyme`，与旧 `--visibility` 互斥；更新省略保留原设置。指定人可见、密码参数和审批操作见[访问授权](access.md)。
 
 ## Home 导航
 
-新发布默认显示发布者主页入口。publish/update --without-home 关闭，--with-home 恢复；更新省略保持现值。参数控制整份作品与文档阅读页，不改源文件。管理页亦可切换，无需重新上传。Home 关闭且未接入标准评论／登录 SDK 时没有可见平台控件，统计独立。自定义跳转先查 capabilities home 并按需读取 guide_url，不能把发布者 UID 写死。显式参数在上传前核对服务 publishing_features，旧实例不支持时不上传。
+新发布默认显示发布者主页入口。publish/update --without-home 关闭，--with-home 恢复；更新省略保持现值。参数控制整份作品与文档阅读页，不改源文件。管理页亦可切换，无需重新上传。HTML 默认接入标准评论，publish/update --without-comments 隐藏入口，--with-comments 恢复，更新省略保留。Home 与评论均关闭且未独立接入登录 SDK 时没有可见平台控件，统计独立。自定义跳转先查 capabilities home 并按需读取 guide_url，不能把发布者 UID 写死。显式参数在上传前核对服务 publishing_features，旧实例不支持时不上传。
 
 
 ## 作品标签

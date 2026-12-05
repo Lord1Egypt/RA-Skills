@@ -46,7 +46,7 @@ Report a summary first (the number of items to fix, and the three that matter mo
 - Costs include duties on parcels to the US where they apply (see [rules.md](rules.md)).
 
 **Payments**
-- A test order placed from start to finish, then refunded.
+- A test order placed from start to finish. Use a test mode where the platform has one, such as Shopify Payments test mode or Shopify's Test payment gateway, so no card is charged, and do not order it from the supplier. A test order paid with a real card is a real charge, and the payment provider may keep its fees when you refund it.
 - Cash set aside to pay suppliers for the first weeks: PayPal can hold a new seller's first payments for up to 21 days, released sooner once tracking shows delivery, and Shopify Payments can apply reserves (see [rules.md](rules.md)).
 - Tracking numbers added to every store order, so the payment provider sees them.
 

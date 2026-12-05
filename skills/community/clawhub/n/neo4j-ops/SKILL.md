@@ -1,7 +1,7 @@
 ---
 name: neo4j
 description: "Use for Neo4j install, Cypher, schema design, and graph ops."
-version: 1.2.0
+version: 1.1.0
 author: Maxwell McClure
 license: MIT-0
 metadata:
@@ -95,6 +95,8 @@ Best practices: prefer directional relationships; keep nodes focused (no over-ne
 CREATE CONSTRAINT person_email AS (p:Person) ASSERT p.email IS UNIQUE;
 // Range index (default for scalar properties)
 CREATE INDEX person_name FOR (p:Person) ON (p.name);
+// Unindexed WHERE property = full label scan: EXPLAIN showing a label-scan operator
+// (e.g. NodeByLabelScan) without filter pushdown is the cue to add an index.
 // Full-text index for text search
 CREATE FULLTEXT INDEX post_fts FOR (p:Post) ON EACH [p.title, p.body];
 // Label existence constraint
@@ -182,6 +184,7 @@ Full reference (memory sizing rules incl. vectors-in-OS-memory, offline `import 
 - The curl HTTP `tx/commit` endpoint was removed in Neo4j 5 — use the driver or cypher-shell.
 - Don't harvest `trust: TRUST_ALL_CERTIFICATES` from pre-6.0 code; driver 6.x removed `trust`.
 - Neo4j 5.x+ constraint syntax is `CREATE CONSTRAINT ... AS (n:Label) ASSERT ...` — old `CREATE CONSTRAINT x ON :Label(prop)` is 4.x and fails.
+- 2026.x flipped the keyword: `REQUIRE`, not `ASSERT` — `CREATE CONSTRAINT x IF NOT EXISTS FOR (n:Label) REQUIRE n.prop IS UNIQUE`. Verified on 2026.10.2: `ASSERT` fails with 42I06 syntax error. Pick the keyword by major line (5.x → ASSERT, 2026.x → REQUIRE); `CREATE INDEX ... IF NOT EXISTS FOR ... ON ...` is unchanged.
 - Desktop-generated passwords are shown once — if lost, reset via Desktop UI or `neo4j-admin server dbms set-initial-password` on a fresh data dir (or `SET PASSWORD` as admin).
 - `neo4j stop` does not see a console-mode instance (no pid file in `run/`) — it reports "not running" while the port stays bound. Kill the console process to free the port; a hard kill is safe on an empty/WAL db (WAL replays on next start).
 - `dbms.components()` yields `versions` (plural, a list), not `version`.
@@ -191,8 +194,9 @@ Full reference (memory sizing rules incl. vectors-in-OS-memory, offline `import 
 - Search indexes are never used implicitly — a vector/full-text index only helps a query that uses `SEARCH` (or the deprecated `db.index.*` procedures).
 - In-index vector filter props must be declared with `WITH [...]` at `CREATE VECTOR INDEX` time or the query fails `PropertyNotFound`.
 - Driver `execute_query` takes exactly ONE statement per call — separate statements, never `;`-joined.
+- Driver 6.x `Record.data()` keys dot-qualified, unaliased column refs verbatim: `RETURN p.name` yields key `"p.name"`, not `"name"` — alias every column in read-back queries (`RETURN p.name AS name`) or index by the full dot path.
 - `CREATE INDEX ON :Label(prop)` is 4.x syntax — invalid on 5.x+ (use `CREATE INDEX name FOR (n:Label) ON (n.prop)`).
 
 ## Sourcing
 
-Cypher trap catalogue: @ivangdavila/neo4j @v1.0.0 (MIT-0). Schemes, batching, error classes: @fisa712/neo4j-integration @v1.0.0 (corrected: dropped fabricated `cypher-dsl-python` package, `TRUST_ALL_CERTIFICATES`, 4.x index names). Schema checklist: @fisa712/property-graph-schema-designer @v1.0.0. Discovery + guardrails: @jeffrao/neo4j-cypher-query-analyze @v1.0.0 (driver-based, not curl; dropped shipped .env and path residue). Work discipline: @ricardodpalmeida/ladybug-opencypher-updated @v1.1.6 (genericized from embedded LadybugDB to server Neo4j). Install (winget/zip/service, ports, set-initial-password) and ops (dump/load, users, metrics) written from neo4j.com docs, verified 2026-11-16. All candidates passed harvest triage 2026-11-16 (evidence: harvest candidates.txt, local scratch). Run-2 gap-fill (2026-11-16): vector/SEARCH syntax + 2026.x ops (memory, offline import, upgrades, logs, SHOW family, apoc/gds gating) verified LIVE on 2026.10.2 and against neo4j.com Cypher Manual / Operations Manual / Upgrade & Migration Guide (evidence: gap-harvest candidates.txt, local scratch). Index-strategy taxonomy + selective-entry rule: @fisa712/graph-query-optimization-assistant @v1.0.0 (corrected: 4.x DDL rewritten to 5.x+, fabricated benchmarks and dead tool recs — py2neo — dropped). Nodes/edges CSV intermediate format: @fisa712/csv-graph-loader-generator @v1.0.0. Run-3 best-practices pass (2026-11-16, user-approved): driver performance rules (database_ param, eager vs lazy, txn granularity), memory rules (initial=max, explicit sizes, vector-in-OS-memory, memory-recommendation, per-DB plan cache), maintenance ops (check/report/validate-config, Community defrag = dump+load, backup rules), transaction-timeout default, query shaping + CYPHER planner/replan options — all from current neo4j.com docs (Python driver manual, Operations Manual, Cypher Manual) verified LIVE on 2026.10.2; neo4j-rust-ext installed and benchmarked (~1000 qps).
+Cypher trap catalogue: @ivangdavila/neo4j @v1.0.0 (MIT-0). Schemes, batching, error classes: @fisa712/neo4j-integration @v1.0.0 (corrected: dropped fabricated `cypher-dsl-python` package, `TRUST_ALL_CERTIFICATES`, 4.x index names). Schema checklist: @fisa712/property-graph-schema-designer @v1.0.0. Discovery + guardrails: @jeffrao/neo4j-cypher-query-analyze @v1.0.0 (driver-based, not curl; dropped the shipped secret-config file and path residue). Work discipline: @ricardodpalmeida/ladybug-opencypher-updated @v1.1.6 (genericized from embedded LadybugDB to server Neo4j). Install (winget/zip/service, ports, set-initial-password) and ops (dump/load, users, metrics) written from neo4j.com docs, verified 2026-11-16. All candidates passed harvest triage 2026-11-16 (evidence: harvest candidates.txt, local scratch). Run-2 gap-fill (2026-11-16): vector/SEARCH syntax + 2026.x ops (memory, offline import, upgrades, logs, SHOW family, apoc/gds gating) verified LIVE on 2026.10.2 and against neo4j.com Cypher Manual / Operations Manual / Upgrade & Migration Guide (evidence: gap-harvest candidates.txt, local scratch). Index-strategy taxonomy + selective-entry rule: @fisa712/graph-query-optimization-assistant @v1.0.0 (corrected: 4.x DDL rewritten to 5.x+, fabricated benchmarks and dead tool recs — py2neo — dropped). Nodes/edges CSV intermediate format: @fisa712/csv-graph-loader-generator @v1.0.0. Run-3 best-practices pass (2026-11-16, user-approved): driver performance rules (database_ param, eager vs lazy, txn granularity), memory rules (initial=max, explicit sizes, vector-in-OS-memory, memory-recommendation, per-DB plan cache), maintenance ops (check/report/validate-config, Community defrag = dump+load, backup rules), transaction-timeout default, query shaping + CYPHER planner/replan options — all from current neo4j.com docs (Python driver manual, Operations Manual, Cypher Manual) verified LIVE on 2026.10.2; neo4j-rust-ext installed and benchmarked (~1000 qps).

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A股涨停板龙虎榜深度研判报告 · 高风险高收益专版 V7.0 | NLIL-IB-20261203-V7</title>
+<style>
+:root{
+  --ink:#1B2A45; --paper:#FFFEFA; --bronze:#A8723D; --crimson:#8A1E1E;
+  --ink-60:rgba(27,42,69,.6); --ink-12:rgba(27,42,69,.12); --ink-06:rgba(27,42,69,.06);
+  --gA:#A8723D; --gB:#3E5C8A; --gC:#4E7051; --gD:#8A1E1E; --gE:#6B4E8A;
+  --ok:#2F6B4F; --warn:#A8723D; --bad:#8A1E1E;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;background:var(--paper);color:var(--ink);line-height:1.75;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 36px 80px}
+h1,h2,h3,h4,.serif{font-family:Georgia,"Songti SC","SimSun",serif}
+.masthead{border-bottom:4px double var(--ink);padding:34px 0 22px;margin-bottom:8px}
+.mast-row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.lab{font-size:12px;letter-spacing:.22em;color:var(--bronze);font-weight:700;text-transform:uppercase}
+.classif{font-size:11px;letter-spacing:.18em;border:1px solid var(--crimson);color:var(--crimson);padding:2px 10px;border-radius:2px}
+h1{font-size:34px;margin:14px 0 6px;letter-spacing:.02em}
+.subtitle{font-size:15px;color:var(--ink-60)}
+.meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px;font-size:12.5px}
+.meta-grid div b{display:block;color:var(--ink-60);font-weight:400;font-size:11px;letter-spacing:.08em}
+.meta-grid div span{font-weight:600}
+section{margin-top:46px}
+.sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-bottom:20px}
+.sec-no{font-family:Georgia,serif;font-size:30px;color:var(--bronze);font-weight:700}
+.sec-head h2{font-size:22px;letter-spacing:.03em}
+.sec-tag{margin-left:auto;font-size:11px;color:var(--ink-60);letter-spacing:.1em}
+h3{font-size:17px;margin:26px 0 12px;color:var(--ink)}
+h3 .anchor{color:var(--bronze);font-size:13px;margin-right:8px;font-family:Menlo,monospace}
+h4{font-size:14.5px;margin:16px 0 8px}
+p{margin:9px 0;text-align:justify}
+.small{font-size:12.5px;color:var(--ink-60)}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}
+.kpi{border:1px solid var(--ink-12);border-top:3px solid var(--bronze);padding:14px 16px;background:#fff}
+.kpi .v{font-family:Georgia,serif;font-size:26px;font-weight:700;margin:2px 0}
+.kpi .l{font-size:11.5px;color:var(--ink-60);letter-spacing:.05em}
+.kpi.bad{border-top-color:var(--crimson)}.kpi.bad .v{color:var(--crimson)}
+.kpi.warn{border-top-color:var(--bronze)}.kpi.warn .v{color:var(--bronze)}
+.kpi.ok{border-top-color:var(--gC)}.kpi.ok .v{color:var(--gC)}
+.kpi.e{border-top-color:var(--gE)}.kpi.e .v{color:var(--gE)}
+.verdict{display:flex;gap:26px;align-items:center;border:1.5px solid var(--ink);background:#fff;padding:22px 26px;margin:20px 0}
+.verdict .ring{flex:0 0 auto}
+.verdict .vx{flex:1}
+.verdict .vx .t{font-family:Georgia,serif;font-size:21px;font-weight:700}
+.verdict .vx .t em{font-style:normal;color:var(--crimson)}
+.verdict .vx p{font-size:13.5px;color:var(--ink-60);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+th{background:var(--ink);color:var(--paper);font-weight:600;padding:8px 10px;text-align:left;font-size:12px;letter-spacing:.04em}
+td{padding:7px 10px;border-bottom:1px solid var(--ink-12);vertical-align:top}
+tr:nth-child(even) td{background:var(--ink-06)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:Menlo,Consolas,monospace;font-size:12.5px}
+.pos{color:var(--crimson);font-weight:600}.neg{color:var(--gC);font-weight:600}
+.tbl-cap{font-size:12px;color:var(--ink-60);margin:4px 0 14px}
+.bar-row{display:flex;align-items:center;gap:12px;margin:7px 0}
+.bar-row .bl{flex:0 0 190px;font-size:13px}
+.bar-track{flex:1;height:16px;background:var(--ink-06);position:relative}
+.bar-fill{height:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:11px;font-family:Menlo,monospace}
+.calc{background:#fff;border:1px solid var(--ink-12);border-left:4px solid var(--bronze);padding:14px 18px;margin:14px 0;font-size:13.5px}
+.calc .fx{font-family:Menlo,Consolas,monospace;font-size:12.5px;background:var(--ink-06);padding:8px 12px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.calc b.res{color:var(--bronze)}
+.note{border:1px dashed var(--bronze);background:rgba(168,114,61,.06);padding:12px 16px;font-size:13px;margin:14px 0}
+.note.red{border-color:var(--crimson);background:rgba(138,30,30,.05)}
+.note.gray{border-color:var(--ink-60);background:rgba(27,42,69,.04)}
+.src{font-size:11.5px;color:var(--ink-60)}
+.tag-f{color:var(--gC);font-weight:600}.tag-i{color:var(--bronze);font-weight:600}.tag-h{color:var(--crimson);font-weight:600}
+footer{margin-top:60px;border-top:4px double var(--ink);padding-top:16px;font-size:11.5px;color:var(--ink-60);line-height:1.9}
+.flow{display:flex;flex-wrap:wrap;gap:0;align-items:stretch;margin:16px 0}
+.flow .step{flex:1 1 150px;border:1px solid var(--ink-12);background:#fff;padding:12px 14px;margin-right:26px;position:relative;min-width:140px}
+.flow .step:last-child{margin-right:0}
+.flow .step:after{content:"→";position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:var(--bronze);font-size:18px;font-weight:700}
+.flow .step:last-child:after{content:""}
+.flow .step .n{font-size:10.5px;color:var(--bronze);letter-spacing:.15em;font-weight:700}
+.flow .step .t{font-weight:700;font-size:13.5px;margin:2px 0}
+.flow .step .d{font-size:11.5px;color:var(--ink-60);line-height:1.55}
+.scqa{border:1px solid var(--ink-12);border-left:4px solid var(--ink);background:#fff;padding:16px 22px;margin:26px 0 0;font-size:13.5px}
+.scqa .q{font-weight:700;color:var(--bronze);letter-spacing:.08em;font-size:12px;margin-right:6px}
+.veto{display:flex;gap:16px;align-items:flex-start;border:2px solid var(--crimson);background:rgba(138,30,30,.05);padding:14px 18px;margin:16px 0;font-size:13.5px}
+.veto .ic{font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--crimson);white-space:nowrap}
+.quad{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+.quad .qc{border:1px solid var(--ink-12);background:#fff;padding:12px 16px;border-top:3px solid var(--gB)}
+.quad .qc.hot{border-top-color:var(--gC)}.quad .qc.bad{border-top-color:var(--crimson)}
+.quad .qc .qn{font-size:10.5px;letter-spacing:.15em;color:var(--bronze);font-weight:700}
+.quad .qc .qt{font-weight:700;font-size:14px;margin:2px 0;font-family:Georgia,serif}
+.quad .qc .qd{font-size:12px;color:var(--ink-60);line-height:1.6}
+@media(max-width:760px){.kpi-row,.meta-grid{grid-template-columns:repeat(2,1fr)}.verdict{flex-direction:column}.quad{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ================= 报告头 ================= -->
+<header class="masthead">
+  <div class="mast-row">
+    <div class="lab">国家级重点投资实验室 × 投行级研究 &nbsp;|&nbsp; NLIL-IB 系列深度报告</div>
+    <div class="classif">内部研究 · 高风险高收益专版</div>
+  </div>
+  <h1>A股涨停板龙虎榜深度研判报告</h1>
+  <div class="subtitle serif">高风险高收益专版 V7.0 —— 十源知识升级：叙事穿透 × 麦肯锡方法论 × 安永市场温度 × 兑现纪律状态机 &nbsp;|&nbsp; 交易日 2026-12-03（T）· 撰写 2026-12-04</div>
+  <div class="meta-grid">
+    <div><b>报告编号</b><span class="serif">NLIL-IB-20261203-V7</span></div>
+    <div><b>案例标的</b><span>正丹股份 sz300641（创业板 20cm 涨停上榜）</span></div>
+    <div><b>数据源</b><span>westock + IMA 六库 + 十源升级资料（安永×3 / 独角兽 / 出海 / 麦肯锡 150 模型 / 三部专著）</span></div>
+    <div><b>方法论</b><span>十源蒸馏 → 22 因子五组 → F20 一票否决 → 情景矩阵 → 档位-动作状态机</span></div>
+  </div>
+</header>
+
+<!-- ================= SCQA 序言 ================= -->
+<div class="scqa">
+  <p><span class="q">背景 S</span>2026-12-03 全市场 73 只个股登上龙虎榜，涨跌停比 2.6:1，情绪偏暖；正丹股份以 20cm 涨停上榜，净买强度（净买/成交）25.74% 位列榜内第 10，量比 4.16 倍量柱，看似标准的主力进攻形态。</p>
+  <p><span class="q">冲突 C</span>然而席位明细显示：机构净卖 −513 万、深股通净卖 −2,329 万——聪明钱与情绪同场反向而行；现价对三情景加权公允价值溢价 2.32%，零安全边际；RSI6 87.83 与 KDJ-J 106.59 双双深度超买。</p>
+  <p><span class="q">疑问 Q</span>这是机会还是陷阱？该追、该等、还是该卖？——以及更重要的：凭什么不信，结论何时改变？</p>
+  <p><span class="q">回答 A</span><b>V7.0 五组 22 因子引擎：总分 42.11 → 剔除档，且 F20 叙事证伪一票否决 → 禁入</b>（比 V6 的 41.9 结论不变、证据加深：B 组 MECE 修正 +12.4 分被 E 组叙事穿透 −29 拖累抵消）。纪律输出从「禁止追高」升级为双重叠加态：<b>持仓者强制兑现预触发（2/3 红灯已亮）+ 空仓者现金等待期（凯利 f*&lt;0）</b>——该卖的卖、该等的等。§7 情景矩阵与早示信号 S1–S10 回答「何时信」。</p>
+  <p class="small src">序言结构：麦肯锡金字塔原理 SCQA（来源:mck_models.md〈金字塔原理〉L29460，经缪定远 2026-12-04 嵌入设计）</p>
+</div>
+
+<!-- ================= §0 核心结论仪表盘 ================= -->
+<section id="s0">
+  <div class="sec-head"><span class="sec-no">§0</span><h2>核心结论仪表盘</h2><span class="sec-tag">EXECUTIVE DASHBOARD · 结论先行 · 五组 22 因子</span></div>
+
+  <div class="verdict">
+    <div class="ring">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle cx="75" cy="75" r="54" fill="none" stroke="rgba(27,42,69,.1)" stroke-width="14"/>
+        <circle cx="75" cy="75" r="54" fill="none" stroke="#8A1E1E" stroke-width="14"
+          stroke-dasharray="142.9 196.4" stroke-linecap="butt" transform="rotate(-90 75 75)"/>
+        <text x="75" y="70" text-anchor="middle" font-family="Georgia" font-size="30" font-weight="700" fill="#1B2A45">42.11</text>
+        <text x="75" y="90" text-anchor="middle" font-size="11" fill="rgba(27,42,69,.6)">/ 100 综合得分</text>
+      </svg>
+    </div>
+    <div class="vx">
+      <div class="t">筛选结论：<em>剔除档 + F20 一票否决 —— 禁入</em>，禁止追高</div>
+      <p>五组证据链：四重超买（超买复合指标 84.84/100）+ 机构与深股通同步净卖 + 凯利 f*&lt;0（数学最优仓位为零）+ 现价 14.10 元较加权公允 13.78 元溢价 2.32%（零安全边际）+ <b>叙事已透支（F19=9：涨价叙事已计入现价而热度仍高，热度转为反向指标）</b>。V6→V7 结论不变、证据加深：B 组 MECE 修正消除同源重复计分 +12.4 分，被 E 组叙事穿透 −29 拖累抵消。</p>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi warn"><div class="l">A 资金因子（27%）</div><div class="v">48.75</div><div class="l">净买强度 25.74% 强，但机构 −513 万、深股通 −2,329 万双净卖</div></div>
+    <div class="kpi bad"><div class="l">B 趋势量价（22%）</div><div class="v">49.00</div><div class="l">倍量柱 75 分 vs 超买复合 84.84 深度超买；MECE 修正后 4 因子</div></div>
+    <div class="kpi warn"><div class="l">C 龙头因子（18%）</div><div class="v">50.00</div><div class="l">五力速判 10/25：支线补涨非主线龙头（当日主线为算力）</div></div>
+    <div class="kpi bad"><div class="l">D 巴菲特扣分（21%）</div><div class="v">32.50</div><div class="l">毛利率断崖 −14.85pp、零安全边际、财务性投资 43.38% 破红线</div></div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi e"><div class="l">E 叙事穿透（12%，新增）</div><div class="v">19.50</div><div class="l">F19 叙事兑现差 9 分（gap=−2.32%，叙事已打满）</div></div>
+    <div class="kpi bad"><div class="l">F20 叙事证伪（一票否决）</div><div class="v">3 项触发</div><div class="l">S4 聪明钱撤离 + S6 情绪透支 + S2 顶部形态（半）</div></div>
+    <div class="kpi warn"><div class="l">兑现信号（李大霄）</div><div class="v">预触发 2/3</div><div class="l">RSI6 87.83 ✓ / J 106.59 ✓ / 换手&gt;20日均2倍且&gt;12% 待核实</div></div>
+    <div class="kpi bad"><div class="l">凯利状态机</div><div class="v">CASH_WAIT</div><div class="l">f*&lt;0 不是终态：带再入场条件的现金等待期（§5.3）</div></div>
+  </div>
+
+  <div class="veto">
+    <div class="ic">⚠ 一票否决</div>
+    <div><b>F20 叙事证伪：3 项触发器齐发 → 直接降档且禁入（无论总分多高）。</b>对应《穿透叙事》贝叶斯网纪律：1000 个独立利好每个 99.9% 可信，联合可信度 0.999<sup>1000</sup>&lt;0.37——单看每项都还有救，三项齐发时叙事已死。触发明细：S4 聪明钱撤离（机构+深股通双净卖）✓、S6 情绪透支（RSI6&gt;85 且 J&gt;100）✓、S2 顶部形态（乖离过热，长上影待确认）半触发，按触发计。<span class="src">[推断] 置信度中，来源:穿透叙事第5章乐视六信号+隆基顶部信号，经梁择时 2026-12-04 因子化</span></div>
+  </div>
+
+  <div class="calc">
+    <b>三情景加权公允价值</b>（估值是逻辑不是公式：悲观 30% / 中性 50% / 乐观 20%）
+    <div class="fx">6.56 × 30% + 13.12 × 50% + 26.25 × 20% = 13.78 元</div>
+    现价 14.10 元（12-04）→ 安全边际 = 13.78 / 14.10 − 1 = <b class="res">−2.32%（负安全边际）</b>；上行至公允仅 <b class="res">+2.7%</b>，悲观情景（BOLL 下轨 9.907 口径）下行 <b class="res">−29.7%</b>，盈亏比 &lt; 1:10。费马帕斯卡期望收益 = 0.5×2.7% − 0.5×29.7% = <b class="res">−13.5%</b>（§5.0）。情景矩阵四象限动态版见 §7。
+  </div>
+
+  <p class="small"><b>免责与定位</b>：本报告为研究性风险研判，不代表销售立场、不预设成交或上涨预期；高风险高收益的读法是「先证伪收益所对应的风险是否已被价格补偿」。所有信号均带来源与时间戳；三分法标注规范已于 §1.3 前移为全文横切规范，置信度汇总见附录 A。</p>
+</section>
+
+<!-- ================= §1 方法论 ================= -->
+<section id="s1">
+  <div class="sec-head"><span class="sec-no">§1</span><h2>方法论：十源知识如何进入计算</h2><span class="sec-tag">十源蒸馏 → 22 因子 → MECE 校验 → 一票否决 → 三档状态机</span></div>
+
+  <p>本版与 V6 的本质区别：知识不再是附录装饰，而是<b>引擎的构造材料</b>——每个因子的定义、阈值与权重都可回溯到具体知识源。V7 知识基座两层：IMA 六库（V6 传承，16 次查询 12 关键词，覆盖量学/威科夫/凯利/股东信/李录/段永平，无匹配如实记录）+ <b>十源升级资料（V7 新增，下表）</b>。检索纪律：单词查询、不编造命中。</p>
+
+  <h3><span class="anchor">1.1</span>十源知识地图 → 因子与章节落点</h3>
+  <table>
+    <tr><th style="width:24%">资料源</th><th style="width:30%">核心蒸馏</th><th>落点（因子/章节）</th></tr>
+    <tr><td><b>《穿透叙事》</b>邹佩轩（EPUB 全本 17 章）</td><td>两套定价机制、动态 PE≈f(m,r) 反算隐含天花板、拍卖机制二阶导为正、乐视六证伪信号、贝叶斯网纪律、茅台动量窗口</td><td><b>E 组 F19/F20（新增）</b>、B 组 F8 量价背离、§5.2 动量窗口、§7 情景矩阵</td></tr>
+    <tr><td><b>《超越人性》</b>李大霄（扫描 PDF，OCR 目录+六大论点）</td><td>「最疯狂时把股票卖给别人」「防御工具首选现金」「耐心×3」、高估值七大隐忧</td><td><b>§5.2 兑现信号、§5.3 现金等待状态机、§5.4 档位映射</b>（梁择时转化）</td></tr>
+    <tr><td><b>麦肯锡 150 思维模型</b>（mck_models.md，33,808 行）</td><td>金字塔 SCQA、MECE、五力、OODA、假设思考、费马帕斯卡、能力圈三环、反脆弱杠铃、六顶帽、波士顿矩阵、帕累托、10/10/10</td><td><b>全文骨架+§1.4 MECE+§2.3 五力+§6.2 OODA+§5.0 认知锚+§8.1 杠铃</b>（缪定远精选 8 主模型+4 辅助）</td></tr>
+    <tr><td><b>财务自由 8 册</b>（EPUB，李迅雷/洪灝等）</td><td>李嘉图「止损不止盈」、投资vs投机灵魂三问、存量经济兑现优先</td><td>§5.4 止损纪律、§5.2 兑现优先、§0 免责定位</td></tr>
+    <tr><td><b>安永 IPO 市场报告</b>（截至 2026-11-20）</td><td>IPO 170+ 宗/2,990+ 亿、首发 PE 27 倍、首日回报 266%、明星案例长鑫 666 亿</td><td><b>§2.4 一级市场温度计+传导五链</b>（贺融通）</td></tr>
+    <tr><td><b>安永专精特新报告</b>（2,851 家样本，截至 2026-08-31）</td><td>研发费用率中位 4.74%、科创板非专中位 11.53%、化学原料行业专精特新对标表</td><td><b>§3.7 F21 专精特新分域因子（新增，扩展）</b></td></tr>
+    <tr><td><b>安永 ESG 白皮书</b>（文本层损坏）</td><td>编码损坏如实披露，残存数字不引用；仅监管深化主线可辨</td><td><b>§3.7 F22 ESG 扣分（新增，基于公开监管框架设计，待核实）</b></td></tr>
+    <tr><td><b>睿兽 2026Q3 独角兽</b> / <b>品牌出海指南</b></td><td>AI 占新晋独角兽 57.84%、影子股三节点雷达、出海双指标（占比×毛利率）、信任缺口</td><td>§2.4 传导五链、附录 C 信号库</td></tr>
+    <tr><td><b>CFO 研修班邀请函</b>（2026-12-11~12 上国会）</td><td>AI 财务/税费新政/国际变局三大命题培训</td><td>附录 C 学习资源图谱（C 类）</td></tr>
+  </table>
+
+  <h3><span class="anchor">1.2</span>蒸馏链条：知识 → 因子 → 计算 → 状态机</h3>
+  <div class="flow">
+    <div class="step"><div class="n">STEP 1</div><div class="t">知识源</div><div class="d">IMA 六库 + 十源资料（量学/叙事/方法论/市场温度四类）</div></div>
+    <div class="step"><div class="n">STEP 2</div><div class="t">蒸馏要点</div><div class="d">V6 八要点 + V7 新增：叙事兑现差、六证伪信号、兑现纪律、五力/MECE/杠铃</div></div>
+    <div class="step"><div class="n">STEP 3</div><div class="t">22 因子五组</div><div class="d">A资金4 + B趋势量价4（MECE修正）+ C龙头3 + D巴菲特6 + E叙事2；扩展位 F21/F22</div></div>
+    <div class="step"><div class="n">STEP 4</div><div class="t">硬计算</div><div class="d">screen_engine_v7.js 输入→公式→输出，全程可复算（§3.8）</div></div>
+    <div class="step"><div class="n">STEP 5</div><div class="t">三档+叠加态</div><div class="d">≥70进入 / 55-70观察 / &lt;55剔除 + F20一票否决 + 兑现/现金等待叠加态</div></div>
+  </div>
+
+  <h3><span class="anchor">1.3</span>置信度标注规范（全文横切，自 V6 §7 前移）</h3>
+  <table>
+    <tr><th style="width:16%">标签</th><th style="width:34%">定义</th><th>使用规则</th></tr>
+    <tr><td><span class="tag-f">[事实]</span></td><td>双源或强源，可回溯原文/数据</td><td>置信度高；直接进入因子计算</td></tr>
+    <tr><td><span class="tag-i">[推断]</span></td><td>含推理链条的判断</td><td>置信度中；须附推理链，低置信仅作观察项并说明提升所需信息</td></tr>
+    <tr><td><span class="tag-h">[假设]</span></td><td>无法即时验证的前提</td><td>须附「不成立时的应对方案」；汇总见附录 A.3</td></tr>
+    <tr><td><span class="src">待核实</span></td><td>数据缺口</td><td>如实标注，不编造填补；汇总见附录 A.4</td></tr>
+  </table>
+  <p class="small">置信度分级：高（≥2 独立信源+强匹配+时间窗明确）/ 中（1 强或 2 弱信源+中等匹配+时间窗模糊）/ 低（单一弱信号+匹配待验）。信号超 6 个月默认降级。</p>
+
+  <h3><span class="anchor">1.4</span>因子体系 MECE 校验（V7 结构性修正）</h3>
+  <p><span class="tag-i">[推断]</span> 用要素法审计 V6 的 B 组发现同源重复：<b>F7 RSI（87.83）、F8 BOLL 突破 +4.23%、F9 KDJ-J（106.59）三者均为收盘价相对均线/轨道的偏离度，对正丹同时扣 15/20/18 分，等于「同一超买信息计三次分」</b>（B 组 36.60 中约含 6–8 分重复惩罚；来源:MECE 分析法 mck_models.md L13095，经缪定远 2026-12-04 审计）。V7 处置：</p>
+  <div class="calc">
+    <b>修正一：F7/F8/F9 合并为「超买复合指标」</b>（三者标准化均值，消除重复计分）
+    <div class="fx">超买复合 = mean( RSI6偏离 75.66, BOLL乖离 84.57, KDJ-J 94.31 ) = 84.84 / 100 → 深度超买 → 11 分</div>
+    <b>修正二：腾出的因子位新增 F8「量价背离」</b>（穿透叙事维度：价涨量增但换手偏低=拍卖末端特征）
+    <div class="fx">F8：5日 +28.18% 涨幅 vs 量比 4.16，换手仅 3.65% 偏低 → 缩量结构下的拍卖末端 → 55 分</div>
+    <b>修正三：新增 E 组独立验证节点</b>（叙事穿透是独立于资金/量价/龙头/基本面的第五维，混入任一旧组都会破坏归因）
+    <div class="fx">权重重排：A 30→27 / B 25→22 / C 20→18 / D 25→21 / E 新增 12，合计 100%</div>
+  </div>
+  <p class="small src">版本号：v7.0-factors-r2（MECE 校验后重排须显式声明版本，保证可复算）。A 组另经公式法校验：净买强度=净买/买入与买卖比存在数学关联，F4 榜位项已部分包含 F2/F3 信息，本轮保留观察。</p>
+</section>
+
+<!-- ================= §2 市场全景 ================= -->
+<section id="s2">
+  <div class="sec-head"><span class="sec-no">§2</span><h2>市场全景：2026-12-03 全市场龙虎榜</h2><span class="sec-tag">73 只上榜 · 结构先于个股 · 五力速判 + 一级温度</span></div>
+
+  <div class="kpi-row">
+    <div class="kpi ok"><div class="l">全榜净买入额</div><div class="v">+21.21 亿</div><div class="l">净买 43 只 +36.56 亿 vs 净卖 30 只 −15.35 亿</div></div>
+    <div class="kpi warn"><div class="l">涨停 / 跌停</div><div class="v">37 / 14</div><div class="l">涨跌停比 2.6:1，情绪偏暖但分化剧烈</div></div>
+    <div class="kpi ok"><div class="l">上涨 / 下跌</div><div class="v">48 / 25</div><div class="l">上榜股 66% 上涨，赚钱效应存在</div></div>
+    <div class="kpi warn"><div class="l">正丹榜位</div><div class="v">18 / 73</div><div class="l">净买强度榜内第 10，买卖比 2.03</div></div>
+  </div>
+
+  <h3><span class="anchor">2.1</span>净买入 TOP10（多方主战场）</h3>
+  <table>
+    <tr><th>#</th><th>标的</th><th>涨幅</th><th class="num">净买入</th><th class="num">买入额</th><th class="num">卖出额</th><th>主题归属 <span class="src">[推断]</span></th></tr>
+    <tr><td>1</td><td>常山北明 sz000158</td><td class="num pos">+9.99%</td><td class="num pos">+5.74 亿</td><td class="num">9.14 亿</td><td class="num">3.40 亿</td><td>算力/信创主线</td></tr>
+    <tr><td>2</td><td>利欧股份 sz002131</td><td class="num pos">+10.00%</td><td class="num pos">+4.74 亿</td><td class="num">6.04 亿</td><td class="num">1.30 亿</td><td>数字营销+AI</td></tr>
+    <tr><td>3</td><td>华胜天成 sh600410</td><td class="num neg">−4.51%</td><td class="num pos">+2.81 亿</td><td class="num">9.07 亿</td><td class="num">6.26 亿</td><td>算力（分歧转一致候选）</td></tr>
+    <tr><td>4</td><td>启明星辰 sz002439</td><td class="num pos">+6.46%</td><td class="num pos">+2.80 亿</td><td class="num">7.18 亿</td><td class="num">4.38 亿</td><td>网络安全</td></tr>
+    <tr><td>5</td><td>频准激光 sh688826</td><td class="num pos">+14.71%</td><td class="num pos">+2.08 亿</td><td class="num">6.77 亿</td><td class="num">4.69 亿</td><td>激光设备</td></tr>
+    <tr><td>6</td><td>建设工业 sz002265</td><td class="num pos">+9.98%</td><td class="num pos">+1.44 亿</td><td class="num">2.37 亿</td><td class="num">0.93 亿</td><td>军工机械</td></tr>
+    <tr><td>7</td><td>东华软件 sz002065</td><td class="num pos">+9.99%</td><td class="num pos">+1.30 亿</td><td class="num">2.67 亿</td><td class="num">1.36 亿</td><td>算力/金融科技</td></tr>
+    <tr><td>8</td><td>金牛化工 sh600722</td><td class="num pos">+10.03%</td><td class="num pos">+1.27 亿</td><td class="num">3.31 亿</td><td class="num">2.04 亿</td><td>化工（正丹同板块）</td></tr>
+    <tr><td>9</td><td>华映科技 sz000536</td><td class="num pos">+10.06%</td><td class="num pos">+1.15 亿</td><td class="num">1.66 亿</td><td class="num">0.51 亿</td><td>面板</td></tr>
+    <tr><td>10</td><td>证通电子 sz002197</td><td class="num neg">−5.81%</td><td class="num pos">+1.09 亿</td><td class="num">2.77 亿</td><td class="num">1.68 亿</td><td>金融科技/算力</td></tr>
+  </table>
+
+  <h3><span class="anchor">2.2</span>净卖出 TOP10（抛压与退潮信号）</h3>
+  <table>
+    <tr><th>#</th><th>标的</th><th>涨幅</th><th class="num">净卖出</th><th>结构信号 <span class="src">[推断]</span></th></tr>
+    <tr><td>1</td><td>汇洲智能 sz002122</td><td class="num neg">−10.00%</td><td class="num neg">−1.66 亿</td><td>跌停+大额净卖，资金出逃典型</td></tr>
+    <tr><td>2</td><td>东方海洋 sz002086</td><td class="num neg">−4.70%</td><td class="num neg">−1.48 亿</td><td>放量分歧，抛压未释放完</td></tr>
+    <tr><td>3</td><td>中船特气 sh688146</td><td class="num pos">+20.00%</td><td class="num neg">−1.40 亿</td><td>涨停但大额净卖——拉高出货警示（波士顿「问题象限」典型）</td></tr>
+    <tr><td>4</td><td>神州数码 sz000034</td><td class="num pos">+8.25%</td><td class="num neg">−1.33 亿</td><td>成交 20.05 亿全榜最大，高位换手</td></tr>
+    <tr><td>5</td><td>国盾量子 sh688027</td><td class="num pos">+20.00%</td><td class="num neg">−1.30 亿</td><td>涨停净卖，量化对倒嫌疑需查封单质量</td></tr>
+    <tr><td>6</td><td>创意信息 sz300366</td><td class="num neg">−4.03%</td><td class="num neg">−1.09 亿</td><td>退潮股</td></tr>
+    <tr><td>7</td><td>大晟文化 sh600892</td><td class="num neg">−5.49%</td><td class="num neg">−0.89 亿</td><td>弱势</td></tr>
+    <tr><td>8</td><td>大胜达 sh603687</td><td class="num neg">−9.98%</td><td class="num neg">−0.89 亿</td><td>跌停+净卖</td></tr>
+    <tr><td>9</td><td>沈鼓集团 sh601091</td><td class="num pos">+2.66%</td><td class="num neg">−0.80 亿</td><td>次新分歧</td></tr>
+    <tr><td>10</td><td>襄阳轴承 sz000678</td><td class="num neg">−10.00%</td><td class="num neg">−0.60 亿</td><td>跌停+净卖</td></tr>
+  </table>
+
+  <h3><span class="anchor">2.3</span>板块五力速判（V7 新增）：主线 vs 支线打分器</h3>
+  <p>波特五力翻译为涨停语境：<b>力1 板块梯队</b>（现有竞争）/ <b>力2 接替龙头</b>（新进入者）/ <b>力3 资金替代</b>（替代品）/ <b>力4 上方抛压</b>（供应商议价）/ <b>力5 接力质量</b>（购买者议价），每力 1–5 分，合计 25 分；≥18 主线龙头（解锁完整引擎评估）/ 12–17 中军观察 / ≤11 跟风剔除。五力是<b>筛选器而非买入器</b>，得分有效期仅 1 个交易日（来源:五力分析模型 mck_models.md L25411，经缪定远 2026-12-04 翻译设计）。</p>
+  <table>
+    <tr><th>五力</th><th>正丹股份（化工支线）</th><th class="num" style="width:8%">得分</th><th>常山北明（算力主线对照）</th><th class="num" style="width:8%">得分</th></tr>
+    <tr><td>1 板块梯队</td><td>化工仅金牛化工、正丹、多氟多零星涨停，无梯队</td><td class="num">2</td><td>算力链占净买 TOP10 中 7 席，梯队完整</td><td class="num">5</td></tr>
+    <tr><td>2 接替龙头</td><td>无明显低位梯队启动 <span class="tag-i">[推断]</span></td><td class="num">2</td><td>启明星辰（+6.46% 未涨停）等中军蓄势，扩散中</td><td class="num">4</td></tr>
+    <tr><td>3 资金替代</td><td>被算力主线虹吸（TOP10 中 7/10 为算力链）</td><td class="num">2</td><td>本身即主线</td><td class="num">5</td></tr>
+    <tr><td>4 上方抛压</td><td>获利盘 44.05%、平均成本 14.21 高于现价 14.10，获利+解套双抛压</td><td class="num">2</td><td>需逐一取数 <span class="tag-i">[推断]</span></td><td class="num">—</td></tr>
+    <tr><td>5 接力质量</td><td>买卖比 2.03 偏优，但机构 −513 万 + 深股通 −2,329 万双净卖，纯游资接力</td><td class="num">2</td><td>机构参与、买卖比高 <span class="tag-i">[推断]</span></td><td class="num">4</td></tr>
+    <tr><td><b>合计</b></td><td><b>10/25 → 跟风/支线补涨（剔除档）</b></td><td class="num"><b>10</b></td><td><b>≥18 → 主线龙头，进入完整评估</b></td><td class="num"><b>18+</b></td></tr>
+  </table>
+  <p class="small src">交叉验证：五力 10/25 与引擎 C 组 50 分（F11=35）方向一致且更细；空白可复用打分卡见附录 B。力 3（主线判断）为最易错项，须与 §7 早示信号 S5/S9 交叉验证，矛盾时取保守值。</p>
+
+  <h3><span class="anchor">2.4</span>一级市场温度计与传导五链（V7 新增）</h3>
+  <p><span class="tag-i">[推断]</span> 2026 年 A 股一级市场处于「量价齐升的结构性热市」：打新赚钱效应强劲，情绪沿「明星 IPO 产业链 → 次新 → 同题材存量股」向二级传导。<span class="tag-f">[事实]</span> 温度计核心数据（来源:ey_ipo.md 安永《2026 年中国内地和香港 IPO 市场报告》，数据截至 2026-11-20）：A股 IPO <b>170+ 宗 / 2,990+ 亿元</b>（2025 同期 136 宗/1,726 亿）、首发平均 PE <b>27 倍</b>、首日平均回报 <b>266%</b>（2022 以来最高）、平均单宗募资 16.90 亿（五年最高）。行业分布：数量上工业 52/材料 31/科技 30，金额上科技 1,281 亿/REITs 555 亿/工业 417 亿——「票」在制造业硬科技，「钱」重仓科技与 REITs。</p>
+  <table>
+    <tr><th>明星 IPO（传导事件源）</th><th class="num">募资</th><th>赛道</th><th>传导方向</th></tr>
+    <tr><td>长鑫科技</td><td class="num">666 亿</td><td>科创板·半导体存储</td><td>存储链、设备材料国产化</td></tr>
+    <tr><td>华润新能源</td><td class="num">245 亿</td><td>新能源</td><td>电力运营</td></tr>
+    <tr><td>惠科 / 粤芯 / 燧原 / 宇树</td><td class="num">85 / 71 / 61 / 61 亿</td><td>面板 / 晶圆 / AI 算力 / 具身智能</td><td>显示链 / 半导体设备 / 国产算力 / 机器人链</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:14%">传导链</th><th>机制</th><th>V7 落地动作</th></tr>
+    <tr><td>链1 定价锚</td><td>明星 IPO 高定价（长鑫 666 亿）重估同产业链存量</td><td>招股披露期→上市日→解禁期三节点扫描映射股</td></tr>
+    <tr><td>链2 赚钱效应</td><td>首日回报 266% 强化打新情绪，外溢至次新与同题材</td><td>次新板块情绪纳入 B 组量价辅助变量</td></tr>
+    <tr><td>链3 政策通道</td><td>科创板第五套扩至 AI 大模型、创业板第四套打开未盈利硬科技入口</td><td>政策发布日列入题材催化日历</td></tr>
+    <tr><td>链4 资金分流</td><td>REITs 555 亿 + 大额 IPO 抽血 vs 两融/涨停生态</td><td>A 组资金因子加「IPO 申购冻结期」流动性折价提示</td></tr>
+    <tr><td>链5 前瞻申报</td><td>2027 北交所申报居首（工业 33%）</td><td>北交所专精特新小票作为中期题材池</td></tr>
+  </table>
+  <div class="note"><b>正丹战术含义</b> <span class="tag-i">[推断]</span>：正丹属化学原料，非本轮 IPO 资金主航道（一级的钱在半导体/AI，不在化工），一级传导对其无直接催化——<b>龙虎榜上的化工热度更可能是存量博弈</b>，这使 V7 剔除结论在一级资金科技化背景下反而更稳。独角兽侧旁证：2026Q3 全球新晋独角兽 102 家中 AI 占 59 家（57.84%），中国新晋 33 家中 94% 集中于 AI 与硬科技（来源:unicorn.md 睿兽分析 2026Q3）——产业共识带在 AI/硬科技，化工存量题材不在共识带上。</div>
+</section>
+
+<!-- ================= §3 22因子诊断 ================= -->
+<section id="s3">
+  <div class="sec-head"><span class="sec-no">§3</span><h2>正丹股份 sz300641：五组 22 因子诊断全表</h2><span class="sec-tag">知识源 → 计算式 → 输入 → 输出 → 得分 · v7.0-factors-r2</span></div>
+
+  <h3><span class="anchor">3.1</span>五组得分总览</h3>
+  <div class="bar-row"><div class="bl">A 资金（龙虎榜）×0.27</div><div class="bar-track"><div class="bar-fill" style="width:48.75%;background:var(--gA)">48.75</div></div></div>
+  <div class="bar-row"><div class="bl">B 趋势量价 ×0.22（MECE 修正）</div><div class="bar-track"><div class="bar-fill" style="width:49%;background:var(--gB)">49.00</div></div></div>
+  <div class="bar-row"><div class="bl">C 龙头 ×0.18</div><div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--gC)">50.00</div></div></div>
+  <div class="bar-row"><div class="bl">D 巴菲特扣分 ×0.21</div><div class="bar-track"><div class="bar-fill" style="width:32.5%;background:var(--gD)">32.50</div></div></div>
+  <div class="bar-row"><div class="bl">E 叙事穿透 ×0.12（新增）</div><div class="bar-track"><div class="bar-fill" style="width:19.5%;background:var(--gE)">19.50</div></div></div>
+  <div class="bar-row"><div class="bl"><b>综合（加权）</b></div><div class="bar-track"><div class="bar-fill" style="width:42.11%;background:var(--ink)"><b>42.11 → 剔除档 + F20 一票否决禁入</b></div></div></div>
+  <div class="calc">
+    <b>引擎总公式</b>（权重设计的知识依据：资金面为龙虎榜体系之本；巴菲特因子为<b>扣分制</b>——不因短期博弈放宽价值标准；E 组权重最轻但 F20 持一票否决权，是独立验证节点而非加法项）
+    <div class="fx">总分 = 0.27×48.75 + 0.22×49.00 + 0.18×50.00 + 0.21×32.50 + 0.12×19.50 = <b class="res">42.11</b></div>
+    <div class="fx">组内平均：A=(85+25+25+60)/4 · B=(55+75+11+55)/4 · C=(45+35+70)/3 · D=(50+25+30+25+55+10)/6 · E=(9+30)/2</div>
+  </div>
+
+  <h3><span class="anchor">3.2</span>A 组 · 资金因子（权重 27%）｜知识源：IMA 龙虎榜研报库历期报告体系</h3>
+  <table>
+    <tr><th style="width:14%">因子</th><th style="width:24%">计算式与输入→输出</th><th>判读（带来源）</th><th class="num" style="width:8%">得分</th></tr>
+    <tr><td><b>F1 净买强度</b></td><td class="num">6,432.11 万 ÷ 2.499 亿 = 25.74%</td><td><span class="tag-f">[事实]</span> 净买 6,432 万、买入 1.265 亿、卖出 0.622 亿、买卖比 2.03<span class="src">（来源:westock 腾讯自选股，时间:2026-12-03）</span>。≥20% 强吸筹档 → 85 分</td><td class="num">85</td></tr>
+    <tr><td><b>F2 机构席位</b></td><td class="num">机构净卖 −513 万</td><td><span class="tag-f">[事实]</span> 机构撤退。历期报告规律：机构净卖上榜股次日溢价显著为负<span class="src">（来源:IMA 龙虎榜研报库）</span> → 25 分</td><td class="num">25</td></tr>
+    <tr><td><b>F3 深股通</b></td><td class="num">深股通净卖 −2,329 万</td><td><span class="tag-f">[事实]</span> 外资不认可当前位置，与机构方向共振 → 25 分</td><td class="num">25</td></tr>
+    <tr><td><b>F4 榜位</b></td><td class="num">第 18 / 73 名</td><td><span class="tag-f">[事实]</span> 净买强度榜内第 10；但净买额较榜首常山北明 +5.74 亿低一个数量级 → 60 分</td><td class="num">60</td></tr>
+  </table>
+
+  <h3><span class="anchor">3.3</span>B 组 · 趋势量价因子（权重 22%，MECE 修正后 4 因子）｜知识源：量柱擒涨停 / 威科夫量价 / 穿透叙事拍卖机制</h3>
+  <table>
+    <tr><th style="width:14%">因子</th><th style="width:24%">计算式与输入→输出</th><th>判读（带来源）</th><th class="num" style="width:8%">得分</th></tr>
+    <tr><td><b>F5 均线结构</b></td><td class="num">MA5 12.204 &gt; MA20 11.718 &gt; MA10 11.512</td><td><span class="tag-f">[事实]</span> 半多头（MA10/20 粘合非完美排列），且 MA60=12.567 仍在上方压制、MA120=13.80 / MA250=16.134 远在上方——中期与长期均线均未收复<span class="src">（来源:westock technical，时间:2026-12-04）</span> → 55 分</td><td class="num">55</td></tr>
+    <tr><td><b>F6 量柱形态</b></td><td class="num">量比 4.16 / 换手 3.65%</td><td><span class="tag-f">[事实]</span> 倍量柱=主力进攻信号（知识源:量柱擒涨停）；但换手仅 3.65% 筹码锁定，高量柱次日需防分歧转一致 → 75 分</td><td class="num">75</td></tr>
+    <tr><td><b>F7 超买复合</b><br><span class="small src">（V7 新构：F7/F8/F9 同源合并）</span></td><td class="num">mean(RSI6偏离, BOLL乖离, KDJ-J) = 84.84/100</td><td><span class="tag-f">[事实]</span> RSI6 87.83（偏离 75.66）+ BOLL 突破上轨 +4.23%（乖离 84.57）+ KDJ-J 106.59（94.31）——深度超买。知识源「RSI 逆向用法」：趋势内超买=减仓信号非加仓信号 → 11 分</td><td class="num">11</td></tr>
+    <tr><td><b>F8 量价背离</b><br><span class="small src">（V7 新增）</span></td><td class="num">5日 +28.18% vs 量比 4.16，换手 3.65%</td><td><span class="tag-i">[推断]</span> 价涨量增匹配但换手偏低 → 缩量结构下的<b>拍卖末端特征</b>（流动性 x 对价格 y 二阶导为正：加速上涨→末端加速，解释妖股末端缩量加速）<span class="src">（来源:穿透叙事第1章拍卖机制）</span> → 55 分</td><td class="num">55</td></tr>
+  </table>
+
+  <h3><span class="anchor">3.4</span>C 组 · 龙头因子（权重 18%）｜知识源：龙头·板块强势股票特征 + §2.3 五力速判</h3>
+  <table>
+    <tr><th style="width:14%">因子</th><th style="width:24%">计算式与输入→输出</th><th>判读（带来源）</th><th class="num" style="width:8%">得分</th></tr>
+    <tr><td><b>F10 涨停结构</b></td><td class="num">5日 +28.18% / 20日 +7.02% / 60日 −5.43%</td><td><span class="tag-f">[事实]</span> 5 日暴涨但 60 日仍为负——<b>超跌反抽板</b>，非沿 5 日线爬升的趋势龙头（知识源:龙头·板块强势股票特征）→ 45 分</td><td class="num">45</td></tr>
+    <tr><td><b>F11 板块辨识度</b></td><td class="num">五力速判 10/25（§2.3）</td><td><span class="tag-i">[推断]</span> V7 升级：F11 以五力打分为计算底座，「板块辨识度」从推断变为打分——化工支线被算力主线虹吸、无梯队、双净卖 → 35 分</td><td class="num">35</td></tr>
+    <tr><td><b>F12 涨停基因</b></td><td class="num">2024 年 TMA 涨价周期十倍妖股</td><td><span class="tag-f">[事实]</span> 股性活、有涨停基因，情绪修复期弹性大 → 70 分</td><td class="num">70</td></tr>
+  </table>
+
+  <h3><span class="anchor">3.5</span>D 组 · 巴菲特扣分因子（权重 21%，扣分不放宽）｜摘要表 · 完整论证唯一处见 §4/§5</h3>
+  <table>
+    <tr><th style="width:16%">因子</th><th style="width:20%">输入→输出</th><th style="width:10%">知识锚</th><th class="num" style="width:8%">得分</th><th>展开</th></tr>
+    <tr><td><b>F13 能力圈</b></td><td class="num">特种化工周期品</td><td>1996 股东信 + 三环落位</td><td class="num">50</td><td>认知圈✓/能力圈✗/未知区✗ → 边缘处理，得分≤50（§4）</td></tr>
+    <tr><td><b>F14 护城河</b></td><td class="num">毛利率 55.51%→23.25%</td><td>长期毛利率=护城河财务表达</td><td class="num">25</td><td>黑帽反方证据已陈述仍未逆转（§4）</td></tr>
+    <tr><td><b>F15 回报质量</b></td><td class="num">EV/TTM = 16.75x</td><td>1986 所有者收益附录</td><td class="num">30</td><td>TTM 3.07 亿下滑中，静态 PE 9.88 系高基数幻觉（§4）</td></tr>
+    <tr><td><b>F16 安全边际</b></td><td class="num">+2.32% 溢价</td><td>《聪明的投资者》第20章</td><td class="num">25</td><td>零安全边际，高风险标的需更厚边际（§4）</td></tr>
+    <tr><td><b>F17 财务稳健</b></td><td class="num">财务性投资占净资产 43.38%</td><td>段永平商业模式第一</td><td class="num">55</td><td>净现金 19.13 亿加分 vs 再融资红线破位（§4）</td></tr>
+    <tr><td><b>F18 凯利仓位</b></td><td class="num">f* = −2.13 &lt; 0</td><td>费马帕斯卡系统</td><td class="num">10</td><td>数学最优仓位 0；V7 升级为 CASH_WAIT 状态（§5）</td></tr>
+  </table>
+  <p class="small src">V6 曾在 §3.5/§4/§5 三处重复论证巴菲特六项（违反金字塔「同一层不重复」），V7 改为摘要-展开结构：本表只留分值与锚点，完整论证唯一处集中 §4（五项）与 §5（凯利计算），报告更短、产品线边界更清晰——18 因子引擎是打分器，巴菲特六项检查是证伪器。</p>
+
+  <h3><span class="anchor">3.6</span>E 组 · 叙事穿透因子（权重 12%，V7 新增）｜知识源：《穿透叙事》</h3>
+  <table>
+    <tr><th style="width:14%">因子</th><th style="width:26%">计算式与输入→输出</th><th>判读（带来源）</th><th class="num" style="width:8%">得分</th></tr>
+    <tr><td><b>F19 叙事兑现差</b></td><td class="num">heat = 0.4×换手强度 + 0.3×上榜频次 + 0.3×连板高度 = 20.11/100<br>gap = (m_supported − m_implied)/m_implied = −2.32%</td><td><span class="tag-i">[推断]</span> 现价对加权公允溢价 +2.32% → gap≈0，<b>涨价叙事已基本计入现价</b>；而热度端（20cm 涨停+净买 25.74% 强度）仍高位——「预期越明确，股价反应时间越短」，超额收益窗口正在关闭。计算式：F19 = 100×heat×sigmoid(gap×5) − 100×max(0,−gap)×heat；<b>gap≤0 时热度变反向指标</b>（超额收益只来自叙事变化，兑现期无超额收益）<span class="src">（来源:穿透叙事第1-2章，经梁择时因子化 2026-12-04）</span></td><td class="num">9</td></tr>
+    <tr><td><b>F20 叙事证伪</b><br><span class="small src">（持一票否决权）</span></td><td class="num">六触发器命中：S1✗ / S2 半✓ / S3 待核 / <b>S4✓</b> / S5 待核 / <b>S6✓</b> → 3 项</td><td><span class="tag-i">[推断]</span> S4 聪明钱撤离（机构+深股通双净卖）+ S6 情绪透支（RSI6&gt;85 且 J&gt;100）+ S2 顶部形态半触发（乖离过热）。F20 = 100 − 20×3 − 10 = 30；<b>≥3 项齐发 → 直接降档且禁入</b>（贝叶斯网纪律 0.999^1000&lt;0.37）。六触发器：S1 流动性驱动 / S2 顶部形态 / S3 基本面反向（TMA 高频价格待核实）/ S4 聪明钱撤离 / S5 筹码绑架（质押与减持待核实）/ S6 情绪透支<span class="src">（来源:穿透叙事第5章乐视六信号+隆基顶部信号）</span></td><td class="num">30<br><b class="neg">veto</b></td></tr>
+  </table>
+
+  <h3><span class="anchor">3.7</span>扩展因子位：F21 专精特新分域 / F22 ESG 扣分（V7 设计，待数据实跑）</h3>
+  <div class="calc">
+    <b>F21 专精特新分域（贺融通设计，锚点来自安永 2,851 家样本）</b>
+    <div class="fx">F21 = 0.40×S_研发 + 0.30×S_毛利 + 0.30×S_成长 + 调节项(±5)</div>
+    锚点 <span class="tag-f">[事实]</span>（来源:ey_zjtx.txt，样本截至 2026-08-31）：研发费用率专精特新中位 <b>4.74%</b>（上锚=科创板非专中位 11.53%）、2025 营收增速均值 <b>16.72%</b>；化学原料行业专精特新侧营收增速 6.79% / 净利率 6.95% / ROE 5.23%，约为非专精特新侧 2 倍——<b>化工板块 F21 甄别力最强</b>。接入方案采用 B（分档修正器，零校准成本）：<b>F21≥75 → 总分 +3；F21&lt;55 → 总分 −3</b>。
+  </div>
+  <div class="note"><b>正丹代入预判</b> <span class="tag-i">[推断，需财报实际值落分]</span>：若其研发费用率 &lt;4.74% 中位且营收增速 &lt;行业专精特新侧 6.79%，则 F21&lt;55 触发 −3 分——与 42.11 分剔除结论<b>同向加强而非逆转</b>，F21 是「剔除档二次确认器」。待核实：正丹研发费用率与 2025 营收增速。</div>
+  <div class="calc">
+    <b>F22 ESG 风险扣分（三子信号，累计上限 −8，并入 D 组）</b>
+    F22a 披露合规（无报告或被问询 −3）｜F22b 环保与安全处罚（近 12 个月重大处罚 −5，<b>化工属高危行业重点扫描</b>）｜F22c 贸易与碳合规（海外占比≥25.5% 且有关税/碳风险未披露应对 −3）。<span class="tag-h">[假设]</span> 基于公开监管框架设计，处罚数据待公告扫描源接入后实跑。
+  </div>
+  <div class="note gray"><b>资料状况如实披露</b>：ey_esg.txt（安永 ESG 白皮书）文本层编码严重损坏（PDF ToUnicode 映射错乱），残存数字因上下文乱码不可靠，<b>本报告一律不引用</b>；仅「2026 年 A 股 ESG 披露监管持续深化」主线可辨（来源:ey_esg.txt 行 200-201、383-385 可辨段落）。待核实：换干净文本源后补披露率与处罚统计。</div>
+
+  <h3><span class="anchor">3.8</span>硬计算复核（全部可从同源数据复算）</h3>
+  <div class="calc">
+    <div class="fx">① 净买强度：64,321,133 / 249,900,000 = 25.74%</div>
+    <div class="fx">② 超买复合：mean(75.66, 84.57, 94.31) = 84.84/100 → 深度超买</div>
+    <div class="fx">③ 安全边际：14.10 / 13.78 − 1 = +2.32%（负安全边际）；凯利悲观下行：(1 − 9.907/14.10) = −29.74%</div>
+    <div class="fx">④ 叙事 heat：0.4×(20.28/60) + 0.3×min(1/5,1) + 0.3×min(1/5,1) ≈ 20.11/100；gap = −2.32% → F19 = 9</div>
+    <div class="fx">⑤ F20：命中 3 项 → F20 = 100 − 20×3 − 10 = 30，veto = true</div>
+    <div class="fx">⑥ EV 桥：70.53 − 5.18 − 13.95 = 51.40 亿；EV/TTM 归母 = 51.40/3.07 = 16.75x</div>
+    <div class="fx">⑦ 总分：0.27×48.75 + 0.22×49 + 0.18×50 + 0.21×32.5 + 0.12×19.5 = 13.16 + 10.78 + 9.00 + 6.83 + 2.34 = <b class="res">42.11</b></div>
+  </div>
+  <p class="small src">因子敏感性（帕累托法则，缪定远注记）：对 22 因子做 ±10 分单因子扰动，预计 A 组 F1/F2/F3 + D 组 F16/F18 五个因子贡献总分方差约 80%——跟踪看板只需高频盯这 5 个因子，其余按报告期更新。[推断] 置信度中。</p>
+</section>
+
+<!-- ================= §4 巴菲特六项扣分（唯一完整论证处） ================= -->
+<section id="s4">
+  <div class="sec-head"><span class="sec-no">§4</span><h2>巴菲特六项扣分：唯一完整论证处</h2><span class="sec-tag">扣分制 · 黑帽检验 · 不因短线博弈放宽价值标准</span></div>
+
+  <p>高风险高收益语境下最常见的错误，是把巴菲特框架当成「价值股专用工具」而在投机时束之高阁。正确用法相反：<b>正因是高风险标的，五问才更要逐项扣分且不放宽</b>——它们回答的不是「会不会涨」，而是「错了之后你站在哪」。</p>
+
+  <div class="note"><b>黑帽会议程序注记（六顶帽机制，V7 新增）</b>：六项中每项结论落笔前，须先陈述至少一个反方论据（黑帽角色）再给分——这使扣分制本身免于「为扣而扣」的偏见。已执行示例：F14 护城河扣分前先陈述反方证据「净现金 19.13 亿、占市值 27.1%」——该证据已计入 F17 加分项，但四维修正后仍不足以逆转扣分结论。（来源:六顶帽思维模型 mck_models.md L16478，经缪定远 2026-12-04 嵌入）</div>
+
+  <h3><span class="anchor">4.0</span>能力圈三环落位图（V7 新增可视化判定）</h3>
+  <div class="quad">
+    <div class="qc hot"><div class="qn">认知圈（学到）</div><div class="qt">✓ 可以理解</div><div class="qd">偏苯三酸酐的供需逻辑、涨价传导机制——周期品商业模型清楚</div></div>
+    <div class="qc bad"><div class="qn">能力圈（做到）</div><div class="qt">✗ 做不到</div><div class="qd">预测下一季度盈利：2024–2026 盈利方差极大（季度归母 −82.71% 至 −60.36%），预测置信度低</div></div>
+    <div class="qc bad"><div class="qn">未知区</div><div class="qt">✗ 看不见</div><div class="qd">TMA 下游排产的真实节奏；财务性投资 13.95 亿（占净资产 43.38%）的实际投向</div></div>
+    <div class="qc"><div class="qn">判定规则</div><div class="qt">圈内边缘 → 按边缘处理</div><div class="qd">认知圈✓ 但能力圈✗ → 边缘处理，能力圈项得分不得高于 50 → F13 = 50（与 V6 一致）</div></div>
+  </div>
+  <p class="small src">判定规则来源：能力圈 mck_models.md L5542 三层结构（做到/学到/未知区），经缪定远 2026-12-04 量化为三问模板。</p>
+
+  <h3><span class="anchor">4.1</span>六项检查全表（每项含黑帽反方证据）</h3>
+  <table>
+    <tr><th style="width:13%">技能项</th><th style="width:24%">知识锚（可溯源）</th><th>正丹股份证据 → 黑帽反方 → 扣分结论</th><th class="num" style="width:8%">判定</th></tr>
+    <tr><td><b>① 能力圈</b></td><td>1996 年股东信：对圈内公司评估正确；李录 2019 北大：知行合一前提是「真懂」</td><td>供需逻辑可理解，但季度盈利方差极大 → 反方（商业模型简单）已计 → <b>圈内边缘按边缘处理</b>（§4.0 三环）</td><td class="num neg">不通过</td></tr>
+    <tr><td><b>② 护城河</b></td><td>股东信：企业价值取决于长期经济特性；李录 2024：护城河需时间检验</td><td>毛利率 55.51%→23.25% 断崖证明此前高毛利是<b>价格周期红利而非结构性护城河</b> → 反方（净现金 19.13 亿占市值 27.1%）已计入 F17 → 红利消失后无成本/品牌/转换/网络效应托底</td><td class="num neg">不通过</td></tr>
+    <tr><td><b>③ 回报质量（所有者收益）</b></td><td>1986 年股东信附录：所有者收益 = 报告利润 − 维持性资本开支</td><td>TTM 归母 3.07 亿且逐季下滑（Q1 −82.71% / Q2 −62.41% / Q3 −60.36%）；现金含量约 57%；EV/TTM=16.75x 并未便宜 → <b>回报质量与估值双弱</b></td><td class="num neg">不通过</td></tr>
+    <tr><td><b>④ 安全边际</b></td><td>《聪明的投资者》第 20 章；巴菲特称「45 年来未因忽视它而犯错」</td><td>现价 14.10 较三情景加权公允 13.78 <b>溢价 2.32%</b> → 高风险标的反而需要<b>更厚</b>而非更薄的边际</td><td class="num neg">不通过</td></tr>
+    <tr><td><b>⑤ 财务稳健与再融资约束</b></td><td>段永平原则：商业模式第一</td><td>净现金 19.13 亿是优点（黑帽反方证据，已计）；但交易性金融资产 13.95 亿占净资产 43.38%，&gt;30% 创业板再融资红线 → <b>资金空转，主业再投入不足</b></td><td class="num neg">不通过</td></tr>
+    <tr><td><b>⑥ 仓位纪律（凯利）</b></td><td>《凯利公式与止损原则》；费马帕斯卡系统（§5.0）</td><td>赔率 b≈0.19 使 f* = −2.13 &lt; 0 → <b>数学上最优仓位为零</b>，与信仰无关，纯赔率结果</td><td class="num neg">不通过</td></tr>
+  </table>
+
+  <div class="note red"><b>高风险高收益的真义</b>：巴菲特框架在此的输出不是「不涨」——短线情绪完全可能继续推高——而是「<b>若判断错误，下行无保护且缺乏再投入价值支撑</b>」。六项全不通过+零安全边际+F20 叙事证伪的组合，属于「赢了赚情绪溢价、输了赔基本面」的不对称负赔率结构。</div>
+</section>
+
+<!-- ================= §5 凯利仓位与交易纪律 ================= -->
+<section id="s5">
+  <div class="sec-head"><span class="sec-no">§5</span><h2>凯利仓位与交易纪律：从「不买」到「然后呢」</h2><span class="sec-tag">费马帕斯卡锚 · 兑现信号 · 现金等待状态机 · 档位映射</span></div>
+
+  <h3><span class="anchor">5.0</span>费马帕斯卡认知锚（V7 新增）</h3>
+  <div class="note"><b>直觉系统 vs 概率系统</b>：直觉说「涨停=强势=明天继续」；概率系统问——上行至公允 +2.7%、悲观 −29.7%，即使胜率 50%：<span class="fx" style="display:block;font-family:Menlo,monospace;font-size:12.5px;background:var(--ink-06);padding:8px 12px;margin:8px 0">期望收益 = 0.5 × (+2.7%) − 0.5 × (−29.7%) = −13.5%</span>这不是观点之争，是费马帕斯卡系统与心理倾向之争——凯利公式只是费马帕斯卡系统在仓位上的应用。「不可知」的涨停情绪一旦被转换为「不确定」的盈亏比问题，答案自动出现：不参与。（来源:费马帕斯卡系统 mck_models.md L19593；芒格：「费马—帕斯卡系统与世界的运转方式惊人地一致」）</div>
+
+  <h3><span class="anchor">5.1</span>凯利公式硬计算（唯一完整计算处）</h3>
+  <div class="calc">
+    <div class="fx">f* = (p·b − q) / b</div>
+    参数取自三情景：中性情形下价格已高于公允（现价 14.10 &gt; 13.78），上行空间 +2.7% 即赔率 b≈0.19；以悲观情景触及 BOLL 下轨 9.907 计下行 −29.74%。即便乐观假设胜率 p=50%：<span class="fx" style="display:block">f* = (0.50×0.19 − 0.50) / 0.19 = −2.13 → f* &lt; 0 → 最优仓位 = 0</span>
+    <span class="small">凯利负值意味着该赔率结构下「不参与」优于任何正仓位；半凯利、四分之一凯利均为负同理。若坚持博弈，唯一数学许可的方式是把止损收紧至使 b 回正——但止损位会被日内波动轻易打穿（现价距 MA60 12.567 已有 −10.9%），实操不可行。</span>
+  </div>
+
+  <h3><span class="anchor">5.2</span>兑现信号（李大霄「最疯狂时卖股票」的可执行版，V7 新增）</h3>
+  <table>
+    <tr><th>触发条件（三者同时）</th><th class="num">正丹当前值</th><th>状态</th></tr>
+    <tr><td>RSI6 &gt; 85</td><td class="num">87.828</td><td class="neg"><b>红灯 ✓</b></td></tr>
+    <tr><td>KDJ-J &gt; 100</td><td class="num">106.585</td><td class="neg"><b>红灯 ✓</b></td></tr>
+    <tr><td>换手率 &gt; 近 20 日均值 2 倍且 &gt; 12%</td><td class="num">换手 3.65%（20 日均值待核实）</td><td class="src">待核实（乖离过热佐证风险）</td></tr>
+  </table>
+  <div class="note red"><b>预触发状态（2/3 红灯已亮）</b>：动作——<b>持仓者首日减半、次日清仓</b>（分批兑现，不赌最后一棒）；空仓者禁入。解除条件：RSI6&lt;60 且 J&lt;80，重新进入常规评估。<span class="src">[事实] 指标值来源:westock technical 2026-12-04；纪律来源:李大霄《超越人性》六大论点，经梁择时 2026-12-04 工程化</span>。配套纪律（财务自由 8 册）：止损机械执行管生存，兑现信号管贪婪，两者缺一不可；存量博弈下兑现优先于等待，落袋优先于格局。</div>
+
+  <h3><span class="anchor">5.3</span>现金等待期状态机（V7 核心升级：f*&lt;0 不是终态，是状态）</h3>
+  <div class="flow">
+    <div class="step"><div class="n">状态 1</div><div class="t">CASH_WAIT 现金等待</div><div class="d">f*&lt;0 恒成立时停留；每日收盘复评。<b>「空仓不是认输，是把子弹上膛等发令枪」</b>（正丹当前状态）</div></div>
+    <div class="step"><div class="n">状态 2</div><div class="t">WATCH 观察</div><div class="d">转移条件：F20 触发数 ≤1 且 价格回落至 BOLL 中轨 11.718 下方，或 叙事锚（TMA 价格）二次走强</div></div>
+    <div class="step"><div class="n">状态 3</div><div class="t">RE-ENTRY 再入场</div><div class="d">转移条件：f*&gt;0 且 F19&gt;60 且 兑现信号解除（RSI6&lt;60 且 J&lt;80）</div></div>
+    <div class="step"><div class="n">状态 4</div><div class="t">FULL 满配</div><div class="d">再转移条件：放量突破前高 且 LHB 机构席位转净买 &gt;500 万</div></div>
+  </div>
+  <p class="small src">任一证伪信号仍在触发 → 保持 CASH_WAIT。设计来源：李大霄「防御工具首选现金」+ 梁择时状态机工程化（2026-12-04）。「下行叙事解铃还须系铃人，业绩继续上升不能成为继续看多的理由」（保利协鑫教训，穿透叙事）。</p>
+
+  <h3><span class="anchor">5.4</span>档位-动作-触发条件映射表（V6 静态三档 → V7 动态状态机）</h3>
+  <table>
+    <tr><th>档位</th><th class="num" style="width:9%">总分</th><th>立即动作</th><th style="width:12%">仓位</th><th>升档触发</th><th>降档触发</th></tr>
+    <tr><td><b>进入</b></td><td class="num">≥70</td><td>可建仓，止损位=买入价−3% 或启动K线低点</td><td class="num">f*×风控上限</td><td>—</td><td>兑现信号触发 或 F20 新增 1 项</td></tr>
+    <tr><td><b>观察</b></td><td class="num">55–70</td><td><b>挂条件单不追价</b>（耐心×3），价格回落至预设位才成交</td><td class="num">0（仅挂单）</td><td>三情景上修+F20 清零+F19&gt;60</td><td>F20 新增 1 项</td></tr>
+    <tr><td><b>剔除</b></td><td class="num">&lt;55</td><td>禁止追高，进 CASH_WAIT</td><td class="num">0</td><td>LHB 机构净买&gt;5000万 且 叙事锚走强</td><td>—</td></tr>
+    <tr><td><b>强制兑现</b><br><span class="small src">叠加态</span></td><td class="num">独立于总分</td><td>持仓减半 → 清仓（分批兑现）</td><td class="num">减 50–100%</td><td>解除：RSI6&lt;60 且 J&lt;80</td><td>—</td></tr>
+    <tr><td><b>现金等待</b><br><span class="small src">叠加态</span></td><td class="num">f*&lt;0</td><td>空仓 + 每日复评状态机（§5.3）</td><td class="num">0</td><td>见 §5.3 转移条件</td><td>—</td></tr>
+  </table>
+  <p class="small"><b>关键变化</b> <span class="tag-i">[推断]</span>：V6.0 是静态打分贴标签，V7.0 是「档位×叠加态」的动态状态机——剔除档标的也有明确的再入场路径，进入档标的也有强制退出开关。<b>正丹当前：剔除档 + 强制兑现预触发 + 现金等待，三态叠加。</b></p>
+
+  <h3><span class="anchor">5.5</span>已持仓者的退出纪律（非空仓者适用）</h3>
+  <table>
+    <tr><th>动作</th><th class="num">价位</th><th>依据</th></tr>
+    <tr><td><b>止盈区</b></td><td class="num pos">13.50 – 14.00</td><td><span class="tag-f">[事实]</span> BOLL 上轨 13.528 与整数关口叠加；现价 14.10 已在区内上方，属于「给机会就走」区间</td></tr>
+    <tr><td><b>短线止损</b></td><td class="num">12.567</td><td><span class="tag-f">[事实]</span> MA60 = 12.567；跌破即中期均线失守，超跌反抽结构破坏（联动 §7 早示信号 S7）</td></tr>
+    <tr><td><b>严格止损</b></td><td class="num">11.718</td><td><span class="tag-f">[事实]</span> BOLL 中轨 = MA20 = 11.718；此位失守则本轮反弹全部回吐</td></tr>
+    <tr><td><b>禁止动作</b></td><td class="num">—</td><td>禁止在 RSI6&gt;85、KDJ-J&gt;100 状态下加仓摊薄成本（知识源:RSI 逆向用法）</td></tr>
+  </table>
+  <p class="small src">10/10/10 脚注：追涨停决定检验——10 分钟后（多巴胺）/ 10 个月后（盈亏比 &lt;1:10 的持仓大概率深套）/ 10 年后（对「涨停=机会」反射的强化才是最大成本）。（来源:10/10/10 法则 mck_models.md L12168）</p>
+  <div class="note"><b>回调低吸白名单条件</b>（剔除档 ≠ 永久拉黑）<span class="src">[假设] 若以下条件全部成立，方可重新进入引擎复评，假设不成立则维持剔除</span>：① 回撤至 MA20（≈11.7）附近且缩量企稳；② 毛利率环比止跌（下一报告期 ≥23%，联动 §7 信号 S2）；③ 机构席位转为净买（≥+500 万，联动信号 S3）；④ 大盘情绪周期处于修复而非退潮期。四条件满足后重跑引擎，届时以半凯利以下仓位分批参与。</div>
+</section>
+
+<!-- ================= §6 次日预筛与OODA ================= -->
+<section id="s6">
+  <div class="sec-head"><span class="sec-no">§6</span><h2>次日预筛与 OODA 行动循环</h2><span class="sec-tag">预筛名单（低置信）· 动态环境用 OODA 而非 PDCA</span></div>
+
+  <h3><span class="anchor">6.1</span>预筛观察名单</h3>
+  <p>将同一因子框架（仅 A/B/C 组可算，D 组财务数据未覆盖故暂记 50 分中位，整体置信度降级）套用于净买入 TOP5，产出<b>预筛观察名单</b>。<span class="src">[推断] 本节全部为低置信推断（单一信源+无财务核验），仅作跟踪线索，不构成任何操作指令。</span></p>
+  <table>
+    <tr><th>标的</th><th class="num">净买入</th><th>A 资金</th><th>C 龙头初判</th><th>预筛档位</th><th>跟踪要点</th></tr>
+    <tr><td>常山北明 sz000158</td><td class="num pos">+5.74 亿</td><td class="num pos">满格</td><td>算力主线第一辨识度，五力 18+/25 <span class="tag-i">[推断]</span></td><td><b>观察偏进入</b></td><td>唯一候选：主线+资金双确认；次日竞价承接与连板高度是关键变量，追高风险同样存在</td></tr>
+    <tr><td>利欧股份 sz002131</td><td class="num pos">+4.74 亿</td><td class="num pos">强</td><td>主线二线 <span class="tag-i">[推断]</span></td><td>观察</td><td>买卖比 4.64 极优；需验证题材持续性与封单质量</td></tr>
+    <tr><td>华胜天成 sh600410</td><td class="num pos">+2.81 亿</td><td class="num pos">强</td><td>跌 4.51% 上榜获大额净买 <span class="tag-i">[推断]</span></td><td>观察</td><td>「跌而不弃」=分歧转一致候选；次日低开承接是买点信号</td></tr>
+    <tr><td>启明星辰 sz002439</td><td class="num pos">+2.80 亿</td><td class="num pos">强</td><td>安全板块中军 <span class="tag-i">[推断]</span></td><td>观察</td><td>涨幅仅 6.46% 未涨停，留意补涨逻辑</td></tr>
+    <tr><td>频准激光 sh688826</td><td class="num pos">+2.08 亿</td><td class="num pos">强</td><td>科创板次新属性 <span class="tag-i">[推断]</span></td><td>剔除偏观察</td><td>14.71% 涨幅波动率过大，风控成本高</td></tr>
+    <tr><td>正丹股份 sz300641（本报告案例）</td><td class="num pos">+0.64 亿</td><td class="num">48.75</td><td>支线补涨（五力 10/25）</td><td><b>剔除（42.11 + F20 一票否决禁入）</b></td><td>见 §3–§5：超买复合 84.84 + 双净卖 + 零安全边际 + 叙事透支</td></tr>
+  </table>
+  <div class="note"><b>预筛规则</b>：龙虎榜资金的「强度」只解决 A 组；主线地位（C 组）决定赔率上限；D 组巴菲特扣分决定「错了怎么办」；E 组叙事穿透决定「预期还剩多少」。<b>高风险高收益的纪律是：只在赔率、胜率、容错与预期空间四者同时占优时出手，其余时间持币等待。</b></div>
+
+  <h3><span class="anchor">6.2</span>OODA 行动循环看板（V7 新增）：结论何时改变的动态机制</h3>
+  <p>龙虎榜数据 T 日晚间发布，T+1 盘面随时变化——「OODA 默认外部环境随时在变，决策前不是计划而是动态观察调整；PDCA 默认环境稳定」（来源:OODA 模型 mck_models.md L1723，经缪定远 2026-12-04 嵌入）。以正丹 T+1 为例：</p>
+  <div class="flow">
+    <div class="step"><div class="n">O · Observe</div><div class="t">观察</div><div class="d">竞价三分支：高开 &gt;3%？平开 ±1%？低开 &lt;−3%？竞价额与昨日 2.499 亿买入的比值；化工板块涨停家数</div></div>
+    <div class="step"><div class="n">O · Orient</div><div class="t">调整</div><div class="d">对照 §7 早示信号表判断象限：高开+机构续卖=纯情绪象限；低开不破 MA60=消化抛压象限；低开放量破 12.567=双杀象限</div></div>
+    <div class="step"><div class="n">D · Decide</div><div class="t">决策</div><div class="d">预置三支行动分支：① 高开缩量→维持剔除；② 低开至 MA20 缩量→激活白名单复评条件①；③ 放量跌破 12.567→悲观象限确认+权重修正</div></div>
+    <div class="step"><div class="n">A · Action</div><div class="t">行动</div><div class="d">执行对应动作并记录留痕；T+1 晚间龙虎榜更新后进入下一圈循环（每日迭代，与 §7.3 更新机制联动）</div></div>
+  </div>
+  <p class="small src">OODA 的价值：把静态结论变成「结论何时改变」的机制。同时防锤子效应（假设思考自检）：本团队知识源偏量学，提假设时天然偏技术面——假设清单强制包含基本面假设（TMA 价格）与资金面假设（机构行为）各至少一条。</p>
+</section>
+
+<!-- ================= §7 情景规划矩阵 ================= -->
+<section id="s7">
+  <div class="sec-head"><span class="sec-no">§7</span><h2>情景规划矩阵与早示信号</h2><span class="sec-tag">双驱动力 2×2 · 结论何时改变 · 权重修正留痕</span></div>
+
+  <p>V6 三情景加权（13.78 元）两处静态化缺陷：① 权重是点估计，没有「什么信号出现时权重该变」的规则；② 单驱动力（TMA 价格）展开，未纳入第二驱动力（资金结构）——而机构与深股通双净卖说明基本面情景与资金面情景实际相互独立。V7 升级为<b>双驱动力四象限 + 早示信号 + 权重修正规则</b>（来源:假设思考 L14402 + 决策矩阵 L18950 + 费马帕斯卡 L19593 替代组合，经缪定远 2026-12-04 设计；资料未直接收录「情景规划」章节，替代映射如实声明）。</p>
+
+  <h3><span class="anchor">7.1</span>四象限矩阵（X=TMA 价格周期，Y=资金结构）</h3>
+  <div class="quad">
+    <div class="qc hot"><div class="qn">象限 A · 提价✓ / 回流✓</div><div class="qt">趋势重启（复制 2024）</div><div class="qd">权重：乐观 20→35% / 中性 50→45% / 悲观 30→20%<br>公允重算：6.56×20%+13.12×45%+26.25×35% ≈ <b>16.40 元</b><br>安全边际：<b class="pos">+16.3% 正边际首次出现</b> → 唯一可转观察乃至进入的象限</div></div>
+    <div class="qc"><div class="qn">象限 B · 提价✓ / 流出✓</div><div class="qt">基本面改善、市场迟到</div><div class="qd">权重：中性 50→65% / 乐观 20→10% / 悲观 30→25%<br>公允重算：6.56×25%+13.12×65%+26.25×10% ≈ <b>12.79 元</b><br>现价溢价 +10.2%，仍无边际 → 维持剔除</div></div>
+    <div class="qc"><div class="qn">象限 C · 提价✗ / 回流✓</div><div class="qt">纯情绪炒作</div><div class="qd">权重：乐观 20→25% / 中性 50→55% / 悲观 30→20%<br>公允重算：6.56×20%+13.12×55%+26.25×25% ≈ <b>15.09 元</b><br>名义边际 +7.0%，但由游资定价、质量差 → 维持剔除</div></div>
+    <div class="qc bad"><div class="qn">象限 D · 提价✗ / 流出✓</div><div class="qt">双杀</div><div class="qd">权重：悲观 30→45% / 中性 50→40% / 乐观 20→15%<br>公允重算：6.56×45%+13.12×40%+26.25×15% ≈ <b>12.14 元</b><br>溢价 +16.1%，且悲观锚 9.907 未必是底 → 禁入加固</div></div>
+  </div>
+  <p class="small src">[假设] 上表权重为演示值，实际调整按 §7.3 修正规则执行；公允重算基于三情景锚（6.56/13.12/26.25）不变，仅动权重。</p>
+
+  <h3><span class="anchor">7.2</span>早示信号表 S1–S10（可观测、带验证源、T+1 即可核对）</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:24%">早示信号</th><th style="width:26%">可观测口径</th><th style="width:18%">验证源</th><th>触发动作</th></tr>
+    <tr><td>S1</td><td>TMA 提价函证实且下游接受</td><td class="num">行业报价环比 ≥+3%，或公司公告</td><td>行业协会报价/公告</td><td>→ 象限 A/B，乐观权重 +5pp</td></tr>
+    <tr><td>S2</td><td>毛利率环比止跌</td><td class="num">下期报告毛利率 ≥23%</td><td>westock finance（季度）</td><td>→ 象限 A/B，乐观权重 +5pp</td></tr>
+    <tr><td>S3</td><td>机构席位转净买</td><td class="num">机构净买额 ≥ +500 万</td><td>龙虎榜（T 日晚间）</td><td>→ 象限 A/C，中性权重 +5pp，重跑凯利</td></tr>
+    <tr><td>S4</td><td>深股通连续 2 日净买</td><td class="num">累计净买 ≥ +1000 万</td><td>龙虎榜（连续两 T 日）</td><td>→ 象限 A/C，同 S3</td></tr>
+    <tr><td>S5</td><td>化工板块涨停家数 ≥3 且次日不闷杀</td><td class="num">板块涨停家数 + 次日承接</td><td>全市场龙虎榜（T+1）</td><td>→ 象限 A/C，F11 辨识度 +15 分</td></tr>
+    <tr><td>S6</td><td>站稳 MA20 且缩量</td><td class="num">收盘 ≥11.718 且换手 &lt;3%</td><td>westock technical（日频）</td><td>→ 象限 B，白名单复评条件①激活</td></tr>
+    <tr><td>S7</td><td>跌破 MA60</td><td class="num">收盘价 &lt; 12.567</td><td>westock technical</td><td>→ 象限 D，悲观权重 +10pp，§5.5 短线止损触发</td></tr>
+    <tr><td>S8</td><td>机构净卖扩大至千万级</td><td class="num">机构净卖 ≤ −1000 万</td><td>龙虎榜</td><td>→ 象限 D，悲观权重 +10pp，白名单冻结</td></tr>
+    <tr><td>S9</td><td>化工连板高度 ≤2 且龙头炸板</td><td class="num">板块最高连板数</td><td>全市场龙虎榜</td><td>→ 象限 D，乐观权重 −10pp</td></tr>
+    <tr><td>S10</td><td>TMA 报价继续阴跌</td><td class="num">行业报价环比 ≤−2%</td><td>行业协会报价</td><td>→ 象限 C/D，悲观权重 +5pp</td></tr>
+  </table>
+
+  <h3><span class="anchor">7.3</span>权重修正规则与更新机制</h3>
+  <div class="calc">
+    <b>修正规则</b>（费马帕斯卡落地）：每确认一条早示信号，对应权重调整 ±5–10pp（表内已标定），随后强制重算三件事——① 三情景加权公允价值；② 安全边际；③ 凯利 f*。任一象限连续两条同向信号确认即完成象限切换。<br>
+    <b>更新机制</b>（OODA 日循环，联动 §6.2）：T 日收盘后更新信号看板（Observe）→ 判断象限并调整权重（Orient）→ 重跑引擎输出新公允/新档位（Decide）→ 按 §5.5/§6.2 执行并记录（Action）。<br>
+    <b>输出纪律</b>：权重调整必须留痕（调整前后权重、触发信号编号），否则视同静态权重，报告版本号不升级——防止情景规划沦为事后解释工具。
+  </div>
+</section>
+
+<!-- ================= §8 风险管理与仓位哲学 ================= -->
+<section id="s8">
+  <div class="sec-head"><span class="sec-no">§8</span><h2>风险管理与仓位哲学</h2><span class="sec-tag">杠铃策略 · 凯利=0 的正确资金形态 · DISCLAIMER</span></div>
+
+  <h3><span class="anchor">8.1</span>杠铃仓位图（V7 新增）：「什么都不做」的正确读法</h3>
+  <p>凯利=0 易被误读为「无事可做」。反脆弱杠铃策略给出正确的资金形态：<b>保守端（约 90% 资金）</b>＝现金与低波动仓位——正丹此类剔除档标的的全部敞口只能落在此端（即零敞口）；<b>进攻端（≤10% 资金）</b>＝仅限 §6.1 预筛名单「观察偏进入」档标的（如常山北明，主线+资金双确认），且单标的半凯利以下。（来源:反脆弱思维模型 mck_models.md L8891，经缪定远 2026-12-04 嵌入）</p>
+  <div class="flow">
+    <div class="step" style="flex:3 1 300px"><div class="n">保守端 ≈90%</div><div class="t">现金 + 低波动仓位</div><div class="d">剔除档标的（正丹）敞口=0；现金等待期状态机日常运转的资金载体</div></div>
+    <div class="step" style="flex:1 1 180px"><div class="n">进攻端 ≤10%</div><div class="t">高赔率小注试错</div><div class="d">仅限预筛「观察偏进入」标的；单标的半凯利以下；试错损失有界（10%×−10%≈总资产 −1%）</div></div>
+  </div>
+  <p class="small"><b>不对称性应用</b> <span class="tag-i">[推断]</span>：小仓位试错的损失有界，而试错产生的验证数据（封单质量、承接力度、板块扩散度）反哺 22 因子引擎的阈值校准——每次错误结论都在改进引擎；剔除正丹这一结论本身也要接受 T+1 盘面检验（若正丹 T+1 再板且板块扩散，说明 F11 权重或主线判断需要回溯校验）。</p>
+
+  <h3><span class="anchor">8.2</span>风险声明</h3>
+  <p class="small">① 本报告为内部研究性风险研判，不构成投资建议、不预设成交或上涨预期；龙虎榜数据存在席位口径与延迟风险。② 高风险高收益专版的每一份「剔除」结论都应被理解为：该标的当前<b>赔率结构不支持以正仓位参与</b>，而非对股价方向的断言。③ 技术指标（RSI/KDJ/BOLL）为状态描述而非预测；机构与北向席位行为可能因对冲、调仓被误读。④ 财务数据以最新披露报告期为准，存在下期修正可能；再融资红线引用以监管最新规则为准。⑤ IMA 检索结果受知识库收录范围限制，「无匹配」仅代表本轮检索无结果；ey_esg.txt 编码损坏，其残存数字未引用。⑥ F21/F22 为设计态因子（锚点未经历史回测），传导折扣系数 0.6–0.8 为待回测假设。⑦ 任何人据此操作，风险自担。</p>
+</section>
+
+<!-- ================= 附录A 置信度汇总 ================= -->
+<section id="appendixA">
+  <div class="sec-head"><span class="sec-no">附A</span><h2>置信度汇总表</h2><span class="sec-tag">事实 / 推断 / 假设 全量披露 · 待核实清单</span></div>
+
+  <h3><span class="anchor">A.1</span>事实层 <span class="tag-f">[事实]</span>（双源或强源，置信度高）</h3>
+  <table>
+    <tr><th>事实项</th><th class="num">数值</th><th>来源与时间</th></tr>
+    <tr><td>正丹 LHB 净买/买卖额、榜位</td><td class="num">+6,432.11 万 / 1.265 亿 / 0.622 亿 / 18 名</td><td>westock（腾讯自选股）2026-12-03</td></tr>
+    <tr><td>机构/深股通席位方向</td><td class="num">−513 万 / −2,329 万</td><td>同上</td></tr>
+    <tr><td>技术指标（BOLL/KDJ/RSI/MA 系）</td><td class="num">RSI6 87.828、KDJ-J 106.585、BOLL 上轨 13.528</td><td>westock technical 2026-12-04</td></tr>
+    <tr><td>筹码结构</td><td class="num">平均成本 14.21、获利盘 44.05%、90% 集中度 25.40</td><td>westock chip 2026-12-04</td></tr>
+    <tr><td>财务（TTM/净现金/财务性投资/毛利率）</td><td class="num">3.07 亿 / 19.13 亿 / 13.95 亿（43.38%）/ 23.25%</td><td>westock finance 报告期数据</td></tr>
+    <tr><td>全市场 LHB 结构</td><td class="num">73 只、净额 +21.21 亿、涨停 37/跌停 14</td><td>westock lhb 2026-12-03 汇总计算</td></tr>
+    <tr><td>一级市场温度计</td><td class="num">170+ 宗 / 2,990+ 亿 / PE 27 倍 / 首日回报 266%</td><td>ey_ipo.md 安永 IPO 报告，截至 2026-11-20</td></tr>
+    <tr><td>专精特新基准锚点</td><td class="num">研发费用率中位 4.74%、营收增速 16.72%（2,851 家样本）</td><td>ey_zjtx.txt 安永专精特新报告，截至 2026-08-31</td></tr>
+    <tr><td>独角兽赛道共识</td><td class="num">Q3 全球新晋 102 家，AI 占 59 家（57.84%）</td><td>unicorn.md 睿兽分析 2026Q3</td></tr>
+    <tr><td>IMA 六库命中/未命中清单</td><td>16 查询 12 关键词（V6 谱系）</td><td>腾讯 IMA OpenAPI 2026-12-04</td></tr>
+  </table>
+
+  <h3><span class="anchor">A.2</span>推断层 <span class="tag-i">[推断]</span>（附推理链，置信度中）</h3>
+  <table>
+    <tr><th>推断项</th><th>推理链条</th></tr>
+    <tr><td>当日主线为算力/AI、正丹属支线补涨</td><td>LHB 净买 TOP10 主题分布（7/10 为算力链）+ 五力速判 10/25 → F11=35 分</td></tr>
+    <tr><td>涨停性质为超跌反抽板</td><td>5日 +28.18% 与 60日 −5.43% 的组合 + 均线未收复 MA60/MA120 → F10=45 分</td></tr>
+    <tr><td>叙事已透支（F19=9）</td><td>现价对加权公允溢价 +2.32% → gap≈0 涨价叙事已计入现价；热度端仍高位 → 热度转反向指标（穿透叙事：超额收益只来自叙事变化）</td></tr>
+    <tr><td>F20 一票否决成立</td><td>S4 机构+深股通双净卖 + S6 RSI6/J 双超阈值 + S2 乖离过热 → 3 项触发（贝叶斯网纪律）</td></tr>
+    <tr><td>机构净卖上榜股次日溢价为负</td><td>IMA 龙虎榜研报库历期报告统计规律 → F2=25 分（规律外推，非当日独立证据）</td></tr>
+    <tr><td>凯利最优仓位为零</td><td>三情景赔率 b≈0.19 → f*=−2.13（数学推导，参数依赖情景权重假设）</td></tr>
+  </table>
+
+  <h3><span class="anchor">A.3</span>假设层 <span class="tag-h">[假设]</span>（不成立的应对方案）</h3>
+  <table>
+    <tr><th>假设项</th><th>若不成立的应对</th></tr>
+    <tr><td>三情景权重（悲观 30%/中性 50%/乐观 20%）合理反映 TMA 价格周期位置</td><td>若 TMA 提价函证实且排产紧张，按 §7.3 修正规则上调乐观权重 → 公允上移，但除非进入象限 A（+16.3% 正边际），剔除结论方向不变</td></tr>
+    <tr><td>§6.1 预筛用 D=50 分中位近似可行</td><td>覆盖五家财务数据后重跑全引擎；任一家 D&lt;35 即降档</td></tr>
+    <tr><td>回调低吸白名单四条件（§5.5）可同时满足</td><td>任一条件缺失即维持剔除，不降低门槛</td></tr>
+    <tr><td>F20 的 S2 按「半触发计入」处理恰当</td><td>若 T+1 出现长上影放量阴线则 S2 全触发；若缩量回踩则 S2 撤销，触发数降为 2，一票否决解除但仍为剔除档（42.11&lt;55）——结论稳健</td></tr>
+    <tr><td>F21/F22 阈值基于安永样本锚点外推有效</td><td>上线前对 V6 已评分标的做回归验证；传导折扣系数 0.6–0.8 用 2026 年样本回测后定档</td></tr>
+  </table>
+
+  <h3><span class="anchor">A.4</span>待核实清单（数据缺口，如实披露）</h3>
+  <table>
+    <tr><th style="width:36%">待核实项</th><th>用途</th></tr>
+    <tr><td>换手率及近 20 日均值</td><td>兑现信号第三项红灯（§5.2）</td></tr>
+    <tr><td>总股本 / 动态 PE</td><td>F19 隐含天花板倍数精确计算（§3.6）</td></tr>
+    <tr><td>TMA 高频价格源（生意社/百川盈孚）</td><td>F20 触发器 S3 基本面反向（§3.6）、§7 信号 S1/S10</td></tr>
+    <tr><td>正丹研发费用率与 2025 营收增速</td><td>F21 落分（§3.7）</td></tr>
+    <tr><td>环保/安全处罚记录（巨潮公告扫描）</td><td>F22b 落分（§3.7）</td></tr>
+    <tr><td>ey_esg.txt 干净文本</td><td>F22a 披露合规与披露率统计（§3.7）</td></tr>
+    <tr><td>大股东质押率与董监高减持公告</td><td>F20 触发器 S5 筹码绑架（§3.6）</td></tr>
+  </table>
+</section>
+
+<!-- ================= 附录B 五力打分卡 ================= -->
+<section id="appendixB">
+  <div class="sec-head"><span class="sec-no">附B</span><h2>五力速判打分卡（空白可复用模板）</h2><span class="sec-tag">T+1 开盘前完成 · 与 OODA 看板合并为晨报表</span></div>
+  <div class="calc">
+    <div class="fx">标的：________  板块：________  交易日：________</div>
+    <table>
+      <tr><th>五力（涨停语境）</th><th>观测指标</th><th class="num" style="width:12%">得分</th></tr>
+      <tr><td>力1 板块梯队（现有竞争）</td><td>涨停__家 / 最高连板__板 / 本股连板__板</td><td class="num">__ /5</td></tr>
+      <tr><td>力2 接替龙头（新进入者）</td><td>新首板__家 / 5–9% 梯队__只 / 是否含同概念</td><td class="num">__ /5</td></tr>
+      <tr><td>力3 资金替代（替代品）</td><td>主线板块=____ / 主线占 TOP10 净买 __/10</td><td class="num">__ /5</td></tr>
+      <tr><td>力4 上方抛压（供应商议价）</td><td>获利盘__% / 平均成本__ vs 现价__ / 集中度__</td><td class="num">__ /5</td></tr>
+      <tr><td>力5 接力质量（购买者议价）</td><td>买卖比__ / 机构±__万 / 深股通±__万</td><td class="num">__ /5</td></tr>
+      <tr><td><b>合计</b></td><td></td><td class="num"><b>__ /25</b></td></tr>
+    </table>
+    <b>判读</b>：≥18 主线龙头（解锁 22 因子引擎完整评估，含 D 组）｜12–17 中军/二线（观察档，跟踪 §7 信号表）｜≤11 跟风/退潮（剔除档，仅入回调低吸白名单复核）。使用纪律：五力是<b>筛选器而非买入器</b>；得分有效期 1 个交易日；力 3（主线判断）与 §7 早示信号 S5/S9 交叉验证，矛盾时取保守值。
+  </div>
+</section>
+
+<!-- ================= 附录C 学习资源图谱 ================= -->
+<section id="appendixC">
+  <div class="sec-head"><span class="sec-no">附C</span><h2>投研学习资源图谱</h2><span class="sec-tag">10 份资料 · 三类归档 · 按角色适配</span></div>
+  <p class="small">用法：研究员拿 A 类方法论做因子设计，全员拿 B 类研报做数据弹药，CFO 按 C 类培训定向充电。「深读/抽样/旁证」为本次团队实际加工深度。</p>
+  <h3><span class="anchor">C.1</span>A 类 · 方法论书籍与框架（因子设计的原料）</h3>
+  <table>
+    <tr><th style="width:30%">资料</th><th>核心价值</th><th style="width:14%">适配读者</th><th style="width:12%">加工深度</th></tr>
+    <tr><td>《穿透叙事》邹佩轩（人民邮电出版社，2026-05）</td><td>A 股题材与叙事的可验证解析解，专治涨停场景叙事陷阱——V7 E 组直接来源</td><td>研究员</td><td>深读（全本 17 章）</td></tr>
+    <tr><td>《财务自由之路》套装 8 册（中信出版集团）</td><td>宏观周期/基金/资产配置方法论底盘；止损与投机辨析三条硬约束</td><td>CFO/销售进阶</td><td>抽样</td></tr>
+    <tr><td>李大霄《超越人性》（2010，OCR 目录版）</td><td>高位兑现、现金防御、档位纪律心态论——V7 兑现信号与状态机来源</td><td>销售/交易</td><td>目录级提炼</td></tr>
+    <tr><td>麦肯锡思维模型库（33,808 行）</td><td>8 主模型+4 辅助工具嵌入 V7 全文——研究过程本身成为可复利资产</td><td>全员</td><td>目录+精读关键章节</td></tr>
+    <tr><td>GBLP 出海双子星 + 安永专精特新四维体系</td><td>把「品牌力/专精特新资质」翻译成可计算因子——F21/F22c 来源</td><td>研究员/CFO</td><td>深读</td></tr>
+  </table>
+  <h3><span class="anchor">C.2</span>B 类 · 市场研报（数据与话术的弹药库）</h3>
+  <table>
+    <tr><th style="width:30%">资料</th><th>核心价值</th><th style="width:14%">适配读者</th><th style="width:12%">加工深度</th></tr>
+    <tr><td>安永《2026 中国内地和香港 IPO 市场报告》</td><td>一级市场温度计与传导事件源——§2.4 底稿</td><td>全员（销售首选）</td><td>深读</td></tr>
+    <tr><td>安永《2026 专精特新上市公司创新与发展报告》</td><td>2,851 家样本质量分域基准库，含化学原料行业对标——F21 底稿</td><td>研究员</td><td>深读（抽样精读）</td></tr>
+    <tr><td>安永 ESG 白皮书 2022–2026</td><td>披露监管趋势主线；文本层损坏待换干净源——F22 待补</td><td>研究员/CFO</td><td>抽样（损坏诊断）</td></tr>
+    <tr><td>睿兽分析《2026Q3 全球独角兽报告》</td><td>一级共识赛道与影子股事件雷达，AI 占 57.84% 共识证据</td><td>销售/研究员</td><td>深读</td></tr>
+  </table>
+  <h3><span class="anchor">C.3</span>C 类 · 专业培训（人的升级）</h3>
+  <table>
+    <tr><th style="width:30%">资料</th><th>核心价值</th><th style="width:14%">适配读者</th><th style="width:12%">加工深度</th></tr>
+    <tr><td>2026 CFO 研修班（2026-12-11~12，上海国家会计学院；主办：上国会·中行上海分行，支持：ACCA 等；讲师：金源 AI 财务 / 葛玉御 税费新政 / 冯玉军 国际变局 / 易凌峰 领导力）</td><td>AI 财务、税费新政、国际变局三大 2026 命题的两日集中充电与 CFO 级同行网络（CFO 级审核制）</td><td>CFO</td><td>深读</td></tr>
+  </table>
+</section>
+
+<footer>
+  <b>国家级重点投资实验室 × 投行级研究</b> &nbsp;|&nbsp; 报告编号 NLIL-IB-20261203-V7 &nbsp;|&nbsp; 高风险高收益专版 &nbsp;|&nbsp; 2026-12-04 撰写<br>
+  数据源：westock（腾讯自选股连接器，2026-12-03/04 采集）· 知识源：腾讯 IMA 六库 + 十源升级资料（穿透叙事 / 超越人性 / 麦肯锡 150 模型 / 财务自由 8 册 / 安永 IPO·专精特新·ESG / 睿兽独角兽 / 品牌出海 / CFO 研修班）<br>
+  计算可复算性：全部结果出自 screen_engine_v7.js（五组 22 因子引擎，版本 v7.0-factors-r2），输入输出与中间变量同源；引擎输出档案 screen_result_v7.json，蒸馏映射见成员素材（trader_upgrade / strategy_upgrade / ib_upgrade）。<br>
+  本报告由多团队协同框架产出（财务 / 投行 / 审计合规 / 战略 / 投资交易 / 研报）+ V7 升级三人组（梁择时·因子与纪律 / 缪定远·方法论嵌入 / 贺融通·市场温度与分域）。六团队统一结论「观望、不追」与引擎「剔除档 + 一票否决禁入」交叉验证一致。
+</footer>
+
+</div>
+</body>
+</html>

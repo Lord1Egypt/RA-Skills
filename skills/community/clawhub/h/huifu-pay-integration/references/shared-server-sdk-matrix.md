@@ -159,7 +159,7 @@ Python SDK 的来源头来自 `MerConfig` 和最终请求参数：
 - `data.huifu_id` -> HTTP header `jpt-x-skill-huifu_id`
 - SDK 版本 -> HTTP header `jpt-sdk_version`
 
-当前 Python SDK 会从本次请求 `data.huifu_id` 自动推导 `jpt-x-skill-huifu_id`。如果同一进程会请求多个商户号，不需要重置 `DGClient.mer_config` 的 huifu 头字段，但每个 request 对象必须设置本次真实 `huifu_id`。
+当前 Python SDK 会从本次请求 `data.huifu_id` 自动推导 `jpt-x-skill-huifu_id`。按接口合同填写商户标识。商户分润汇总用 `upper_huifu_id`，可用 `huifu_id` 筛选目标商户。分润明细用 `channel_id`。省略 `data.huifu_id` 时，SDK 自动发送空值头。
 
 ## 读法建议
 

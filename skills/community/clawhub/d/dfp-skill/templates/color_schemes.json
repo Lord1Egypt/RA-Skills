@@ -1,7 +1,7 @@
 {
   "name": "Keynote 发布会配色方案库",
-  "version": "2.0",
-  "description": "专为 Keynote 发布会设计的配色方案集合。v2.0 新增 '数智财务' SAP 企业级深色风格，支持超宽屏 3:1 版式。",
+  "version": "3.2",
+  "description": "专为 Keynote 发布会设计的配色方案集合。v3.0 新增 'stage-evolution' 4:1 舞台LED大屏风格（源自刘润2026《进化的力量》年度演讲实测版式）。",
   "schemes": {
     "classic": {
       "name": "经典 Apple 风格",
@@ -10,48 +10,85 @@
       "layout_style": "minimal",
       "background": {
         "hex": "#000000",
-        "rgb": [0, 0, 0],
+        "rgb": [
+          0,
+          0,
+          0
+        ],
         "name": "纯黑"
       },
       "background_gradient": null,
       "text_primary": {
         "hex": "#FFFFFF",
-        "rgb": [255, 255, 255],
+        "rgb": [
+          255,
+          255,
+          255
+        ],
         "name": "纯白"
       },
       "text_secondary": {
         "hex": "#BFBFBF",
-        "rgb": [191, 191, 191],
+        "rgb": [
+          191,
+          191,
+          191
+        ],
         "name": "浅灰"
       },
       "accents": {
         "blue": {
           "hex": "#007AFF",
-          "rgb": [0, 122, 255],
+          "rgb": [
+            0,
+            122,
+            255
+          ],
           "name": "Apple Blue"
         },
         "green": {
           "hex": "#34C759",
-          "rgb": [52, 199, 89],
+          "rgb": [
+            52,
+            199,
+            89
+          ],
           "name": "Apple Green"
         },
         "orange": {
           "hex": "#FF9500",
-          "rgb": [255, 149, 0],
+          "rgb": [
+            255,
+            149,
+            0
+          ],
           "name": "Apple Orange"
         },
         "red": {
           "hex": "#FF3B30",
-          "rgb": [255, 59, 48],
+          "rgb": [
+            255,
+            59,
+            48
+          ],
           "name": "Apple Red"
         },
         "purple": {
           "hex": "#AF52DE",
-          "rgb": [175, 82, 222],
+          "rgb": [
+            175,
+            82,
+            222
+          ],
           "name": "Apple Purple"
         }
       },
-      "use_cases": ["产品发布", "科技主题", "高端品牌", "新品介绍"],
+      "use_cases": [
+        "产品发布",
+        "科技主题",
+        "高端品牌",
+        "新品介绍"
+      ],
       "distribution": {
         "background": "70%",
         "text": "20%",
@@ -65,48 +102,85 @@
       "layout_style": "tech-neon",
       "background": {
         "hex": "#0A0A0F",
-        "rgb": [10, 10, 15],
+        "rgb": [
+          10,
+          10,
+          15
+        ],
         "name": "深蓝黑"
       },
       "background_gradient": null,
       "text_primary": {
         "hex": "#FFFFFF",
-        "rgb": [255, 255, 255],
+        "rgb": [
+          255,
+          255,
+          255
+        ],
         "name": "纯白"
       },
       "text_secondary": {
         "hex": "#8E8E93",
-        "rgb": [142, 142, 147],
+        "rgb": [
+          142,
+          142,
+          147
+        ],
         "name": "深灰"
       },
       "accents": {
         "blue": {
           "hex": "#00D4FF",
-          "rgb": [0, 212, 255],
+          "rgb": [
+            0,
+            212,
+            255
+          ],
           "name": "霓虹蓝"
         },
         "green": {
           "hex": "#00FF88",
-          "rgb": [0, 255, 136],
+          "rgb": [
+            0,
+            255,
+            136
+          ],
           "name": "霓虹绿"
         },
         "orange": {
           "hex": "#FF6B00",
-          "rgb": [255, 107, 0],
+          "rgb": [
+            255,
+            107,
+            0
+          ],
           "name": "活力橙"
         },
         "red": {
           "hex": "#FF2D55",
-          "rgb": [255, 45, 85],
+          "rgb": [
+            255,
+            45,
+            85
+          ],
           "name": "霓虹红"
         },
         "purple": {
           "hex": "#5E5EFF",
-          "rgb": [94, 94, 255],
+          "rgb": [
+            94,
+            94,
+            255
+          ],
           "name": "电子紫"
         }
       },
-      "use_cases": ["AI发布", "游戏发布", "科技峰会", "开发者大会"],
+      "use_cases": [
+        "AI发布",
+        "游戏发布",
+        "科技峰会",
+        "开发者大会"
+      ],
       "distribution": {
         "background": "70%",
         "text": "20%",
@@ -120,48 +194,85 @@
       "layout_style": "clean-white",
       "background": {
         "hex": "#FFFFFF",
-        "rgb": [255, 255, 255],
+        "rgb": [
+          255,
+          255,
+          255
+        ],
         "name": "纯白"
       },
       "background_gradient": null,
       "text_primary": {
         "hex": "#1D1D1F",
-        "rgb": [29, 29, 31],
+        "rgb": [
+          29,
+          29,
+          31
+        ],
         "name": "近黑"
       },
       "text_secondary": {
         "hex": "#6E6E73",
-        "rgb": [110, 110, 115],
+        "rgb": [
+          110,
+          110,
+          115
+        ],
         "name": "深灰"
       },
       "accents": {
         "blue": {
           "hex": "#0066CC",
-          "rgb": [0, 102, 204],
+          "rgb": [
+            0,
+            102,
+            204
+          ],
           "name": "品牌蓝"
         },
         "green": {
           "hex": "#34C759",
-          "rgb": [52, 199, 89],
+          "rgb": [
+            52,
+            199,
+            89
+          ],
           "name": "积极绿"
         },
         "orange": {
           "hex": "#FF9500",
-          "rgb": [255, 149, 0],
+          "rgb": [
+            255,
+            149,
+            0
+          ],
           "name": "温暖橙"
         },
         "red": {
           "hex": "#FF3B30",
-          "rgb": [255, 59, 48],
+          "rgb": [
+            255,
+            59,
+            48
+          ],
           "name": "警示红"
         },
         "purple": {
           "hex": "#5856D6",
-          "rgb": [88, 86, 214],
+          "rgb": [
+            88,
+            86,
+            214
+          ],
           "name": "创意紫"
         }
       },
-      "use_cases": ["品牌升级", "企业战略", "金融发布", "教育产品"],
+      "use_cases": [
+        "品牌升级",
+        "企业战略",
+        "金融发布",
+        "教育产品"
+      ],
       "distribution": {
         "background": "70%",
         "text": "20%",
@@ -175,48 +286,85 @@
       "layout_style": "functional",
       "background": {
         "hex": "#F5F5F7",
-        "rgb": [245, 245, 247],
+        "rgb": [
+          245,
+          245,
+          247
+        ],
         "name": "浅灰"
       },
       "background_gradient": null,
       "text_primary": {
         "hex": "#1D1D1F",
-        "rgb": [29, 29, 31],
+        "rgb": [
+          29,
+          29,
+          31
+        ],
         "name": "近黑"
       },
       "text_secondary": {
         "hex": "#6E6E73",
-        "rgb": [110, 110, 115],
+        "rgb": [
+          110,
+          110,
+          115
+        ],
         "name": "深灰"
       },
       "accents": {
         "blue": {
           "hex": "#007AFF",
-          "rgb": [0, 122, 255],
+          "rgb": [
+            0,
+            122,
+            255
+          ],
           "name": "功能蓝"
         },
         "green": {
           "hex": "#34C759",
-          "rgb": [52, 199, 89],
+          "rgb": [
+            52,
+            199,
+            89
+          ],
           "name": "通过绿"
         },
         "orange": {
           "hex": "#FF9500",
-          "rgb": [255, 149, 0],
+          "rgb": [
+            255,
+            149,
+            0
+          ],
           "name": "注意橙"
         },
         "red": {
           "hex": "#FF3B30",
-          "rgb": [255, 59, 48],
+          "rgb": [
+            255,
+            59,
+            48
+          ],
           "name": "缺失红"
         },
         "purple": {
           "hex": "#5856D6",
-          "rgb": [88, 86, 214],
+          "rgb": [
+            88,
+            86,
+            214
+          ],
           "name": "创新紫"
         }
       },
-      "use_cases": ["功能对比", "技术规格", "参数展示", "配置对比"],
+      "use_cases": [
+        "功能对比",
+        "技术规格",
+        "参数展示",
+        "配置对比"
+      ],
       "distribution": {
         "background": "70%",
         "text": "20%",
@@ -230,26 +378,70 @@
       "layout_style": "ultra-wide-cards",
       "background": {
         "hex": "#12244D",
-        "rgb": [18, 36, 77],
+        "rgb": [
+          18,
+          36,
+          77
+        ],
         "name": "深蓝"
       },
       "background_gradient": {
         "type": "diagonal_radial",
         "stops": [
-          {"position": "top", "hex": "#0A1838", "rgb": [10, 24, 56], "name": "深海军蓝"},
-          {"position": "middle", "hex": "#5A0F25", "rgb": [90, 15, 37], "name": "暗红"},
-          {"position": "bottom", "hex": "#8B0029", "rgb": [139, 0, 41], "name": "深邃红"}
+          {
+            "position": "top",
+            "hex": "#0A1838",
+            "rgb": [
+              10,
+              24,
+              56
+            ],
+            "name": "深海军蓝"
+          },
+          {
+            "position": "middle",
+            "hex": "#5A0F25",
+            "rgb": [
+              90,
+              15,
+              37
+            ],
+            "name": "暗红"
+          },
+          {
+            "position": "bottom",
+            "hex": "#8B0029",
+            "rgb": [
+              139,
+              0,
+              41
+            ],
+            "name": "深邃红"
+          }
         ],
         "light_beam": {
           "hex": "#F2B84B",
-          "rgb": [242, 184, 75],
+          "rgb": [
+            242,
+            184,
+            75
+          ],
           "position": "horizontal center-lower",
           "style": "金色横向光带"
         },
         "decorative_elements": [
-          {"type": "人群剪影", "position": "底部 footer"},
-          {"type": "烟花放射光斑", "position": "中心区域"},
-          {"type": "角落光晕", "position": "左上+右上"}
+          {
+            "type": "人群剪影",
+            "position": "底部 footer"
+          },
+          {
+            "type": "烟花放射光斑",
+            "position": "中心区域"
+          },
+          {
+            "type": "角落光晕",
+            "position": "左上+右上"
+          }
         ]
       },
       "card_style": {
@@ -262,56 +454,119 @@
       },
       "text_primary": {
         "hex": "#FFFFFF",
-        "rgb": [255, 255, 255],
+        "rgb": [
+          255,
+          255,
+          255
+        ],
         "name": "纯白"
       },
       "text_secondary": {
         "hex": "#E8ECF5",
-        "rgb": [232, 236, 245],
+        "rgb": [
+          232,
+          236,
+          245
+        ],
         "name": "冷调浅蓝"
       },
       "accents": {
         "gold": {
           "hex": "#F2B84B",
-          "rgb": [242, 184, 75],
+          "rgb": [
+            242,
+            184,
+            75
+          ],
           "name": "装饰金色",
-          "usage": ["光带", "序号徽标", "数字强调", "装饰线条"]
+          "usage": [
+            "光带",
+            "序号徽标",
+            "数字强调",
+            "装饰线条"
+          ]
         },
         "red_brand": {
           "hex": "#B8003A",
-          "rgb": [184, 0, 58],
+          "rgb": [
+            184,
+            0,
+            58
+          ],
           "name": "SAP 品牌红",
-          "usage": ["卡片边框", "标题底条", "问题标注"]
+          "usage": [
+            "卡片边框",
+            "标题底条",
+            "问题标注"
+          ]
         },
         "cyan": {
           "hex": "#25B7E0",
-          "rgb": [37, 183, 224],
+          "rgb": [
+            37,
+            183,
+            224
+          ],
           "name": "青色科技蓝",
-          "usage": ["矩阵背景", "数字面板", "流程节点"]
+          "usage": [
+            "矩阵背景",
+            "数字面板",
+            "流程节点"
+          ]
         },
         "purple": {
           "hex": "#5E3FBE",
-          "rgb": [94, 63, 190],
+          "rgb": [
+            94,
+            63,
+            190
+          ],
           "name": "深紫",
-          "usage": ["AI 模块", "Joule 助手", "创新要素"]
+          "usage": [
+            "AI 模块",
+            "Joule 助手",
+            "创新要素"
+          ]
         },
         "green": {
           "hex": "#2FA472",
-          "rgb": [47, 164, 114],
+          "rgb": [
+            47,
+            164,
+            114
+          ],
           "name": "财务绿",
-          "usage": ["流程节点背景", "正向数据", "提升标记"]
+          "usage": [
+            "流程节点背景",
+            "正向数据",
+            "提升标记"
+          ]
         },
         "orange": {
           "hex": "#E6A817",
-          "rgb": [230, 168, 23],
+          "rgb": [
+            230,
+            168,
+            23
+          ],
           "name": "橙金",
-          "usage": ["百分比数字", "强调标注"]
+          "usage": [
+            "百分比数字",
+            "强调标注"
+          ]
         },
         "sap_blue": {
           "hex": "#0070D2",
-          "rgb": [0, 112, 210],
+          "rgb": [
+            0,
+            112,
+            210
+          ],
           "name": "SAP 官方蓝",
-          "usage": ["品牌 Logo", "官方按钮"]
+          "usage": [
+            "品牌 Logo",
+            "官方按钮"
+          ]
         }
       },
       "special_elements": {
@@ -331,15 +586,30 @@
         },
         "dashboard_style": {
           "description": "深色 BI 仪表盘风格：深蓝底 + 青蓝/紫色折线柱图 + 金色高亮数字",
-          "chart_fill_colors": ["#25B7E0", "#5E3FBE", "#2FA472", "#F2B84B"]
+          "chart_fill_colors": [
+            "#25B7E0",
+            "#5E3FBE",
+            "#2FA472",
+            "#F2B84B"
+          ]
         },
         "radial_architecture": {
           "description": "中央多层环形架构图：中心主题 + 多层圆环 + 周围功能图标",
           "center_color": "#F2B84B",
-          "ring_colors": ["#0070D2", "#5E3FBE"]
+          "ring_colors": [
+            "#0070D2",
+            "#5E3FBE"
+          ]
         }
       },
-      "use_cases": ["数智财务发布", "企业数字化转型", "SAP方案发布", "财务AI", "ESG碳管理", "企业级峰会"],
+      "use_cases": [
+        "数智财务发布",
+        "企业数字化转型",
+        "SAP方案发布",
+        "财务AI",
+        "ESG碳管理",
+        "企业级峰会"
+      ],
       "distribution": {
         "background": "65%",
         "card_background": "15%",
@@ -354,6 +624,305 @@
         "margins": "上下8%-10%，左右6%-8%",
         "no_page_number": true
       }
+    },
+    "stage-evolution": {
+      "name": "进化的力量 4:1 舞台LED大屏风格",
+      "description": "4:1 超宽舞台大屏专用（8K 7680x1920）。双模式版式：方形安全区(左1/4, 1:1) + 抠像绿幕扩展区(右3/4)，或 4:1 全出血电影级影像。深色影调 + 分章专属强调色 + 巨型数字 + 艺术字图形化标题。源自刘润年度演讲2026《进化的力量·第三次进化》(2026-11-28 上海) 8份分章幻灯实测。",
+      "aspect_ratio": "4:1 舞台大屏",
+      "canvas_px": {
+        "width": 7680,
+        "height": 1920,
+        "powerpoint_inches": "30 x 7.5",
+        "note": "PPT 画布设 30x7.5in，导出时按 8K 栅格化"
+      },
+      "layout_style": "stage-dual-mode",
+      "dual_mode": {
+        "safe_square_mode": {
+          "description": "内容锁定在左侧 1/4 的 1:1 方形安全区(1920x1920)，供摄像机取景+主播人像合成；右侧 3/4 (5760x1920, 3:1) 填充纯抠像绿",
+          "green_hex": "#00FF00",
+          "green_rgb": [
+            0,
+            255,
+            0
+          ],
+          "green_tolerance": "允许 ±12 亮度渐变(如 #00AF00~#00FF00)，但色相必须锁纯绿",
+          "usage": "演讲主视觉、金句页、章节封面（实测 01/07 章全部页面、04/05 章多数页面采用）"
+        },
+        "full_bleed_mode": {
+          "description": "内容铺满整个 4:1 画幅，电影级全出血影像+横向大字流",
+          "usage": "数据长卷、时间轴、地图叙事（实测 06 章有 55/59 页铺满全宽）"
+        }
+      },
+      "background": {
+        "hex": "#030E1B",
+        "rgb": [
+          3,
+          14,
+          27
+        ],
+        "name": "深空黑"
+      },
+      "background_gradient": {
+        "type": "photographic_dark",
+        "stops": [
+          {
+            "position": "base",
+            "hex": "#030E1B",
+            "rgb": [
+              3,
+              14,
+              27
+            ],
+            "name": "深空黑"
+          },
+          {
+            "position": "secondary",
+            "hex": "#0E3C95",
+            "rgb": [
+              14,
+              60,
+              149
+            ],
+            "name": "宝蓝（光影渐变用）"
+          },
+          {
+            "position": "highlight",
+            "hex": "#DB9E66",
+            "rgb": [
+              219,
+              158,
+              102
+            ],
+            "name": "琥珀（暖光点缀用）"
+          }
+        ],
+        "style": "全出血摄影/3D渲染影调背景，禁止纯色平铺；明度中位约 5-110/255"
+      },
+      "text_primary": {
+        "hex": "#FFFFFF",
+        "rgb": [
+          255,
+          255,
+          255
+        ],
+        "name": "纯白"
+      },
+      "text_secondary": {
+        "hex": "#B7AAA0",
+        "rgb": [
+          183,
+          170,
+          160
+        ],
+        "name": "暖灰米"
+      },
+      "chapter_accents": {
+        "description": "8 个分章各锁一套专属强调色族（同一版式系统，换章换色）",
+        "01_伟大的孤儿": {
+          "primary": "#DB9E66",
+          "family": "琥珀金 + 深海军蓝",
+          "base": [
+            "#000920",
+            "#2B3A58"
+          ]
+        },
+        "02_小软件": {
+          "primary": "#19536D",
+          "family": "深青蓝 + 卡其",
+          "base": [
+            "#034453",
+            "#13212D"
+          ]
+        },
+        "03_意图经济": {
+          "primary": "#F2A571",
+          "family": "宝蓝 + 蜜桃橙",
+          "base": [
+            "#0E3C95",
+            "#152F6E"
+          ]
+        },
+        "04_暖科技": {
+          "primary": "#3D160B",
+          "family": "炭火红（暖调黑）",
+          "base": [
+            "#1D1007",
+            "#231C14"
+          ]
+        },
+        "05_幸福高地": {
+          "primary": "#1E1B19",
+          "family": "纯黑极简（白字）",
+          "base": [
+            "#000000",
+            "#0D0D10"
+          ]
+        },
+        "06_100万亿的服务": {
+          "primary": "#784AA0",
+          "family": "皇家紫 + 暗夜黑",
+          "base": [
+            "#060023",
+            "#AB95B6"
+          ]
+        },
+        "07_Glocal": {
+          "primary": "#B7AAA0",
+          "family": "大地棕 + 钢蓝",
+          "base": [
+            "#1C110A",
+            "#2B485C"
+          ]
+        },
+        "08_商业年轮": {
+          "primary": "#A08473",
+          "family": "木纹金 + 藏蓝",
+          "base": [
+            "#695244",
+            "#172137"
+          ]
+        }
+      },
+      "accents": {
+        "amber": {
+          "hex": "#DB9E66",
+          "rgb": [
+            219,
+            158,
+            102
+          ],
+          "name": "琥珀金",
+          "usage": [
+            "巨型数字",
+            "关键数据",
+            "暖光点缀"
+          ]
+        },
+        "royal_blue": {
+          "hex": "#0E3C95",
+          "rgb": [
+            14,
+            60,
+            149
+          ],
+          "name": "宝蓝",
+          "usage": [
+            "科技光影",
+            "深空渐变"
+          ]
+        },
+        "purple": {
+          "hex": "#784AA0",
+          "rgb": [
+            120,
+            74,
+            160
+          ],
+          "name": "皇家紫",
+          "usage": [
+            "服务经济章节数据"
+          ]
+        },
+        "peach": {
+          "hex": "#F2A571",
+          "rgb": [
+            242,
+            165,
+            113
+          ],
+          "name": "蜜桃橙",
+          "usage": [
+            "意图经济章节强调"
+          ]
+        },
+        "chroma_green": {
+          "hex": "#00FF00",
+          "rgb": [
+            0,
+            255,
+            0
+          ],
+          "name": "抠像绿幕",
+          "usage": [
+            "仅用于 safe_square_mode 扩展区，禁止出现在内容安全区内"
+          ]
+        }
+      },
+      "special_elements": {
+        "giant_number": {
+          "description": "巨型数字是第一视觉主体（实测约占安全区高度 1/4-1/3），必带数据来源脚注",
+          "font_size": "占安全区高度 22%-35%",
+          "examples": [
+            "80.9万亿→100万亿(2030目标,来源:国家统计局)",
+            "93.75%"
+          ]
+        },
+        "art_typography": {
+          "description": "标题即图形：艺术字/3D字/影像融字，文字层常被栅格化进画面",
+          "rule": "关键信息同时保留矢量文本层（可检索），纯装饰字才允许转曲线"
+        },
+        "cinematic_backdrop": {
+          "description": "全出血摄影/3D渲染背景 + 居中构图（垂直方向内容重心在中部 30%-70%）",
+          "no_page_furniture": true,
+          "note": "实测无固定页眉/页脚/页码，角部元素逐页变化"
+        },
+        "case_photo_card": {
+          "description": "企业案例页：人物/产品照片 + 巨型结论数字 + 来源标注(媒体/日期)"
+        }
+      },
+      "use_cases": [
+        "万人级年度演讲",
+        "LED舞台大屏",
+        "直播抠像合成",
+        "电影级品牌叙事",
+        "大型峰会主会场"
+      ],
+      "distribution": {
+        "background": "75%",
+        "text": "15%",
+        "accents": "10%"
+      },
+      "layout_hints": {
+        "slide_ratio": "4:1（舞台）",
+        "safe_square": "左 25% 宽 × 100% 高（1:1），核心信息承载区",
+        "green_zone": "右 75% 宽（3:1），抠像绿 #00FF00 或延展背景",
+        "composition": "安全区内居中构图；全出血模式采用横向大字流+中心焦点",
+        "title_position": "安全区上部 10%-25% 或中部（金句页居中）",
+        "no_page_number": true,
+        "vertical_rhythm": "内容重心垂直居中（30%-70% 高度带密度最高，实测）",
+        "margins": "安全区内部四周留白 8%-12%"
+      },
+      "content_architecture": {
+        "_source": "v6.2: 481页全文识别实测(刘润2026八份分章幻灯, Apple Vision OCR)",
+        "page_type_distribution": {
+          "quote_or_point": "53% (金句/要点页, 一页一句话)",
+          "narrative_diagram": "20% (叙事/图示页, 节点短语<=8字)",
+          "transition_phrase": "14% (短语/转场页, 2-6字情绪锚点)",
+          "data_anchor": "11% (数据锚点页, 巨型数字+来源脚注)",
+          "pure_photo": "1% (纯照片叙事页, 无叠加文字)"
+        },
+        "density_discipline": "每页字符中位37 (P25=21, P75=72), 删除一切连接词, 一页只讲一件事",
+        "narrative_arc": "现象罗列 -> 数据锚定 -> 案例故事 -> 金句收束; 转场页承担情绪节拍(如: 震撼->拥抱->自责->厌倦)",
+        "giant_number_rule": "数字占安全区高22%-35%, 来源小字置于数字正下方"
+      }
+    },
+    "g400-silver": {
+      "name": "G400 银系(曜岩黑舞台)",
+      "mood": "汽车产品/高端机械/发布会",
+      "source": "奔驰G400手册12页舞台版实测(2026-12)",
+      "colors": {
+        "bg": "#07080B",
+        "chroma": "#00FF00",
+        "accent": "#C9CED6",
+        "text": "#F5F2EC",
+        "muted": "#8A93A6",
+        "line": "#3A3F48"
+      },
+      "usage_rules": [
+        "巨数/序号/价格用铱银accent",
+        "照片页底部1.85in不透明BG文字带压字",
+        "色卡墙浅色条会抬高页面均亮, 亮度断言阈值需单独放宽"
+      ]
     }
   },
   "usage_rules": {

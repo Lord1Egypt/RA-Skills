@@ -5,7 +5,7 @@ description_zh: "文档示例可复算性核验"
 description_en: "Doc Example Reproducibility Check"
 disable: false
 agent_created: true
-version: "1.0.2"
+version: "1.0.3"
 ---
 
 # 文档示例可复算性核验
@@ -79,6 +79,7 @@ version: "1.0.2"
 - **工具层假象被当成文档缺陷**：shell 元字符转义、stdout 被吞（先落盘再读）、原生命令非零退出中断整个脚本（`$ErrorActionPreference='Continue'`）、慢命令撞默认超时（表现为「零输出 + 非零退出」但实际成功）。
 - **只看退出码** —— 命令成功但产物为空／缺字段是常态。
 - **自己实现一遍解析／计算逻辑去「等价复算」** —— 简易实现往往少了正规实现的规范化步骤（如剥引号、字段展开），会报出**假警报**。能用真函数就用真函数。
+- **把文档里标注为「示意」的示例也纳入逐字复算** —— 示意值是占位；把它和可执行示例混在一起会产出无法重现的假差异。
 
 ## Verification
 

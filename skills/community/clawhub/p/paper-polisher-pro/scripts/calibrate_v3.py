@@ -68,7 +68,9 @@ GRID = [0.0, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--corpus", default=os.path.join(HERE, "..", "eval", "corpora_small", "eval_zh.jsonl"))
+    ap.add_argument("--corpus", default=os.path.join(HERE, "..", "eval", "corpora_small", "eval_zh.jsonl"),
+                help="语料 JSONL（每行一个 JSON 对象，含 text 字段；可选 label/id）；"
+                     "只接受单文件路径不接受目录（评测 R23 实锤：目录→裸 traceback）")
     ap.add_argument("--split", default="calib", choices=["calib", "test", "all"],
                     help="只用 calib 半校准权重, test 半留给最终评测")
     ap.add_argument("--apply", action="store_true")

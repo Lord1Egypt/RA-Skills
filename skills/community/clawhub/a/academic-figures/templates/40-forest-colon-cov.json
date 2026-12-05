@@ -1,0 +1,33 @@
+{
+ "_chart_type": "forest",
+ "_command": "python3 scripts/gen_figure.py -t forest -d templates/40-forest-colon-cov.json -o forest_colon.pdf --journal jama --verify",
+ "_note": "数据：R survival::colon（n=929 死亡终点，完整病例法）。Cox 多因素回归由 statsmodels PHReg（Breslow 法）对真实患者级数据拟合；HR(95%CI) 精确自回归系数。",
+ "_insight": "真实队列多因素 Cox 森林图范式。误用警示：完整病例法（listwise 去缺失）会改变有效样本——缺失多时需多重插补敏感性分析；连续变量每单位 HR 语境要在轴标写明（本例每 5 枚/每级）。要点：jama 预设；HR 轴可对数化读比例。",
+ "labels": [
+  "Lev+5FU（vs 观察）",
+  "左旋咪唑（vs 观察）",
+  "阳性淋巴结（每 5 枚）",
+  "肿瘤侵犯范围（每级）"
+ ],
+ "estimates": [
+  0.672,
+  0.916,
+  1.56,
+  1.703
+ ],
+ "ci_low": [
+  0.531,
+  0.736,
+  1.428,
+  1.368
+ ],
+ "ci_high": [
+  0.851,
+  1.141,
+  1.703,
+  2.12
+ ],
+ "est_label": "HR",
+ "x_label": "死亡风险 HR（对数轴）",
+ "measure": "HR"
+}

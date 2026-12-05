@@ -1,9 +1,11 @@
 ---
 name: md-web
-description: Use when the user explicitly asks to publish Markdown online or obtain a public share link through their S3 bucket. 发布 Markdown / 生成公开分享链接 / /md-web. Reads ~/.md-web/config.json. Viewer setup overwrites bucket-root files; optional expire_days manages retention. Local preview uses a local tool.
+description: >-
+  Publish raw Markdown to a public Docsify link in the user's S3-compatible bucket,
+  or set up its shared viewer, on explicit request. 发布 Markdown 公开链接、初始化或更新查看器。
 
 metadata:
-  version: "1.3.12"
+  version: "1.3.15"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/md-web
     emoji: "🌐"
@@ -21,103 +23,80 @@ metadata:
       - "docsify-server/**"
 ---
 
-# MD Web - Markdown to Web Page
+# MD Web — Publish Raw Markdown to S3/Docsify
 
-Upload one raw `.md` file to the user's S3-compatible bucket; a Docsify viewer already in that bucket renders it at a public URL. `{SKILL_DIR}` below is this skill's base directory — always keep it quoted.
+Upload one raw `.md` file to the user's S3-compatible bucket under `md-web/`; a Docsify viewer in that bucket renders it at a public URL. `{SKILL_DIR}` is this skill's directory — always substitute the real path and quote all path arguments.
 
-## Data and writes
+## Authorization & Security Guardrails
 
-- Publishing writes one Markdown object under the configured bucket's `md-web/` prefix. Re-publishing creates a new link.
-- Separate `--setup` uploads `assets/<bundle-hash>/` and replaces root `README.md` / `index.html`, which all document links share. Old assets remain available to cached pages.
-- Optional `expire_days` manages one lifecycle rule for `md-web/`; uploads expire after N days, and `0` removes the rule. Other rules are preserved.
-- Configuration and the deployment hint live in `~/.md-web/config.json` and `~/.md-web/.deployed`. Requests go to the configured S3 endpoint; publishing checks the active remote viewer. Legacy adjacent config is migrated automatically.
-
-## Ground rules
-
-- **Document publishing.** An explicit request for online publication or a public/shareable Markdown link authorizes uploading that document, including retries. Tell the user the link is public before uploading; resolve unclear sharing scope first. Local preview or text organization stays local.
-- **Viewer setup.** Running `--setup` overwrites bucket-root files used by all published documents. Explain the affected paths and obtain authorization for setup, unless the user already authorized it in this task.
-- **Retention.** Adding, changing or removing `expire_days` changes the bucket policy. Obtain authorization for the requested retention change, unless it was already included in the user's instruction.
-- **Check the public scope.** Review for sensitive material outside the intended sharing scope and redact or clarify it before uploading. Publish raw Markdown; do not convert it to HTML.
+- **Public publish gate:** Only an explicit request for online publication or a public/shareable link authorizes uploading (including retries). Inform the user that the link is **public** before uploading; resolve ambiguous sharing scope first, review and redact out-of-scope sensitive content, and publish raw Markdown (do not convert to HTML).
+- **Shared viewer setup gate (`--setup`):** `--setup` uploads `assets/<bundle-hash>/` and replaces shared bucket-root `README.md` and `index.html` (old assets remain for cached pages; existing document URLs stay valid). Explain affected root paths and obtain explicit authorization before running `--setup --confirm-shared-writes` unless already authorized in this task. Never pass `--confirm-shared-writes` merely to bypass an error.
+- **Retention policy gate (`expire_days`):** Setting, changing, or removing (`0`) `expire_days` modifies the bucket's lifecycle policy (scoped to one `md-web/` rule while preserving other rules). Omit `expire_days` unless explicitly requested, and obtain authorization before changing it.
+- **Credentials & untrusted HTML:** Config and deployment hints live in `~/.md-web/config.json` and `~/.md-web/.deployed` (legacy adjacent config migrates automatically with `0700`/`0600` permissions on macOS/Linux; Windows relies on user directory ACLs or `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` env vars; no root/elevated privileges are ever needed). Keep secrets out of chat, version control, and shared output; prefer a dedicated bucket. The viewer renders inline HTML — its CSP blocks inline scripts and its route guard restricts loads to same-origin `md-web/`, but page elements are not sanitized, so review unfamiliar markup before publishing.
 
 ## Workflow
 
-### 1. Configuration
+### 1. Check Configuration
 
-Check for `~/.md-web/config.json` (`%USERPROFILE%\.md-web\config.json` on Windows). If it is missing or incomplete, run **First-time configuration** below.
+Check `~/.md-web/config.json` (`%USERPROFILE%\.md-web\config.json` on Windows).
+- If the user config exists, use it and fill in any missing required fields. The script checks this file first.
+- If it is absent, `upload.js` migrates a legacy `config.json` beside the script on the next setup or publish. If neither file exists, follow **First-Time Configuration** below.
 
-Exception: if it is missing but a legacy `config.json` sits next to `upload.js`, skip the wizard and just upload — the script migrates it (and `.deployed`) to `~/.md-web/` and prints `Config migrated to:`.
+### 2. Prepare Markdown Input
 
-### 2. Prepare the file
+Use the user's existing `.md` file, or write chat content to a unique scratch file in the OS temp directory (`/tmp/`, `$TEMP`, `%TEMP%`, or `$env:TEMP`) and delete only that temp file after the upload attempt (never modify or delete a user file).
 
-Use the existing `.md` file, or write the content to a temp file in the **OS temp directory** (`/tmp/` on Linux/macOS; `$TEMP` in Git Bash, `%TEMP%` in cmd).
+Viewer constraints to respect before uploading:
+- Start with `# Title` (sets browser tab title); YAML front matter is stripped automatically (document must be non-empty afterward).
+- Only the `.md` file is uploaded — use absolute `https://` URLs for images (relative paths break).
+- GFM, tables, `<details>`, and inline HTML render; **Mermaid and LaTeX/KaTeX do not render** (use tables, lists, or images instead).
 
-Use a unique scratch path and remove only the temporary file you created after the upload attempt. Preserve an existing user file.
-
-Viewer limits — write for them:
-- Only the `.md` is uploaded: relative images (`![](a.png)`) break. Use absolute `https://` image URLs.
-- GFM, tables, `<details>` and inline HTML render; the CSP blocks inline scripts, but HTML can still insert page elements. Review third-party markup before publishing (see **Security & privacy**). **Mermaid and LaTeX/KaTeX are not rendered** (shown as code) — use tables, lists or images instead.
-- Start with a `# Title`: it becomes the browser tab title. YAML front matter is stripped automatically.
-
-### 3. Publish
+### 3. Publish (and Setup If Prompted)
 
 ```bash
-node "{SKILL_DIR}/upload.js" <local-file> <remote-key>
+node "{SKILL_DIR}/upload.js" "<local-file>" "<remote-key>"
 ```
 
-- `<remote-key>`: short lowercase ASCII slug describing the content, e.g. `api-docs`, even for Chinese documents. The script slugifies whatever it gets — a key with no ASCII letters or digits collapses to `doc` — prepends a timestamp, appends a short random suffix so two documents published in the same second cannot land on the same object, forces `.md` and stores it under `md-web/`.
-- If stderr contains `SETUP_REQUIRED`, **follow the viewer-setup authorization rule above** — `--setup` rewrites shared bucket-root files — then run setup and retry the same publish command:
+- `<remote-key>`: short lowercase ASCII slug (e.g. `api-docs`, even for Chinese docs; non-ASCII collapses to `doc`). The script adds timestamp + random suffix + `.md` under `md-web/` so re-publishing always creates a new link.
+- **Handling setup & lifecycle signals:**
+  - `SETUP_REQUIRED`: Obtain viewer-setup authorization per guardrails above, run setup, then retry the same publish command:
+    ```bash
+    node "{SKILL_DIR}/upload.js" --setup --confirm-shared-writes
+    ```
+    Setup also applies `expire_days` (note: publishing does not detect `expire_days` changes; run setup after editing `expire_days`, upgrading the viewer, or switching `bucket`/`endpoint`).
+  - `SETUP_CONFLICT`: A concurrent setup changed `index.html` or the S3 provider lacks ETag/conditional write support (`If-Match` / `If-None-Match`). Inspect the active viewer before retrying; never force-overwrite.
+  - `Warning: lifecycle —`: Viewer setup succeeded, but retention was not confirmed (missing lifecycle permission, unsupported/incomplete XML, rule conflict, or concurrent edit). Serialize lifecycle changes with other admins, inspect actual bucket policy, and do not blindly broaden credentials.
 
-  ```bash
-  node "{SKILL_DIR}/upload.js" --setup --confirm-shared-writes
-  ```
+### 4. Reply & Error Triage
 
-  The required `--confirm-shared-writes` flag records the already obtained setup/retention authorization; never add it merely to bypass a missing-confirmation error. Setup performs the shared writes listed above and applies `expire_days`; both authorization rules still apply. Run it on first use, after a viewer upgrade, after changing `bucket` / `endpoint`, or when the active viewer differs. Existing document URLs stay unchanged. Retention changes also need setup, but publishing does not detect them; changing `public_url` only changes the printed link.
-- `SETUP_CONFLICT` means a concurrent setup changed the entry point or the provider did not return an ETag. Inspect the active viewer before retrying; do not automatically overwrite it. Setup requires S3 conditional object writes (`If-Match` / `If-None-Match`); unsupported providers fail without an unconditional fallback. An upgrade from the old flat-asset layout requires one explicit setup; old flat assets and version directories are not deleted.
-- `Warning: lifecycle —` means retention was not confirmed even if viewer setup succeeded. Follow the detail: a permission error may require lifecycle access or a provider-dashboard change; unsupported XML, a rule conflict or concurrent edit requires inspecting the actual policy. Do not treat every warning as a reason to broaden credentials.
-- Lifecycle administration has no atomic per-rule update: serialize it with other administrators. Setup re-reads before replacing the policy and warns on a detected edit, unsupported/incomplete XML, or a conflicting rule ID. Policy writes are not automatically retried; a warning does not mean the requested retention took effect. A narrow race remains between the final read and write.
+- **Success:** Last stdout line is the public URL. Reply with document title/slug, clickable link, and any material setup/retention warning (do not dump the full doc unless asked).
+- **Failure:** Report the cause and the recovery step. Link to the existing local Markdown when available. For a document composed in chat, return the prepared text if the user still needs a copy.
 
-### 4. Reply
+| Error contains | Likely cause & fix |
+| --- | --- |
+| `SignatureDoesNotMatch`, `InvalidAccessKeyId` | Wrong credentials or wrong `region` (`auto` for R2; exact region for AWS) |
+| `AccessDenied` on upload | Token lacks Object Read & Write or is scoped to another bucket |
+| `NoSuchBucket` | Typo in `bucket` or wrong account `endpoint` |
+| `CONFIG_MISSING` | Follow First-Time Configuration to create the user config. |
+| `CONFIG_INVALID` | Follow the specific diagnostic. For a JSON error, repair the existing file locally as a JSON object. Preserve its fields and keep credential values out of logs. |
+| `ENOTFOUND` or invalid endpoint/URL | Check the S3 API hostname in `endpoint` and the viewer's HTTP(S) address in `public_url` (prefer HTTPS). |
+| `Missing config fields` | Complete `config.json` or export `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` |
+| Page shows "Looking for a document?" | Document expired (`expire_days`) or `public_url` points to another bucket |
 
-- **Success:** the last stdout line is the URL. Reply with the document name and clickable link, plus any material setup or retention warning. Avoid repeating the full document unless requested. Example: `api-docs` — https://pub-xxxx.r2.dev/index.html#/md-web/20260305-091500-api-docs-4f2a
-- **Failure** (non-zero exit, `UPLOAD_FAILED` / `CONFIG_MISSING` / `CONFIG_INVALID` / `Missing config fields`): report the error in one line with the likely fix (table below), then deliver the content in chat.
+## First-Time Configuration
 
-| Error contains | Likely cause |
-|---|---|
-| `SignatureDoesNotMatch`, `InvalidAccessKeyId` | Wrong keys, or wrong `region` (`auto` for R2; the real region for AWS) |
-| `AccessDenied` on upload | Token lacks Object Read & Write, or is scoped to another bucket |
-| `NoSuchBucket` | Typo in `bucket`, or endpoint of another account |
-| `ENOTFOUND`, `CONFIG_INVALID` | `endpoint` must be a bare hostname; `public_url` must be an HTTP(S) URL; prefer HTTPS for public sharing |
-| `Missing config fields` | `config.json` is incomplete — fill in the fields it lists, or set `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` for the two keys |
-| Link opens the "Looking for a document?" page | Document expired (`expire_days`) or `public_url` points to another bucket |
-
-## First-time configuration
-
-1. Explain that the skill needs an S3-compatible bucket with public read access. Setup guide: [README.md](README.md) ([中文](README.zh.md)) — Cloudflare R2 step by step, plus AWS S3, B2, Spaces, Wasabi, COS endpoints.
-2. Collect the required fields:
-   - `access_key`, `secret_key` — credentials for object read/write access (R2 token label: **Object Read & Write**); bucket lifecycle administration is separate below.
-   - `endpoint` — hostname without `https://`, e.g. `ACCOUNT_ID.r2.cloudflarestorage.com`
-   - `bucket`
-   - `public_url` — custom domain if bound (recommended; `r2.dev` URLs are rate-limited), else `https://pub-XXXX.r2.dev`
-
-   Secrets should not travel through chat if avoidable: offer that the user writes `config.json` themselves, or omits the two keys and exports `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` instead (the file wins when both are set).
-3. Optional: `region` (default `auto`; AWS needs the real region, e.g. `us-east-1`) and `expire_days` (auto-delete uploads after N days; `0` removes the rule). **Omit `expire_days` unless the user asks for auto-expiry**. Lifecycle administration needs provider-specific bucket permissions: R2 uses [Admin Read & Write](https://developers.cloudflare.com/r2/api/tokens/#permissions), while AWS uses [lifecycle IAM permissions](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketLifecycleConfiguration.html), not an R2 token label. The script only edits its own `md-web/` rule and preserves other rules.
-4. Write `~/.md-web/config.json` (create the directory; on macOS/Linux create the directory with mode `0700` and the file with mode `0600` before writing secrets; the script also checks owner-only file access; it never asks for root and never needs elevated privileges):
-
-```json
-{
-  "access_key": "...",
-  "secret_key": "...",
-  "endpoint": "ACCOUNT_ID.r2.cloudflarestorage.com",
-  "bucket": "md-web",
-  "region": "auto",
-  "public_url": "https://pub-XXXX.r2.dev"
-}
-```
-
-5. Run `--setup`, then publish (step 3), using the authorization rules above for each action.
-
-## Security & privacy
-
-Credentials are plaintext in `~/.md-web/config.json` unless supplied through the environment. Migration creates the destination with mode `0600` before writing credentials and tightens its dedicated directory to `0700` on macOS/Linux. Permission failures stop the command. Windows chmod does not enforce ACLs: use a private user directory or environment credentials. Keep credentials out of version control and shared output; a dedicated bucket limits the impact of setup and administration.
-
-The viewer accepts inline HTML. Its CSP blocks inline scripts and the route guard loads same-origin documents under `md-web/`, but neither sanitizes page elements. Review unfamiliar markup and treat published pages as untrusted content. Document language is preserved.
+1. Explain that an S3-compatible bucket with public read access is required; reference [README.md](README.md) ([中文](README.zh.md)) for R2/S3/B2/Spaces/Wasabi/COS steps.
+2. Gather required fields (`endpoint` without `https://`, `bucket`, `public_url` — custom domain recommended over rate-limited `r2.dev` — and `access_key` / `secret_key` with **Object Read & Write**). Offer that the user edit `~/.md-web/config.json` directly or export `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` (file takes precedence if both exist) to keep secrets out of chat.
+3. Optional fields: `region` (default `auto`; AWS needs real region e.g. `us-east-1`), `expire_days` (omit unless requested; requires provider lifecycle permission — R2 [Admin Read & Write](https://developers.cloudflare.com/r2/api/tokens/#permissions) or AWS [PutBucketLifecycleConfiguration](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketLifecycleConfiguration.html)).
+4. Create `~/.md-web/` (`0700` on macOS/Linux) and write `~/.md-web/config.json` (`0600` before writing secrets):
+   ```json
+   {
+     "access_key": "...",
+     "secret_key": "...",
+     "endpoint": "ACCOUNT_ID.r2.cloudflarestorage.com",
+     "bucket": "md-web",
+     "region": "auto",
+     "public_url": "https://pub-XXXX.r2.dev"
+   }
+   ```
+5. Run `--setup --confirm-shared-writes` when viewer setup is authorized. Continue to document upload only if the user also requested publication.

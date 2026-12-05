@@ -1,7 +1,7 @@
 ---
 name: api-error-triage-guide
-version: 1.0.0
-description: Classify API errors and choose the right response: retry, back off, fix the request, or escalate. Use when an integration starts failing or when designing retry logic.
+version: 1.0.1
+description: "Classify API errors and choose the right response: retry, back off, fix the request, or escalate. Use when an integration starts failing or when designing retry logic."
 ---
 
 # Api Error Triage Guide

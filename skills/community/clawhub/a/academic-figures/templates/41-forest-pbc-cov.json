@@ -1,0 +1,37 @@
+{
+ "_chart_type": "forest",
+ "_command": "python3 scripts/gen_figure.py -t forest -d templates/41-forest-pbc-cov.json -o forest_pbc.pdf --journal nejm --verify",
+ "_note": "数据：R survival::pbc（完整病例 n=312，死亡终点）。Cox 由 statsmodels PHReg 拟合；胆红素取对数（分布右偏）。",
+ "_insight": "预后因素森林图范式：log 胆红素/水肿/分期是 PBC 公认强预后因子——本图应复现该认知（若不符先查拟合）。误用警示：trt 一行的 HR≈1 是试验阴性的正确呈现，勿写成『无差异』。要点：连续变量逐单位解释；nejm 预设。",
+ "labels": [
+  "D-青霉胺（vs 安慰剂）",
+  "log 胆红素",
+  "水肿分级",
+  "组织学分期",
+  "年龄（每 10 岁）"
+ ],
+ "estimates": [
+  1.095,
+  2.499,
+  3.631,
+  1.556,
+  1.403
+ ],
+ "ci_low": [
+  0.76,
+  2.064,
+  2.117,
+  1.204,
+  1.179
+ ],
+ "ci_high": [
+  1.579,
+  3.026,
+  6.229,
+  2.009,
+  1.67
+ ],
+ "est_label": "HR",
+ "x_label": "死亡风险 HR（对数轴）",
+ "measure": "HR"
+}

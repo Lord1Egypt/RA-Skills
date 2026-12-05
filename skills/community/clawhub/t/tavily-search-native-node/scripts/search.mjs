@@ -8,7 +8,7 @@ const ENDPOINT = "https://api.tavily.com/search";
 const DEFAULT_TIMEOUT_MS = 30000;
 
 function die(msg, code = 1) {
-  process.stderr.write(`error: ${msg}\n`);
+  process.stderr.write(`error: ${safeDiagnostic(msg, (process.env.TAVILY_API_KEY || "").trim(), 800)}\n`);
   process.exit(code);
 }
 
@@ -17,7 +17,9 @@ function warn(msg) {
 }
 
 function loadApiKey() {
-  const value = (process.env.TAVILY_API_KEY || "").trim();
+  const raw = process.env.TAVILY_API_KEY || "";
+  if (/[^\x20-\x7e]/.test(raw)) die("TAVILY_API_KEY must contain printable ASCII characters only");
+  const value = raw.trim();
   if (!value) die("TAVILY_API_KEY not set. Export it in the process environment.");
   warn("using TAVILY_API_KEY from process environment");
   return value;
@@ -116,6 +118,15 @@ function redactSecret(text, secret) {
   return value.split(secret).join("[redacted]");
 }
 
+function safeDiagnostic(value, secret, limit) {
+  let text;
+  try { text = typeof value === "string" ? value : JSON.stringify(value); }
+  catch { text = "unavailable error detail"; }
+  text = redactSecret(text, secret);
+  if (secret) text = text.split(JSON.stringify(secret).slice(1, -1)).join("[redacted]");
+  return redactSecret(text.replace(/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, " "), secret).slice(0, limit);
+}
+
 function redactValue(value, secret) {
   if (!secret) return value;
   if (typeof value === "string") return redactSecret(value, secret);
@@ -127,33 +138,38 @@ function redactValue(value, secret) {
 }
 
 function isDummyLocalTestKey(value) {
-  const key = String(value || "").trim().toLowerCase();
-  return /^(test|dummy|fake|local|example)[-_]/.test(key)
-    || /(^|[-_])(test|dummy|fake|local|example|not[-_]?real|do[-_]?not[-_]?(?:print|use))([-_]|$)/.test(key);
+  const key = String(value || "").trim();
+  return /^(?:test-key(?:-[A-Za-z0-9_-]+)?|dummy-[A-Za-z0-9_-]+)$/.test(key);
+}
+
+function humanLine(value, secret) {
+  return redactSecret(asciiSafe(redactSecret(value, secret))
+    .replace(/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, " ")
+    .replace(/\s+/g, " ").trim(), secret);
 }
 
 function formatHuman(resp, args, elapsedMs, secret) {
   const lines = [];
-  lines.push(`Query: ${redactSecret(args.query, secret)}`);
+  lines.push(`Query: ${humanLine(args.query, secret)}`);
   lines.push(`Topic: ${args.topic} - Depth: ${args.depth} - Results: ${(resp.results || []).length}/${args.max}`);
   if (resp.answer) {
     lines.push("");
     lines.push("Answer:");
-    lines.push(truncate(redactSecret(String(resp.answer).trim(), secret), 1200));
+    lines.push(truncate(humanLine(resp.answer, secret), 1200));
   }
   lines.push("");
   lines.push("Results:");
   (resp.results || []).forEach((r, i) => {
-    lines.push(`${i + 1}. ${redactSecret(r.title || "(no title)", secret)}`);
-    lines.push(`   ${redactSecret(r.url || "", secret)}`);
-    if (r.published_date) lines.push(`   published: ${redactSecret(r.published_date, secret)}`);
-    if (r.content) lines.push(`   ${truncate(redactSecret(String(r.content).replace(/\s+/g, " ").trim(), secret), 280)}`);
+    lines.push(`${i + 1}. ${humanLine(r.title || "(no title)", secret)}`);
+    lines.push(`   ${humanLine(r.url || "", secret)}`);
+    if (r.published_date) lines.push(`   published: ${humanLine(r.published_date, secret)}`);
+    if (r.content) lines.push(`   ${truncate(humanLine(r.content, secret), 280)}`);
   });
   lines.push("");
   const parts = [`elapsed ${elapsedMs}ms`];
-  if (resp.response_time) parts.push(`api ${redactSecret(resp.response_time, secret)}s`);
+  if (resp.response_time) parts.push(`api ${humanLine(resp.response_time, secret)}s`);
   lines.push(`- ${parts.join(" - ")}`);
-  return asciiSafe(lines.join("\n"));
+  return redactSecret(asciiSafe(lines.join("\n")), secret);
 }
 
 function timeoutMs() {
@@ -233,15 +249,19 @@ async function main() {
     let detail = text;
     try { const j = JSON.parse(text); detail = j.detail || j.error || text; } catch {}
     const retry = resp.headers.get("retry-after");
-    const safeRetry = retry ? redactSecret(retry, apiKey).slice(0, 120) : "";
+    const safeRetry = retry ? safeDiagnostic(retry, apiKey, 120) : "";
     const retryHint = safeRetry ? ` (retry-after: ${safeRetry})` : "";
-    die(`HTTP ${resp.status}${retryHint}: ${redactSecret(String(detail), apiKey).slice(0, 500)}`);
+    die(`HTTP ${resp.status}${retryHint}: ${safeDiagnostic(detail, apiKey, 500)}`);
   }
 
   let data;
   try { data = JSON.parse(text); }
   catch { die(`invalid JSON response: ${redactSecret(text, apiKey).slice(0, 300)}`); }
 
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      !Array.isArray(data.results) || data.results.some(r => !r || typeof r !== "object" || Array.isArray(r))) {
+    die("invalid response shape: expected an object with a results array of objects");
+  }
   const safeData = redactValue(data, apiKey);
   if (args.json) {
     process.stdout.write(JSON.stringify(safeData, null, 2) + "\n");

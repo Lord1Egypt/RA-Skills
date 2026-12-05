@@ -2,7 +2,7 @@
 
 # Linear API: initiative-update
 
-## `linear api create-initiative-update-reminder [options]`
+## `lnr api create-initiative-update-reminder [options]`
 
 - What: Create a notification to remind a user about an initiative update.
 - Call: `mutation createInitiativeUpdateReminder`, effect: write
@@ -15,7 +15,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-update-archive [options]`
+## `lnr api initiative-update-archive [options]`
 
 - What: Archives an update and recalculates the initiative’s health from the remaining updates. You must be the author or have permission to manage workspace entities. Use initiativeUpdateUnarchive to restore it.
 - Call: `mutation initiativeUpdateArchive`, effect: destructive
@@ -28,7 +28,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-update-create [options]`
+## `lnr api initiative-update-create [options]`
 
 - What: Publishes an update, records the current user as author, captures the initiative’s projects, and refreshes its health. Provide the written message in input.body.
 - Call: `mutation initiativeUpdateCreate`, effect: write
@@ -40,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-update-unarchive [options]`
+## `lnr api initiative-update-unarchive [options]`
 
 - What: Restores an archived update and recalculates the initiative’s health. You must be the author or have permission to manage workspace entities.
 - Call: `mutation initiativeUpdateUnarchive`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-update-update [options]`
+## `lnr api initiative-update-update [options]`
 
 - What: Edits an update’s message or health. You must be the author or have permission to manage workspace entities. Editing the latest update while it is less than one hour old also refreshes its project snapshots.
 - Call: `mutation initiativeUpdateUpdate`, effect: write
@@ -65,7 +65,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-updates [options]`
+## `lnr api initiative-updates [options]`
 
 - What: Returns all initiative status updates in the workspace, with optional filtering.
 - Call: `query initiativeUpdates`, effect: read

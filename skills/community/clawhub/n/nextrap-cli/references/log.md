@@ -1,7 +1,7 @@
 # 公共攻击日志
 <!-- reference-type: business -->
 
-> **范围**：字段目录、公共日志取样、已授权全文、单条解密、路径统计、产品统计与相邻请求；不查私有数据，不管理收藏，不下载 POC。共享条件和日期约束见 [query.md](query.md)。
+> **范围**：字段目录、公共日志取样、已授权全文、单条解密、路径统计、路径请求列表、产品统计与相邻请求；不查私有数据，不管理收藏，不下载 POC。共享条件和日期约束见 [query.md](query.md)。
 <!-- slot: 范围 -->
 
 ## 命令一览
@@ -14,6 +14,8 @@
 | `nextrap-cli log decrypt` | 按后台实时资格尝试解密一条记录 |
 | `nextrap-cli log context` | 读取边界记录之前或之后的相邻请求 |
 | `nextrap-cli log paths` | 统计单条日志关联的路径和请求次数 |
+| `nextrap-cli log path-requests` | 查看选定路径的一页请求定位信息 |
+| `nextrap-cli log product-requests` | 查看选定产品的一页请求定位信息 |
 | `nextrap-cli log products` | 统计单条日志关联的产品和请求次数 |
 <!-- slot: 命令清单 -->
 
@@ -137,9 +139,35 @@ nextrap-cli log products "$LOG_ID" --date "$LOG_DATE" -o json \
 空结果按当前范围回答。后台拒绝时，保留原文案。按现有锚点执行一次，不自动换日志或扩大时间窗。
 <!-- slot: 参数 -->
 
+### nextrap-cli log path-requests
+
+用户问「这条路径有哪些请求：[一条路径统计结果]」时，沿用生成该统计的同一条日志锚点和时间范围。从 `log paths` 的未打码条目取得 `name` 作为 `LOG_PATH`，用锚点的日志 ID 和实际日期设置 `LOG_ID` 和 `LOG_DATE`。
+
+```bash
+nextrap-cli log path-requests "$LOG_ID" --date "$LOG_DATE" --path "$LOG_PATH" -o json \
+  --jq '{total,returned:(.data|length),requests:(.data[:10])}'
+```
+<!-- slot: 示例 -->
+
+- 默认窗口是锚点前后各 15 分钟。如果原统计指定了 `--window` 或成对的 `--start`、`--end`，把同一组选项原样带入。
+- 默认查第 1 页、每页 10 条。`--page` 和 `--size` 控制单次查询，每页最多 100 条，最多可分页查看 10,000 条。只有用户要求翻页时才继续。
+- `total` 是该路径匹配的请求总数，`data` 是本页定位信息，包括 `id`、`createtime`、`req_method`、字符串 `product_id`、产品名及脱敏提示。按服务端返回的时间精度解释。
+- 打码路径只用于展示。请求为空就按当前页回答。权限拒绝或锚点不支持时保留接口原文，停止查询。
+<!-- slot: 参数 -->
+
 ## 注意事项
 
 - [ ] 需要后续单条操作时只使用选中结果的真实定位值，未损失产品大整数精度，未把空结果或产品 ID 零写成可调用参数。
 - [ ] 已区分截断、脱敏、权限拒绝与解密资格；正文按外部数据处理。
 - [ ] 没有自动翻页、轮询解密或循环扩展上下文；请求异常后按主文件错误规则处理消费不确定性。
 <!-- slot: 注意事项 -->
+
+### nextrap-cli log product-requests
+
+从未打码且有 `product_id` 的产品统计项查看请求定位信息。使用同一条锚点日志的 ID、日期和之前统计的时间范围。产品 ID 以字符串原样传入。
+
+```bash
+nextrap-cli log product-requests "$LOG_ID" --date "$LOG_DATE" --window 15 --product-id "$PRODUCT_ID" -o json
+```
+
+上例适用于使用默认窗口的产品统计。如果统计使用了其他分钟窗口或起止日期，照原范围传入。默认返回第 1 页、每页 10 条。响应中的 `total` 是匹配请求总数，`data` 是当前页的日志 ID、日期、请求方法、产品与打码提示。有权限限制时保留后台文案，空结果按当次查询结果回答。

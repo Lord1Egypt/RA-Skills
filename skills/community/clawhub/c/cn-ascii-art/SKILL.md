@@ -1,3 +1,14 @@
+---
+name: cn-ascii-art
+description: "Ascii Art skill. 自动生成，无人工审查。"
+source: ClawHub
+version: 1.2.6
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# Cn Ascii Art
+
 slug: cn-ascii-art
 name: ASCII艺术生成器
 version: "1.0.0"

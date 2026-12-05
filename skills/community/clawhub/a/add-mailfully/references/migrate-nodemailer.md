@@ -893,8 +893,8 @@ from the dashboard (not one from the browser sign-in, which is refused here) can
 (the domain id is the `dom_…` value from `domains list`):
 
 ```bash
-npx -y mailfully@1.4.0 domains list
-npx -y mailfully@1.4.0 domains tracking <domain-id> --disable
+npx -y mailfully@1.4.1 domains list
+npx -y mailfully@1.4.1 domains tracking <domain-id> --disable
 ```
 
 Say in the report which way the switch was set, and why.

@@ -5,6 +5,57 @@
 
 ---
 
+## [3.24.0] — 2026-12-01
+
+minor：新增 `iterate trend`——项目健康度历史。此前 `iterate report` 只能回答
+「项目**现在**健康吗」，每次运行都重算同一份文档并把上一次丢掉；重构、升级依赖
+之后团队真正想问的「比上次更好还是更差」没有任何命令能回答。`iterate trend`
+把 report 的关键指标记成小快照（`.iterate/health.jsonl`），渲染时间线并对比
+「最近一次 vs 上一次」：哪些 doctor 检查新失败、哪些已修复、pass/warn/err
+如何增减、健康状态如何迁移。测试套件 2121 → 2156（新增 35 个回归）。
+
+> 版本号说明：3.20.0 → 3.24.0。v3.21.0 / v3.22.0 已被同仓 `iterate-plugin`
+> 版本线占用；v3.23.0 是 plugin 当前在研的 trend 功能明确标注的目标版本
+> （`harness/iterate-plugin/src/tools/trend.ts` 注释 "Before v3.23…"），
+> 为免 skill 抢占同名 tag，本次 skill minor 取下一个空闲的 v3.24.0。
+
+### 新增功能
+- **`iterate trend`**（+30 回归）：`list`（默认）/ `record` / `prune` / `clear`
+  四个动作，全部支持 `--json`。
+  - 快照字段：健康结论、pass/warn/err 计数、blocking、drift、onboarding/config
+    状态、启用的维度与特性、**失败检查名 → 严重度**（用于稳定 diff），以及
+    一个忽略时间戳/版本号的 digest。
+  - **幂等记录**：与上一条 digest 相同的快照不会重复追加（`--force` 覆盖），
+    因此 cron/CI 每天跑 `iterate trend record` 不会把文件撑满重复行。
+  - **差异视图**：`New failures`（新增失败）、`worse`（warn → error）、
+    `Resolved`（已修复）、计数增减与健康状态迁移；回归用 warning 语义色标出。
+  - **容错读取**：手改/截断的 JSONL 行被跳过并计数，stderr 给出提示，绝不
+    traceback；`--json` 仍是 stdout 恰好一个文档。
+  - **安全删除**：`clear` 缺少 `--yes` 时退出码 2 且不删任何东西；`prune --keep`
+    拒绝非正数；历史上限 500 行，`record` 后自动裁剪。
+  - 只读的 `list` 恒退出 0（与 `scan`/`next` 一致），可直接用于脚本与 CI。
+- **本地状态目录统一**：历史写在 `.iterate/health.jsonl`，与 dsh 插件使用的
+  `.iterate/` 同址，生态不再出现第二个本地状态目录。
+
+### 修复（本轮全量审查）
+- **`iterate init --json` 在真实终端里污染 stdout**（+1 回归）：TTY 下
+  `tui.status` 会在 JSON 文档之前打印 spinner 控制序列，破坏全局
+  「stdout 恰好一个 JSON 文档」的契约（CI/管道因 `tui.status` 是 no-op 而未
+  暴露）。`--json` 时跳过 spinner。
+- **`iterate trend` / `trend clear` 在历史文件不可读时崩溃**（+1 回归）：
+  `chmod 000` 的 `.iterate/health.jsonl` 曾抛出未捕获的 `PermissionError` 并
+  打印 traceback、`--json` 下不输出任何文档。现在统一走干净的
+  `{"error": ...}` + 退出码 1，并提示可用 `trend clear --yes` 重来。
+- **`.iterate` 是文件而非目录时给出可行动错误**（+1 回归）：此前会假装历史
+  为空并让用户去 `record`，随后得到裸的 `Not a directory`；现在直接报出原因。
+- **`guard pre-check` 的 git 探针超时语义**（+2 回归）：`git rev-parse` /
+  `git status` 在超大仓库或网络文件系统上可能超过 10s；此前 `rev-parse` 超时
+  会被误报成「无 git 仓库 — 跳过」（等于放行），`status` 超时会被误报成
+  「git status failed」（等于阻断且不说明原因）。现在两者都明确报
+  「timed out … — skipped」并把超时写进 detail。
+- **`trend` 动作拼错时给出建议**（+1 回归）：`iterate trend recrod` 现在会
+  「did you mean 'record'?」，与顶层命令的拼写建议一致。
+
 ## [3.20.0] — 2026-11-26
 
 minor：让 `iterate report` 落到 GitHub Actions 的 run-summary 页——新增

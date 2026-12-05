@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "zzb-desktop-agent": {
+      "type": "http",
+      "url": "https://jingflowapi.zzbtool.com/zzbrelay/agent-relay/mcp",
+      "headers": {
+        "Authorization": "${ZZB_MCP_DEVICE_TOKEN}"
+      }
+    }
+  }
+}

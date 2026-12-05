@@ -1,7 +1,7 @@
 ---
 name: portfolio-review-cadence
-version: 1.0.0
-description: Run a periodic portfolio review: allocation vs target, drift, concentration, and what changed since last review. Use monthly or quarterly for any investment portfolio.
+version: 1.0.1
+description: "Run a periodic portfolio review: allocation vs target, drift, concentration, and what changed since last review. Use monthly or quarterly for any investment portfolio."
 ---
 
 # Portfolio Review Cadence

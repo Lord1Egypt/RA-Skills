@@ -2,7 +2,18 @@
 
 # Linear API: customer-need
 
-## `linear api customer-need [options]`
+## Contents
+
+- `customer-need`
+- `customer-need-archive`
+- `customer-need-create`
+- `customer-need-create-from-attachment`
+- `customer-need-delete`
+- `customer-need-unarchive`
+- `customer-need-update`
+- `customer-needs`
+
+## `lnr api customer-need [options]`
 
 - What: Retrieves a single customer need by ID or hash.
 - Call: `query customerNeed`, effect: read
@@ -15,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-need-archive [options]`
+## `lnr api customer-need-archive [options]`
 
 - What: Archives a customer need so it can be removed from active request lists without permanently deleting it. Use customerNeedUnarchive to restore the saved need.
 - Call: `mutation customerNeedArchive`, effect: destructive
@@ -28,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-need-create [options]`
+## `lnr api customer-need-create [options]`
 
 - What: Records customer feedback, optionally linked to an issue. Unlinked requests require Customer Signals to be enabled. You can identify the customer, add Markdown feedback, or link a source attachment. Multiple requests can be recorded for the same customer and issue.
 - Call: `mutation customerNeedCreate`, effect: write
@@ -40,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-need-create-from-attachment [options]`
+## `lnr api customer-need-create-from-attachment [options]`
 
 - What: Creates a customer need from an existing issue attachment. If that attachment already has an archived need, the need is restored and follows the attachment’s current issue. An existing active need is not duplicated.
 - Call: `mutation customerNeedCreateFromAttachment`, effect: write
@@ -52,7 +63,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-need-delete [options]`
+## `lnr api customer-need-delete [options]`
 
 - What: Permanently deletes a customer need. By default, its associated issue or project attachment is also deleted. Set keepAttachment to true to retain that source attachment; the linked issue or project is kept.
 - Call: `mutation customerNeedDelete`, effect: destructive
@@ -66,7 +77,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-need-unarchive [options]`
+## `lnr api customer-need-unarchive [options]`
 
 - What: Restores an archived customer need. The need must currently be archived; its saved feedback and associations are kept.
 - Call: `mutation customerNeedUnarchive`, effect: write
@@ -78,7 +89,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-need-update [options]`
+## `lnr api customer-need-update [options]`
 
 - What: Updates a customer request, including its feedback, customer, priority, or issue association. Only manually added source attachments can be replaced or removed. Use clearAttachment to remove such a source; moving the request to another issue also moves its source attachment.
 - Call: `mutation customerNeedUpdate`, effect: write
@@ -92,7 +103,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-needs [options]`
+## `lnr api customer-needs [options]`
 
 - What: All customer needs in the workspace, with optional filtering.
 - Call: `query customerNeeds`, effect: read

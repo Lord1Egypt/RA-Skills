@@ -4,7 +4,7 @@
 
 ```sh
 curl -sS -X POST "${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}/api/v1/product-operations/operation.plan" \
-  -H "Authorization: Bearer ${PRODUCT_OPERATIONS_API_KEY:-$AI_SKILLS_API_KEY}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$PRODUCT_OPERATIONS_API_KEY}" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: 生成的UUID" \
   -d '{"product_name":"秋季会员活动","goal":"30天新增1000名注册用户","start_date":"2026-09-05","end_date":"2026-10-04","channels":["wechat","xiaohongshu"],"budget":"3000.00","team_size":2}'

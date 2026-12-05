@@ -1,5 +1,82 @@
 # Changelog
 
+## 3.0.1 (2026-11-30)
+
+In response to the HIGH findings of the ClawHub SkillSpector scan of 3.0.0.
+
+- When the Plutio API rejects a cached token before it expires (401), the CLI now gets a new token
+  and retries the request once; a rejected new token is reported as before. The setup guide no
+  longer tells users to delete `~/.config/plutio/token.json` by hand.
+- SKILL.md declares how the skill runs: the agent starts the CLI with `python3` through `exec`, so
+  `allowed-tools: ["exec"]` and the `shell` permission are listed.
+- The docs call the cached credential an "OAuth token" (what the CLI gets from Plutio's OAuth
+  client-credentials endpoint). What is stored, where, and for how long is unchanged and still
+  described in SKILL.md.
+
+## 3.0.0 (2026-11-29)
+
+In response to the ClawHub security audit of 2.2.0: task changes could still go through when the
+confirmation options were left out.
+
+- **Breaking:** `create-task` and `update-task` now require `--dry-run` or `--confirm CODE`. A change
+  without either is refused with exit code 2 before any credential is read or request is sent.
+
+### Migration from 2.x
+
+Scripts that call `create-task` or `update-task` directly must add the approval step:
+
+```bash
+# 1. preview: prints the change and a "confirm" code, sends nothing
+python3 plutio-cli.py update-task --task-id ID --status closed --dry-run
+# 2. after the change has been approved, send exactly that change
+python3 plutio-cli.py update-task --task-id ID --status closed --confirm CODE
+```
+
+The code is tied to the workspace, task and every field, so it must come from a dry run of the
+same command. Read commands (`list-projects`, `list-tasks`, `list-people`) are unchanged, and so are
+the environment variables (`PLUTIO_SUBDOMAIN`, `PLUTIO_APP_KEY`, `PLUTIO_SECRET`).
+
+## 2.2.0 (2026-11-29)
+
+In response to the ClawHub security audit of 2.1.0 (task changes could bypass the documented
+confirmation step).
+
+- `create-task` and `update-task` take `--dry-run`: it prints the exact change (method, task path,
+  fields) and a confirmation code, sends nothing and reads no credentials.
+- `--confirm CODE` sends the change only if it is exactly the one the dry run showed; any
+  difference (another task, field or value) is refused before anything is read or sent. The
+  request, the preview and the code are built by the same function, so the preview is what is sent.
+- SKILL.md turns "ask first" into a procedure: dry run, show the change, then `--confirm` after the
+  user's OK; for several tasks, one OK for the whole previewed list. All examples follow it.
+- `--confirm` was optional for the CLI in this release (required since 3.0.0).
+- Tests: dry run without credentials or requests, matching and mismatching codes, code shape, and
+  a docs check that every documented change uses `--dry-run` or `--confirm`.
+
+## 2.1.0 (2026-11-29)
+
+In response to the ClawHub security audit of 2.0.0.
+
+- `--subdomain`, `--json` and `--credentials-stdin` are accepted after the command as well as
+  before it. Most documented examples put them after the command, where the CLI rejected them
+  with "Invalid arguments". A value given before the command is kept unless repeated after it.
+- The token cache `~/.config/plutio/token.json` is created with mode 0600 instead of being
+  created first and restricted afterwards. An existing cache that others can read (left by an
+  older version) is tightened to 0600 before it is read or rewritten; if that fails, the token is
+  used for that run only and not cached. The config folder is created with mode 0700.
+- Docs describe what the skill really does:
+  - SKILL.md gets a "What the skill accesses" section (Plutio API only, the environment variables, the
+    token file) and says that `list-people` returns members' names, emails and IDs;
+  - creating or changing tasks needs the user's go-ahead, with one confirmation for a list of tasks;
+  - the description no longer promises "full field support" for task creation.
+- Examples rewritten with options the CLI accepts. The Matrix notification example (which sent task
+  titles to a hard-coded recipient), the Task Scheduler job and the personal subdomain and paths are
+  gone. No workflow sends data anywhere except the Plutio API.
+- `references/api-endpoints.md`: base URL corrected to v1.11 (it said v1.8); the delete and
+  get-person endpoints, which the CLI never calls, are no longer documented.
+- SKILL.md declares the capabilities the CLI uses (`permissions: env, network, file_read, file_write`).
+- Tests: every CLI call in the docs is checked against the real parser; options after the command;
+  token file mode.
+
 ## 2.0.0 (2026-11-29)
 
 Security: Plutio credentials no longer go on the command line or into chat.

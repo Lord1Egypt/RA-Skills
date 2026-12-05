@@ -1,0 +1,41 @@
+{
+ "order": 63,
+ "name": "Robinhood Chain Early Buyers",
+ "category": "tokens",
+ "summary": "The first wallets to buy a Robinhood Chain token: who still holds, who sold, same-block groups.",
+ "icon": "M6 20.5V3.5 M6 4.5h12.5l-3.5 4.25 3.5 4.25H6",
+ "tile": "#0C0E0B",
+ "ink": "#836EF9",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/rh/token/{address}/early",
+  "GET /v1/rh/stocks",
+  "GET /v1/tokens"
+ ],
+ "also": [
+  "robinhood-token-pnl",
+  "robinhood-movers",
+  "token-check"
+ ],
+ "keywords": [
+  "robinhood",
+  "robinhood chain",
+  "rh",
+  "stock tokens",
+  "memes",
+  "early buyers",
+  "first buyers",
+  "who bought first",
+  "snipers",
+  "sniper",
+  "token launch",
+  "same block",
+  "still holding",
+  "sold",
+  "first block"
+ ],
+ "example": {
+  "ask": "Did the first buyers of QI on Robinhood Chain sell?",
+  "run": "python3 scripts/robinhood_early_buyers.py 0xb862389bf1ad271c70edbc2249bf1b0a6cd8783b"
+ }
+}

@@ -1,6 +1,10 @@
-# stocktake changelog
+# dependency-audit changelog
 
 Earlier history lives in the repository changelog.
+
+## 0.2.0 - 2026-11-03
+
+- Renamed to dependency-audit; added metadata.formerly and a temporary description suffix for old-name routing. No alias directory ships. Procedures are unchanged; kitchen metaphors now use plain English.
 
 ## 0.1.1 - 2026-08-08
 

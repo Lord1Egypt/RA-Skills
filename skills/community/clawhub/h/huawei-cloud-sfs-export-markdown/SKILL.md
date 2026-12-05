@@ -320,7 +320,7 @@ error.
 Offline unit tests with a mocked hcloud subprocess (no credentials, no network):
 
 ```bash
-cd skills/storage/sfs/huawei-cloud-sfs-export-markdown
+cd skills/ai/sfs/huawei-cloud-sfs-export-markdown
 python3 -m unittest discover -s tests -v
 ```
 

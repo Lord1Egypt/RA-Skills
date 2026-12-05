@@ -2,6 +2,19 @@
 
 # Attio API: Views
 
+## Contents
+
+- `lists-views-create`
+- `lists-views-delete`
+- `lists-views-get`
+- `lists-views-list`
+- `lists-views-update`
+- `objects-views-create`
+- `objects-views-delete`
+- `objects-views-get`
+- `objects-views-list`
+- `objects-views-update`
+
 ## `attio api lists-views-create [options]`
 
 - What: Create a list view

@@ -18,7 +18,9 @@ Before writing hardware code, read `references/hardware-map.md` completely.
 Then read only the task-specific reference:
 
 - Read `references/lvgl-dashboard.md` for LVGL pages, live sensor displays,
-  button callbacks, knob-controlled motors, or actuator self-tests.
+  button callbacks, knob-controlled motors, actuator self-tests, or fonts
+  larger than the built-in 14 px (which must be generated with
+  `lv_font_conv --no-compress`).
 - Read `references/audio-fft.md` for microphone waveforms, FFT spectra,
   dominant-frequency detection, dBFS loudness, or sound-reactive lights.
 - Read `references/six-axis-games.md` for QMI8658 tilt/flick controls, motion

@@ -36,6 +36,7 @@ If the task depends on enforced removal of downstream write/payment tools, `chat
 - Draft/revise: ask the Assistant to use `save_draft_reply`; saving is an internal write for later review.
 - Reply/Reply All: name any explicit recipient overrides. Otherwise allow the Assistant to derive recipients from the latest inbound using the same rules as the app.
 - Send: delegate only when the current user message authorizes the exact body/draft, recipients, and immediate delivery. Do not require a redundant confirmation when the current message already contains that exact authorization.
+- Delete received or sent mail: name the exact messages; the Assistant uses `delete_emails`, which moves them to Trash and never deletes permanently. For more than 5 messages it first returns a count and preview with nothing deleted; relay that to the user and send their confirmation as the next chat message in the same conversation. For permanent deletion or emptying Trash, use the direct `delete_email`, `bulk_delete_emails`, or `empty_trash` tools with `prepare_destructive_action` instead.
 - Schedule: state the exact future time and timezone; the Assistant converts it to a future UTC timestamp and uses `schedule_send_draft`, not immediate send.
 - Discard: state the exact regular draft/thread and permanent-delete effect. The Assistant uses `discard_draft`; scheduled sends must be cancelled separately.
 

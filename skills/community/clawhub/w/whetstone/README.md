@@ -1,6 +1,6 @@
 # Whetstone: user documentation
 
-Engineering guidance for coding agents, with checks matched to the risk of each change and an explicit account of what was verified.
+Engineering guidance for coding agents, with checks matched to the risk of each change and an explicit account of what was verified. Start with the [risk tiers and workflow](SKILL.md).
 
 ## Guides
 
@@ -40,4 +40,4 @@ Engineering guidance for coding agents, with checks matched to the risk of each 
 - [ClawHub package](https://clawhub.ai/ricardodpalmeida/skills/whetstone)
 - [Agent workflow](SKILL.md)
 - [Optional scanner source](scripts/change_scan.py)
-- [MIT-0 license](https://github.com/Ricardodpalmeida/whetstone/blob/main/LICENSE)
+- [MIT-0 license](LICENSE); adapted Manifesto material is credited under CC BY 4.0 in the [threat-modeling reference](references/threat-modeling.md) and [template](templates/threat-model.md).

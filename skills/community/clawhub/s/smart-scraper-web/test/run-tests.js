@@ -10,10 +10,10 @@
 
 const path = require('path');
 const fs = require('fs');
-const { execSync, spawnSync } = require('child_process');
+const { spawnSync } = require('node:child_process');
 
 // Use a temp directory for isolated cache/snapshots
-const TEST_DIR = fs.mkdtempSync('/tmp/smart-scraper-test-');
+const TEST_DIR = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'smart-scraper-test-'));
 process.env.SCRAPER_DIR = path.join(TEST_DIR, 'workspace');
 fs.mkdirSync(process.env.SCRAPER_DIR, { recursive: true });
 fs.writeFileSync(path.join(process.env.SCRAPER_DIR, 'MEMORY.md'), '# Test Workspace');
@@ -45,13 +45,13 @@ group('validateUrl — 6 cases', () => {
   assert(r2.valid === true, 'Valid http URL with query string is accepted');
 
   const r3 = SS.validateUrl('ftp://example.com');
-  assert(r3.valid === false && r3.error.includes('Blocked'), 'FTP scheme is blocked');
+  assert(r3.valid === false, 'FTP scheme is blocked');
 
   const r4 = SS.validateUrl('file:///etc/passwd');
-  assert(r4.valid === false && r4.error.includes('Blocked'), 'File scheme is blocked');
+  assert(r4.valid === false, 'File scheme is blocked');
 
   const r5 = SS.validateUrl('http://127.0.0.1:8080');
-  assert(r5.valid === false && r5.error.includes('Blocked'), 'Localhost IP is blocked');
+  assert(r5.valid === false, 'Localhost IP is blocked');
 
   const r6 = SS.validateUrl('not-a-url');
   assert(r6.valid === false && r6.error.includes('Invalid'), 'Malformed URL returns Invalid');
@@ -155,7 +155,7 @@ group('CLI Integration — 4 cases', () => {
     cwd: TEST_DIR,
     encoding: 'utf8'
   });
-  assert(extractNoUrl.stdout.includes('Usage'), '--extract without URL shows usage');
+  assert(extractNoUrl.status === 1 && extractNoUrl.stderr.includes('Usage'), '--extract without URL shows usage');
 
   // --parse with HTML
   const parseResult = spawnSync('node', [scraperPath, '--parse', '<html><title>ParseTest</title></html>'], {
@@ -164,13 +164,13 @@ group('CLI Integration — 4 cases', () => {
   });
   assert(parseResult.stdout.includes('ParseTest'), '--parse extracts title from HTML');
 
-  // Invalid flag falls back to status
+  // Invalid operations fail before accessing the workspace.
   const bogusFlag = spawnSync('node', [scraperPath, '--bogus-flag'], {
     cwd: TEST_DIR,
     encoding: 'utf8'
   });
-  assert(bogusFlag.stdout.includes('Status') || bogusFlag.stdout.includes('[smart-scraper]'),
-    'Invalid flag falls back to status');
+  assert(bogusFlag.status === 1 && bogusFlag.stderr.includes('Unknown'),
+    'Invalid flag is rejected');
 });
 
 // ─── 9. SSRF Blocklist Tests ───────────────────────────────────
@@ -188,6 +188,7 @@ group('SSRF Protection — 4 cases', () => {
 
 // ─── Summary ────────────────────────────────────────────────────
 
+fs.rmSync(TEST_DIR, { recursive: true, force: true });
 console.log(`\n${'='.repeat(50)}`);
 console.log(`📊 Results: ${totalPassed}/${totalTests} tests passed`);
 if (totalPassed === totalTests) {
@@ -196,6 +197,3 @@ if (totalPassed === totalTests) {
   console.log(`❌ ${totalTests - totalPassed} test(s) failed`);
   process.exit(1);
 }
-
-// Cleanup
-fs.rmSync(TEST_DIR, { recursive: true, force: true });

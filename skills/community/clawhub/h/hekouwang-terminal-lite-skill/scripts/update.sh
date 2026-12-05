@@ -111,7 +111,7 @@ say M_UP_S6
 # ⚠️ 这一步以前是漏的：update 只重生成主题、重跑 theme.sh，
 #    但 ~/.config/starship.toml 是 install.sh **拷**过去的一份副本，不是软链。
 #    结果是提示符版式改了多少版，已经装过的人一版都收不到（改了等于没改）。
-#    这里补上，但不闷声覆盖：内容一样就不动，不一样先备份再拷、并把备份路径说出来。
+#    只补齐缺失文件；内容不同可能是用户自定义，更新时保留本机文件。
 SS_SRC="config/starship.toml"; SS_DST="$HOME/.config/starship.toml"
 if [ ! -f "$SS_DST" ]; then
   mkdir -p "$(dirname "$SS_DST")"; cp "$SS_SRC" "$SS_DST"
@@ -119,11 +119,7 @@ if [ ! -f "$SS_DST" ]; then
 elif cmp -s "$SS_SRC" "$SS_DST"; then
   printf "  ${d}%s${o}\n" "$(t M_UP_SS_SAME)"
 else
-  _ss_bak="$SS_DST.bak.$(date +%Y%m%d%H%M%S)"
-  cp "$SS_DST" "$_ss_bak"
-  cp "$SS_SRC" "$SS_DST"
-  printf "  ${g}%s${o}  ${d}%s${o}\n" "$(t M_UP_SS_UPDATED)" "$(t M_UP_SS_BAK "$_ss_bak")"
-  printf "    ${d}%s${o}\n" "$(t M_UP_SS_NOTE)"
+  printf "  ${y}%s${o}\n" "$(t M_UP_SS_CUSTOM)"
 fi
 
 say M_UP_S7

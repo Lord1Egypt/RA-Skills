@@ -1,9 +1,9 @@
 ---
 name: flydb-cli-release
 description: >-
-  使用和排查 Flydb CLI 发行包，包括安装、迁移预演与执行、本机 Web 工作台、JSON/Plan 输出、MCP 调用和 JDBC 驱动接入。用户提到 bin/flydb、flydb web、flydb new、flydb_preflight、flydb.conf、flydb-cli ZIP、FLYDB 错误码、长迁移或失败恢复时使用。自带运行参考；迁移 SQL 编写与多环境流水线分别交给同族专门技能。
+  使用和排查 Flydb CLI 发行包，包括安装、迁移预演与执行、本机 Web 工作台、flydb serve 在线服务版、flydb remote 与远程 MCP、JSON/Plan 输出、MCP 调用和 JDBC 驱动接入。用户提到 bin/flydb、flydb web、flydb new、flydb_preflight、flydb.conf、flydb-cli ZIP、FLYDB 错误码、长迁移或失败恢复时使用。自带运行参考；迁移 SQL 编写与多环境流水线分别交给同族专门技能。
 metadata:
-  compatibility: Flydb CLI 0.3.x，Web 入口需 0.3.5+；Java 8+。MCP 宿主另需 Node.js 20+ 和兼容 Adapter；普通 CLI/Web 无需 Node.js。
+  compatibility: Flydb CLI 0.3.x，Web 入口需 0.3.5+；Java 8+。在线服务及远程 CLI/MCP 需 0.3.10+。本机 stdio Adapter 宿主需 Node.js 20+；服务器远程 MCP 不用启动 Node Adapter。
 ---
 
 # Flydb CLI 发布包使用
@@ -22,6 +22,7 @@ metadata:
 | [`references/errors.md`](references/errors.md) | 按错误码（FLYDB-xxxx）与退出码分类处理失败 |
 | [`references/drivers.md`](references/drivers.md) | JDBC 驱动解析顺序、厂商驱动接入、FLYDB-1003 排查 |
 | [`references/jdbc-integration.md`](references/jdbc-integration.md) | 新数据库接入、驱动与方言区别、SPI JAR 与厂商验证边界 |
+| [`references/team-service.md`](references/team-service.md) | 0.3.10+ 的在线服务版、配置管理、高级操作、服务器制品和远程 MCP |
 | [`references/web.md`](references/web.md) | 启动本机 GUI、管理原配置、查看进度和同机 CLI 记录 |
 | [`references/web-api.md`](references/web-api.md) | 直接调用本机 API、配置冲突、确认引用、Run/SSE 状态 |
 | [`references/json-output.md`](references/json-output.md) | CI/Agent 读取机器信封、protocolVersion、错误与状态 token |
@@ -50,7 +51,7 @@ java -version                       # 要求 ≥8；版本输出在 stderr
 
 1. 探测已有安装：先查用户给定路径、`FLYDB_HOME`、PATH 和项目工具目录，再按需搜索常见安装位置。
 2. 复用本地 ZIP（如 `~/Downloads/flydb-cli-*.zip`），`unzip` 解压
-3. 下载：GitHub URL 模式 `https://github.com/zzxCoding/Flydb/releases/download/v<version>/flydb-cli-<version>.zip`；国内网络 GitHub 不可达时用 Gitee 镜像同型 URL `https://gitee.com/zzhenxuan/Flydb/releases/download/v<version>/flydb-cli-<version>.zip`
+3. 下载：GitHub URL 模式 `https://github.com/zzxCoding/Flydb/releases/download/v<version>/flydb-cli-<version>.zip`；GitHub 不可达且已确认 Gitee 有相同版本附件时，才使用 Gitee 镜像同型 URL `https://gitee.com/zzhenxuan/Flydb/releases/download/v<version>/flydb-cli-<version>.zip`
 
 Java 缺失时报告并停止（安装任意 JDK 8+ 并设置 `JAVA_HOME` 后重试）；发行包缺失且无法下载时如实报告，不要把源码目录当成已安装的 CLI。
 
@@ -111,11 +112,15 @@ Java 缺失时报告并停止（安装任意 JDK 8+ 并设置 `JAVA_HOME` 后重
 
 预览后使用对应确认引用执行；配置、目标或脚本变化、`FLYDB-2011` 或确认过期均需重新预览。Web `planId` 是临时确认引用，CLI `plan.id` 是内容摘要，两者不能互换。HTTP 200 只代表操作已提交，继续观察 Run 终态及独立 verification；关闭浏览器不取消任务，无可信终态按 UNKNOWN 核验。Web 清库入口的版本、目标核对和单次确认要求见随包的 Web 指南。
 
-**MCP**：先读 [`references/mcp-tools.md`](references/mcp-tools.md)，检查 CLI 版本握手与宿主现有配置。数据库工具只接收绝对 `workingDirectory`、`configPath`；密码由宿主环境或密码文件注入，驱动提前准备（调用固定 `--driver-download never`）。默认仅有只读/计划工具；启用 `FLYDB_MCP_ENABLE_WRITES=true` 只是开放工具，不能替代本次写入授权。先 plan 核对 `plan.id`、SQL 与目标，再按授权调用写工具；不臆造 clean/init/execute_sql/rawArgs。
+**本机 stdio MCP**：先读 [`references/mcp-tools.md`](references/mcp-tools.md)，检查 CLI 版本握手与宿主现有配置。数据库工具只接收绝对 `workingDirectory`、`configPath`；密码由宿主环境或密码文件注入，驱动提前准备（调用固定 `--driver-download never`）。默认仅有只读/计划工具；启用 `FLYDB_MCP_ENABLE_WRITES=true` 只是开放工具，不能替代本次写入授权。先 plan 核对 `plan.id`、SQL 与目标，再按授权调用写工具；不臆造 clean/init/execute_sql/rawArgs。
 
-只做发布前检查时先看 `tools/list`。有 `flydb_preflight` 就一次读取目标、`validation` 和 `plan`。需要逐条核对时读取宿主机 `detailsFile`，为空或当前客户端无法读取时调用 `flydb_plan_migrate`。旧版组合用 `flydb_validate` 和 `flydb_plan_migrate`，项目依赖校验回调时也要单独运行校验。0.3.9 的 `new` 通过 CLI 或 Web 创建本地文件。
+**团队服务 0.3.10+**：使用 `flydb remote` 或远程 MCP 时，按 [在线服务版指南](references/team-service.md) 从目录选择服务、项目、环境和已发布版本；不要把本机 `flydb.conf` 或文件路径传给远程工具。优先使用宿主注入的个人访问凭据或团队身份网关，不在命令或汇报里显示凭据。
 
-MCP 超时/取消会终止 CLI 子进程，与后台 CLI 分支不同；收到 `FLYDB_MCP-0002/0003` 后保留诊断并核验数据库，不能推断已回滚或自动重试。预计超出调用期限时先选择合适执行方式，不能静默更换用户指定的 MCP 入口。
+在远程 `/mcp` 先以 Streamable HTTP 连接并用 `tools/list` 检查权限；用 `flydb_catalog`、`flydb_preview` 选择版本并核对目标、制品 SHA-256 和计划。获得指定目标的写入授权后，由预演发起者用成功预演的同一确认引用和 `confirmed: true` 调用 `flydb_apply`，记录任务编号并以 `flydb_task` 查看执行及核验；远程 CLI 用 `remote task` / `remote wait`。同一已接受引用重试会取回原任务，不另起执行；未提交引用逾 30 分钟或服务重启即失效。结果未知时先查原任务，不换新计划重放。组织审批留在现有平台。
+
+使用本机 stdio Adapter 只做发布前检查时先看 `tools/list`。有 `flydb_preflight` 就一次读取目标、`validation` 和 `plan`。需要逐条核对时读取宿主机 `detailsFile`，为空或当前客户端无法读取时调用 `flydb_plan_migrate`。旧版组合用 `flydb_validate` 和 `flydb_plan_migrate`，项目依赖校验回调时也要单独运行校验。0.3.9 的 `new` 通过 CLI 或 Web 创建本地文件。
+
+本机 stdio MCP 超时/取消会终止 CLI 子进程，与后台 CLI 分支不同；收到 `FLYDB_MCP-0002/0003` 后保留诊断并核验数据库，不能推断已回滚或自动重试。预计超出调用期限时先选择合适执行方式，不能静默更换用户指定的 MCP 入口。
 
 ### 6. 驱动与错误处理
 

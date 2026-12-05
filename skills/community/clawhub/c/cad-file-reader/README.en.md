@@ -1,6 +1,13 @@
 # Local CAD Reader & Evidence Extractor
 
-> cad-file-reader (cad-file-reader) v0.41.3 · overseas-friendly lightweight layer. 中文版见 [README.md](README.md).
+> cad-file-reader v0.60.5 · overseas-friendly lightweight layer. 中文版见 [README.md](README.md).
+
+## New in 0.60: pre-read gate for TCH (Tangent) drawings
+`cad_tch drawing --gate` answers three questions in tens of milliseconds without converting or touching the file: **is this a TCH drawing, what gets lost if read directly, and what to do next** (exit `4` = TCH, `0` = plain).
+
+The verdict is tiered instead of always demanding T3: a site plan whose TCH objects are 99% annotations needs only a DXF pass to recover elevations and coordinates; a floor plan with 73% wall/door/column objects does need T3. When T3 is required, `--env` reads the local install list (~1 ms) and names the exact menu on whatever the user actually has — Tangent, GstarCAD, CAD Kuaikan — while explicitly marking AutoCAD and ODA as **unable to convert** TCH.
+
+Hard boundary: when the display cache is empty the geometry is simply not in the file. Across 26 real drawings, zero carried a cache — no format change or custom interpreter can recover it. Component-level quantity take-off requires T3 from the drawing producer.
 
 ## What it is
 A local AutoCAD reader that extracts DWG/DXF/DWT and PDF content from construction drawings without needing AutoCAD. It reads layers, text, blocks, title frames, geometry, and landscape legend candidates, and returns them with source evidence, coordinates and review flags.

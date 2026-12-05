@@ -4,6 +4,29 @@ Dated entries for what changed and when. Live operating rules belong in
 `SKILL.md`; this file is where the "it used to work differently" narrative goes
 so `SKILL.md` can stay an instruction manual instead of a history.
 
+## 0.7.6 — 2026-11-29
+
+### Removed
+- **The inbound-media directory scanner** (`features/dining/media_watcher.py`).
+  It read every image in `~/.openclaw/media/inbound/`, whoever sent it, and
+  passed images it couldn't sort to the agent. It had no caller: its schedule
+  went with the OpenClaw cron on 2026-08-17, and no tool or runner used it.
+  Photos still work the way they have since then: someone sends one in chat,
+  the agent reads it, and calls `log_restaurant_visit` or
+  `save_snack_schedule`. The skill no longer declares read access to the
+  media folder. Raised by ClawHub's scan of 0.7.5.
+
+## 0.7.5 — 2026-11-29
+
+### Fixed — health log
+- **Corrections keep the original entry.** `log_medication` with
+  `correct_assumed` or `replace_same_time` used to overwrite the old entry, so
+  a wrong correction left no trace of what was first recorded. The correction
+  still takes the old entry's place (dose counts and intervals see one dose),
+  but now carries every earlier version, unchanged, in `corrected_from`, with
+  the time it was corrected. The health summary marks a corrected dose with
+  what it was before. Raised by ClawHub's scan of 0.7.4.
+
 ## 0.7.4 — 2026-11-28
 
 Fixes from the 2026-11-28 audit. Each has a regression test that fails on

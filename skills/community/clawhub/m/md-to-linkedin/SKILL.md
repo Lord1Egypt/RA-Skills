@@ -61,6 +61,7 @@ A flattened table keeps every value; it loses the grid. When the grid *is* the p
 | `--image-dir PATH` | where table PNGs go (default `imgs/linkedin-tables/`) |
 | `--print` | print the fragment to stdout instead of writing a file |
 | `--no-clip` | do not touch the clipboard (for inspection only) |
+| `--visible-links` | show each web URL in parentheses after its label unless the label already displays the URL |
 | `--base URL` | base for relative links (default: the `j3ffyang` docs URL) |
 
 The script declares its own dependencies inline, so `uv run` fetches `markdown` and `beautifulsoup4` per invocation. Nothing is installed, no venv is created, and the system Python is untouched.
@@ -113,6 +114,8 @@ Payload cost is linear in the images: three images made 1.5 MB, nine made 2.4 MB
 - **Re-run, do not retype.** If a heading or list lands plain, rerun the converter and try the next step instead of hand-fixing the draft.
 
 ## Known edges
+
+- **A pasted label can lose its link.** A GitHub link was present in the exported HTML but missing from the LinkedIn draft after two pastes. If a pasted link loses its destination, rerun the converter with `--visible-links`. Check that the URL is readable in the draft even if the label is no longer clickable.
 
 - **A code block used to end with a blank line in LinkedIn.** The cause was the newline a fenced block keeps before its closing fence: `<pre>` ignores it, but the editor treated it as an empty paragraph inside its code chrome. The converter strips trailing newlines from every `<pre>`, and the blank line is gone (verified 2026-11-11). Do not re-add one for spacing.
 - **The written file is the paste payload, not a document.** Copying a full HTML document (`<!doctype>`, `<title>`, `<style>`) makes the editor paste the head as literal text above the article — the title and the whole CSS rule set showed up as the first paragraph. The fragment has no head by construction; `--styled` writes the preview document separately, and that one must never be pasted.

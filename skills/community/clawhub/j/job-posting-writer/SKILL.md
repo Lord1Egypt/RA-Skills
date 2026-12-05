@@ -1,7 +1,7 @@
 ---
 name: job-posting-writer
-version: 1.0.0
-description: Write a job posting that filters for the right applicants: real responsibilities, honest requirements, and a concrete application task. Use when hiring for any role.
+version: 1.0.1
+description: "Write a job posting that filters for the right applicants: real responsibilities, honest requirements, and a concrete application task. Use when hiring for any role."
 ---
 
 # Job Posting Writer

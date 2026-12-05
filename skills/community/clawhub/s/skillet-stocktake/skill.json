@@ -1,8 +1,8 @@
 {
-  "id": "stocktake",
-  "version": "0.1.1",
+  "id": "dependency-audit",
+  "version": "0.2.0",
   "tests": [
-    "bash ../../../tests/lint-skills.sh stocktake"
+    "bash ../../../tests/lint-skills.sh dependency-audit"
   ],
   "trust_level": "workspace"
 }

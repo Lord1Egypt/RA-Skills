@@ -2,7 +2,7 @@
 
 # Linear API: issue-label
 
-## `linear api issue-label [options]`
+## `lnr api issue-label [options]`
 
 - What: A label by UUID, including archived labels.
 - Call: `query issueLabel`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-label-create [options]`
+## `lnr api issue-label-create [options]`
 
 - What: Create a workspace or team label. Requires permission to manage labels in its scope.
 - Call: `mutation issueLabelCreate`, effect: write
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-label-delete [options]`
+## `lnr api issue-label-delete [options]`
 
 - What: Deletes a label and its inherited copies. Assignments to that label are removed from issues in the background, so they may remain visible briefly after the mutation succeeds. Retire a label instead if you want to preserve its existing assignments.
 - Call: `mutation issueLabelDelete`, effect: destructive
@@ -40,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-label-restore [options]`
+## `lnr api issue-label-restore [options]`
 
 - What: Makes a retired label available for new assignments again. Existing issue assignments are preserved. Restoring a group also restores its child labels.
 - Call: `mutation issueLabelRestore`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-label-retire [options]`
+## `lnr api issue-label-retire [options]`
 
 - What: Retires a label so it cannot be newly assigned, while keeping it on issues that already use it. Retiring a group also retires its children. Use issueLabelRestore to make the label available again.
 - Call: `mutation issueLabelRetire`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-label-update [options]`
+## `lnr api issue-label-update [options]`
 
 - What: Update a label. Requires permission to manage labels in its scope; inherited labels must be edited at their source.
 - Call: `mutation issueLabelUpdate`, effect: write
@@ -78,7 +78,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api issue-labels [options]`
+## `lnr api issue-labels [options]`
 
 - What: Workspace and team labels the caller can access, with cursor pagination and optional filters.
 - Call: `query issueLabels`, effect: read

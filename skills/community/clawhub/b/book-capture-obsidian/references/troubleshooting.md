@@ -20,8 +20,17 @@
 ## A note did not update
 
 - Check `created`, `updated` and `note_path` in the JSON.
-- Notes are matched by `isbn_13`, then `goodreads_book_id`. A note created by hand without either field is not matched; add `isbn_13` to its frontmatter.
-- Everything above `## User Notes` is regenerated on each run; write personal notes below that heading.
+- Notes are matched by `isbn_13`/`isbn_10`, then `goodreads_book_id`, then `capture_key` for captures without either. A note created by hand without these fields is not matched; add `isbn_13` to its frontmatter.
+- Generated content is regenerated on each run; personal notes after `<!-- BOOK_CAPTURE:USER_NOTES -->` (or an older first `## User Notes` heading) are kept.
+
+## A capture failed with an identity or ambiguity error
+
+- `conflicting ISBN identity`, `incompatible identity` or `ambiguous identity` names the note involved. Fix its `isbn_13`/`isbn_10`/`goodreads_book_id`, or pass `--target-note` for the intended note. The writer never guesses between notes.
+- A note whose identity fields cannot be read (mismatched ISBNs, broken quotes) is skipped with a warning when it does not mention the requested book; fix it when convenient.
+
+## Notes are not created on a USB drive or network folder
+
+- Filesystems without hard links (FAT/exFAT, some network or FUSE mounts) use an exclusive reservation instead; Obsidian may briefly see an empty note while it is published. Other publication errors are reported with `published` and `cleanup_pending`.
 
 ## The dashboard shows zero books
 

@@ -20,21 +20,38 @@ node bin/openclaw-memory-migrator.js normalize --dry-run \
 
 不要自动容忍 ±1。保留来源侧前后快照，并用证据明确解释并发写入。
 
-## 强制近似重复审计完整
+## 阅读近似重复审计
 
-对 `n` 条记录，在排除精确文本对之前，候选对上限是 `n * (n - 1) / 2`。先
-dry-run：
+审计只给 token-Jaccard 候选对打分，不会对每一对做字符级编辑距离。`n` 条记录的
+`pair_space` 是非精确配对数量。`total_candidates` 是可能达到
+`--approximate-threshold` 的较小集合。`coverage` 等于
+`performed / total_candidates`。已发布的 1,533 条稀疏语料可以在默认
+`--max-comparisons`（10000）内完成。
 
 ```bash
 node bin/openclaw-memory-migrator.js audit --dry-run \
   --adapter canonical-v1 \
   --input canonical/memory-records.jsonl \
-  --max-comparisons 2000000 \
   --require-complete-approximate
 ```
 
-检查 `total_candidates`、`performed`、`coverage` 与 `warnings`。只在本机时间和
-内存预算允许时提高上限。
+阅读 `coverage_statement`。`approximate_audit_complete: true` 只表示每个
+token-Jaccard 候选对都已评分，不表示计算过编辑距离。覆盖率低于 1 就是未完成：
+未评分的候选对不能当作“不是近重复”。只在需要给剩余候选对评分时提高
+`--max-comparisons`。
+
+## 手工生产切槽（不会自动执行）
+
+本 CLI 不会修改 `plugins.slots.memory`，不会启用或停用插件，不会重启
+OpenClaw，也不会退役后端。没有切槽命令。dry-run 证据审阅之后，由操作者按下面
+的清单手工执行。详见 `SKILL.md` 与 `references/operations.md`。
+
+1. 记录备份 SHA、清单 SHA、对账后的数量、已审阅的 Markdown 和召回基线。
+2. 确认新旧 dreaming writer 不会同时运行。
+3. 在本 CLI 之外启用 memory-core、停用旧 writer、更改唯一 memory slot，并通过
+   已核实的服务所有者重启。
+4. 确认 Gateway 健康、slot 归属、频道和索引构建。
+5. 运行基线。若失败，按回滚清单处理。不要让本 CLI 执行回滚、提升或卸载插件。
 
 ## 安全消费机器可读输出
 

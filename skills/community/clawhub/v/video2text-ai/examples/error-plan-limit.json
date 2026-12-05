@@ -1,0 +1,8 @@
+{
+  "_comment": "示例：包月次数不足时的稳定错误码（业务路径为 stderr + 非 0 退出；此处示意码名）。",
+  "status": "error",
+  "error_code": "PLAN_LIMIT",
+  "message": "今日可用次数不足，请明日再试或到 www.guaikei.com 升级套餐",
+  "exit_hint": 1,
+  "retryable": false
+}

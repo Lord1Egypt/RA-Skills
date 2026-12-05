@@ -1,5 +1,7 @@
 # Generation examples
 
+Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credits). Request `/api/v1/pricing/config?credit_unit=credit-v2` and check the returned `credit_unit`; older servers may ignore the query. Legacy API amount fields, including chat `usage.credits_charged`, remain `credit-v1` unless explicitly labeled otherwise: multiply v1 amounts by 100 for current-credit display. Never multiply v2 amounts again. Historical charges retain their original economic value.
+
 ### MiniMax H3 — Text-to-Video
 
 H3 is **duration-based**, not frame-based: it ignores `--num-frames` / `--fps` (output is
@@ -183,7 +185,7 @@ python3 scripts/phosor_client.py submit \
 ```
 
 480p costs USD 0.0008/frame; 720p USD 0.0012/frame. 121 frames at 720p estimate
-USD 0.1452 / 1.452 credits. Do not use Wan's 16 fps conversion or frame alignment.
+USD 0.1452 / 145.2 credits. Do not use Wan's 16 fps conversion or frame alignment.
 Use the supported size presets listed in the model reference.
 1080p has no separate published rate key; confirm its quote before submitting.
 See [LTX details](api.md#ltx-video-model-ids).

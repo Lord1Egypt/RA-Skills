@@ -1,0 +1,14 @@
+{
+  "suiteId": "xiaozhi-suite-english",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-english-reading-decoder",
+  "subskills": [
+    "subskills/xiaozhi-english-reading-decoder/SKILL.md",
+    "subskills/xiaozhi-english-vocabulary-dna/SKILL.md",
+    "subskills/xiaozhi-english-grammar-coach/SKILL.md",
+    "subskills/xiaozhi-english-listening-trainer/SKILL.md",
+    "subskills/xiaozhi-english-speaking-coach/SKILL.md",
+    "subskills/xiaozhi-english-writing-coach/SKILL.md"
+  ]
+}

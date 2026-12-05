@@ -6,10 +6,10 @@
 
 ## 能力 → 工具名
 
-| 能力 | Reasonix | 其他宿主常见名 |
+| 能力 | Reasonix（首选做法） | 其他宿主常见名 |
 |---|---|---|
-| 文本搜索（定位行） | `grep` | `search_content` / ripgrep / `grep` |
-| 文件枚举 | `glob` / `ls` | `directory_tree` / `find` / `list_dir` |
+| 文本搜索（定位行） | `rg -n --no-heading`（见 [`ripgrep.md`](ripgrep.md)） | `grep` / `search_content` / ripgrep |
+| 文件枚举 | `rg --files` | `glob` / `ls` / `directory_tree` / `find` |
 | 局部读取 | `read_file`（`offset` + `limit`） | `read_file` / `open_file` |
 | 写入 / 编辑 | `write_file` / `edit_file` | `apply_patch` / `str_replace_editor` |
 | 同文件多处编辑 | `scripts/batch_edit.py`（宿主若提供 `multi_edit` 可优先用） | `multi_edit` |
@@ -19,8 +19,12 @@
 | 编译 / 类型检查 | `lsp_diagnostics` | `diagnostics` |
 | 网页抓取 | `web_fetch`（宿主提供时） | `fetch` / `browse` |
 
+> 检索默认走 ripgrep（`rg`）；宿主自带的检索工具（`grep` / `glob` 一类，多为 ripgrep 内核）
+> 与 `rg` 等价时优先用工具，省掉一次 shell 往返；两者都不可用时按 [`ripgrep.md`](ripgrep.md)
+> 的降级顺序处理。
+>
 > 代码图类工具（`codegraph_*`）若宿主提供，在 E 模式下优先于 `explore`——
-> 它给出的是调用链而非搜索命中。没有这类工具时，用 `explore` + `grep` 组合替代。
+> 它给出的是调用链而非搜索命中。没有这类工具时，用 `explore` + `rg -n` 组合替代。
 
 ## 宿主 verification 循环
 

@@ -1133,17 +1133,110 @@ def _gceo_quant_lifecycle_page(B: dict, date: str) -> str:
     return page(two(L, R), 20, "15　v4.0 投行量化 · 雷达尸检全链路")
 
 
+def _wec_roundtable_page(B: dict, date: str) -> str:
+    """第 21 页：v5.0 WEC 专家圆桌（8 视角组 + 每只≤2 问 + 价值闸门 + 27/27）。"""
+    lenses = B.get("lens_rows") or []
+    rt = B.get("roundtable_rows") or []
+    chk = B.get("checks") or {}
+    co = B.get("counts") or {}
+    wm = B.get("watermarks") or {}
+
+    lens_rows = ""
+    for l in lenses:
+        members = str(l.get("members", ""))
+        members = members if len(members) <= 22 else members[:22] + "…"
+        focus = str(l.get("focus", ""))
+        focus = focus if len(focus) <= 30 else focus[:30] + "…"
+        lens_rows += (f"<tr><td><b>{l['id']}</b></td><td><b>{l['lens']}</b></td>"
+                      f"<td>{members}</td><td>{focus}</td><td>{l['power']}</td></tr>")
+
+    rt_blocks = ""
+    for r in rt[:6]:
+        qs = "；".join(str(q) for q in (r.get("questions") or [])[:3])
+        if len(qs) > 118:
+            qs = qs[:118] + "…"
+        gate_cls = "up" if str(r.get("gate", "")).startswith("触发") else "dn"
+        rt_blocks += (f"<div class='pmCause'><b>{r.get('name','—')}</b>"
+                      f"<span class='tag {gate_cls}'>{r.get('gate','—')}</span>"
+                      f"<br><span class='tcap'>{qs}</span></div>")
+
+    L = f"""{eyebrow("16　v5.0 WEC 专家委员会 · 八视角组")}
+<h2>世界级专家委员会<br>身份 → 研判视角</h2>
+<p class="lead">覆盖 {co.get('roundtable_n', len(rt))} 只标的；价值闸门触发 {co.get('gate_open', 0)} 只。
+专家身份群映射为 {co.get('lenses', len(lenses))} 个视角组，<b>不角色扮演、不拟人发言</b>。</p>
+<div class="qstrip"><b>三无边界</b>　无剔除权 / 无打分权 / 无仓位上调权 / 不生成 BUY；
+仅输出标签、清单、风险提问、叙事脚手架</div>
+<table>
+<colgroup><col style="width:6%"><col style="width:17%"><col style="width:23%"><col style="width:41%"><col style="width:13%"></colgroup>
+<thead><tr><th>ID</th><th>视角组</th><th>身份来源</th><th>研判落点</th><th>权力</th></tr></thead>
+<tbody>{lens_rows}</tbody></table>
+<p class="qwm"><b>水印</b>　{wm.get('identity','')}<br>{wm.get('power','')}</p>"""
+
+    R = f"""<p class="tcap" style="margin-top:0"><b>圆桌风险提问</b>　每只 ≤2 问（L1↔L7↔L2↔L4↔L5↔L3↔L6↔L8 轮转）；闸门触发时另加 1 条价值提问：</p>
+{rt_blocks or "<p class='tcap'>研判池为空，圆桌不出提问。</p>"}
+<div class="qstrip"><b>价值闸门</b>　{wm.get('gate','')}</div>
+<p class="tcap"><b>数据纪律</b>　综合分只读复用 radar；机构净买多路尝试，缺失则静默，不编造 0。
+价值提问（护城河/自由现金流/能力圈）仍只提问，不改分、不触发买入。</p>
+<div class="qdisc"><b>非侵入自检</b>　{chk.get('passed',0)}/{chk.get('total',0)} 项通过；
+复用 gceo_quant 25 项 + WEC 三无边界 + ima 引用完整。<br>
+<b>回滚</b>　{B.get('rollback','')}<br>
+<b>免责</b>　本页为专家视角映射与风险提问，<b>不构成投资建议</b>；{date} 盘后。</div>"""
+    return page(two(L, R), 21, "16　v5.0 WEC 专家圆桌 · 风险提问")
+
+
+def _ima_distill_page(B: dict, date: str) -> str:
+    """第 22 页：v5.0 ima 六库蒸馏 + 量学词汇桥 + 芒格偏差提示。"""
+    kb = B.get("ima_kb_rows") or []
+    bridge = B.get("ima_bridge_rows") or []
+    bias = B.get("ima_bias_rows") or []
+    co = B.get("counts") or {}
+    chk = B.get("checks") or {}
+    wm = B.get("watermarks") or {}
+
+    kb_rows = ""
+    for k in kb:
+        kb_rows += (f"<tr><td><b>{k['name']}</b></td><td>{k['count']}</td>"
+                    f"<td>{k['focus']}</td><td>{k['fulltext']}</td></tr>")
+    bridge_rows = "".join(
+        f"<tr><td style='width:24%;text-align:left'><b>{r['term']}</b></td>"
+        f"<td style='width:76%;text-align:left'>{r['map']}</td></tr>" for r in bridge)
+    bias_blocks = "".join(
+        f"<div class='pmCause'><b>{r['bias']}</b> → {r['hint']}</div>" for r in bias)
+
+    L = f"""{eyebrow("17　v5.0 ima 知识蒸馏 · 六语料库")}
+<h2>ima 股票知识蒸馏<br>{co.get('ima_kb', len(kb))} 库 / {co.get('ima_total', 0)} 条</h2>
+<p class="lead">六大语料库主题结构转为可审计的词表、清单与闸门提示。
+<b>不新增因子、不改阈值</b>，全部标注[书目级]/[标题级]。</p>
+<table>
+<colgroup><col style="width:27%"><col style="width:8%"><col style="width:45%"><col style="width:20%"></colgroup>
+<thead><tr><th>知识库</th><th>条数</th><th>定位</th><th>权限</th></tr></thead>
+<tbody>{kb_rows}</tbody></table>
+<p class="qwm"><b>引用纪律</b>　{B.get('ima_watermark','')}</p>
+<p class="tcap"><b>蒸馏底稿</b>　{B.get('ima_doc','')}（采集于 2026-12-03）</p>"""
+
+    R = f"""<p class="tcap" style="margin-top:0"><b>量学词汇桥</b>　《伏击涨停》《涨停密码》术语 → 既有五维词典（描述性标签，非因子）：</p>
+<table><thead><tr><th>术语</th><th>映射</th></tr></thead><tbody>{bridge_rows}</tbody></table>
+<p class="tcap" style="margin-top:8px"><b>芒格偏差提示</b>　连板高标散户最相关 4 条（仅风险提示，不评分）：</p>
+{bias_blocks}
+<div class="qdisc"><b>非侵入自检</b>　{chk.get('passed',0)}/{chk.get('total',0)}；ima 引用完整（6库+底稿+词桥+偏差≤4）。<br>
+<b>回滚</b>　{B.get('rollback','')}<br>
+<b>免责</b>　本页为知识蒸馏附录，<b>不构成投资建议</b>；订阅库正文未精读，不伪装全文引用。</div>"""
+    return page(two(L, R), 22, "17　v5.0 ima 知识蒸馏 · 六库与词桥")
+
+
 def _resolve_total(data: dict) -> int:
-    """总页数单一真相源。四态（单向叠加、强依赖：gceo⊂v3，gceo_quant⊂gceo）：
+    """总页数单一真相源。五态（单向叠加、强依赖：wec⊂gceo_quant⊂gceo⊂v3）：
       v3.enabled=false                          → 14 页（纯 v2.3）
       v3.enabled=true, gceo 关                  → 16 页（v3.0）
       v3.enabled=true, gceo 开, quant 关        → 18 页（v3.1 GCCEO 全量整合）
-      v3.enabled=true, gceo 开, gceo_quant 开   → 20 页（v4.0 投行级量化研判）
+      v3.enabled=true, gceo 开, quant 开, wec 关→ 20 页（v4.0 投行级量化研判）
+      v3.enabled=true, gceo 开, quant 开, wec 开→ 22 页（v5.0 WEC + ima 蒸馏）
     """
     v3_on = bool((data.get("v3") or {}).get("enabled"))
     gceo_on = v3_on and bool((data.get("gceo") or {}).get("enabled"))
     gq_on = gceo_on and bool((data.get("gceo_quant") or {}).get("enabled"))
-    return 20 if gq_on else (18 if gceo_on else (16 if v3_on else 14))
+    wec_on = gq_on and bool((data.get("wec") or {}).get("enabled"))
+    return 22 if wec_on else (20 if gq_on else (18 if gceo_on else (16 if v3_on else 14)))
 
 
 def build_pages(m: dict, data: dict, date: str, by_code: dict, by_name: dict,
@@ -1165,8 +1258,12 @@ def build_pages(m: dict, data: dict, date: str, by_code: dict, by_name: dict,
     v3_on = bool((data.get("v3") or {}).get("enabled"))
     gceo_on = v3_on and bool((data.get("gceo") or {}).get("enabled"))
     gq_on = gceo_on and bool((data.get("gceo_quant") or {}).get("enabled"))
+    wec_on = gq_on and bool((data.get("wec") or {}).get("enabled"))
     _v3chk = (data.get("v3") or {}).get("non_invasive_check") or {}
-    if gq_on:
+    if wec_on:
+        _fw_extra = (f"{C.EXTENSION_VERSION} 五维共振 + GCCEO {C.GCCEO_SOURCE_VERSION} "
+                     f"全量整合 {C.GCCEO_EXT_VERSION} + 投行量化真值研判 v4.0 + WEC 专家委员会/ima 蒸馏 v5.0")
+    elif gq_on:
         _fw_extra = (f"{C.EXTENSION_VERSION} 五维共振 + GCCEO {C.GCCEO_SOURCE_VERSION} "
                      f"全量整合 {C.GCCEO_EXT_VERSION} + 投行量化真值研判 v4.0")
     elif gceo_on:
@@ -1934,6 +2031,13 @@ L3 基本面否决 <b>{n_l3v}</b> 只。{'全部过会标的均为 <b>WATCH</b> 
         P.append(_gceo_quant_valuation_page(GQB, date))
         P.append(_gceo_quant_lifecycle_page(GQB, date))
 
+    # ── 21/22. v5.0 WEC 专家委员会 + ima 知识蒸馏层（强依赖 gq⊂gceo⊂v3；前 20 页逐字不改）──
+    wec = data.get("wec") or {}
+    WB = wec.get("blocks") or {}
+    if v3_on and gc.get("enabled") and gq.get("enabled") and wec.get("enabled") and WB:
+        P.append(_wec_roundtable_page(WB, date))
+        P.append(_ima_distill_page(WB, date))
+
     return P
 
 
@@ -1959,11 +2063,12 @@ def main() -> int:
     if not data_path.exists():
         sys.exit(f"[!] 数据文件不存在：{data_path}")
     data = json.loads(data_path.read_text(encoding="utf-8"))
-    # 四态总页数（单一真相源 _resolve_total；单向叠加：gceo⊂v3，gceo_quant⊂gceo）：
-    #   v3.enabled=false                        → 14 页（纯 v2.3，向后完全兼容）
-    #   v3.enabled=true, gceo 关                → 16 页（v3.0）
-    #   v3.enabled=true, gceo 开, quant 关      → 18 页（v3.1 GCCEO 全量整合）
-    #   v3.enabled=true, gceo 开, quant 开      → 20 页（v4.0 投行级量化研判）
+    # 五态总页数（单一真相源 _resolve_total；单向叠加：wec⊂gceo_quant⊂gceo⊂v3）：
+    #   v3.enabled=false                              → 14 页（纯 v2.3，向后完全兼容）
+    #   v3.enabled=true, gceo 关                      → 16 页（v3.0）
+    #   v3.enabled=true, gceo 开, quant 关            → 18 页（v3.1 GCCEO 全量整合）
+    #   v3.enabled=true, gceo 开, quant 开, wec 关    → 20 页（v4.0 投行级量化研判）
+    #   v3.enabled=true, gceo 开, quant 开, wec 开    → 22 页（v5.0 WEC + ima 蒸馏）
     TOTAL = _resolve_total(data)
     if args.equity is not None:
         data.setdefault("context", {})["equity"] = args.equity

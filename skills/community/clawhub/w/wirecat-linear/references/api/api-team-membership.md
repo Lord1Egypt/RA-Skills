@@ -2,7 +2,7 @@
 
 # Linear API: team-membership
 
-## `linear api team-membership [options]`
+## `lnr api team-membership [options]`
 
 - What: Fetches a specific team membership by its ID.
 - Call: `query teamMembership`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-membership-create [options]`
+## `lnr api team-membership-create [options]`
 
 - What: Adds a user to an active team after checking permission and membership limits. Regular workspace members also join ancestor teams. The operation fails if the user is already a member or if the team is archived, retired, or managed through SCIM.
 - Call: `mutation teamMembershipCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-membership-delete [options]`
+## `lnr api team-membership-delete [options]`
 
 - What: Removes a user from a team after checking removal permissions and membership restrictions. Leaving cannot remove the user’s last active team, and SCIM-managed memberships must be managed through the identity provider. alsoLeaveParentTeams can extend the removal to parent teams.
 - Call: `mutation teamMembershipDelete`, effect: destructive
@@ -40,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-membership-update [options]`
+## `lnr api team-membership-update [options]`
 
 - What: Updates the team’s position in the member’s team list.
 - Call: `mutation teamMembershipUpdate`, effect: write
@@ -53,7 +53,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api team-memberships [options]`
+## `lnr api team-memberships [options]`
 
 - What: All team memberships in the workspace.
 - Call: `query teamMemberships`, effect: read

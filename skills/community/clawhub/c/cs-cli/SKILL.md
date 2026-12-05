@@ -5,7 +5,7 @@ display_name_en: "CamScanner Official Skill"
 description: "Use CamScanner through an agent with natural-language requests to find, organize, and process documents more easily. You can start with documents in your CamScanner account, or upload local files to use cloud capabilities such as image enhancement, OCR, format conversion, and image authenticity checks. A CamScanner account login is required to use these features."
 description_en: "Use CamScanner through an agent with natural-language requests to find, organize, and process documents more easily. You can start with documents in your CamScanner account, or upload local files to use cloud capabilities such as image enhancement, OCR, format conversion, and image authenticity checks. A CamScanner account login is required to use these features."
 homepage: "https://www.camscanner.com"
-version: "1.1.9"
+version: "1.1.12"
 category: "productivity"
 author: "CamScanner"
 ---
@@ -201,6 +201,7 @@ Distinguish processing, local download, and cloud saving, using actual command r
 |--------------|-------------------|
 | Unsupported, missing input, authentication blocked, or not executed | State the limitation or blocker; do not claim an artifact exists, a save succeeded, or guarantee delivery |
 | Processing failed | Explain the failure and retain prior successful results; do not invent files or links |
+| Local file verified and cloud save rejected by the weekly quota | Provide the local file path, state that the result is available locally and cloud saving did not complete, and use the weekly quota rule below to tell the user when to try again |
 | Local download succeeded; cloud save failed or is uncertain | Provide the verified local path and state the cloud failure or uncertainty |
 | Cloud save succeeded with a nonempty real link | Show the returned title, link, and actual location; verify the local file as well when both were requested |
 | Command appears successful but an expected file or link is missing | Explain that the result is incomplete; an exit code or a single “completed” line does not prove full delivery |
@@ -439,7 +440,8 @@ camscanner-cli image receipt invoice.jpg -o invoice_result.json
 | `Authentication failed, run camscanner-cli auth login` | Token expired or user is not logged in | Run `camscanner-cli auth login` |
 | `file does not exist` | Input path is wrong | Check the file path |
 | `file size exceeds the maximum limit` | File exceeds 40 MB | Compress the file and retry |
-| `rate limit exceeded` (429) | Calls are too frequent | Wait 10 seconds and retry |
+| `user_tool_quota_exceeded` / `user tool quota exceeded` (429) | User weekly quota exhausted | Stop quota-consuming operations and report the reset time as described below |
+| `rate limit exceeded` (429) | Short-term request rate exceeded | Wait 10 seconds once a retry is appropriate |
 | `txt format cannot be saved as a cloud document` | TXT is not supported as a cloud document type | Omit `-s` for local TXT; switch to Markdown only if the user accepts the format change |
 | `doc not found` / document does not exist | The doc_id for download/move is invalid or deleted | Verify doc_id is correct; use `doc search` to re-locate |
 | `must specify --dir-id or --root` | `doc move` has no target specified | Use `--dir-id <id>` or `--root` |
@@ -449,7 +451,9 @@ camscanner-cli image receipt invoice.jpg -o invoice_result.json
 
 ### Retries and Partial Success Recovery
 
-Identify the failed stage and retain completed artifacts before retrying. A conversion or enhancement being repeatable does not make the whole command with `-s` safe to rerun blindly.
+When a call returns HTTP 429, check the weekly quota rule below first. If it applies, stop quota-consuming calls for this turn. Apply the general attempt limits and wait times only to errors eligible for retry. Use the short-term 429 rule only after confirming a short-term rate limit.
+
+For errors eligible for retry, identify the failed stage and retain completed artifacts. A conversion or enhancement being repeatable does not make the whole command with `-s` safe to rerun blindly.
 
 | Situation | Action |
 |-----------|--------|
@@ -461,11 +465,17 @@ Identify the failed stage and retain completed artifacts before retrying. A conv
 
 The current CLI has no standalone command to upload an existing local artifact to the account. Recovery must use actual available commands; do not invent a cloud-only retry command. Do not treat duplicate creation as acceptable by default when an existing cloud document cannot be confirmed.
 
+**Weekly quota exhausted.** On `user_tool_quota_exceeded`, stop further quota-consuming calls, including remaining batch items. Older CLI versions may show `user tool quota exceeded`. Apply the same rule. Keep completed artifacts and tell the user that their weekly quota is exhausted. Report completed, failed, and unprocessed items.
+
+- When `reset_at` (UTC) or `reset_unix` (Unix seconds) gives a usable reset time, tell the user the date, time, and time zone. Omit the countdown and raw error fields. If only `retry_after_seconds` is usable, tell the user how long to wait. If neither is usable, say the reset time is unknown.
+- End the weekly quota notice with a separate line: “If you’d like to continue now, visit the [CamScanner website](https://www.camscanner.com/tools/ai-agent).”
+- End quota-consuming operations for the turn. Resume when the user explicitly asks after the reset. Avoid sleeping and retrying automatically or switching tools to bypass the quota.
+
 **Attempt limits**: run the same command on the same set of inputs at most **3 times, including the first attempt**. After **3 failures** of the same operation type in a session, stop further attempts of that type, including remaining batch inputs. Whichever limit is reached first applies. Report successful, failed, and unprocessed items; resume only if the user explicitly asks to continue.
 
 | Error Type | Retry Condition and Interval |
 |------------|------------------------------|
-| HTTP 429 | Wait 10 seconds after establishing that retrying is appropriate |
+| Short-term rate limit (HTTP 429) | Wait 10 seconds after establishing that retrying is appropriate |
 | HTTP 500/504 | Establish the failed stage and cloud save status, then wait 5 seconds |
 | HTTP 400 | Inspect format, empty/corrupted files, parameters, and input count; retry the request only after correcting the problem |
 

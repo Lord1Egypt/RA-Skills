@@ -8,8 +8,6 @@ How each AWS alert source's severity maps to the normalized
 - [Security Hub ASFF](#security-hub-asff)
 - [Inspector v2](#inspector-v2)
 - [CloudWatch Alarms](#cloudwatch-alarms)
-- [Noise filter](#noise-filter)
-- [Extending the noise filter](#extending-the-noise-filter)
 
 ---
 
@@ -84,65 +82,6 @@ To get explicit severity into the pipeline:
 
 ---
 
-## Noise filter
+## Alarm routing
 
-Some CloudWatch alarm patterns represent routine operational machinery,
-not incidents. The CloudWatch parser exits with a skip sentinel for
-these:
-
-```json
-{
-  "skip": "non-incident-alarm",
-  "reason": "ecs-target-tracking-autoscaling",
-  "alarm_name": "TargetTracking-...-AlarmHigh-...",
-  "note": "..."
-}
-```
-
-`parse-alert.sh` exits code `10` on skip so callers can distinguish skip
-from success without parsing JSON.
-
-Current patterns:
-
-| Alarm-name pattern | Reason |
-|---|---|
-| `TargetTracking-*-AlarmHigh-*` / `TargetTracking-*-AlarmLow-*` | ECS target-tracking autoscaling |
-| `awseb-*-AWSEBCloudwatchAlarmHigh-*` / `awseb-*-AWSEBCloudwatchAlarmLow-*` | Elastic Beanstalk default alarms |
-| `AutoScaling-*-AlarmHigh-*` / `AutoScaling-*-AlarmLow-*` | EC2 AutoScaling policy alarms |
-| `CloudWatchSynthetics-*` | Synthetics canary state changes |
-
----
-
-## Extending the noise filter
-
-The filter list lives in `scripts/parse-cloudwatch-alarm.sh` in a
-`case "$alarm_name"` block. To add patterns for your own noise sources:
-
-1. Fork the skill directory (or install as a local skill).
-2. Edit `scripts/parse-cloudwatch-alarm.sh` and add a new pattern:
-   ```bash
-   case "$alarm_name" in
-     # ... existing patterns ...
-     my-noisy-pattern-*)
-       skip_reason="my-org-scale-event" ;;
-   esac
-   ```
-3. Re-package the skill (`package_skill.py`) and install your fork.
-
-A config-driven noise filter (via `skill.config` or similar) is a
-candidate for v0.2. Until then, forking is the path.
-
-### What did not make the list
-
-These patterns were considered and rejected:
-
-- *AWS Console auto-named metric alarms* (e.g. `*-SuccessfulRequestLatency`,
-  `*-5xxError`). Too risky — legitimate production alarms may use similar
-  suffix conventions. Users whose setup includes these as noise should
-  add a tighter pattern (e.g. `*-EC2-*-5xxError`) rather than a broad one.
-- *Alarm descriptions containing "Scale Up/Down"*. The description string
-  is not present in the EventBridge shape, so name-pattern matching is
-  the only portable path.
-
-Be conservative when adding new patterns — filtering out a real incident
-signal is worse than posting a low-severity non-event.
+Names do not establish operational importance. All valid state changes are reported. Apply separately authorized routing policy after verification.

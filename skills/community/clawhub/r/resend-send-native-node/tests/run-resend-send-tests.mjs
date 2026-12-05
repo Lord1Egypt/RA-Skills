@@ -2,15 +2,17 @@
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const script = path.resolve(__dirname, '..', 'scripts', 'send.mjs');
 
 function run(args, env = {}, options = {}) {
-  return spawnSync(process.execPath, [script, ...args], {
+  const preload = options.preload ? 'mock-response.mjs' : 'deny-network.mjs';
+  const result = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(__dirname, preload)).href, script, ...args], {
     encoding: 'utf8',
+    timeout: 10_000,
     input: options.input,
     env: {
       PATH: process.env.PATH || '',
@@ -21,6 +23,8 @@ function run(args, env = {}, options = {}) {
       ...env,
     },
   });
+  assert.doesNotMatch(combined(result), /OFFLINE_TEST_UNEXPECTED_FETCH/);
+  return result;
 }
 
 function combined(r) { return `${r.stdout || ''}\n${r.stderr || ''}`; }
@@ -209,5 +213,43 @@ function syntheticResendKey() { return ['re', 'SECRET', 'SENTINEL'].join('_'); }
   assert.match(r.stdout, /Required message fields \(inline flags or --input-json-stdin\)/);
   assert.match(r.stdout, /RESEND_ALLOWED_TO/);
 }
+
+// Exercise the existing real-send code path only with an offline fetch replacement.
+for (const mode of ['success', 'abort', 'invalid-json', 'missing-id', 'null', 'http-422', 'http-503', 'fetch-reject']) {
+  const r = run(['--send', '--json', '--to', 'you@example.com', '--cc', 'copy@example.com', '--bcc', 'blind@example.com', '--from', 'Reports <onboarding@resend.dev>', '--reply-to', 'reply@example.com', '--subject', 'Offline response', '--body', 'Hi'], {
+    RESEND_API_KEY: syntheticResendKey(),
+    RESEND_ALLOWED_TO: 'you@example.com,copy@example.com,blind@example.com',
+    RESPONSE_TEST_MODE: mode,
+  }, { preload: true });
+  assert.equal(r.error, undefined);
+  assert.equal(r.status, mode === 'success' ? 0 : 1);
+  if (mode === 'success') {
+    assert.equal(JSON.parse(r.stdout).resendId, 'offline-test-id');
+  } else if (mode === 'abort') {
+    assert.match(r.stderr, /response read error: mock response aborted/);
+    assert.match(r.stderr, /Verify in the Resend dashboard before retrying/);
+  }
+  if (['invalid-json', 'missing-id', 'null'].includes(mode)) {
+    assert.match(r.stderr, /send confirmation/);
+    assert.match(r.stderr, /verify in the Resend dashboard before retrying/);
+    assert.doesNotMatch(r.stdout, /sent|resendId/);
+  }
+  assert.doesNotMatch(combined(r), /AssertionError|response timer must be cleared/);
+  if (mode.startsWith('http-')) {
+    assert.match(r.stderr, new RegExp(`HTTP ${mode.slice(5)}: offline provider refusal`));
+  }
+  if (mode === 'http-503' || mode === 'fetch-reject') {
+    assert.match(r.stderr, /verify in the dashboard before retrying/);
+  }
+  if (mode === 'fetch-reject') assert.match(r.stderr, /network error: mock fetch rejection/);
+  if (mode !== 'success') assert.equal(r.stdout, '', 'failed requests must not emit a success receipt');
+  assert.doesNotMatch(combined(r), new RegExp(syntheticResendKey()));
+}
+
+// Anti-cheat: demonstrate that an unintended fetch is blocked and fails the harness.
+assert.throws(() => run(['--send', '--to', 'you@example.com', '--subject', 'Blocked network probe', '--body', 'Hi'], {
+  RESEND_API_KEY: syntheticResendKey(),
+  RESEND_ALLOWED_TO: 'you@example.com',
+}), /OFFLINE_TEST_UNEXPECTED_FETCH/);
 
 console.log('resend-send-native-node tests PASS');

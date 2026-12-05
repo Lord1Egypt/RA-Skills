@@ -1,8 +1,8 @@
 {
-  "id": "stagiaire",
-  "version": "0.1.0",
+  "id": "cross-vendor-worker",
+  "version": "0.2.0",
   "tests": [
-    "bash ../../../tests/lint-skills.sh stagiaire"
+    "bash ../../../tests/lint-skills.sh cross-vendor-worker"
   ],
   "trust_level": "workspace"
 }

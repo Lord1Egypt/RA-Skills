@@ -52,7 +52,8 @@ def summarize(chart, item, detail, error, start, end):
     audience, audience_state = block(detail, "audience")
     denied = error in ("UPGRADE_REQUIRED", "SCOPE_DENIED")
     return dict(rank=item.get("rank"), key=item["creative_key"], title=item.get("title"),
-                advertiser=item.get("advertiser"), platforms=item.get("platforms") or [],
+                advertiser=item.get("advertiser"), avatar=clean_url((basic.get("advertiser") or {}).get("logo_url") or (basic.get("brand") or {}).get("logo_url")),
+                platforms=item.get("platforms") or [],
                 format=item.get("format"), preview=clean_url(item.get("preview_image_url")),
                 video=clean_url(creative.get("video_url")), score=performance.get("weekly_score"),
                 increment=performance.get("wow_growth"), rate=performance.get("wow_growth_rate"),

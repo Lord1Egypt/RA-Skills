@@ -10,11 +10,11 @@ hekouwang-terminal-skill — 环境自检
   ./scripts/doctor.sh --fix    体检完按组问你要不要修（Node / 跟随 / 光学 / 场景 / 重载 / GUI / 主题 …）
   ./scripts/doctor.sh --status 只打印状态机仪表盘（主题/跟随/Node/光学/场景/语义/重载）
   ./scripts/doctor.sh --quiet  只输出结论行（脚本里调用用）
-  ./scripts/doctor.sh --profile  顺带用 zprof 把最慢的启动项点名
+  ./scripts/doctor.sh --profile  只做 ~/.zshrc 语法检查，不执行配置
   ./scripts/doctor.sh --lang en  切回英文
 
 退出码：全过=0，有 ✗=1。
-不带 --fix 时**一个字节都不写**，可以放心随便跑。
+不带 --fix 时检查不写文件；--profile 只跑 zsh -n，绝不执行配置。
 EOF
 }
 M_DOC_PARITY_HEAD="会勇禾口王·终端工作台 同观感验收报告"
@@ -32,8 +32,7 @@ M_DOC_S3="3. iTerm2 Dynamic Profile"
 M_DOC_S4="4. iTerm2 GUI 设置"
 M_DOC_S5="5. 生态配色一致性（bat / fzf / eza / git diff / tmux）"
 M_DOC_S6="6. ~/.zshrc 加载顺序"
-M_DOC_S7="7. shell 启动耗时"
-M_DOC_S7B="7b. zprof 耗时排行（前 8）"
+M_DOC_S7="7. shell 启动配置语法（不执行）"
 M_DOC_S8="8. Shell 集成"
 
 M_DOC_ST_THEME="theme"
@@ -168,14 +167,9 @@ M_DOC_NODE_MISSING="选中的 Node 管理器「%s」命令不在 PATH"
 M_DOC_ZSHRC_MISSING="~/.zshrc 不存在"
 M_DOC_ZSHRC_MISSING_FIX="跑 ./scripts/install.sh 部署"
 
-M_DOC_START_FAIL="测不出启动耗时"
-M_DOC_START_FAIL_FIX="手动试：time zsh -i -c exit"
-M_DOC_START_FAST="启动 %sms（快）"
-M_DOC_START_SLOW="启动 %sms（偏慢，能感觉到）"
-M_DOC_START_SLOW_FIX="跑 ./scripts/doctor.sh --profile 看是谁占的"
-M_DOC_START_BAD="启动 %sms（明显卡）"
-M_DOC_START_BAD_FIX="跑 ./scripts/doctor.sh --profile 定位慢在哪个插件"
-M_DOC_PROF_LEGEND="左起：名次 / 调用次数 / 总毫秒 / 占比。数字大的那行就是元凶。"
+M_DOC_PROFILE_NO_ZSH="没有 zsh，跳过语法检查"
+M_DOC_PROFILE_OK="~/.zshrc 语法通过；未执行任何配置"
+M_DOC_PROFILE_FAIL="~/.zshrc 有语法错误；未执行任何配置"
 M_DOC_SI_OK="iTerm2 Shell Integration 已装"
 M_DOC_SI_WARN="Shell Integration 未装（没有 imgcat / 命令成败标记）"
 

@@ -23,10 +23,13 @@ All of it:
 - Privacy, terms, a 404 page, a favicon, robots and a sitemap.
 - Empty states, error states, system light and dark, no fake numbers, no em dashes in text people read. The behaviour rules in `build-rules.md`.
 - A real look, proposed properly (three directions, light and dark), then built into their existing styles. Not a one-colour edit.
+- One file for the app's name and the words that repeat (name, short name, tagline, description, address, contact email), read everywhere else, so a rename is one edit. In this stack that is whatever fits (a `src/config/brand.ts`, a settings module), not necessarily Shipyard's `constants.ts`.
 
-If they asked to review and improve the app, or to make it better, that is a yes to this whole list. Ask only before a step that spends money, takes a real payment, or deletes data.
+If they asked to review and improve the app, or to make it better, propose this whole list first and wait for a yes before starting. Ask again only before a step that spends money, takes a real payment, or deletes data.
 
 ## 1. Audit (read only)
+
+Always include `${CLAUDE_PLUGIN_ROOT}/skills/launch/references/publication-gate.md` for all apps, including private and internal apps. Public-discovery checks apply only to public routes; mark inapplicable rows N/A with reasons, while checking private access protection and intentional noindex. It works without the template scripts. Review-only requests stop at the report; do not treat this guide as permission to fix or publish.
 
 Read the code. Answer with file names. Do not edit yet.
 
@@ -34,6 +37,8 @@ Read the code. Answer with file names. Do not edit yet.
 - **Sign-in**: passwords set from an email alone, redirect values not checked, login cookie handling, public versus protected routes.
 - **Data isolation**: does each person only see their own data? Row level security on every table? Admin flags editable by users? Server key used in browser code?
 - **Costs**: AI or paid API calls without caps, keys shared between apps.
+- **Server time**: measure it, do not guess: `vercel metrics vercel.function_invocation.function_cpu_time_ms -p <project> -a sum --group-by route --since 30d`, then again with `--group-by clientUserAgent`, and the same for `vercel.middleware_invocation.function_cpu_time_ms`. The bill can be about twice these numbers, because waking from idle is not counted per call. Look for one route or caller far above the rest, then check the app against "Hosting costs" in `build-rules.md`.
+- **Brand in one place**: search for the app's name and slogan typed into pages, emails, metadata and the manifest. List every copy.
 - **Tests and checks**: tests exist and run? A test gate on pull requests? A leaked-key scan? Does CI run the type check (`tsc --noEmit`) before the tests? Is `next lint` still in `package.json` on Next 16 (it no longer exists)?
 - **API routes and AI**: a signed-out call to an API route answers 401 JSON, not a redirect to sign-in. Server-key deletes or writes steered by a path the person can change check the prefix and owner. The browser cannot choose the AI model on the app's key; AI, speech and MCP routes have per-person rate limits and body size caps (MCP: a batch cap, a charge per tool call). Lookups with typed keys use `Object.hasOwn`. Deleting data does not reset usage counters. Debounced saves flush on `pagehide`.
 - **Deploy**: pushing straight to the publishing branch, deployment protection, environment values.
@@ -58,11 +63,11 @@ That script does not need a Shipyard app. Show the page. When they pick one (or 
 
 ## 4. Do the rest
 
-After the report, do every **Fix now** item, then **Should fix**, unless they named a smaller list. One area at a time. Smallest change that meets the rule. Add a test where there is logic. A look-only pass is not this step.
+After the report, propose the plan and wait for a yes: "Fix now: ... Should fix: ... I suggest doing all of it." Then do every **Fix now** item, then **Should fix**, unless they named a smaller list or asked for only part of it. One area at a time. Smallest change that meets the rule. Add a test where there is logic. A look-only pass is not this step.
 
 ## 5. Stack differences
 
-- **Next.js with Supabase**: use the template's pieces as the model (proxy, cookies, migrations with row level security, `secret-scan.mjs`, `.github/workflows/test.yml`, `AGENTS.md`). Copy the idea, adapt names.
+- **Next.js with Supabase**: use the template's pieces as the model (proxy, cookies, migrations with row level security and explicit grants, `/api/health` that really reads one row, sign-in timeouts in `auth-fetch.mjs`, `secret-scan.mjs`, `.github/workflows/test.yml`, `AGENTS.md`). Copy the idea, adapt names. If sign-in hangs, check the Supabase project before the browser (`${CLAUDE_PLUGIN_ROOT}/skills/ops/references/db-outage.md`).
 - **Other stacks** (Flutter, plain HTML, other servers): no template. Turn each rule into a check that fits their stack, and say clearly what could not be automated. For mobile apps, a web version can be built later with `/shipyard:new-app` and share the same Supabase project.
 
 ## 6. Finish

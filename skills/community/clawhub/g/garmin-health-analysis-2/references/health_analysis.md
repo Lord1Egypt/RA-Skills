@@ -5,7 +5,7 @@ Science-backed framework for interpreting Garmin health metrics. Use this when t
 ## HRV (Heart Rate Variability) - Nightly Average
 
 ### What it means
-HRV measures the variation in time between heartbeats. It reflects autonomic nervous system (ANS) balance — specifically parasympathetic (rest-and-digest) activity. Higher HRV = more adaptable, resilient nervous system.
+HRV measures the variation in time between heartbeats. It reflects autonomic nervous system (ANS) balance, specifically parasympathetic (rest-and-digest) activity. Higher HRV = more adaptable, resilient nervous system.
 
 ### Normal ranges (wrist-based wearable)
 | Age | Low | Normal | High |
@@ -19,11 +19,11 @@ HRV measures the variation in time between heartbeats. It reflects autonomic ner
 *Note: Wrist-based HRV tends to read lower than chest strap. Individual baseline matters more than population norms.*
 
 ### Interpretation
-- **Trend matters more than absolute value** — compare to personal weekly/monthly average
+- **Trend matters more than absolute value**, compare to personal weekly/monthly average
 - **Declining HRV trend** (>10% below baseline for 3+ days): suggests accumulated stress, poor recovery, illness onset, or overtraining
 - **Rising HRV trend**: improved fitness, better recovery, reduced stress
 - **Acute drop**: poor sleep, alcohol, illness, intense training, emotional stress
-- **Very low HRV** (<15ms consistently): consider medical consultation — linked to cardiovascular risk, chronic stress
+- **Very low HRV** (<15ms consistently): consider medical consultation, linked to cardiovascular risk, chronic stress
 
 ### Garmin-specific notes
 - Garmin calculates HRV during sleep (nightly average)
@@ -61,7 +61,7 @@ Body Battery "charges" during rest/sleep and "drains" during activity/stress.
 - **Peak daily value** (highest point after sleep): indicates overnight recovery quality
 - **Charging rate** (how much you gain during sleep): poor charging = poor sleep/recovery
 - **Draining rate** (how fast it depletes): rapid drain = high stress/activity
-- **Consistently <50 peak**: chronic under-recovery — review sleep, stress, training load
+- **Consistently <50 peak**: chronic under-recovery, review sleep, stress, training load
 - **Not fully charging** (peak <75 for 3+ days): accumulated fatigue
 
 ### Optimal pattern
@@ -123,10 +123,10 @@ Garmin's composite score based on:
 
 ### Key thresholds
 - **Total sleep needed** (adults): 7-9 hours (CDC recommendation)
-- **Deep sleep <1h**: concerning — reduced physical recovery, weakened immunity
+- **Deep sleep <1h**: concerning, reduced physical recovery, weakened immunity
 - **REM sleep <1.2h**: may affect emotional regulation, learning
 - **Restless periods >15**: possible environment issues, sleep apnea, stress
-- **Avg Sleep Score <70**: chronic sleep issues — review habits, environment, schedule
+- **Avg Sleep Score <70**: chronic sleep issues, review habits, environment, schedule
 
 ### Factors that reduce deep sleep
 - Alcohol, caffeine (within 6h), late heavy meals, screen time, irregular schedule, aging
@@ -153,7 +153,7 @@ Garmin calculates stress from HRV analysis throughout the day. Lower HRV = highe
 - **All-day stress average**: Should be <50 for most days
 - **High stress duration**: >4h per day may indicate chronic stress
 - **Rest periods**: Should have some rest periods (0-25) throughout day
-- **No rest periods**: concerning — may need stress management techniques
+- **No rest periods**: concerning, may need stress management techniques
 - **Stress spikes without activity**: emotional/mental stress
 
 ### Healthy pattern
@@ -301,7 +301,7 @@ METRICS:
 - Activities: X workouts, X total calories
 
 ANALYSIS:
-[Apply the framework above — status, trends, patterns, insights, flags]
+[Apply the framework above, status, trends, patterns, insights, flags]
 ```
 
 ---
@@ -320,9 +320,9 @@ ANALYSIS:
 ---
 
 ## Important Disclaimers
-- This is NOT medical advice — always recommend consulting a doctor for health concerns
+- This is NOT medical advice, always recommend consulting a doctor for health concerns
 - Wearable data has limitations in accuracy
 - Individual baselines matter more than population norms
-- One bad day doesn't indicate a problem — look for patterns over 3+ days
+- One bad day doesn't indicate a problem, look for patterns over 3+ days
 - Context matters: travel, altitude, menstrual cycle, medication, illness can all affect metrics
-- Garmin estimates are based on algorithms and sensor data — not laboratory measurements
+- Garmin estimates are based on algorithms and sensor data, not laboratory measurements

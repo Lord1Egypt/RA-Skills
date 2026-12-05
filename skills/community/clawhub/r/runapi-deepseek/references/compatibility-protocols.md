@@ -9,6 +9,10 @@ verified. See the [current model reference](https://runapi.ai/models/deepseek/v4
 
 Load this reference only for an existing Anthropic Messages or Gemini contents client.
 
+The pinned `deepseek-v4.1-flash-1017` revision supports Chat Completions and
+Anthropic Messages only. Use another model with documented support for
+Responses or Gemini contents.
+
 For Messages, use base URL `https://runapi.ai`, a RunAPI key, a supported exact
 model ID, `max_tokens`, and text messages. `deepseek-v4-flash-vision-exp` is a retired
 compatibility alias. Prefer `deepseek-flash` for supported image requests and

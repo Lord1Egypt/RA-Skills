@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "source": "刘润2025年度演讲8份PDF全量提取(481页, PyMuPDF文字层+2400x600全幅背景图)",
+  "canvas": {"width_pt": 7680, "height_pt": 1920, "ratio": "4:1", "inch": [30, 7.5],
+             "safe_zone_in": [0, 7.5], "note": "左7.5in为观众安全区(占25%), 右侧为舞台延伸"},
+  "fonts": {"cn": "PingFangSC-Regular", "en": "Helvetica",
+            "pptx_cn_fallback": "微软雅黑", "pptx_en_fallback": "Avenir Next Condensed"},
+  "text_color": {"pdf_layer": "#000000", "render": "knockout透出底层画面色彩",
+                 "pptx_approx": "取文字落点区域背景平均亮色(亮度>150用深色字, 否则用亮色字)"},
+  "size_ladder": {"small_body": "<40pt", "body_title": "40-80pt",
+                  "sub_hero": "80-150pt", "hero": "150-250pt", "jumbo": ">250pt"},
+  "size_distribution": {"<40": 383, "40-80": 271, "80-150": 296, "150-250": 42, ">250": 29},
+  "anchor_hotspots_cn": {"3,1": "上中-眉题", "3,2": "上中-主句", "4,3": "正中-金句核心",
+                         "4,4": "中下-落款", "4,2": "中上-次句"},
+  "anchor_hotspots_en": {"7,5": "右下-页码/英文标签(高频457)"},
+  "background": {"per_page_jpg": "2400x600", "right_half_brightness_median": 158,
+                 "right_half_std": 60, "treatment": "全幅铺满30in, 无压暗/无模糊"},
+  "page_types": {"image_bg_with_knockout_text": "绝大多数页(全幅画面+镂空文字)",
+                 "hero_jumbo": "约7%(巨数/大字主视觉)"},
+  "design_principles": [
+    "全幅真实画面铺满整幅, 文字镂空或取背景对比色叠于画面, 不做方图裁切+压暗",
+    "字号跨度极大(30pt正文~500pt巨字), 靠字号层级制造节奏, 不靠装饰元素",
+    "中文文字锚点集中于横向30%-50%区域(安全区内), 与全幅画面形成左文右画的张力",
+    "正文小字与二级大字占比约各半(383 vs 296字符), 巨字点睛(71字符)",
+    "金句页大字居中偏上(y_zone 2-3), 数字页巨数占主视觉"
+  ]
+}

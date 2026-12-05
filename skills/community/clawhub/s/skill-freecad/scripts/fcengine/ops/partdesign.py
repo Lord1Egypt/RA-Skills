@@ -73,7 +73,8 @@ def make_sketch(ctx: Context, body: Any, owner: str, p: Dict[str, Any], shapes: 
     sk.AttachmentOffset = plane_placement(plane, 0 if isinstance(off, str) else float(off))
     if isinstance(off, str):
         ctx.assign(sk, f".AttachmentOffset.Base.{OFFSET_AXIS[plane]}", off)
-    fill_sketch(sk, shapes)
+    if shapes is not None:
+        fill_sketch(sk, shapes)
     return sk
 
 
@@ -147,6 +148,27 @@ def _require_material(body: Any, what: str) -> None:
         )
 
 
+def needs_26_3(what: str, missing: str) -> SkillError:
+    """Features added after FreeCAD 1.1 are refused with a clear error on older versions."""
+    return SkillError(
+        errors.UNSUPPORTED,
+        f"{what} needs FreeCAD 26.3 or newer; this FreeCAD ({'.'.join(App.Version()[:3])}) has no {missing}",
+        hint="Leave it out, or ask the user to install FreeCAD 26.3+.",
+    )
+
+
+def _require_property(obj: Any, prop: str, what: str) -> None:
+    if prop not in obj.PropertiesList:
+        raise needs_26_3(what, f"'{prop}'")
+
+
+def require_type(type_id: str, what: str) -> None:
+    import PartDesign  # noqa: F401  (registers the PartDesign types)
+
+    if App.Base.TypeId.fromName(type_id).isBad():
+        raise needs_26_3(what, type_id)
+
+
 def _shapes(p: Dict[str, Any]) -> Any:
     return p["shapes"] if "shapes" in p else [{"polygon": p["points"]}]
 
@@ -168,6 +190,10 @@ def extrude(ctx: Context, p: Dict[str, Any]) -> Any:
         ctx.assign(obj, "Length", p["height"])
     obj.Midplane = bool(p.get("symmetric", False))
     obj.Reversed = FLIP[p.get("plane", "XY")] != bool(p.get("reversed", False))
+    if "start_offset" in p:
+        _require_property(obj, "StartType", "'start_offset'")
+        obj.StartType = "Offset"
+        ctx.assign(obj, "StartOffset", p["start_offset"])
     return finish(ctx, bd, obj, before, remove)
 
 
@@ -244,7 +270,11 @@ def hole(ctx: Context, p: Dict[str, Any]) -> Any:
         obj.ThreadSize = _thread_size(obj, p["size"])
         obj.ThreadClass = THREAD_CLASS
         obj.ThreadDepthType = "Hole Depth"
-        obj.ModelThread = True
+        cosmetic = bool(p.get("cosmetic_thread"))
+        if cosmetic:
+            _require_property(obj, "CosmeticThread", "'cosmetic_thread'")
+            obj.CosmeticThread = True
+        obj.ModelThread = not cosmetic
     else:
         obj.Threaded = False
         ctx.assign(obj, "Diameter", diameter)
@@ -287,7 +317,12 @@ def hole(ctx: Context, p: Dict[str, Any]) -> Any:
             "diameter": geometry.num(obj.Diameter.Value),
             "type": kind,
             **(
-                {"thread": obj.ThreadSize, "thread_class": obj.ThreadClass, "modelled": True, "note": _THREAD_NOTE}
+                {
+                    "thread": obj.ThreadSize,
+                    "thread_class": obj.ThreadClass,
+                    "modelled": not cosmetic,
+                    "note": _COSMETIC_NOTE if cosmetic else _THREAD_NOTE,
+                }
                 if threaded
                 else {}
             ),
@@ -297,6 +332,10 @@ def hole(ctx: Context, p: Dict[str, Any]) -> Any:
     }
 
 
+_COSMETIC_NOTE = (
+    "The thread is a cosmetic annotation (drawings, BOM): the bore is the thread's minor diameter and no thread "
+    "geometry exists, so STEP/STL exports show a plain bore."
+)
 _THREAD_NOTE = (
     "diameter is the thread's minor diameter; the ISO thread profile is modelled over the whole depth. For "
     "3D prints below about M5, a plain hole sized for a self-tapping screw usually works better."
@@ -312,6 +351,7 @@ TRANSFORMED = (
     "PartDesign::PolarPattern",
     "PartDesign::Mirrored",
     "PartDesign::MultiTransform",
+    "PartDesign::PointPattern",
 )
 SUBTRACTIVE = ("PartDesign::Pocket", "PartDesign::Hole", "PartDesign::Groove")
 
@@ -338,6 +378,21 @@ def _linear(ctx: Context, body: Any, obj: Any, name: str, step: Any, count: int)
     return lp
 
 
+def _skip(obj: Any, p: Dict[str, Any]) -> None:
+    """Suppress instances of a linear or polar pattern (0 is the original); FreeCAD 26.3+."""
+    if not p.get("skip"):
+        return
+    _require_property(obj, "SuppressedIndices", "'skip'")
+    too_high = [i for i in p["skip"] if i >= p["count"]]
+    if too_high:
+        raise SkillError(
+            errors.INVALID_PARAM,
+            f"'skip' {too_high} is outside the instances 0..{p['count'] - 1}",
+            hint="Instances are numbered from 0 (the original) to count - 1.",
+        )
+    obj.SuppressedIndices = sorted(set(p["skip"]))
+
+
 def pattern(ctx: Context, p: Dict[str, Any], kind: str, target: Any) -> Any:
     bd = body_of(target)
     if bd is None:
@@ -361,6 +416,7 @@ def pattern(ctx: Context, p: Dict[str, Any], kind: str, target: Any) -> Any:
         obj.Length = step.Length * (p["count"] - 1)
         obj.Occurrences = p["count"]
         ctx.own_helper(obj, axis)
+        _skip(obj, p)
     elif kind == "polar":
         obj = ctx.add("PartDesign::PolarPattern", p.get("name"), "PolarPattern")
         axis = make_axis(ctx, bd, obj.Name, p["axis"], p["center"])
@@ -370,6 +426,20 @@ def pattern(ctx: Context, p: Dict[str, Any], kind: str, target: Any) -> Any:
         obj.Angle = p["angle"]
         obj.Occurrences = p["count"]
         ctx.own_helper(obj, axis)
+        _skip(obj, p)
+    elif kind == "point":
+        import Part
+
+        require_type("PartDesign::PointPattern", "'point_array'")
+        obj = ctx.add("PartDesign::PointPattern", p.get("name"), "PointPattern")  # FreeCAD 26.3+
+        sk = make_sketch(ctx, bd, obj.Name, p, None, suffix="Points")
+        for a, b in p["points"]:
+            sk.addGeometry(Part.Point(App.Vector(a, b, 0)))
+        bd.addObject(obj)
+        obj.Originals = [target]
+        obj.PointObject = (sk, [""])
+        obj.RelativeToFirst = True  # points are offsets from the original, which is replaced by the copies
+        ctx.own_helper(obj, sk)
     elif kind == "mirror":
         obj = ctx.add("PartDesign::Mirrored", p.get("name"), "Mirrored")
         normal = p.get("normal") or {"XY": [0, 0, 1], "XZ": [0, 1, 0], "YZ": [1, 0, 0]}[p["plane"]]

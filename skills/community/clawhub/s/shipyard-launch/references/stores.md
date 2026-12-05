@@ -47,3 +47,5 @@ When the student really wants the App Store and Google Play, work through these 
 2. `stores-build.md`: the Capacitor 7 wrapper, Android AAB build and signing on Linux, iOS build on a Mac.
 3. `stores-listing.md`: screenshots, the Play feature graphic, listing text, App Privacy and Data safety answers, and which developer account to open.
 4. `stores-gotchas.md`: problems that cost hours last time. Read it before starting.
+
+For any Apple release (iPhone, Mac App Store, notarized Mac download, a native Mac utility or iPhone companion) also read `apple-app-release-playbook.md` and follow the sections for the chosen path.

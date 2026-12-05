@@ -1,0 +1,5 @@
+interface:
+  display_name: "微信公众号科学写作"
+  short_description: "证据驱动的微信公众号科学长文写作、排版与草稿发布"
+  brand_color: "#1F6F5F"
+  default_prompt: "Use $wechat-science-writing to research, draft, edit, format, and save this science article as a WeChat draft."

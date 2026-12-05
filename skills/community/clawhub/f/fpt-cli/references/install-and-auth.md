@@ -9,16 +9,16 @@ Default install locations:
 - Windows installer default: `%USERPROFILE%\.fpt\bin\fpt.exe`
 - Override with `FPT_INSTALL_DIR` when a different target directory is required.
 
-Release asset names:
+Release asset names for v0.2.32 (replace the version with the selected release):
 
-- Linux: `fpt-v0.1.0-x86_64-unknown-linux-gnu.tar.gz`
-- Windows: `fpt-v0.1.0-x86_64-pc-windows-msvc.zip`
-- macOS (Intel): `fpt-v0.1.0-x86_64-apple-darwin.tar.gz`
-- macOS (Apple Silicon): `fpt-v0.1.0-aarch64-apple-darwin.tar.gz`
+- Linux: `fpt-v0.2.32-x86_64-unknown-linux-gnu.tar.gz`
+- Windows: `fpt-v0.2.32-x86_64-pc-windows-msvc.zip`
+- macOS (Intel): `fpt-v0.2.32-x86_64-apple-darwin.tar.gz`
+- macOS (Apple Silicon): `fpt-v0.2.32-aarch64-apple-darwin.tar.gz`
 
-#### macOS / Linux example
+#### Linux x86-64 example
 ```bash
-export FPT_VERSION="v0.1.0"
+export FPT_VERSION="v0.2.32"
 export FPT_INSTALL_DIR="${FPT_INSTALL_DIR:-$HOME/.local/bin}"
 export FPT_ARCHIVE="fpt-${FPT_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
 curl -fLO "https://github.com/dcc-mcp/fpt-cli/releases/download/${FPT_VERSION}/${FPT_ARCHIVE}"
@@ -30,9 +30,21 @@ install -m 755 ./fpt "$FPT_INSTALL_DIR/fpt"
 "$FPT_INSTALL_DIR/fpt" capabilities --output json
 ```
 
+On macOS, set `FPT_ARCHIVE` to the downloaded Darwin filename before verifying
+it. For example, for Apple Silicon:
+
+```bash
+export FPT_ARCHIVE="fpt-v0.2.32-aarch64-apple-darwin.tar.gz"
+grep -F "  $FPT_ARCHIVE" fpt-checksums.txt | shasum -a 256 -c -
+```
+
+Download the matching archive and `fpt-checksums.txt` from the same release
+before this check, then extract and install the verified binary. The Linux
+example uses GNU `sha256sum` and a Linux archive.
+
 #### Windows PowerShell example
 ```powershell
-$FptVersion = "v0.1.0"
+$FptVersion = "v0.2.32"
 $InstallDir = if ($env:FPT_INSTALL_DIR) { $env:FPT_INSTALL_DIR } else { Join-Path $env:USERPROFILE ".fpt\bin" }
 $Archive = "fpt-$FptVersion-x86_64-pc-windows-msvc.zip"
 $ExtractDir = Join-Path $env:TEMP "fpt-extract"

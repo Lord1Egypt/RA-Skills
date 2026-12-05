@@ -264,15 +264,69 @@ function parseFrontmatter(text) {
   return [metadata, text.slice(match[0].length)];
 }
 
+function headingContent(raw) {
+  return raw.replace(/[ \t]+#+\s*$/u, "").trim();
+}
+
+function sectionCanonicalText(section) {
+  if (!section.text) return "";
+  if (!section.heading) return section.text;
+  const level = section.level >= 1 && section.level <= 6 ? section.level : 2;
+  return `${"#".repeat(level)} ${section.heading}\n\n${section.text}`;
+}
+
+// Split on ATX headings that are outside fenced code. A heading stays on its
+// own line in the canonical body; fence contents are not section boundaries.
+function splitMarkdownSections(body) {
+  const lines = String(body).replace(/\r\n?/gu, "\n").split("\n");
+  const sections = [];
+  let fence = null;
+  let current = { heading: "", level: 0, lines: [] };
+  const flush = () => {
+    const text = current.lines.join("\n").trim();
+    if (!current.heading && !text) return;
+    sections.push({ heading: current.heading, level: current.level, text });
+  };
+  for (const line of lines) {
+    if (fence) {
+      current.lines.push(line);
+      const closer = /^( {0,3})(`{3,}|~{3,})[ \t]*$/u.exec(line);
+      if (closer && closer[2][0] === fence.marker && closer[2].length >= fence.length) fence = null;
+      continue;
+    }
+    const opener = /^( {0,3})(`{3,}|~{3,})(.*)$/u.exec(line);
+    if (opener) {
+      fence = { marker: opener[2][0], length: opener[2].length };
+      current.lines.push(line);
+      continue;
+    }
+    const heading = /^( {0,3})(#{1,6})[ \t]+(.*)$/u.exec(line);
+    if (heading) {
+      flush();
+      current = { heading: headingContent(heading[3]), level: heading[2].length, lines: [] };
+      continue;
+    }
+    current.lines.push(line);
+  }
+  flush();
+  return sections;
+}
+
 export async function readMarkdown(path, { qmd = false, summary = null } = {}) {
   await requireExplicitFile(path, [".md", ".markdown", ".qmd"], qmd ? "qmd" : "markdown");
   const [frontmatter, body] = parseFrontmatter(await readFile(path, "utf8"));
   const strippedFrontmatter = stripSensitive(frontmatter);
-  const sections = body.split(/^##+\s+/mu);
+  const sections = splitMarkdownSections(body);
   const records = [];
   for (let index = 0; index < sections.length; index += 1) {
-    const text = sections[index].replace(/^#\s+.*(?:\r?\n|$)/mu, "").trim();
+    const section = sections[index];
+    const text = sectionCanonicalText(section);
     if (!text) continue;
+    const metadata = { frontmatter: strippedFrontmatter.value };
+    if (section.heading) {
+      metadata.heading = section.heading;
+      metadata.heading_level = section.level;
+    }
     records.push(createMemoryRecord({
       source: qmd ? "qmd-markdown" : "markdown",
       scope: frontmatter.scope || "default",
@@ -280,7 +334,7 @@ export async function readMarkdown(path, { qmd = false, summary = null } = {}) {
       timestamp: frontmatter.timestamp || frontmatter.date || null,
       category: frontmatter.category || "memory",
       importance: frontmatter.importance ?? null,
-      metadata: { frontmatter: strippedFrontmatter.value },
+      metadata,
       text,
       provenance: { input_file: String(path), input_index: index, adapter: qmd ? "qmd" : "markdown" },
       redactions: strippedFrontmatter.redactions,

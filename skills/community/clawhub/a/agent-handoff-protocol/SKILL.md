@@ -1,7 +1,7 @@
 ---
 name: agent-handoff-protocol
-version: 1.0.0
-description: Hand work between agents (or between an agent and a human) without losing state: the handoff packet format and the acceptance checks. Use whenever work passes from one worker to another.
+version: 1.0.1
+description: "Hand work between agents (or between an agent and a human) without losing state: the handoff packet format and the acceptance checks. Use whenever work passes from one worker to another."
 ---
 
 # Agent Handoff Protocol

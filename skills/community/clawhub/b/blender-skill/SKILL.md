@@ -3,7 +3,7 @@ name: blender-mcp
 description: "Blender 工作台：① 连接运行中的 Blender（官方 Lab MCP 插件 + 固定版本服务进程，调场景/截图/渲染/文档工具，或直跑 bpy）；② 美术生产管线（资产命名与 collection 层级、面数/贴图/TD 预算、LOD 与碰撞、UV 与烘焙、材质灯光渲染、绑定动画、几何节点与 FX、引擎导出与 QA），配 asset_qa.py 一键审计、style_presets.py 一键落地 12 套 look。需要实时操控 Blender、做美术资产、转游戏资产、配导出或跑资产验收时使用。"
 homepage: https://www.blender.org/lab/mcp-server/
 author: taosiuman
-version: 4.0.0
+version: 4.0.3
 metadata:
   octop:
     emoji: "🔌"
@@ -60,7 +60,7 @@ BL53=generated\blender53\blender-5.3.0-windows-x64\blender.exe
 
 **Version support**: Blender 5.1+（官方 add-on 的硬性要求）；**生产基准 = 5.3（5.3.0，2026-11-10 正式发布）**；**兼容下限 = 5.2 LTS（5.2.4，2026-11-10 发布）**；5.4 仍 Alpha（until 2027-02-03），只用 `hasattr` 兜底 — API compatibility notes included below
 **Platform prerequisite**（2026-10-25 核验）: 官方 add-on 要求 **Blender ≥ 5.1**，而 Blender **5.0 起 macOS 只出 Apple Silicon 构建**（Apple Silicon + macOS 13 Ventura 起；`4.5 LTS` 是最后一个支持 Intel Mac 的版本）→ **Intel Mac 上不存在可用的「Blender 5.1+ × 官方 MCP」组合**；Windows / Linux 无此限制（Windows 需 4 核 SSE4.2 + OpenGL 4.3 或 Vulkan 1.3、8 GB RAM）
-**Last verified**: **2026-11-18**（**v4.0.0 = 把原独立技能 `blender-art-pipeline` 整体并入本技能**：15 篇美术章节改为 `references/art-*.md`，主文件只加路由与三条硬口径，控制在扫描预算内；`asset_qa.py` 与 `style_presets.py` 均**双构建实测**（5.3.0 `02f0899d78e3` / 5.2.4 `cd5dc428cce1`），12 套 look 在 **EEVEE / Cycles** 各 12/12 通过；文档片段探针（材质骨架 + 先选集合再导出）双构建 PASS。更长的说明在同目录的 `references/`）
+**Last verified**: **2026-12-04**（**v4.0.3 = 修正 #78 处置：3.15 有**两种来源** —— ① 残留 `uv-runtime`；② **全新安装也会被 uv 拉到最新 3.15.2**（bundle `requires-python` 是 `>=3.10` 无上界）。所以「删目录重装」**不是万能**（有报告者重装无效、只有 3.13 能用）；**根治在打包侧 `uv lock --upgrade-package rpds-py`**（按 Python 版本拆条目，3.11+ 用带 cp315 wheel 的 `2026.9.1`），用户侧让 uv 用 3.13/3.14（`.python-version` 或 `UV_PYTHON=3.13`）。复现 = `uv sync --python 3.15`；⚠️ 截至 2026-12-04 **仍无官方修复版本**，属社区定位**。v4.0.2 = 修正 #78 归因（官方维护者回帖）：3.15 不是「客户端必带」，而是连接器目录里残留/陈旧的 `uv-runtime`（`cpython-3.15.*`）→ 删掉该目录重装即成功；官方维护者在 Claude Desktop 7.37095.0 / macOS 27.2.1 上装 MCP 1.0.3 与 1.0.1 均无法复现，其 `uv-runtime` 为 `cpython-3.14.3`，全新安装后该目录根本不存在**。v4.0.1 = 排障表新增第五套「装不上」根因（`Failed to build rpds-py` + `newer than PyO3's maximum supported version (3.14)`）；**与 #67（TLS 拦下载）、#56·#65（SAC 拦签名）、#58·#60（`stdin` 死锁）、#72（抢 9876）共五套根因，判据各不相同**。详见 `references/troubleshooting.md`；v4.0.0 = 美术管线并入本技能，实测见同目录 `references/`）
 
 ---
 

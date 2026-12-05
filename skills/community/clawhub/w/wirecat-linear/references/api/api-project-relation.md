@@ -2,7 +2,7 @@
 
 # Linear API: project-relation
 
-## `linear api project-relation [options]`
+## `lnr api project-relation [options]`
 
 - What: Returns a single project relation by its identifier.
 - Call: `query projectRelation`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-relation-create [options]`
+## `lnr api project-relation-create [options]`
 
 - What: Creates a dependency between two different projects using date or milestone anchors.
 - Call: `mutation projectRelationCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-relation-delete [options]`
+## `lnr api project-relation-delete [options]`
 
 - What: Deletes the dependency without deleting either project or milestone.
 - Call: `mutation projectRelationDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-relation-update [options]`
+## `lnr api project-relation-update [options]`
 
 - What: Updates the supplied dependency fields and validates both project endpoints.
 - Call: `mutation projectRelationUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-relations [options]`
+## `lnr api project-relations [options]`
 
 - What: Returns all project dependency relations in the workspace.
 - Call: `query projectRelations`, effect: read

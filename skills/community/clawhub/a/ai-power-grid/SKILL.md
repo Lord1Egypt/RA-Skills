@@ -23,7 +23,7 @@ an official AIPG document.
 - **Images.** Several image models, from $0.003 per image, also for editing an existing image. This is the main
   reason to use it.
 - **Video.** $0.02 per second, up to 26 seconds.
-- **Text.** A few open models, cheap per token. For agent work with tool calls use `qwen38-flash-next-nvfp4`.
+- **Text.** A few open models, cheap per token. For agent work with tool calls use `qwen38-flash-next-nvfp4` or `qwen4-35b-a3b` when `GET /v1/models` lists it, otherwise `gpt-oss-120b` (it skips the last step of longer tool tasks in some runs; check the result). `qwen4-35b-a3b` finished a four-step task in OpenClaw in 3 of 3 runs and in Goose in 4 of 4 (2026-12-04).
   `gpt-oss-120b` returns tool calls too, but in tests on 2026-11-17 it sometimes reported a step as done
   without calling the tool.
 
@@ -62,6 +62,9 @@ Check: `openclaw plugins inspect aipg`. If it is installed, use it:
 - `aipg_balance` shows the credit (free). Call it before work that costs more than a few cents.
 - `aipg_council` asks several grid models the same question and says whether they agree. Use it when the user
   wants a second opinion.
+- `aipg_batch` (plugin 0.7.0 and later) runs one instruction over many inputs on a grid model under a cost cap:
+  translating a list, summarising texts one by one, tagging entries. Use it for routine work a small model can
+  do; the inputs are processed in plain text, so leave out secrets and personal data.
 
 If it is not installed, suggest it to the user (it needs their consent, so do not install it silently):
 
@@ -97,7 +100,7 @@ Text, OpenAI chat format:
 ```bash
 curl -s https://api.aipowergrid.io/v1/chat/completions \
   -H "Authorization: Bearer $AIPG_API_KEY" -H "Content-Type: application/json" \
-  -d '{"model":"qwen38-flash-next-nvfp4","messages":[{"role":"user","content":"Hello"}],"max_tokens":1024}'
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}],"max_tokens":1024}'
 ```
 
 Keep `max_tokens` at 1024 or more: the models think before they answer, and with a small budget the answer

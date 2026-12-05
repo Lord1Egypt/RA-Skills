@@ -19,7 +19,7 @@ description: >
   deletes any statement true of anyone.
 description_zh: 社交人格侧写与关系分析
 description_en: Social Persona Profiling
-version: "1.0.16"
+version: "1.0.17"
 agent_created: true
 ---
 
@@ -126,6 +126,7 @@ Recommended structure, trim as needed:
 | Cannot confirm subject's baseline (age / culture unknown) | Ask client to supplement; if unavailable, state "baseline uncalibrated, overall confidence down one tier" |
 | Inference conflicts with client expectation | Do not accommodate expectation; present evidence-supported conclusion and flag the divergence |
 | Material contains identifiable sensitive info | Internal analysis only; do not reproduce identifiable details in output; remind client of subject's privacy |
+| Subject's own labels contradict observed traces | Report both as separate evidence classes and lower confidence; do not reconcile them into a single trait statement |
 
 ## Systematic bias audit checklist (self-review before producing)
 

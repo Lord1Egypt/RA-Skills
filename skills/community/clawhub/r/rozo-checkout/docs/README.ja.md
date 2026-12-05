@@ -10,7 +10,7 @@ Polygon、Arbitrum、Base、Stellar 上の USDT/USDC、またはネイティブ�
 アカウントも API キーもブラウザーも不要です。
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link>
+node scripts/dist/cli.js pay <coinbase-link>
 ```
 
 どの通貨で支払うかを最初に尋ねます。プロンプトでウォレットアドレスを貼り付けると、
@@ -21,7 +21,7 @@ npx @rozoai/checkout pay <coinbase-link>
 使う通貨が決まっている場合は、この質問を省略できます:
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ## 支払いに使える通貨
@@ -48,10 +48,10 @@ npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
 | SOL | `sol-solana` または `sol` | `900` | 小数点以下 9 桁（lamports） |
 | POL | `pol-polygon` または `pol` | `137` | 小数点以下 18 桁 |
 
-ネイティブコインは、そのインボイスの見積もりに含まれている場合にのみ使えます（`quote` で確認できます）。上限は 1 件 $3,500 です。注文は Lightning と同じく**exact-out（受取額固定）**で、入金ブロックのコイン数量をそのまま正確に送ってください。価格は表示された時刻（約 1 時間）までしか固定されません。OpenRouter の支払いリンク自体は作成から約 24 時間支払い可能です。それを過ぎたら送らず、注文の期限切れを待って新しく作り直してください。コイン数量にはサービス手数料に加えて為替スプレッドが含まれます。ウォレットにはネットワーク手数料用に同じコインが少し余分に必要です。取引所から出金する場合は、着金額が全額になるよう、出金手数料が差し引かれないことを確認してください。`--send` もネイティブコインに対応しており、正確な数量の通常送金として送ります。
+ネイティブコインは、そのインボイスの見積もりに含まれている場合にのみ使えます（`quote` で確認できます）。1 件あたり OpenRouter 10,000 クレジット（約 $10,500）までの請求に使えます。POL は $3,500 までです。注文は Lightning と同じく**exact-out（受取額固定）**で、入金ブロックのコイン数量をそのまま正確に送ってください。価格は表示された時刻（約 1 時間）までしか固定されません。OpenRouter の支払いリンク自体は作成から約 24 時間支払い可能です。それを過ぎたら送らず、注文の期限切れを待って新しく作り直してください。コイン数量にはサービス手数料に加えて為替スプレッドが含まれます。ウォレットにはネットワーク手数料用に同じコインが少し余分に必要です。取引所から出金する場合は、着金額が全額になるよう、出金手数料が差し引かれないことを確認してください。`--send` もネイティブコインに対応しており、正確な数量の通常送金として送ります。
 
-オンチェーンの BTC と Tron には対応していません。
-Zcash の ZEC（Beta）は https://checkout.rozo.ai/zec を使ってください。この CLI では ZEC の注文は作れません。
+オンチェーン BTC、TRON の USDT/TRX、TON の USDT/Gram、Arc の USDC、Celo の USDC/USDT は専用ウェブページから利用できます。対応状況は https://docs.rozo.ai/start/accepted-currencies を確認してください。
+Zcash の ZEC（Beta）は https://checkout.rozo.ai/zec を使ってください。シールド ZEC（ベータ）は対応する見積もりで `--with zec --shielded` を指定し、自分の Zcash ウォレットから送金します。
 
 ## どのウォレットが必要ですか？
 
@@ -86,7 +86,7 @@ git clone https://github.com/RozoAI/rozo-checkout-skill ~/.claude/skills/rozo-ch
 
 ```
 この OpenRouter のリンクを Solana の USDT で支払ってください:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Claude にホットウォレット
@@ -101,7 +101,7 @@ Codex はプロジェクトルートの `AGENTS.md` を読みます。毎回説�
 
 ```
 OpenRouter / Coinbase の決済リンクを支払うには、次を実行してください:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Solana CLI の鍵ペアまたは暗号化された keystore を使う `--send`（EVM チェーンと Solana のみ、Stellar と Lightning はモード A 専用）の場合だけ
@@ -115,7 +115,7 @@ OpenCode もプロジェクトルートの `AGENTS.md` を読むため、上の 
 そのまま使えます。最短経路はやはりコマンドそのものです:
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Solana CLI の鍵ペアまたは暗号化された keystore を使う `--send` の場合だけ
@@ -129,7 +129,7 @@ Cline はプロジェクトルートの `.clinerules` から常設の指示を�
 
 ```
 OpenRouter / Coinbase の決済リンクを支払うには、次を実行してください:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Solana CLI の鍵ペアまたは暗号化された keystore を使う `--send` の場合だけ
@@ -143,7 +143,7 @@ npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
 
 ```
 OpenRouter / Coinbase の決済リンクを支払うには、次を実行してください:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Solana CLI の鍵ペアまたは暗号化された keystore を使う `--send` の場合だけ
@@ -158,7 +158,7 @@ Hermes Agent（Nous Research）はシェルにアクセスでき、独自のス�
 
 ```
 https://checkout.rozo.ai/llms.txt を取得したうえで、この OpenRouter のリンクを支払ってください:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Solana CLI の鍵ペアまたは暗号化された keystore を使う `--send` の場合だけ
@@ -172,7 +172,7 @@ OpenClaw のヘッドレス入口は単発のタスクを実行するため、�
 から起動する支払いに向いています:
 
 ```bash
-openclaw agent exec "Pay this OpenRouter link with USDT on Solana by running: npx @rozoai/checkout pay <coinbase-link> --with usdt-solana"
+openclaw agent exec "Pay this OpenRouter link with USDT on Solana by running: node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana"
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Solana CLI の鍵ペアまたは暗号化された keystore を使う `--send` の場合だけ
@@ -187,7 +187,7 @@ Pi は BYOK のターミナルエージェントで、組み込みツールに `
 
 ```
 この OpenRouter のリンクを Solana の USDT で支払ってください。次を実行します:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ウォレット: どのウォレットでも構いません。**鍵は不要です。** Solana CLI の鍵ペアまたは暗号化された keystore を使う `--send` の場合だけ
@@ -354,7 +354,7 @@ WalletConnect 専用のモバイルウォレット、取引所アカウント。
   （$1,000 のクレジット購入とその 5% の手数料に合わせた値です）、セッション累計の上限と
   `--yes-large` による上書きは削除されました。自分のウォレットから支払う場合は鍵も設定も
   不要であることを、ドキュメントで明示しました。
-- **0.1.0** — 最初のリリース: `npx @rozoai/checkout`。
+- **0.1.0** — 最初のリリース: `node scripts/dist/cli.js`。
 
 ## ライセンス
 

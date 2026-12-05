@@ -3,7 +3,7 @@
 # hekouwang-terminal-skill — 环境自检
 #
 # ⚠️ 对外文案全在 lib/i18n/{en,zh}/doctor.sh，这里只留判据。
-#    不带 --fix 时**一个字节都不写**，这条性质别在加检查项时破坏掉。
+#    不带 --fix / --profile 时**一个字节都不写**，这条性质别在加检查项时破坏掉。
 # ============================================================
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
@@ -22,13 +22,14 @@ DP_DIR="$HOME/Library/Application Support/iTerm2/DynamicProfiles"
 RUNTIME="$HOME/.config/hekouwang-terminal"
 DOMAIN="com.googlecode.iterm2"
 FAIL=0; WARN=0
-FIX=0; QUIET=0; STATUS_ONLY=0; PARITY_ONLY=0
+FIX=0; QUIET=0; STATUS_ONLY=0; PARITY_ONLY=0; PROFILE=0
 for a in "$@"; do
   case "$a" in
     --fix) FIX=1 ;;
     --quiet|-q) QUIET=1 ;;
     --status) STATUS_ONLY=1 ;;
     --parity) PARITY_ONLY=1 ;;
+    --profile) PROFILE=1 ;;
     -h|--help) blk_doctor_help; exit 0 ;;
   esac
 done
@@ -643,44 +644,15 @@ else
   bad "$(t M_DOC_ZSHRC_MISSING)" "$(t M_DOC_ZSHRC_MISSING_FIX)"
 fi
 
-# ---- 7. 启动耗时 ----
-# 「终端一开要等两秒」是最常见也最烦人的问题，但光看配置看不出来是谁慢。
-# 跑 7 次取中位数（第一次有磁盘缓存影响，别只跑一次就下结论）。
-sect "$(t M_DOC_S7)"
-if command -v zsh >/dev/null 2>&1; then
-  MS="$(python3 - <<'PY'
-import subprocess, time, statistics, os
-t = []
-for _ in range(7):
-    s = time.perf_counter()
-    subprocess.run(['zsh', '-i', '-c', 'exit'], stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, env={**os.environ, 'ZDOTDIR': os.path.expanduser('~')})
-    t.append((time.perf_counter() - s) * 1000)
-print(int(statistics.median(t)))
-PY
-)"
-  if [ -z "$MS" ]; then
-    warn "$(t M_DOC_START_FAIL)" "$(t M_DOC_START_FAIL_FIX)"
-  elif [ "$MS" -lt 300 ]; then
-    ok "$(t M_DOC_START_FAST "$MS")"
-  elif [ "$MS" -lt 600 ]; then
-    warn "$(t M_DOC_START_SLOW "$MS")" "$(t M_DOC_START_SLOW_FIX)"
+# ---- 7. 启动配置语法（不执行）----
+if [ "$PROFILE" = "1" ]; then
+  sect "$(t M_DOC_S7)"
+  if ! command -v zsh >/dev/null 2>&1; then
+    warn "$(t M_DOC_PROFILE_NO_ZSH)"
+  elif zsh -n "$HOME/.zshrc" >/dev/null 2>&1; then
+    ok "$(t M_DOC_PROFILE_OK)"
   else
-    bad "$(t M_DOC_START_BAD "$MS")" "$(t M_DOC_START_BAD_FIX)"
-  fi
-  # --profile：用 zprof 把耗时前几名点名，别只说「慢」
-  if [ "${1:-}" = "--profile" ] || printf '%s\n' "$@" | grep -q -- '--profile'; then
-    sect "$(t M_DOC_S7B)"
-    PROF_DIR="$(mktemp -d)"
-    cat > "$PROF_DIR/.zshrc" <<PROFRC
-zmodload zsh/zprof
-source "$HOME/.zshrc"
-zprof
-PROFRC
-    ZDOTDIR="$PROF_DIR" zsh -i -c exit 2>/dev/null \
-      | grep -E '^\s*[0-9]+\)' | head -8 | sed 's/^/  /'
-    rm -rf "$PROF_DIR"
-    printf "  ${d}%s${o}\n" "$(t M_DOC_PROF_LEGEND)"
+    bad "$(t M_DOC_PROFILE_FAIL)"
   fi
 fi
 
@@ -688,8 +660,7 @@ fi
 sect "$(t M_DOC_S8)"
 # 官方脚本，执行前可先审阅：先下载到 /tmp 并显示路径，确认后再执行。
 [ -f "$HOME/.iterm2_shell_integration.zsh" ] && ok "$(t M_DOC_SI_OK)" \
-  || warn "$(t M_DOC_SI_WARN)" \
-          "curl -L -o /tmp/iterm2-shell-integration.sh https://iterm2.com/shell_integration/install_shell_integration_and_utilities.sh && echo 已保存到：/tmp/iterm2-shell-integration.sh（官方脚本，已下载未执行；审阅后自行运行 bash /tmp/iterm2-shell-integration.sh）"
+  || warn "$(t M_DOC_SI_WARN)" "HKW_ASSUME_YES=1 $SCRIPT_DIR/scripts/install.sh"
 
 # ---- 汇总 ----
 if [ "$QUIET" = "1" ]; then

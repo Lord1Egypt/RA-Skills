@@ -55,6 +55,9 @@ def main():
                  help="PDF 最低置信度门闸（v3.3.0 引入；v3.8.0 起缺省=中）：低于阈值即拒收"
                       "并给处置建议——乱码形态的抽取不再混进报告；"
                       "--pdf-min-confidence 低 恢复「只标注不拦」旧行为")
+    ap.add_argument("--sentences", action="store_true",
+                    help="逐句归因表：逐句特征分/主导类别/句摘（原文顺序；-j 同用时输出 sentence_attrib[]；"
+                         "句级分数=单句特征命中，与全文分口径不同，用于定位特征最密句）")
     ap.add_argument("--top", type=int, default=0, metavar="N",
                     help="只输出权重×命中数排序的前 N 类命中（0=全部，缺省）——大文件快速浏览")
     ap.add_argument("--csv", metavar="文件",
@@ -85,6 +88,13 @@ def main():
     ap.add_argument("--version", action="version", version="%(prog)s " + hxt_core.__version__)
     args = ap.parse_args()
 
+    if getattr(args, "sentences", False):
+        if args.batch:
+            print("错误: --sentences 与 --batch 互斥（逐句归因面向单稿）", file=sys.stderr)
+            sys.exit(2)
+        if getattr(args, "structure", False) or getattr(args, "section", None):
+            print("错误: --sentences 与 --structure/--section 互斥（逐句归因面向全文单稿）", file=sys.stderr)
+            sys.exit(2)
     if getattr(args, "resume", False) and not args.batch:
         print("[提示] --resume 仅在 --batch 下生效（本次按普通单文件/ stdin 处理）",
               file=sys.stderr)
@@ -521,6 +531,29 @@ def main():
         r["md_struct"] = md_struct
     r["hints"] = hxt_core.build_hints(text, r, profile=args.profile)
 
+    sent_rows = None
+    if getattr(args, "sentences", False):
+        _ext = os.path.splitext(args.file or "")[1].lower()
+        _sents = [s.strip() for s in hxt_core.split_sentences(text) if len(s.strip()) >= 2]
+        _cap = 400
+        sent_rows = []
+        for _i, _s in enumerate(_sents[:_cap], 1):
+            _sr = hxt_core.scan(_s, source_ext=_ext,
+                                lang=None if args.lang == "auto" else args.lang,
+                                profile=args.profile)
+            _cats = sorted(_sr.get("categories", {}).items(),
+                           key=lambda kv: -(kv[1]["weight"] * kv[1]["count"]))
+            sent_rows.append({
+                "i": _i, "score": _sr["score"], "level": _sr["level"],
+                "top": _cats[0][1]["label"] if _cats else "",
+                "hits": sum(c["count"] for _, c in _cats),
+                "text": _s[:60]})
+        if len(_sents) > _cap:
+            print("[提示] --sentences 句数上限 %d（实际 %d 句，仅归因前 %d 句；"
+                  "长文建议先按章节拆分）" % (_cap, len(_sents), _cap), file=sys.stderr)
+        if sent_rows:
+            r["sentence_attrib"] = sent_rows
+
     if args.suggestions:
         guide = {"zh": "references/style_guide_zh.md",
                  "en": "references/style_guide_en.md"}.get(r["lang"],
@@ -629,6 +662,15 @@ def main():
     else:
         print("未发现明显的模板腔/模型残留特征。")
     print()
+    if sent_rows is not None:
+        print("逐句归因（%d 句按原文顺序；句级分数=单句特征命中，密度类信号按句不触发——"
+              "定位特征最密句用，非全文分拆分）:" % len(sent_rows))
+        _mx = max(x["score"] for x in sent_rows) if sent_rows else 0
+        for _row in sent_rows:
+            _flag = "  ◀ 最密" if _row["score"] >= max(40, _mx - 10) and _mx >= 40 else ""
+            print("  %3d | %3d %-4s | %-16s | %s%s" % (_row["i"], _row["score"],
+                  _row["level"], (_row["top"] or "—")[:16], _row["text"], _flag))
+        print()
     st = r["stats"]
     extra = []
     if st.get("burstiness_cv") is not None:

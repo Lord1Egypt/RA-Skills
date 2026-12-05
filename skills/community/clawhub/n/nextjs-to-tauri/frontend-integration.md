@@ -2,13 +2,13 @@
 
 The examples use `src/app/desktop/` to keep desktop code together. Use the project's existing boundary when it serves the same purpose. If repository-sync tools overwrite shared folders, exclude desktop-specific files or place them outside the overwritten paths.
 
-Add only the pieces you need. JS deps:
+Install the JS plugins for the selected features. External links use the opener:
 
 ```bash
-yarn add @tauri-apps/plugin-opener@^2 @tauri-apps/plugin-updater@^2 @tauri-apps/plugin-process@^2
+yarn add @tauri-apps/plugin-opener@^2
 ```
 
-The plugins pull in `@tauri-apps/api` transitively, so you don't need it as a direct dep — **unless you add your own `#[tauri::command]`s**, whose `invoke` comes from there. Then add it, and reach for it with a dynamic `await import("@tauri-apps/api/core")` at the call site: a static import loads fine in a plain browser (it only throws when `invoke` runs) and quietly ships the whole package in the web bundle.
+The update example also uses `yarn add @tauri-apps/plugin-updater@^2 @tauri-apps/plugin-process@^2`. Match the selected JS plugins to their [Rust registrations, capabilities and release settings](tauri-files.md#optional-updater-keep-the-layers-consistent). If your own code imports `invoke`, declare `@tauri-apps/api` directly and dynamically import `@tauri-apps/api/core` at the desktop call site.
 
 All of this **no-ops outside a Tauri webview**, so it's safe to ship in the same bundle to the web. Rename the storage keys (`<app>_*`) per project.
 
@@ -317,20 +317,14 @@ const onPick = (locale: string) => {
 
 ## Mount point — one client component inside your providers
 
-Render inside `NextIntlClientProvider` (for `useLocale`/router) and your UI lib's context provider (antd `<App>` for `message`/`Modal`). A server-component layout can render this client child directly. This also installs the **global external-link interceptor** (gotcha #10): one capture-phase delegate sends every external link to the system browser — no per-link wrapping.
+A server-component layout can render this client child directly. The example installs the external-link handler (gotcha #10). If an existing link component already handles these links, keep a single handler.
 
 ```tsx
 "use client";
 import { useEffect } from "react";
-import { useAutoUpdate } from "./useAutoUpdate";
-import { useLanguagePreference } from "./useLanguagePreference";
 import { isTauriRuntime, openExternalLink } from "./externalLink";
-import { routing } from "@/i18n/routing"; // next-intl only — no next-intl? delete this import…
 
 export default function TauriIntegration() {
-  useAutoUpdate();
-  useLanguagePreference([...routing.locales]); // …and this line; the app opens in DEFAULT_LOCALE (or the locale the user picked) — language persistence is a next-intl feature
-
   useEffect(() => {
     if (!isTauriRuntime()) return;
     const onClick = (e: MouseEvent) => {
@@ -352,3 +346,5 @@ export default function TauriIntegration() {
   return null;
 }
 ```
+
+For automatic updates, import `useAutoUpdate` from `./useAutoUpdate` and call it at the top of the component under your dialog provider (antd `<App>` in the example). For remembered locale routes, import `useLanguagePreference` and the project's routing config and call `useLanguagePreference([...routing.locales])` under its router. Include each selected hook unconditionally in that component.

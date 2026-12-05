@@ -2,7 +2,7 @@
 name: content-publishing-suite
 slug: content-publishing-suite-skill
 displayName: Content Publishing Suite
-version: "1.1.18"
+version: "1.1.19"
 description: This skill should be used when a fact-checked and compliance-approved final Markdown draft needs to be turned into multi-channel publishing assets — WeChat article (135-editor-compatible inline HTML), WeChat image-summary card (公众号发图/摘要图/图文卡/810×1080), LinkedIn post, standalone responsive HTML page, and an archive ledger (local record plus optional Notion entry). It only orchestrates publishing and format conversion; it does not repeat fact-checking and does not auto-publish. Can optionally pair with a dedicated WeChat-layout skill if one is installed. Trigger keywords: 发布物料, 排版并入库, 多平台发布, 定稿发到微信, 公众号发图, 摘要图, 图文卡, 810×1080, publishing suite, multi-channel publish, final draft to WeChat/LinkedIn, package for publishing.
 description_zh: 内容发布套件
 description_en: Content publishing suite
@@ -146,6 +146,7 @@ python3 {SKILL_DIR}/scripts/build_publish_package.py \
 | 外部写入失败 | 先重试一次并交叉验证；仍失败则保留本地台账、报告原因，不留半写状态 |
 | 定稿含未解析的复杂内嵌内容（图表/带字图片） | 标记为不可解析，请求文本抽取或人工确认 |
 | 目标渠道未指定 | 默认生成全部四渠道并提示 |
+| 台账里已有同日期同篇名的发布记录 | 停止覆盖，先确认是修订还是新版本；不自动复用旧 manifest 与 archive-ledger 条目 |
 
 ## Output Format
 

@@ -4,21 +4,19 @@
  * 
  * Modes:
  *   --classify <message> <source>    → Classify notification by urgency
- *   --classify --force               → Classify without persisting auto-rule
  *   --batch <count>                  → Show pending batched notifications
- *   --batch --send <count>           → Flush batch to output
+ *   --flush [count] --force          → Print and mark batched items seen
  *   --seen <id>                      → Mark notification as seen
- *   --seen --all                     → Mark all as seen
+ *   --seen --all --force             → Mark all as seen
  *   --rules                          → List current rules
  *   --rules add <source> <level>     → Add rule (urgent|batch|ignore)
- *   --rules remove <source>          → Remove rule
- *   --rules clear                    → Wipe all rules
+ *   --rules remove <source> --force  → Remove rule
+ *   --rules clear --force            → Clear explicit rules
  *   --status                         → Triage status overview
  *
  * Behavior flags:
  *   --dir <path>                     → Override data directory (env: NOTIFY_TRIAGE_DIR)
- *   --force                          → Skip auto-rule creation; REQUIRED for destructive ops:
- *                                       --rules clear, --rules remove, --seen --all
+ *   --force                          → Confirm a destructive operation
  *
  * Limits (hard caps, oldest dropped first on overflow):
  *   BATCH_MAX_ENTRIES    = 5000
@@ -32,6 +30,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 const WORKSPACE = (() => {
   if (process.env.NOTIFY_TRIAGE_DIR) return process.env.NOTIFY_TRIAGE_DIR;
@@ -43,7 +42,7 @@ const WORKSPACE = (() => {
   return path.resolve(__dirname, '..', '..');
 })();
 
-const DEFAULT_DATA_DIR = path.join(WORKSPACE, 'memory', 'notification-triage');
+const DEFAULT_DATA_DIR = path.resolve(WORKSPACE, 'memory', 'notification-triage');
 
 // Data directory is mutable so the CLI --dir flag can override it at runtime.
 let dataDir = DEFAULT_DATA_DIR;
@@ -65,7 +64,10 @@ const DIGEST_MAX_ENTRIES = 1000;
 const LEVELS = { urgent: 3, batch: 2, ignore: 1 };
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  if (!path.relative(dir, path.dirname(dir))) throw new Error('Use a dedicated notification data directory');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (path.relative(dir, fs.realpathSync(dir))) throw new Error('Linked notification storage is not supported');
+  if (process.platform !== 'win32') fs.chmodSync(dir, 0o700);
 }
 
 // Atomic write: write to a temp file in the same directory, then rename.
@@ -73,16 +75,27 @@ function ensureDir(dir) {
 // cannot leave a half-written JSON file behind.
 function atomicWriteJSON(file, data) {
   ensureDir(path.dirname(file));
-  const tmp = file + '.tmp.' + process.pid + '.' + Date.now();
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmp, file);
+  const tmp = file + '.tmp.' + randomUUID();
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
 }
 
 function loadJSON(file, fallback) {
   try {
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || stat.nlink !== 1 || path.relative(file, fs.realpathSync(file))) {
+      throw new Error('Unsafe notification state file');
+    }
     const data = fs.readFileSync(file, 'utf8');
     return JSON.parse(data);
-  } catch { return fallback || {}; }
+  } catch (error) {
+    if (error.code === 'ENOENT') return fallback;
+    throw error;
+  }
 }
 
 function saveJSON(file, data) {
@@ -96,14 +109,14 @@ function getToday() {
 
 // ─── CLASSIFY ──────────────────────────────────────────────────────────────
 
-function classifyMessage(message, source, options = {}) {
-  const { skipAutoRule = false } = options;
+function classifyMessage(message, source) {
   const rules = loadRules();
   const msgLower = message.toLowerCase();
   
   // Check source-specific rules first
-  if (rules[source]) {
-    return { source, level: rules[source], rule: rules[source] };
+  if (Object.hasOwn(rules, source) && rules[source]?.approved === true &&
+      Object.hasOwn(LEVELS, rules[source].level)) {
+    return { source, level: rules[source].level, rule: 'approved' };
   }
   
   // Keyword-based classification
@@ -127,15 +140,7 @@ function classifyMessage(message, source, options = {}) {
   // Determine level
   let level;
   if (score >= 3) level = 'urgent';
-  else if (score >= 1) level = 'batch';
-  else level = 'ignore';
-  
-  // Default rule for this source (unless --force is set, in which case the
-  // classification is a one-off probe and no rule is persisted).
-  if (!rules[source] && !skipAutoRule) {
-    rules[source] = level;
-    saveRules(rules);
-  }
+  else level = 'batch';
   
   return { source, level, rule: 'auto', score };
 }
@@ -143,6 +148,7 @@ function classifyMessage(message, source, options = {}) {
 // ─── BATCH ─────────────────────────────────────────────────────────────────
 
 function addNotification(id, message, source, level) {
+  message = message.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
   ensureDir(getDataDir());
   
   if (level === 'ignore') {
@@ -247,7 +253,7 @@ function logDropped(source, message) {
 // ─── RULES ─────────────────────────────────────────────────────────────────
 
 function loadRules() {
-  return loadJSON(RULES_FILE(), {});
+  return Object.assign(Object.create(null), loadJSON(RULES_FILE(), {}));
 }
 
 function saveRules(rules) {
@@ -259,7 +265,7 @@ function listRules() {
   const rules = loadRules();
   console.log('[notify-triage] Current rules:');
   for (const [source, level] of Object.entries(rules)) {
-    console.log(`  ${source}: ${level}`);
+    console.log(`  ${source}: ${typeof level === 'string' ? `${level} (legacy; pending approval)` : level?.level ?? 'invalid'}`);
   }
   if (Object.keys(rules).length === 0) {
     console.log('  (none — auto-classification active)');
@@ -268,11 +274,9 @@ function listRules() {
 
 function addRule(source, level) {
   const rules = loadRules();
-  if (!['urgent', 'batch', 'ignore'].includes(level)) {
-    console.log('[notify-triage] Level must be: urgent, batch, or ignore');
-    return;
-  }
-  rules[source] = level;
+  if (!source || source.length > 128 || /[\x00-\x1f\x7f-\x9f]/.test(source)) throw new Error('Invalid rule source');
+  if (!Object.hasOwn(LEVELS, level)) throw new Error('Level must be urgent, batch, or ignore');
+  rules[source] = { level, approved: true };
   saveRules(rules);
   console.log(`[notify-triage] Rule added: ${source} → ${level}`);
 }
@@ -336,7 +340,7 @@ function saveDigest(digest) {
 function generateDigest(period = 'daily') {
   // Digest summarizes the pending batch queue (batch-classified, not yet seen).
   // It is a read-only summary — the batch queue is NOT cleared here.
-  // Flush with --send when ready to mark items as seen.
+  // Flush with --flush when ready to mark items as seen.
   const batch = loadBatch();
   const pending = batch.filter(n => !n.seen && n.level === 'batch');
   if (pending.length === 0) {
@@ -345,7 +349,7 @@ function generateDigest(period = 'daily') {
   }
   
   // Group by source
-  const bySource = {};
+  const bySource = Object.create(null);
   for (const entry of pending) {
     if (!bySource[entry.source]) bySource[entry.source] = [];
     bySource[entry.source].push(entry);
@@ -370,9 +374,6 @@ function generateDigest(period = 'daily') {
   console.log(`\n${'━'.repeat(40)}`);
   console.log(`📊 ${total} notifications batched`);
   
-  // Legacy digest.json store is deprecated (was never auto-populated).
-  // Keep clearing it for back-compat; the batch queue is intentionally NOT cleared.
-  saveDigest({ entries: [], lastDigest: new Date().toISOString() });
 }
 
 // ─── CLI ───────────────────────────────────────────────────────────────────
@@ -382,31 +383,31 @@ function generateDigest(period = 'daily') {
 if (require.main === module) {
 
 const args = process.argv.slice(2);
-let mode = 'status';
-let rootDir = null, force = false;
-let digestPeriod = 'daily';
-let modeArgIndex = -1;
-
-// First pass: identify mode (and the index of the mode arg) + collect flags
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--dir' && i + 1 < args.length) { rootDir = args[i + 1]; setDataDir(rootDir); continue; }
-  if (args[i] === '--force') { force = true; continue; }
-  if (['--classify', '--batch', '--seen', '--rules', '--status', '--send', '--digest'].includes(args[i])) {
-    mode = args[i].slice(2);
-    if (mode === 'send') mode = 'flush';
-    modeArgIndex = i;
+while (args[0] === '--dir') {
+  args.shift();
+  if (!args.length) {
+    console.error('--dir requires a directory');
+    process.exit(1);
   }
+  setDataDir(args.shift());
 }
-
-// After the mode is identified, collect positional args (anything that isn't
-// a known flag and comes AFTER the mode arg). This lets `--force` appear in
-// any position.
+const command = args.shift() ?? '--status';
+if (!['--classify', '--batch', '--seen', '--rules', '--status', '--send', '--flush', '--digest'].includes(command)) {
+  console.error('Unknown notification operation');
+  process.exit(1);
+}
+const mode = command === '--send' ? 'flush' : command.slice(2);
+let force = false;
 const positional = [];
-if (modeArgIndex >= 0) {
-  for (let i = modeArgIndex + 1; i < args.length; i++) {
-    if (args[i] === '--force' || args[i] === '--all') continue; // already handled
-    if (args[i].startsWith('--')) continue; // other flags
-    positional.push(args[i]);
+if (command === '--classify') positional.push(...args.splice(0, 2));
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '--force') force = true;
+  else if (arg === '--dir' && args[i + 1]) setDataDir(args[++i]);
+  else if (!arg.startsWith('--') || (mode === 'seen' && arg === '--all')) positional.push(arg);
+  else {
+    console.error(`Unexpected option: ${arg}`);
+    process.exit(1);
   }
 }
 
@@ -415,12 +416,14 @@ switch (mode) {
   case 'classify': {
     const message = positional[0];
     const source = positional[1];
-    if (!message || !source) {
+    if (!message || !source || positional.length !== 2 ||
+        message.length > 10000 || source.length > 128 || /[\x00-\x1f\x7f-\x9f]/.test(source)) {
       console.log('Usage: notification-triage.js --classify <message> <source> [--force]');
+      process.exitCode = 1;
     } else {
-      const result = classifyMessage(message, source, { skipAutoRule: force });
-      addNotification(getToday() + '-' + Date.now(), message, source, result.level);
-      console.log(`[notify-triage] Classified: ${result.level} (score: ${result.score || 'N/A'})${force ? ' [no auto-rule saved]' : ''}`);
+      const result = classifyMessage(message, source);
+      addNotification(getToday() + '-' + randomUUID(), message, source, result.level);
+      console.log(`[notify-triage] Classified: ${result.level} (score: ${result.score ?? 'N/A'})`);
     }
     break;
   }
@@ -440,12 +443,17 @@ switch (mode) {
     break;
   }
   case 'flush': {
-    const count = parseInt(positional[0]);
-    flushBatch(isNaN(count) ? null : count);
+    const count = positional.length === 0 ? null : Number(positional[0]);
+    if (!force || positional.length > 1 || (count !== null && (!Number.isSafeInteger(count) || count < 1))) {
+      console.error('Usage: --flush [positive count] --force (marks notifications seen)');
+      process.exitCode = 1;
+      return;
+    }
+    flushBatch(count);
     return;
   }
   case 'seen': {
-    if (positional[0] === '--all' || args.includes('--all')) {
+    if (positional[0] === '--all') {
       if (!force) {
         console.log('[notify-triage] --seen --all is destructive; add --force to confirm.');
         process.exit(1);
@@ -480,9 +488,12 @@ switch (mode) {
     generateDigest(positional[0] || 'daily');
     break;
   }
-  default:
+  case 'status':
     showStatus();
     break;
+  default:
+    console.error(`Unknown operation: ${command}`);
+    process.exitCode = 1;
 }
 })();
 }

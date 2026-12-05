@@ -256,7 +256,12 @@ CHART_NOTES = {
     "violin": "violin: 小提琴图；JSON datasets/series={组名: 数值数组}+labels 组名列表，或 CSV 每列一分布。",
     "composite": "composite: 多面板组合图；JSON panels 数组（每面板 type+data，可选 layout/span/pos/hero_panel 主面板索引/panel_labels），参考文档 §组合图。",
     "diagram": "diagram: 架构/流程图（CONSORT 式）；JSON blocks [{id,label,x,y,w,h,color,sublabel}]+arrows、background=light。",
-    "flow": "flow: 语义流程图（v8.0 第 42 号图型；v8.0.6 形状/边型/泳道/mermaid 导入）——只给语义不给坐标：nodes=[{id,label,sublabel,color,shape}]+edges=[{from,to,label,dashed,thick,bidirectional,open,color}]、layout=chain|layered|snake(+columns)|swimlane(+lanes 多角色，v8.0.9 转正；TB 纵列+LR 横行带 v8.1.0)、direction=TB|LR、font_size 数据级字号、groups/annotations 可选；--from-mermaid 直接吃 mermaid 源；14 种语义形状（diamond 决策/cylinder 数据库/io 输入输出/hexagon 准备/terminal 起止/predefined 子流程/document/stored-data 等）；角色化配色（明度阶梯+终点唯一强调）；引擎自动布局+磁吸逐段箭头+回边 lane 绕行+标签避让+文本自适应+画布裁剪；legend=true|false 边样式图例（缺省混合样式自动，v8.1.0）；--gate strict=三层 bbox 断言+面积占比闸（违规 exit 2）。",
+    "flow": "flow: 语义流程图（v8.0 第 41 号图型；v8.0.6 形状/边型/泳道/mermaid 导入；v8.1.9 --to-mermaid 双向导出）——只给语义不给坐标：nodes=[{id,label,sublabel,color,shape}]+edges=[{from,to,label,dashed,thick,bidirectional,open,color}]、layout=chain|layered|snake(+columns)|swimlane(+lanes 多角色，v8.0.9 转正；TB 纵列+LR 横行带 v8.1.0)、direction=TB|LR、font_size 数据级字号、groups/annotations 可选；--from-mermaid 导入 / --to-mermaid 导出标准 mermaid 源；14 种语义形状（diamond 决策/cylinder 数据库/io 输入输出/hexagon 准备/terminal 起止/predefined 子流程/document/stored-data 等）；角色化配色（明度阶梯+终点唯一强调）；引擎自动布局+磁吸逐段箭头+回边 lane 绕行+标签避让+文本自适应+画布裁剪；legend=true|false 边样式图例（缺省混合样式自动，v8.1.0）；--flow-hops on 交叉处画跳线弧号（默认 off，v8.1.5）；--gate strict=三层 bbox 断言+面积占比闸（违规 exit 2）。",
+    "lollipop": "lollipop: 棒棒糖图（v8.2.0 第 42 号图型）——基线细杆+端点圆的排序数值展示（阅读密度优于等价条形图）；"
+                "JSON 需 values 数组，可选 labels（等长）、sizes（等长正值→气泡大小映射，富集 GeneCount/特征重要性）、"
+                "group（等长字符串→着色+图例）、base（基线，默认 0，正负发散对比）、horizontal（默认 true 横向）、"
+                "sort（value|input|abs，默认 value 降序）、show_values（默认 true 端点直标）、x_label/y_label；"
+                "场景：GO/KEGG 富集分析、特征重要性排名、差异表达发散展示。",
     "prisma": "prisma: PRISMA 2020 系统综述流程图；JSON 需 records_identified/studies_included，"
               "数字自洽性自动校验（对不上报 ERROR 拒绝出图）；lang=zh 输出中文标准版；"
               "参考文档 §PRISMA 流程图。",
@@ -267,7 +272,7 @@ CHART_NOTES = {
     "pca": "pca: PCA 得分图；JSON matrix（行=样本 列=特征），可选 groups（分组椭圆±2SD）与 "
            "feature_names（载荷箭头 top5）；默认标准化（相关矩阵），列上限 200。",
     "paired": "paired: 配对前后图；JSON before/after 或 series 恰好两项（等长）；"
-              "--stats auto 加配对检验（配对 t / Wilcoxon 符号秩）括号星号。",
+              "每受试者一条配对线，差值的配对检验（配对 t / Wilcoxon）请在统计部分报告。",
     "venn": "venn: 韦恩图（2~4 集合；4 集合为椭圆布局 v2.8）；JSON sets 为元素列表（自动求交并）或全部区域计数；"
             "默认等圆示意、区域数字精确；--area 按计数比例绘制（Euler，2 集合解析解/"
             "3 集合最优拟合）。",
@@ -280,7 +285,7 @@ CHART_NOTES = {
     "raincloud": "raincloud: 雨云图（v4.9，第 27 号图型；分布三合一：KDE 半小提琴云+箱线五数概括+"
                  "抖动原始点雨）；schema 同 violin；--stats 通用；jitter(0~0.3)/cloud_scale(0~2.0，0=藏云)；零方差/单点组云退化并告知。",
     "slope": "slope: 斜率图（两时点/两组对比）；JSON items={名称:[前值,后值]}+left_label/right_label；--show-gap 标差值。",
-    "volcano": "volcano: 火山图；JSON log2fc+pvalue 两数组必填（names/fc_cut/p_cut/top 可选）；阈值线与 top 基因标注自动；轴标默认组学口径（log2 fold change / -log10 p-value），其他数据域可用 --xlabel/--ylabel 覆盖。",
+    "volcano": "volcano: 火山图；JSON log2fc+pvalue 两数组必填（names/fc_cut/p_cut/top/highlight_genes 可选）；highlight_genes 指定必标靶基因（加粗+描边突出，与 Top-N 合并并自动二维碰撞避让，v8.2.1）；阈值线与基因标注自动；轴标默认组学口径（log2 fold change / -log10 p-value），其他数据域可用 --xlabel/--ylabel 覆盖。",
     "rmst": "rmst: RMST 限制平均生存时间；JSON groups={臂名: [[时间,事件 0/1]...]} 恰好两臂（契约同 km）+time_unit 时间单位；--rmst-tau 指定 τ（缺省=最小最大随访之半，与 stderr 披露一致）；自动输出每臂 RMST(95%CI)+ΔRMST。",
     "labbe": "labbe: L'Abbé 图（Meta 四件套）；JSON studies=[{name,events_t,n_t,events_c,n_c}...]（2x2 四格，非 trials）；est_measure=RR/OR；气泡面积∝研究权重；合并线=DL 随机效应。",
     "dumbbell": "dumbbell: 哑铃图（v5.1，第 30 号图型；每行两点 from→to+连接线，横向形态，"
@@ -329,8 +334,8 @@ DEMO_DATA = {
     "line": {"labels": ["0周", "4周", "8周", "12周", "16周"], "series": {"TNF抑制剂": [5.8, 4.2, 3.5, 3.0, 2.6], "联合治疗": [5.9, 3.8, 2.8, 2.2, 1.8]}},
     "scatter": {"x": [2, 4, 8, 12, 16, 20, 24, 28], "y": [45, 38, 28, 22, 18, 15, 12, 10], "groups": ["应答者"] * 4 + ["非应答者"] * 4},
     "forest": {"labels": ["Smith 2023", "Tanaka 2023", "Brown 2022", "王明 2024"], "estimates": [0.72, 0.80, 0.75, 0.65], "ci_low": [0.55, 0.62, 0.56, 0.48], "ci_high": [0.94, 1.03, 1.00, 0.84], "overall": {"estimate": 0.73, "ci_low": 0.6, "ci_high": 0.88}},
-    "km": {"groups": {"治疗组": [[0, 1], [6, 0.8], [12, 0.7], [18, 0.6], [24, 0.55]], "对照组": [[0, 1], [6, 0.9], [12, 0.75], [18, 0.6], [24, 0.45]]}, "log_rank": {"p": 0.03}},
-    "roc": {"curves": [{"fpr": [0.0, 0.1, 0.2, 0.4, 0.6, 1.0], "tpr": [0.0, 0.6, 0.8, 0.9, 0.95, 1.0], "label": "模型A", "auc": 0.92}, {"fpr": [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], "tpr": [0.0, 0.4, 0.6, 0.75, 0.85, 1.0], "label": "模型B", "auc": 0.85}]},
+    "km": {"groups": {"治疗组": [[0, 1], [6, 0.8], [12, 0.7], [18, 0.6], [24, 0.55]], "对照组": [[0, 1], [6, 0.9], [12, 0.75], [18, 0.6], [24, 0.45]]}, "log_rank": {"p": 0.03}, "x_label": "随访时间（月）", "y_label": "生存概率"},
+    "roc": {"curves": [{"fpr": [0.0, 0.1, 0.2, 0.4, 0.6, 1.0], "tpr": [0.0, 0.6, 0.8, 0.9, 0.95, 1.0], "label": "模型A", "auc": 0.92}, {"fpr": [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], "tpr": [0.0, 0.4, 0.6, 0.75, 0.85, 1.0], "label": "模型B", "auc": 0.85}], "x_label": "假阳性率", "y_label": "真阳性率"},
     "violin": {"datasets": {"组A": [1.2, 2.3, 2.1, 3.0, 2.8, 3.5], "组B": [2.0, 2.4, 3.1, 3.8, 4.2, 4.0], "组C": [3.0, 3.2, 3.8, 4.5, 4.8, 5.2]}},
     "box": {"datasets": {"组A": [1.2, 2.3, 2.1, 3.0, 2.8, 3.5], "组B": [2.0, 2.4, 3.1, 3.8, 4.2, 4.0]}},
     "slope": {"left_label": "基线", "right_label": "12 周", "items": {"药物A": [72, 85], "药物B": [65, 61], "对照": [70, 71]}},
@@ -345,14 +350,14 @@ DEMO_DATA = {
     "dca": {"thresholds": [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85],
             "models": [{"name": "模型A+年龄", "net_benefit": [0.152, 0.133, 0.124, 0.112, 0.095, 0.073, 0.048, 0.022, -0.001]},
                        {"name": "模型B", "net_benefit": [0.148, 0.126, 0.110, 0.093, 0.072, 0.050, 0.027, 0.006, -0.011]}],
-            "prevalence": 0.18},
+            "prevalence": 0.18, "x_label": "阈值概率"},
     "nomogram": {"variables": [
         {"name": "年龄（岁）", "ticks": [40, 50, 60, 70, 80]}, {"name": "肿瘤大小（cm）", "ticks": [1, 2, 3, 5, 8], "points_at": [0, 25, 45, 70, 100]},
         {"name": "分化程度", "ticks": ["高", "中", "低"], "points_at": [0, 35, 100]}, {"name": "淋巴结转移", "ticks": ["无", "有"], "points_at": [0, 60]}],
         "outcome_scales": [
         {"label": "3 年无病生存", "ticks": [0.9, 0.7, 0.5, 0.3], "points_at": [55, 120, 190, 260]},
         {"label": "5 年无病生存", "ticks": [0.9, 0.7, 0.5, 0.3], "points_at": [45, 100, 160, 230]}],
-        "total_points_max": 320},
+        "total_points_max": 320, "x_label": "Points 点数"},
     "rcs": {"points": [{"value": 40, "est": 1.02, "ci_lo": 0.72, "ci_hi": 1.45}, {"value": 45, "est": 0.94, "ci_lo": 0.74, "ci_hi": 1.19}, {"value": 50, "est": 0.88, "ci_lo": 0.76, "ci_hi": 1.02}, {"value": 55, "est": 1.05, "ci_lo": 0.93, "ci_hi": 1.19}, {"value": 60, "est": 1.38, "ci_lo": 1.15, "ci_hi": 1.66}, {"value": 65, "est": 1.79, "ci_lo": 1.36, "ci_hi": 2.36}],
             "ref": 50, "x_label": "年龄（岁）", "y_label": "HR（对数轴）"},
     "subgroup": {"subgroups": [
@@ -362,7 +367,7 @@ DEMO_DATA = {
             {"name": "男", "n": 126, "est": 0.69, "ci_low": 0.52, "ci_high": 0.91, "p": 0.008}, {"name": "女", "n": 92, "est": 0.84, "ci_low": 0.60, "ci_high": 1.18, "p": 0.32}]},
         {"name": "PD-L1 表达", "p_interaction": 0.03, "levels": [
             {"name": "TPS≥50%", "n": 84, "est": 0.55, "ci_low": 0.39, "ci_high": 0.78, "p": 0.001}, {"name": "TPS<50%", "n": 134, "est": 0.86, "ci_low": 0.67, "ci_high": 1.10, "p": 0.23}]}],
-        "overall": {"n": 218, "est": 0.75, "ci_low": 0.61, "ci_high": 0.92, "p": 0.007}, "est_label": "HR", "x_label": "PFS HR（免疫治疗 vs 化疗）"},
+        "overall": {"n": 218, "est": 0.75, "ci_low": 0.61, "ci_high": 0.92, "p": 0.007}, "est_label": "HR", "x_label": "PFS HR（免疫治疗 vs 化疗）"},  # subgroup 已带 x_label
     "ridgeline": {"labels": ["基线", "4周", "8周", "12周"], "overlap": 0.55,
                   "datasets": {"基线": [42, 48, 52, 55, 58, 60, 63, 65, 68, 72, 78, 85, 42, 50, 56, 61, 66, 70, 74, 80], "4周": [28, 33, 38, 41, 45, 48, 52, 55, 58, 62, 68, 30, 36, 43, 49, 54, 60, 65], "8周": [18, 22, 26, 30, 33, 37, 41, 45, 49, 54, 20, 25, 31, 39, 47, 52], "12周": [12, 15, 19, 23, 27, 31, 36, 41, 46, 14, 18, 24, 33, 43]}},
     "waterfall": {"change": [-72.4, -65.1, -58.9, -52.0, -41.8, -32.1, -24.5, -15.2, -8.9, -3.4, 0.8, 12.6, 25.3, 41.7, 52.0],
@@ -375,6 +380,7 @@ DEMO_DATA = {
     "dual_axis": {"labels": ["0周", "4周", "8周", "12周"], "left": {"DAS28": [5.8, 4.2, 3.5, 3.0]}, "right": {"CRP(mg/L)": [42, 30, 22, 16]}},
     "flow": {"layout": "chain", "nodes": [{"id": "A", "label": "纳入", "sublabel": "n=240", "color": "#2E5E8F"}, {"id": "B", "label": "随机分组", "sublabel": "1:1", "color": "#FFB627"}, {"id": "C", "label": "干预", "sublabel": "12 周", "color": "#6BA776"}, {"id": "D", "label": "随访", "sublabel": "48 周", "color": "#5BA0A0"}], "edges": [{"from": "A", "to": "B"}, {"from": "B", "to": "C", "label": "ITT"}, {"from": "C", "to": "D"}, {"from": "D", "to": "B", "label": "脱落再入组", "dashed": True}]},
     "prisma": {"records_identified": 128, "duplicates_removed": 23, "records_excluded": 61, "reports_not_retrieved": 3, "exclusion_reasons": {"人群不符": 5, "干预不符": 7, "数据不可用": 4}, "studies_included": 25},
+    "lollipop": {"values": [64, 51, 43, 38, 31, 27, 22, 18], "labels": ["IL-6 信号通路", "TNF 信号通路", "JAK-STAT", "TLR 受体", "补体级联", "抗原呈递", "NK 细胞毒性", "中性粒细胞脱颗粒"], "sizes": [86, 64, 52, 47, 38, 33, 28, 21], "group": ["免疫核心"]*4 + ["辅助通路"]*4, "base": 0, "horizontal": True, "sort": "value", "show_values": True, "x_label": "−log10(P) 富集显著性"},
 }
 
 
@@ -393,6 +399,12 @@ def add_sig_bracket_arg(parser):
     """
     parser.add_argument("--sig-bracket", action="store_true",
                         help="组间显著性括号（bar/grouped_bar/box/violin）：数据携带 comparisons=[{a,b,p}] 时自动画分层 bracket+星号")
+
+
+def add_to_mermaid_arg(parser):
+    """v8.1.9：--to-mermaid 双向导出注册（封装在 af_shared 守 gen_figure 行预算）。"""
+    parser.add_argument("--to-mermaid", default=None, metavar="FILE.mmd|-",
+                        help="将 -t flow 语义 JSON 导出为标准 Mermaid flowchart 语法（'-' 输出到 stdout，可省略 -o；v8.1.9）")
 
 _FLAG_DOMAINS = {
     "--stats": (("box", "violin", "raincloud", "forest", "subgroup"),
@@ -418,6 +430,9 @@ _FLAG_DOMAINS = {
     "--downsample": (("cluster_heatmap",), None),
     "--rmst-tau": (("rmst",), None),
     "--gate": (("diagram", "flow"), "basic|strict：strict=三层 bbox 断言（节点×边标签×箭头），违规 exit 2"),
+    "--flow-hops": (("diagram", "flow"), "on|off：交叉处画跳线弧号（默认 off；v8.1.5）"),
+    "--from-mermaid": (("flow",), "mermaid flowchart 源文件直通导入（可省 -d；v8.0.6）"),
+    "--to-mermaid": (("flow",), "flow 语义 JSON 导出标准 mermaid flowchart 语法（可省 -o；v8.1.9）"),
     "--cox-time": (("forest", "subgroup"), None),
     "--cox-event": (("forest", "subgroup"), None),
     "--cox-cols": (("forest", "subgroup"), None),

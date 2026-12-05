@@ -44,22 +44,28 @@ class TestDeepCheck(unittest.TestCase):
         self.assertIn("GREEN", p.stdout)
 
     def test_deep_catches_tampering(self):
-        """截断/篡改场景：临时改一个清单在册文件 → --deep 给出精确文件名与哈希对。"""
-        target = PKG / "references" / "term_variants.json"
-        orig = target.read_bytes()
-        try:
-            target.write_bytes(orig[:-20])  # 模拟尾部截断
-            p = subprocess.run([sys.executable, str(SCRIPTS / "pp_doctor.py"), "--deep"],
+        """截断/篡改场景：篡改清单在册文件 → --deep 给出精确文件名与哈希对。
+
+        v8.0.0 并发安全根修：旧实现临时截断**真树**文件再还原——smoke 全量运行时
+        主进程探针并发读取同文件，截断窗口期=状态污染（曾两轮实损真树
+        term_variants.json 各 20B 且被清单把中间态合法化——纪律红线 5"临时改全局
+        状态必须副本隔离"的机制化兑现）。现 copytree 完整副本 + --root 指向副本：
+        篡改副本内文件→断言精确指名→临时目录自毁，真树零接触。
+        """
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="ppp_deep_tamper_") as td:
+            copy = Path(td) / "pkg"
+            shutil.copytree(PKG, copy, ignore=shutil.ignore_patterns(
+                ".git", "__pycache__", ".pytest_cache", ".venv"))
+            target = copy / "references" / "term_variants.json"
+            target.write_bytes(target.read_bytes()[:-20])  # 副本内截断
+            p = subprocess.run([sys.executable, str(SCRIPTS / "pp_doctor.py"),
+                                "--deep", "--root", str(copy)],
                                capture_output=True, text=True, timeout=300)
             self.assertIn("哈希不符", p.stdout)
             self.assertIn("term_variants.json", p.stdout)
             self.assertIn("期望", p.stdout)
-        finally:
-            target.write_bytes(orig)
-        # 恢复后必须回绿（防测试自身污染）
-        r2 = subprocess.run([sys.executable, str(SCRIPTS / "pp_doctor.py"), "--deep"],
-                            capture_output=True, text=True, timeout=300)
-        self.assertIn("全部一致", r2.stdout)
 
 
 if __name__ == "__main__":

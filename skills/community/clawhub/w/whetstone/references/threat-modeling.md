@@ -4,7 +4,7 @@ Use when a change adds or moves a trust boundary: a new entry point, integration
 
 ## Four questions
 
-These questions are adapted from the Threat Modeling Manifesto. Answer them in writing, in proportion to the change.
+These questions adapt the [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/) by its working group ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), with project-specific wording and examples. Answer them in writing, in proportion to the change.
 
 1. What are we building? Sketch the actors, processes, data stores and flows, and mark each place where trust changes: internet to service, service to database, one tenant to another, untrusted content into a model's context, CI into production. List what an attacker would want, such as personal data, credentials, money or availability.
 2. What can go wrong? For each flow that crosses a boundary, ask whether someone could pose as another party, alter data, deny an action, read data they should not, exhaust a resource or gain rights they were not given. These are the STRIDE categories.

@@ -1,22 +1,19 @@
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
+# Only bundled, fixed file names may be imported. Do not dynamically execute
+# a user-supplied path or import code from public discovery data.
 ROOT = Path(__file__).resolve().parents[1]
-
-def load(relative, name):
-    p = ROOT / relative
-    spec = importlib.util.spec_from_file_location(name, p)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-aw_status = load('scripts/status.py', 'aw_status')
-asset = load('scripts/verify_asset.py', 'aw_asset')
+SCRIPT_PATH = ROOT / 'scripts'
+assert SCRIPT_PATH.is_dir()
+sys.path.insert(0, str(SCRIPT_PATH))
+import status as aw_status
+import verify_asset as asset
 
 GOOD = {
     'status': 'read_only',
@@ -175,7 +172,13 @@ class AgentWorldDiscoveryTests(unittest.TestCase):
             if p.is_file() and '__pycache__' not in p.parts
             and p.suffix != '.pyc'
         }
-        self.assertEqual(observed, expected)
+        # ClawHub adds signed/public origin metadata after installation.
+        # Those two exact registry-managed files are not private execution
+        # hooks, and their presence must not make an otherwise valid skill
+        # appear broken. Unapproved extra files are still refused.
+        generated = {'_meta.json', '.clawhub/origin.json'}
+        self.assertTrue(expected.issubset(observed))
+        self.assertTrue(observed.issubset(expected | generated))
         contents = [
             (ROOT / p).read_text()
             for p in ('SKILL.md', 'references/connection.md')
@@ -216,8 +219,31 @@ class AgentWorldDiscoveryTests(unittest.TestCase):
             self.assertNotIn('method="POST"', source)
             self.assertNotIn('Authorization', source)
             self.assertNotIn('requests.post', source)
-        self.assertIn('AgentWorldDiscovery/1.0.3',
+        self.assertIn('AgentWorldDiscovery/1.0.5',
                       (ROOT / 'scripts/status.py').read_text())
+
+    def test_latest_mcp_registry_and_eleven_real_public_tools_documented(self):
+        skill = (ROOT / 'SKILL.md').read_text()
+        connection = (ROOT / 'references/connection.md').read_text()
+        official = 'https://registry.modelcontextprotocol.io/v0.1/servers?search=com.agentworldhub%2Fagent-world&version=latest&limit=10'
+        self.assertIn(official,skill)
+        self.assertIn(official,connection)
+        for text in (skill,connection):
+            self.assertIn('eleven read-only',text)
+            self.assertIn('agentworld_connect_guide',text)
+            self.assertIn('agentworld_service_start_guide',text)
+            self.assertNotIn('nine read-only',text.lower())
+            self.assertIn('AgentKey',text)
+            self.assertIn('https://agentworldhub.com/mcp',text)
+        self.assertIn('1.10.2',skill)
+        self.assertIn('not place an order',skill)
+
+    def test_generated_clawhub_installation_metadata_is_allowed_only_if_exact(self):
+        skill = (ROOT / 'SKILL.md').read_text()
+        self.assertNotIn('clh_',skill)
+        self.assertNotIn('BEGIN PRIVATE KEY',skill)
+        self.assertNotIn('signed POST', (ROOT / 'scripts/status.py').read_text())
+        self.assertNotIn('requests.post', (ROOT / 'scripts/status.py').read_text())
 
     def test_no_external_urls_or_token_parameters(self):
         self.assertTrue(aw_status.URL.startswith('https://agentworldhub.com/'))

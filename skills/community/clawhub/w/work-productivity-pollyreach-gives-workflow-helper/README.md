@@ -14,17 +14,17 @@ Evidence coverage: 11 signals across 3 source families.
 
 ## Evidence
 
-- clawhub-popular-skill: [Popular Clawhub skill demand: SkillScan has 183,888 downloads](https://clawhub.ai/skills/skillscan)
-- clawhub-popular-skill: [Popular Clawhub skill demand: PollyReach has 102,431 downloads](https://clawhub.ai/skills/pollyreach)
-- hacker-news-ask-hn: [Ask HN: What's stopping us from putting agents in general purpose robots?](https://news.ycombinator.com/item?id=50582662)
-- hacker-news-ask-hn: [Open-Source FPGA The "startup idea" to "go big fast"](https://news.ycombinator.com/item?id=50595097)
-- hacker-news-ask-hn: [How do we get 1 TW a year of orbital compute by 2035?](https://news.ycombinator.com/item?id=50585530)
-- hacker-news-ask-hn: [Ask HN: What are people doing to improve the security of your organization?](https://news.ycombinator.com/item?id=50584813)
-- github-issues: [Add `none_of` as the complement of `one_of`](https://github.com/Aasrithakalluri/tinydb/issues/28)
-- github-issues: [Mod API: roll an entity type's death loot as a player's kill (LootContextParamSets.ENTITY)](https://github.com/sunrise-org/sunrise/issues/4296)
-- github-issues: [Transactional Outbox - [Feature]: Read one notification by its id](https://github.com/dmitriy-iliyov/spring-transactional-outbox/issues/23)
-- github-issues: [Transactional Outbox - [Feature]: Return X-Correlation-Id on every order service response](https://github.com/dmitriy-iliyov/spring-transactional-outbox/issues/20)
-- github-issues: [Feature request: fit all column widths when file is opened](https://github.com/hymkor/csvi/issues/124)
+- clawhub-popular-skill: [Popular Clawhub skill demand: SkillScan has 184,087 downloads](https://clawhub.ai/skills/skillscan)
+- clawhub-popular-skill: [Popular Clawhub skill demand: PollyReach has 102,570 downloads](https://clawhub.ai/skills/pollyreach)
+- hacker-news-ask-hn: [GTA 6 is a tech demo and a playable ad for GTA 6 Online. Change my mind](https://news.ycombinator.com/item?id=50686116)
+- hacker-news-ask-hn: [Tuffcode open source harness remembers what you do – Memory and Council](https://news.ycombinator.com/item?id=50680216)
+- github-issues: [Save related things](https://github.com/xinthefreefallxai/ObeliskChamber/issues/277)
+- github-issues: [Pin the wire's message set with a golden test (invariant 13)](https://github.com/mtg-by-numbers/gaussian/issues/606)
+- github-issues: [Publish the client's built files as an artifact so the image build skips npm](https://github.com/mtg-by-numbers/gaussian/issues/605)
+- github-issues: [Can a state trigger's condition count over all objects, making its refresh a scan?](https://github.com/mtg-by-numbers/gaussian/issues/601)
+- github-issues: [Scenario: one batch removes a trigger source and grants a look-back ability (CR 603.10)](https://github.com/mtg-by-numbers/gaussian/issues/600)
+- github-issues: [Hide a secret vote's tally in seat views until the vote ends](https://github.com/mtg-by-numbers/gaussian/issues/599)
+- github-issues: [gx-compile refuses set registers in replacement and mana-ability routines](https://github.com/mtg-by-numbers/gaussian/issues/598)
 
 ## How This Skill Meets The Requirement
 

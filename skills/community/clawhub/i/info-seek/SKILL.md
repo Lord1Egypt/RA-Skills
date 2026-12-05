@@ -1,6 +1,6 @@
 ---
 name: infoseek
-version: 2.6.1
+version: 2.6.5
 description: 端到端内容智能采集与调研工作流。从行业/主题/人名/公司输入开始，自动嗅探信息源、按可信度+主题一致性+互动深度+LLM可读性四维评分门控、深度抓取（4级降级：静态/渲染/凭证/多媒体）、搜索引擎全生命周期管理（健康/配额/新鲜度自愈）、QVeris 能力路由、统一能力注册表（consent 闸控）、语义矛盾检测（共享事实槽+否定词典+极性放大）、实体识别（95+实体+多语种+别名归并+人名消歧动态注册）、召回增强（别名扩展/多样性合并/自适应门槛/跨语言别名桥接）、跨源融合分析，最终输出结构化 Markdown 报告，可选自动归档。适用：行业调研、趋势分析、竞品分析、市场研究、技术研究、内容采集、报告生成、长期知识库建设。不适用：实时新闻监控、学术文献综述、浏览器自动化爬取、即时聊天对话
 license: MIT
 ---
@@ -198,7 +198,7 @@ res = research("AI Agent 行业 2026 Q1 [归档]", lite=True)
 |------|------|------|
 | `build_traced` / `to_dot` / `to_markdown` | `core/traced_export.py` | 引用图谱导出（Graphviz / Markdown） |
 
-### 4.7 MCP 工具（17 规范 + 12 兼容并存）
+### 4.7 MCP 工具（18 规范 + 12 兼容并存）
 
 | 类别 | 工具 | 用途 |
 |------|------|------|
@@ -282,7 +282,7 @@ RPN Top 风险已实施工程控制（详见 `references/risk-register.md`）：
 
 - **R06**（程序化缺失）→ degradation_router 日志告警
 - **R11**（DuckDuckGo API 限流）→ 限速 + 429 熔断 + Wikipedia 兜底
-- **R14**（无单元测试）→ 88 标准套件全绿（聚合入口 tests/run_tests.py）
+- **R14**（无单元测试）→ 91 标准套件全绿（聚合入口 tests/run_tests.py）
 - **R05**（名称搜索单引擎）→ 搜索引擎降级链 + 引擎生命周期自愈
 
 ---
@@ -363,7 +363,7 @@ RPN Top 风险已实施工程控制（详见 `references/risk-register.md`）：
 
 ## 10. 测试与质量
 
-- **测试套件**：89 个测试文件（`run_all.py` 全发现；`run_tests.py` 排除 `test_deep_v101` → 88 标准套件）（脚本风格，聚合入口 `tests/run_tests.py`；勿用 pytest——顶层 sys.exit 会导致 INTERNALERROR）
+- **测试套件**：92 个测试文件（`run_all.py` 全发现；`run_tests.py` 排除 `test_deep_v101` → 91 标准套件）（脚本风格，聚合入口 `tests/run_tests.py`；勿用 pytest——顶层 sys.exit 会导致 INTERNALERROR）
   - 核心与质量维度：`test_infoseek_v231/v240` / `test_boundary` / `test_compat` / `test_correctness` / `test_reliability` / `test_security` / `test_stability`
   - 端到端：`test_e2e_scenarios_v240.py`
   - 流式与异步：`test_streaming_v300.py` / `test_async_tools.py`
@@ -372,7 +372,7 @@ RPN Top 风险已实施工程控制（详见 `references/risk-register.md`）：
   - 生命周期与协同：`test_engine_lifecycle_v101.py`（40 用例）/ `test_qcm_bridge_v101.py` / `test_key_manager_v101.py`（29 用例）
   - v1.2 新套件：`test_freshness_cron_v101.py`（23）/ `test_recall_enhance_v101.py`（16）/ `test_fetch_levels_v101.py`（26）
   - 深度测试：`test_deep_v101.py`（单独运行）
-- **运行方式**：`python tests/run_tests.py`（88 标准套件）或逐个直跑；深度 `python tests/test_deep_v101.py`
+- **运行方式**：`python tests/run_tests.py`（91 标准套件）或逐个直跑；深度 `python tests/test_deep_v101.py`
 - **质量门控**：边界 / 兼容 / 正确性 / 可靠性 / 安全性 / 稳定性 6 维度全覆盖
 - **性能基线**：`dist/perf_baseline_v101.json` + `dist/perf_profile_v101.json`（v2.2.0 多轮采样；见 P2-6/D-3）
 

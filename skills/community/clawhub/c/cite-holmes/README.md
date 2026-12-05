@@ -237,6 +237,12 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v6.9.1** — 引用解析鲁棒性修复
+
+- 题名前置/无作者段著录（真实世界主流格式之一）正确识别，不再误判期刊段为题名
+- 同 DOI 不同声称题名的多条引用各自独立核验与判定
+- 修复前：作者前置或题名前置式正确引文可能被误判 invalid；修复后：三类形态均按各自声称题名核验
+
 **v6.9.0** — --grill challenge questions are error-code driven from the single-source registry (12 codes, legacy aliases honored, per-entry dedup); verdicts untouched.
 
 **v6.8.0** — holdout set expanded to 54 refs via pipeline dynamic sampling (live Crossref registry entries, each live-verified; hand-written DOI surface eliminated).

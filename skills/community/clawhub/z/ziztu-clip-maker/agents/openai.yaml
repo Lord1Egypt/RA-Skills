@@ -1,0 +1,9 @@
+interface:
+  display_name: "Ziztu Clip Maker"
+  short_description: "Clip YouTube, Twitch and Kick streams into captioned vertical Shorts"
+  icon_small: "./assets/ziztu-mark.svg"
+  icon_large: "./assets/ziztu-icon.png"
+  brand_color: "#5B4DFF"
+  default_prompt: "Use $ziztu-clip-maker to probe this stream link, show the cost in minutes, and cut captioned vertical clips with hook titles."
+policy:
+  allow_implicit_invocation: true

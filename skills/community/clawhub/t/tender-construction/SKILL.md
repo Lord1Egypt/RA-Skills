@@ -2,7 +2,7 @@
 name: tender-construction
 description: 招投标数据查询与分析助手，本版侧重 建筑工程 / 市政。当用户涉及以下场景时使用此 SKILL：查询招标/中标公告、搜索标讯、查找临期项目、查询拟建项目与立项审批阶段的早期商机、追踪项目各阶段进展与全流程时间线、推荐潜在投标供应商、查询企业工商登记信息（统一社会信用代码/注册资本/法定代表人/经营范围）、分析公司主营业务与历史中标、查询上下游客户与供应商、分析竞争对手、查询Top采购单位/Top中标单位/Top中标品牌、招中标数据统计分析、查询品牌型号历史中标单价与价格趋势、查询当前账户余额/剩余积分、市场分析/采购寻源/渠道拓展等采购与投标场景。涉及 施工、EPC、工程总承包、建设工程、市政、道路、桥梁、管网、装修、幕墙、勘察设计、监理 等方向时尤其适用。**范围约定**：本版把 建筑工程 / 市政 作为**默认检索范围**，不是限制。优先级从高到低：①用户本轮明确指定的以用户为准；②地区与行业是两个独立维度，可以叠加，本版只提供行业默认值，不覆盖用户指定的另一维度；③只有同为行业版的多个包同时存在、且用户本轮未指定行业时，才先询问再检索，不要替用户选。无论用哪种，都要在回答中说明本次实际检索的范围。
 slug: tender-construction
-version: 1.0.6
+version: 1.0.7
 displayName: 标讯 · 建筑工程招标中标与招投标数据查询
 summary: 建筑工程与市政招标中标数据查询：含 EPC 与工程总承包必须同搜等实测配方
 homepage: https://ai.zhiliaobiaoxun.com/?ch=s155
@@ -15,6 +15,24 @@ metadata:
 ---
 
 # 标讯 · 建筑工程招标中标与招投标数据查询
+
+查询全国招标、中标、拟建、临期项目与企业工商信息，并做采购方、中标方、品牌和价格的统计分析。
+
+## 执行步骤
+
+1. **取 Key**：按下方「API Key 获取」拿到可用 Key；取不到就先引导配置，不发请求。
+2. **选工具**：按「工具列表」选最贴近用户问题的一个工具；参数细节读该工具所在的参考页，常用请求体见 `references/recipes.md`。
+3. **组参数**：按「核心参数」确定 `match_modes`、关键词组合、公告阶段和金额单位；用户没说的条件按「查询执行规范」的默认值并在结果里写明。
+4. **调用**：只调用回答问题必需的接口，不默认联查、不自动翻页。
+5. **作答**：按「查询执行规范」的首屏结构输出；0 结果按规则放宽一次；报错按「错误码快速参考」处理。
+6. **停止**：答完即停止，不追加用户没要的查询；放宽一次仍无结果，给出改写建议后停止；错误码说明可重试的才重试一次，不原样重发。
+
+## 能力边界
+
+- **能做**：查招投标公告、拟建和临期项目、企业工商与招中标记录，统计采购方、中标方、品牌和单价，结论以接口返回为准。
+- **不做**：代写标书、预测谁会中标、给法律或财务意见。遇到时说明做不了，并提出能用数据帮忙的部分（如检索同类公告或中标结果）。
+- **不编造**：接口没返回的字段留空或写「未披露」，不用常识补全金额、联系人或中标方。
+- **企业名先确认全称**：简称或有歧义时（如「华为」），直接调免费的 `search_company` 查候选让用户选，不凭常识列举。
 
 ## API 概览
 
@@ -38,7 +56,7 @@ metadata:
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: zlbx-bidding/2.5.0
-  X-Skill-Package: tender-construction/1.0.6
+  X-Skill-Package: tender-construction/1.0.7
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -65,217 +83,89 @@ Headers:
 
 ## 工具列表（30个工具）
 
-| 类别 | 工具名 | 功能 |
-|------|--------|------|
-| **标讯搜索** | `search_bids` | 按关键词/地区/金额/时间检索标讯 |
-| | `query_bids_advanced` | 高级搜索：支持关键词分组、排除词、复杂逻辑 |
-| | `get_bid_detail` | 获取单条标讯完整详情及正文 |
-| | `get_bid_timeline` | 同一项目全阶段公告时间线（意向→招标→变更→中标→合同） |
-| | `search_expiring_projects` | 查询即将到期的周期性项目（商机预测） |
-| | `search_proposed_projects` | 查询拟建项目（立项审批阶段，比招标公告早 6-18 个月） |
-| **企业分析** | `search_company` | 按名称搜索公司列表，自动匹配总部+分子公司，后续查询覆盖全量主体 |
-| | `get_company_profile` | 公司基础工商信息、行业、招中标次数 |
-| | `get_company_registry` | 工商基本信息：信用代码、注册资本、法人、经营范围等；成功有数据3积分 |
-| | `get_company_shareholders` | 企业股东及出资记录；每页3积分，区分工商登记与最新公示口径 |
-| | `get_company_branches` | 分支机构；每页3积分 |
-| | `get_company_investments` | 对外投资；每页3积分，不等同于控股或股权穿透 |
-| | `get_company_changes` | 工商变更历史；每页3积分，保留变更前后内容 |
-| | `get_company_business_keywords` | 从中标记录提炼公司主营业务关键词 |
-| | `get_company_partners` | 查询公司合作客户和供应商 |
-| | `get_company_contacts` | 查询公司项目联系人信息 |
-| | `find_competitors` | 基于投标重叠度分析竞争对手 |
-| | `find_potential_bidders` | 推荐历史参与同类项目的潜在供应商 |
-| **市场分析** | `get_top_purchasers` | 按关键词查询Top采购单位 |
-| | `get_top_suppliers` | 按关键词查询Top中标单位 |
-| | `get_top_brands` | 按产品/品类查询Top中标品牌及型号 |
-| | `aggregate_bids_advanced` | 多维度聚合统计（月/季/年/省份/行业/品牌等） |
-| | `get_price_trends` | 查询品牌+型号的历史中标单价记录 |
-| **账户查询** | `get_account_balance` | 查询当前 API Key 对应账户余额、累计充值与累计消费；免费、不扣额度 |
-| | `get_daily_consumption` | 查询逐日消耗积分与调用次数（默认最近 15 天）；免费、不扣额度 |
+**标讯搜索**（参数见 `references/api-search.md`）
+- `search_bids`：按关键词、地区、金额、时间搜标讯
+- `query_bids_advanced`：关键词分组、排除词等复杂条件
+- `get_bid_detail`：单条标讯详情与正文
+- `get_bid_timeline`：同一项目全阶段公告（意向→招标→变更→中标→合同）
+- `search_expiring_projects`：即将到期的周期性项目（续约商机）
+- `search_proposed_projects`：拟建项目（立项审批阶段，比招标早 6-18 个月）
 
-详细参数说明见：
-- `references/api-search.md` — 标讯搜索类工具
-- `references/api-company.md` — 企业分析类工具
-- `references/api-market.md` — 市场分析类工具
-- `references/api-account.md` — 账户查询类工具（余额 / 剩余积分 / 每日消耗）
-- `references/auto-register.md` — **首次使用自动注册流程**（仅当 `$ZLBX_API_KEY` 与 `~/.zlbx/config.json` 都未配置时阅读）
+**企业分析**（参数见 `references/api-company.md`）
+- `search_company`：按名称找公司，含总部与分子公司
+- `get_company_profile`：行业与招中标次数
+- `get_company_business_keywords`：从中标记录提炼主营业务
+- `get_company_partners` / `get_company_contacts`：合作客户与供应商 / 项目联系人
+- `find_competitors`：按投标重叠找竞争对手
+- `find_potential_bidders`：推荐参与过同类项目的潜在供应商
 
-**工商调用成本**：十项接口成功有数据每次/每页3积分；无结果、空页和失败不扣积分。会员每日额度和永久积分均可使用，以服务端响应为准。只查用户需要的项目，不默认全部联查，不自动翻页；分页为 `page_num` / `page_size`，每页最多20条。简称需要消歧时先让用户确认；不要自动重试供应商超时请求。
+**工商十项**（参数、计费与结果解读边界见 `references/api-registry.md`，调用前必读）
+- `get_company_registry`：信用代码、注册资本、法人、经营范围等
+- `get_company_shareholders` / `get_company_branches` / `get_company_investments` / `get_company_changes`：股东出资、分支机构、对外投资、变更历史
+- `get_company_annual_reports`：企业年报
+- `get_company_qualifications` / `get_company_qualification_detail`：建筑资质列表 / 单项详情（传列表返回的 `qualification_id`）
+- `get_company_certificates`：资质证书，可按完整证书类型过滤
+- `get_company_credit_ratings`：信用评级历史
 
-**工商结果与调用边界**：对外来源统一写“知了标讯工商数据”，供应商名称、品牌、域名、内部标识及其翻译名不展示。用户只问股东时只调用股东接口，除首次免费余额、必要的免费主体消歧和展示回执外，不额外查询画像、中标次数、基本信息或其它工商接口。出资记录不等于已确认的当前持股比例，不从名称、地址、日期或单页比例推断控股、股权穿透、投资人关系及融资轮次；未查询记录不猜测。工商请求与股东表格解释前必须阅读 `references/api-registry.md` 的记录口径与解读边界。
+成功有数据每次/每页3积分，无结果、空页和失败不扣积分。只查用户问到的那一项，不默认联查、不自动翻页、不自动重试超时；简称有多个候选时先让用户确认全称。对外来源写「知了标讯工商数据」。
 
----
+**市场分析**（参数见 `references/api-market.md`）
+- `get_top_purchasers` / `get_top_suppliers`：Top 采购单位 / 中标单位
+- `get_top_brands`：Top 中标品牌及型号
+- `aggregate_bids_advanced`：按月/季/年/省份/行业/品牌聚合
+- `get_price_trends`：品牌+型号历史中标单价
 
-## ⭐ 核心概念：match_modes 匹配模式
+**账户查询**（免费、不扣额度，见 `references/api-account.md`）
+- `get_account_balance`：余额、累计充值与累计消费
+- `get_daily_consumption`：逐日消耗积分与调用次数（默认近 15 天）
 
-`match_modes` 控制关键词在哪些字段中搜索，**对获取精确数据至关重要**。
-
-| 值 | 含义 | 使用场景 |
-|---|------|---------|
-| `sm` | 标的物/产品名称 | 搜索具体产品 |
-| `title` | 公告标题 | 在标题中搜索 |
-| `brand` | 品牌名 | 搜索特定品牌 |
-| `fulltext` | 全文检索 | 全面搜索 |
-| `caller` | **招标方/采购单位** | **查询某公司招标/采购项目** |
-| `winner` | **中标方/供应商** | **查询某公司中标项目** |
-| `tender` | 投标方 | 查询某公司投标项目 |
-| `winner_tender` | 中标方或投标方（两者都搜） | 查询某公司参与项目 |
-
-### 关键示例
-
-**查询某公司发布的招标项目**（match_modes: caller）：
-```json
-{
-  "keywords": ["阿里云计算有限公司"],
-  "match_modes": ["caller"]
-}
-```
-
-**查询某公司中标/投标的项目**（match_modes: winner/tender）：
-```json
-{
-  "keywords": ["华为技术有限公司"],
-  "match_modes": ["winner", "tender"]
-}
-```
+常见场景的完整请求体见 `references/recipes.md`。
+- `references/auto-register.md` — **已有账号恢复与首次试用**。已有 Key 被拒绝时读恢复章节；两处都未配置 Key 时才按首次试用流程操作。
 
 ---
 
-## ⭐ 核心概念：关键词组合查询
+## 核心参数
 
-`keywords`、`keyword_groups`、`exclude_keywords` 三者组合可实现复杂查询逻辑。
+### match_modes：关键词搜哪些字段
 
-### 组合规则
-- `keywords` — 主关键词（OR逻辑：包含任一即匹配）
-- `keyword_groups` — AND逻辑：**结果必须同时满足主keywords AND每个keyword_group**
-- `exclude_keywords` — 排除词：匹配任一则排除
-
-> **注意**：`keyword_groups` 需要使用 `query_bids_advanced` 接口。
-
-### 场景1：查询A公司招标、且标的物含"服务器"的项目
-
-```json
-// POST /api_v2/query_bids_advanced
-{
-  "keywords": ["阿里云计算有限公司"],
-  "match_modes": ["caller"],
-  "keyword_groups": [
-    {
-      "keywords": ["服务器", "存储"],
-      "match_modes": ["sm", "title"]
-    }
-  ]
-}
-```
-
-### 场景2：查看A公司和B公司共同参与/竞争的项目
-
-```json
-// POST /api_v2/query_bids_advanced
-{
-  "keywords": ["华为技术有限公司"],
-  "match_modes": ["winner", "tender"],
-  "keyword_groups": [
-    {
-      "keywords": ["中兴通讯"],
-      "match_modes": ["winner", "tender"]
-    }
-  ]
-}
-```
-
-### 场景3：搜索同时包含关键词A和关键词B的项目
-
-```json
-// POST /api_v2/query_bids_advanced
-{
-  "keywords": ["智慧城市"],
-  "keyword_groups": [
-    {
-      "keywords": ["大数据"],
-      "match_modes": ["sm", "title"]
-    }
-  ]
-}
-```
-
-### 场景4：搜索某产品，排除维修/耗材类干扰
-
-```json
-// POST /api_v2/query_bids_advanced
-{
-  "keywords": ["服务器"],
-  "match_modes": ["sm", "title"],
-  "exclude_keywords": ["维修", "维保", "耗材", "配件"]
-}
-```
-
----
-
-## bid_process 公告阶段
-
-| 值 | 阶段 |
-|---|------|
-| 1 | 采购意向 |
-| 2 | 预招标 |
-| 4 | 招标 |
-| 7 | 中标结果 |
-| 8 | 合同 |
-| 5/6/9/10 | 变更/中标候选人/验收/废标 |
-
-**默认返回**：不传 `bid_process` 时不限制阶段，返回全部阶段。
-同一项目的多个阶段会各占一条结果，只想看核心阶段就显式传 `bid_process=[1,2,4,7,8]`。
-
----
-
-## 数据上线时间 create_begin_time / create_end_time
-
-按数据**采集上线到本平台**的时间筛选，闭区间，格式 `YYYY-MM-DD HH:MM:SS`
-（只传 `YYYY-MM-DD` 时自动补全为当日 `00:00:00` / `23:59:59`）。
-
-与 `begin_date` / `end_date` 用法一致但**含义不同**：后者是公告在来源网站的发布时间（`pub_time`），
-前者是数据入库时间（`create_time`）。做增量拉取「上次同步之后新上线的数据」时用这一组。
-
----
-
-## 金额单位速查
-
-**项目金额筛选全部统一**：参数名一律 `min_amount` / `max_amount`，单位一律**万元**。
-用户说「1000 万以上」就传 `1000`。
-
-| 工具 | 金额参数 | 单位 |
+| 值 | 含义 | 用于 |
 |---|---|---|
-| `search_bids` | `min_amount` / `max_amount` | 万元 |
-| `search_expiring_projects` | `min_amount`（只有下限） | 万元 |
-| `search_proposed_projects` | `min_amount` / `max_amount` | 万元 |
-| `get_company_partners` | `min_amount`（只有下限） | 万元 |
-| `query_bids_advanced` | `min_amount` / `max_amount` | 万元 |
-| `aggregate_bids_advanced` | `filters.min_amount` / `filters.max_amount` | 万元 |
-| `get_top_purchasers` / `get_top_suppliers` | `min_amount` / `max_amount` | 万元 |
-| `get_top_brands` / `get_price_trends` | `min_price` / `max_price` | **元** |
+| `sm` / `title` | 标的物名称 / 公告标题 | 搜具体产品 |
+| `brand` | 品牌名 | 搜特定品牌 |
+| `fulltext` | 全文 | 宽泛搜索、0 结果时放宽 |
+| `caller` | **招标方/采购单位** | 某公司发布的招标/采购 |
+| `winner` | **中标方** | 某公司中标的项目 |
+| `tender` | 投标方 | 某公司投标的项目 |
+| `winner_tender` | 中标方或投标方 | 某公司参与的项目 |
 
-唯一的例外是最后一行：那两个工具筛的是**产品单价**（一台设备多少钱），
-不是项目金额，所以用另一个参数名、另一个单位。一台服务器 3 万元传 `30000`。
+查公司相关项目时，关键词填公司全称，`match_modes` 必须选对角色，例如 `{"keywords": ["华为技术有限公司"], "match_modes": ["winner"]}`。
 
-**已移除的旧参数名**（REST 可能忽略未知字段，MCP 可能报参数错误；必须改用新参数）：
+### 关键词组合
 
-| 旧参数 | 原单位 | 改用 |
-|---|---|---|
-| `query_bids_advanced` 的 `min_money` / `max_money` | 元 | `min_amount` / `max_amount`（万元） |
-| `aggregate_bids_advanced` 的 `filters.min_money` / `filters.max_money` | 元 | `filters.min_amount` / `filters.max_amount`（万元） |
+- `keywords`：OR，命中任一即可
+- `keyword_groups`：AND，结果必须同时满足主 `keywords` 和每个分组；**只有 `query_bids_advanced` 支持**
+- `exclude_keywords`：命中任一即排除
 
-**响应侧的金额字段一律是元，每个都另带一个 `*_wan` 万元读数**：
+```json
+// POST /api_v2/query_bids_advanced：A公司招标、且标的物含服务器或存储
+{"keywords": ["阿里云计算有限公司"], "match_modes": ["caller"],
+ "keyword_groups": [{"keywords": ["服务器", "存储"], "match_modes": ["sm", "title"]}]}
+```
 
-| 响应来源 | 元口径字段 | 万元口径字段 |
-|---|---|---|
-| 标讯搜索（`search_bids` 等） | `money` | `money_wan` |
-| 拟建项目（`search_proposed_projects`） | `money` | `money_wan`（另有 `money_format` 可读串） |
-| 聚合（`aggregate_bids_advanced`） | `sum_amount` / `total_amount` | `sum_amount_wan` / `total_amount_wan` |
-| Top 类（采购单位/中标单位） | `total_amount` | `total_amount_wan` |
-| 合作伙伴（`get_company_partners`） | `cooperation_amount` | `cooperation_amount_wan` |
-| 品牌与价格 | `sku_price` / `sku_total_money`（单价/总价） | `avg_price_wan` |
+### bid_process：公告阶段
 
-展示给用户时统一换算成万元并写明单位——直接用 `*_wan` 字段，不要自己除 10000。
+`1` 采购意向 · `2` 预招标 · `4` 招标 · `7` 中标结果 · `8` 合同 · `5/6/9/10` 变更/中标候选人/验收/废标。不传时返回全部阶段，同一项目的多个阶段各占一条；只看核心阶段传 `[1,2,4,7,8]`。
+
+### 时间
+
+`begin_date` / `end_date` 是公告发布时间；`create_begin_time` / `create_end_time` 是数据入库时间，只在做「上次同步后新增」时用。
+
+### 金额单位
+
+- **项目金额筛选**一律 `min_amount` / `max_amount`，单位**万元**（`aggregate_bids_advanced` 放在 `filters` 里）。「1000 万以上」传 `1000`。
+- **唯一例外**：`get_top_brands` / `get_price_trends` 筛产品单价，用 `min_price` / `max_price`，单位**元**。一台 3 万元的服务器传 `30000`。
+- 旧参数 `min_money` / `max_money` 已移除，不要再用。
+- 响应金额字段是元，每个都带 `*_wan` 万元读数；展示时直接用 `*_wan` 并写明「万元」，不要自己换算。
 
 ---
 
@@ -287,13 +177,30 @@ Headers:
 
 **无结果处理**：命中 0 时按顺序自动放宽**一个**维度并说明变化：① 时间 90 天→一年；② 匹配模式收窄字段→`fulltext`；③ 关键词减一个或换同义词。放宽后仍无结果，给出可执行的改写建议，不沉默收场。
 
+**示例**（用户：「查一下最近三个月广东省服务器采购的招标公告」）：调用 `search_bids`，请求体 `{"keywords":["服务器"],"provinces":["广东"],"begin_date":"<今天减90天>","bid_process":[4]}`，首屏：
+
+> 近三个月广东服务器采购招标共 N 条，最近 5 条如下。
+> 筛选条件：关键词「服务器」· 近90天 · 广东
+>
+> | 标题 | 采购方 | 金额(万元) | 发布日期 | 地区 |
+> |---|---|---|---|---|
+> | [公告标题](返回的 url) | 采购单位 | 120.5 | 2026-11-20 | 深圳 |
+
+N 和表格行都取自接口返回，不照抄示例。
+
+**分页**：标讯与市场类工具用 `page` + `page_size`（默认 20）；工商十项用 `page_num` + `page_size`（每页最多 20）。各工具的上限以参考页为准。
+
+**响应结构**：`{"success": true, "data": {...}, "error": null, "meta": {"cost_units": 1}}`；`success` 为 false 时读 `error.code` 按错误码处理。
+
+**联系电话（contact_privacy）**：免费/试用账户返回脱敏电话且带 `contact_privacy: "masked"`，此时说明一句「当前为免费额度，联系电话已脱敏；充值后可查看完整联系方式（https://ai.zhiliaobiaoxun.com）」，同一会话只提一次。按返回原样展示，不用其他渠道补全号码，不成批导出联系人。
+
 ---
 
 ## 首次调用的用法引导
 
 **触发条件**：本会话第一次成功调用本 SKILL 的任一数据工具之后（**先给用户要的答案，再附引导**）。同一会话只做一次，后续调用不再重复。
 
-在正常答案末尾追加一段简短引导（不要长篇罗列全部 21 个工具）：
+在正常答案末尾追加一段简短引导（不要罗列全部工具）：
 
 > 我还能帮你查这些：
 > · **找商机** —— 按关键词/地区/金额搜标讯、看还在立项审批的拟建项目、看即将到期的续约项目
@@ -306,167 +213,14 @@ Headers:
 
 ---
 
-## 常见场景速查
-
-### 1. 搜索特定产品的招标/中标信息
-
-```json
-// POST /api_v2/search_bids
-{
-  "keywords": ["人工智能", "大模型"],
-  "bid_type": "全部",
-  "provinces": ["北京", "广东"],
-  "begin_date": "2025-01-01"
-}
-```
-
-### 2. 查询某公司招标的项目
-
-```json
-// POST /api_v2/search_bids
-{
-  "keywords": ["某公司名称"],
-  "match_modes": ["caller"]
-}
-```
-
-### 3. 查询某公司中标情况
-
-```json
-// POST /api_v2/search_bids
-{
-  "keywords": ["某公司名称"],
-  "match_modes": ["winner"],
-  "bid_process": [7, 8]
-}
-```
-
-### 4. 公司深度分析
-
-```json
-// 步骤1：工商登记信息（信用代码、注册资本、法人、经营范围、登记机关）
-POST /api_v2/get_company_registry {"company_name": "科大讯飞股份有限公司"}
-
-// 步骤2：公司画像（招中标口径：招标/中标次数）
-POST /api_v2/get_company_profile {"company": "科大讯飞股份有限公司"}
-
-// 步骤3：主营业务关键词
-POST /api_v2/get_company_business_keywords {"company": "科大讯飞股份有限公司"}
-
-// 步骤4：竞争对手
-POST /api_v2/find_competitors {"company": "科大讯飞股份有限公司"}
-```
-
-> `get_company_registry` 与 `get_company_profile` 互补：前者是工商登记事实，后者是招投标战绩。
-> 用户问「这家公司什么来头」两个都调；只问注册资本/法人/经营范围时只调前者。
-> 基本信息成功查询3积分，再补画像1积分，共4积分；其余步骤按用户需求追加。
-> 按企业查询的工商主体参数只传 `company_name`（准确企业全称、统一社会信用代码或注册号），不要传平台主体ID或寻找数据源内部ID。`matched_by: bidding_index` 时说明实际查询的 `matched_name`；`QUERY_EMPTY` 附候选时先让用户确认，不付费猜测。
-
-### 5. 市场分析（谁在买、谁在中标）
-
-```json
-// 谁在买
-POST /api_v2/get_top_purchasers {"keywords": ["大语言模型"], "begin_date": "2025-01-01"}
-
-// 谁在中标
-POST /api_v2/get_top_suppliers {"keywords": ["大语言模型"], "begin_date": "2025-01-01"}
-
-// 趋势分析
-POST /api_v2/aggregate_bids_advanced
-{
-  "filters": {"keywords": ["大语言模型"], "begin_date": "2025-01-01"},
-  "group_by": ["month"]
-}
-```
-
-### 6. 寻找商机（按时间先后有三条路）
-
-```json
-// ① 最早：拟建项目（立项审批阶段，比招标早 6-18 个月）
-// POST /api_v2/search_proposed_projects
-{
-  "keywords": ["智慧校园"],
-  "provinces": ["广东"],
-  "approval_status_code": 3,
-  "min_amount": 100          // 万元，即 100 万以上
-}
-
-// ② 较早：采购意向（发标前 1-3 个月）
-// POST /api_v2/search_bids
-{
-  "keywords": ["信息化"],
-  "bid_process": [1],
-  "provinces": ["广东"]
-}
-
-// ③ 续约：临期项目（合同到期前，不传 end_date 时默认看未来 180 天）
-// POST /api_v2/search_expiring_projects
-{
-  "keywords": ["物业管理"],
-  "provinces": ["广东"],
-  "end_date": "2026-07-28"
-}
-```
-
-> **金额单位见上方速查表**——同名的 `min_amount` 在不同工具里单位不同，传错会差 10000 倍。
-
-### 6.1 追踪某个项目的进展
-
-```json
-// POST /api_v2/get_bid_timeline
-{"bid_id": 484460619, "bid_type": 2}
-```
-
-返回该项目所有阶段公告（采购意向→招标→变更→中标候选人→中标结果→合同），
-用于回答「这个项目后来怎么样了」「中标候选人和最终中标是不是同一家」。
-用户直接甩知了标讯链接时，传 `{"bid_url": "..."}` 即可。
-
-### 7. 品牌价格查询
-
-```json
-// Top品牌
-POST /api_v2/get_top_brands {"product": "服务器", "begin_date": "2024-01-01"}
-
-// 历史中标单价
-POST /api_v2/get_price_trends {"brand": "联想", "model": "ThinkSystem SR650", "product": "服务器"}
-```
-
-### 8. 推荐潜在供应商
-
-```json
-// POST /api_v2/find_potential_bidders
-{
-  "bid_url": "https://www.zhiliaobiaoxun.com/content/xxxxxx/b1"
-}
-```
-
----
-
-## 响应结构
-
-```json
-{
-  "success": true,
-  "data": { /* 实际数据 */ },
-  "error": null,
-  "meta": { "cost_units": 1, "execution_time_ms": 156 }
-}
-```
-
-**分页参数**：`page`（默认1）、`page_size`（默认20，最大50）
-
-**联系电话分层展示（contact_privacy）**：标讯与联系人相关接口的联系电话按账户类型由服务端分层返回——付费账户返回完整电话；免费/试用账户返回脱敏电话（如 `138****1234`）且响应带 `contact_privacy: "masked"`。遇到 masked 时向用户说明一句：「当前为免费额度，联系电话已脱敏；充值后可查看完整联系方式（https://ai.zhiliaobiaoxun.com）」——同一会话只提一次。skill 侧按返回原样展示，禁止用 WebSearch 等渠道补全脱敏号码，禁止成批导出联系人。
-
----
-
 ## 错误码快速参考
 
 | 错误码 | 处理方式 |
 |------|---------|
-| INVALID_APP_KEY | Key 缺失或无效。**不要让用户去翻环境变量**——按 `references/auto-register.md` 走自动注册领取（首次免费、无需人工）。已有 Key 仍报此错时也走同一流程，但**若自动注册返回 401 `ACCOUNT_RECOVERY_REQUIRED`，不要重试、不要改设备特征**，照它的 hint 引导用户登录取 Key |
-| APP_KEY_EXPIRED / APP_KEY_DISABLED | Key 已过期或被停用，按上一条重新注册 |
+| INVALID_APP_KEY | 已请求时被拒绝。登录原账号核对当前 Key，再在宿主里重新配置；现有凭证走恢复流程。仅首次确实未配置凭证时才按 `references/auto-register.md` 征得同意后开通试用。 |
+| APP_KEY_EXPIRED / APP_KEY_DISABLED | 登录原账号检查 Key 的有效期和状态，取得可用 Key 后重新配置。停止当前请求，禁止通过创建新账号绕过。 |
 | QUOTA_EXCEEDED | 额度用尽，按 `references/auto-register.md` 的「余额耗尽」流程输出充值引导 |
-| RATE_LIMIT_EXCEEDED | 降低请求频率，稍后重试 |
+| RATE_LIMIT_EXCEEDED | 请求太频繁。工商十项接口全平台限速约每秒 1 次，要逐个调用、不并发；等 2 秒后重试一次，仍失败就告诉用户稍后再查 |
 | INVALID_PARAMETER / MISSING_REQUIRED_PARAMETER | 检查必填参数和类型 |
 | QUERY_EMPTY | **不是故障**。先读 `error.message` / `details`：若给了候选企业，把候选列给用户让他选准确全称（企业没消歧时就是这种）；若确实没命中，建议放宽关键词/时间/地区 |
 | NOT_FOUND | **不是故障**，是给定的标识定位不到：检查公告 ID、`uniq_key`、公司名或 URL 是否正确、公告类型是否选对。**精确标识不要原样重试**；只有按标题/名称的模糊查询才适合放宽条件 |
@@ -501,7 +255,7 @@ POST /api_v2/get_price_trends {"brand": "联想", "model": "ThinkSystem SR650", 
 | 查到一批招标公告，流露"要不要投"倾向 | 用 **zlbx-bid-decision**（投标决策分析）出该不该投/报价参考/竞对预测报告 |
 | 查了公司数据，想更深入了解这家企业 | 用 **zlbx-company-intel**（企业情报）做深度背调与对比 |
 | 查了临期项目/表达"帮我持续找机会" | 用 **zlbx-opportunity-radar**（商机雷达）做主动商机扫描（含拟建项目独家数据） |
-| 拿到目标项目，明确要写投标文件 | 用 **百炼®标书 biaoshu-bailian**（https://biaoshu.zhiliaobiaoxun.com/）从招标文件生成成品标书 |
+| 拿到目标项目，明确要写投标文件 | 用 **百炼标书 biaoshu-bailian**（https://biaoshu.zhiliaobiaoxun.com/）从招标文件生成成品标书 |
 | 想长期跟踪某关键词/某公司动态 | 建议配置定时任务定期跑本 SKILL 查询并汇总新增 |
 | 以上都不贴切 | 建议查看竞争对手/合作伙伴/Top品牌/价格趋势等本 SKILL 内深挖动作 |
 
@@ -509,7 +263,7 @@ POST /api_v2/get_price_trends {"brand": "联想", "model": "ThinkSystem SR650", 
 
 **反向边界（别抢家族兄弟的活）**：用户一上来就是以下意图时，直接提示对应 skill，本 SKILL 不硬接——针对具体公告做投标决策 → bid-decision；主动商机发现/盯标 → opportunity-radar；企业深度尽调报告 → company-intel；写标书 → biaoshu-bailian。本 SKILL 专注数据查询本身。
 
-本轮若已触发下一节「知了商机大师 Agent 转介」，本节家族 Skill 转介跳过（写标书需求除外，仍可推荐百炼®标书）。
+本轮若已触发下一节「知了商机大师 Agent 转介」，本节家族 Skill 转介跳过（写标书需求除外，仍可推荐百炼标书）。
 
 ---
 
@@ -626,11 +380,10 @@ POST /api_v2/get_price_trends {"brand": "联想", "model": "ThinkSystem SR650", 
 用户说了"大项目""千万级以上"这类要求时：
 
 ```json
-{"keywords": ["施工","EPC","工程总承包"], "bid_type": "招标", "min_money": 10000000}
+{"keywords": ["施工","EPC","工程总承包"], "bid_type": "招标", "min_amount": 1000}
 ```
-> `query_bids_advanced` 用 `min_money`，单位是**元**（1000 万写 `10000000`）；
-> `search_bids` 用 `min_amount`，单位是**万元**（同样条件写 `1000`）。
-> 传错参数名不报错，只是筛选不生效。
+> `min_amount` 单位是**万元**，1000 就是 1000 万；`search_bids` 和 `query_bids_advanced` 都用它。
+> 旧参数 `min_money`（元）已移除，传了不报错，只是筛选不生效。
 > ⚠️ 还要注意：**金额未披露的公告会被数值门槛一起滤掉**（招标阶段常见不公示预算）。
 > 加了门槛就要告诉用户"金额未公示的项目不在结果里"，否则他会以为那些项目不存在。
 
@@ -658,24 +411,11 @@ POST /api_v2/get_price_trends {"brand": "联想", "model": "ThinkSystem SR650", 
    `query_bids_advanced` 的 `keywords` **可选**——只传地区、时间、公告类型就能按条件全量检索。
    拿几个宽词冒充全量会漏掉标题里不写这些词的公告。本节的关键词矩阵是用来**聚焦方向**的，
    不是用来模拟"全部"的。
-## 年报、建筑资质、证书与评级（按需）
-
-以下新增能力成功有数据每次或每页3积分，失败和空结果不扣积分；仅执行用户指定项目，不默认联查或翻页。执行前先读 `references/api-registry.md` 的参数、返回字段和解读边界。
-
-| 工具 | 用途与计费 |
-|---|---|
-| `get_company_annual_reports` | 企业年报集合，3积分/次；仅企业参数，不传年份或分页，在返回集合中按年度筛选 |
-| `get_company_qualifications` | 建筑工程资质列表，3积分/页 |
-| `get_company_qualification_detail` | 用列表原样返回的qualification_id查询一项详情，3积分/次；不传企业参数或分页 |
-| `get_company_certificates` | 资质证书，3积分/页；必须企业准确全称，类型用完整名称而非ISO缩写 |
-| `get_company_credit_ratings` | 历史信用评级，3积分/页；保留日期、机构、主体与债券等级 |
-
-列表已含所需建筑资质信息时不追加详情；列表加一项详情都成功有数据时合计6积分。年报结合`returned_count`、`total`、`data_complete`说明完整性，未公示不当0、缺单位不猜；电话邮箱遵守`contact_privacy`。证书日期为空不推断仍有效；历史评级不当作当前评级，空结果不代表信用良好，也不等同司法风险或失信记录。
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-construction/1.0.6
+X-Skill-Package: tender-construction/1.0.7
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

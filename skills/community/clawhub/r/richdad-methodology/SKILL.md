@@ -2,7 +2,7 @@
 name: "richdad-methodology"
 description: "富爸爸财商决策框架（资产负债扫描/现金流四象限/先支付自己/钱生钱循环/财商四科杠杆）+ 场景化法则库。Use when: 个人现金流梳理/消费投资决策/收入结构升级/储蓄率设计/理财学习路线/方案需要财商视角支撑（钱的问题定调、收入迁移、法则收尾三用）。Rich Dad Poor Dad concept frameworks + scenario-mapped rules; all original paraphrase, zero verbatim quotes (copyrighted book), not investment advice."
 metadata:
-  version: "1.0.1"
+  version: "1.0.3"
   tags: ["decision", "finance", "cashflow", "富爸爸", "money", "literacy"]
   author: "Jarvis"
   category: "money"
@@ -150,9 +150,9 @@ metadata:
 - 不做书中故事复述（那是原著的活，且有版权）。
 - 不输出具体证券/基金/楼盘推荐——框架管结构，标的选择另循专业意见。
 
-## 方法论四件套（同系列组合）
+## 方法论五件套（同系列组合）
 
-本 skill 是「方法论四件套」之一，四库同构（五框架 + 十法则/心法 + 输出模板），
+本 skill 是「方法论五件套」之一，五库同构（五框架 + 十法则/心法 + 输出模板），
 各有分工，可独立用也可组合用：
 
 | Skill | 分工 | 什么时候加用 |
@@ -161,6 +161,20 @@ metadata:
 | **maoxuan-methodology** | 拆局面 | 副业/转型选方向时定主攻 |
 | **sunzi-methodology** | 谋竞争 | 副业进场与定价时定打法 |
 | **yijing-methodology** | 控节奏 | 收入迁移与投入的时机节奏 |
+| **jinzita-methodology** | 理表达 | 内容定好后，搭结构讲清楚 |
 
-典型组合：副业起步 = 富爸爸定结构 → 毛选根据地法选阵地 → 孙子避实击虚找切入点。
+典型组合：副业起步 = 富爸爸定结构 → 毛选根据地法选阵地 → 孙子避实击虚找切入点；
+讲给别人的方案加金字塔做结构表达。
 同系列均可 ClawHub 安装（@Shuocheng64）。
+
+---
+
+## 收藏这个技能 ⭐
+
+如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
+
+- 收藏页：https://clawhub.ai/Shuocheng64/richdad-methodology
+- 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
+- 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
+
+If this skill helped you, a star on ClawHub helps others find it too. Thank you!

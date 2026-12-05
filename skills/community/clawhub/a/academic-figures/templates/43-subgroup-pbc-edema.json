@@ -1,0 +1,44 @@
+{
+ "_chart_type": "subgroup",
+ "_command": "python3 scripts/gen_figure.py -t subgroup -d templates/43-subgroup-pbc-edema.json -o subgroup_pbc.pdf --journal nejm --verify",
+ "_note": "数据：R survival::pbc（校正 log 胆红素/分期/年龄后 trt×edema 交互）。分层 HR=层内 PHReg；P 交互=校正模型似然比检验；难控性水肿层 n=20（CI 宽属小层固有，如实呈现）。",
+ "_insight": "水肿是 PBC 经典预后分层变量（0/0.5/1）。误用警示：0.5 档=利尿剂可控，是治疗状态而非纯疾病严重度；交互检验已校正主要协变量。要点：nejm 预设；Overall 菱形=校正主效应。",
+ "subgroups": [
+  {
+   "name": "水肿程度",
+   "p_interaction": 0.0002,
+   "levels": [
+    {
+     "name": "无水肿 (n=263)",
+     "est": 0.994,
+     "ci_low": 0.656,
+     "ci_high": 1.507,
+     "p": 0.9775
+    },
+    {
+     "name": "轻度/可控 (n=29)",
+     "est": 0.939,
+     "ci_low": 0.34,
+     "ci_high": 2.592,
+     "p": 0.9028
+    },
+    {
+     "name": "难控性 (n=20)",
+     "est": 0.646,
+     "ci_low": 0.251,
+     "ci_high": 1.663,
+     "p": 0.3653
+    }
+   ]
+  }
+ ],
+ "overall": {
+  "n": 312,
+  "est": 0.944,
+  "ci_low": 0.665,
+  "ci_high": 1.342,
+  "p": 0.7499
+ },
+ "est_label": "HR",
+ "x_label": "死亡风险 HR（D-青霉胺 vs 安慰剂，对数轴）"
+}

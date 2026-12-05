@@ -1,0 +1,40 @@
+{
+ "order": 55,
+ "name": "Arbitrum Trader Score",
+ "category": "wallets",
+ "summary": "A scorecard of one Arbitrum One wallet: PnL, win rate, pace, bot signs and its rank today.",
+ "icon": "M3.5 16a8.5 8.5 0 0 1 17 0 M12 16l4-5 M3.5 16H6 M18 16h2.5",
+ "tile": "#EAE8F5",
+ "ink": "#0C0E0B",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/chains/arbitrum/wallet/{address}",
+  "GET /v1/chains/arbitrum/wallet/{address}/trades",
+  "GET /v1/security/address/arbitrum/{address}",
+  "GET /v1/chains/arbitrum/traders",
+  "GET /v1/chains/arbitrum/token/{address}/pnl"
+ ],
+ "also": [
+  "arbitrum-top-traders",
+  "wallet-pnl",
+  "arbitrum-winning-tokens"
+ ],
+ "keywords": [
+  "arbitrum",
+  "arb",
+  "arbitrum one",
+  "wallet",
+  "trader",
+  "score",
+  "pnl",
+  "win rate",
+  "bot",
+  "trust",
+  "rank",
+  "leaderboard"
+ ],
+ "example": {
+  "ask": "Is this Arbitrum wallet a good trader?",
+  "run": "python3 scripts/arbitrum_trader_score.py 0xc8409740c59e6ad2a87cb03b28c892fe904a1d57"
+ }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "清华大学论文风格排版模板"
+  short_description: "基于清华论文模板提炼的高可读 Word/PDF 排版技能（紧凑/标准/论文三档，调 python-docx 或 Node docx）"
+  default_prompt: "使用 $tsinghua-thesis-style（清华大学论文风格排版模板），按紧凑/标准/论文三档高可读版式（宋体+Times New Roman、黑体层级标题、标准三线表防断页），调用 python-docx 或 Node docx 生成 Word 与 PDF 文档。"

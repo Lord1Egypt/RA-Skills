@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Everything in one command: upload local files, generate, wait, download. Prints the saved .mp4 path.
 # Usage: video.sh "<prompt>" [key=value ...]
-#   Any value that is an existing local file (for firstFrameRef, endFrameRef or omni_N_imageRef /
-#   omni_N_videoRef / omni_N_audioRef) is uploaded first and replaced by its assetRef. All uploads go to
-#   one account: USEAPI_EMAIL, else the first connected account (a Canada one for 4k or seedance-2.5-flash).
+#   A local file given to firstFrameRef, endFrameRef or omni_N_imageRef / omni_N_videoRef / omni_N_audioRef
+#   is uploaded first and replaced by its assetRef; no other option uploads anything. All uploads go to
+#   one account: USEAPI_EMAIL, else the first connected account.
 #   Other options as in generate.sh. The default model is seedance-2.5.
 # Example: video.sh "@image1 walks into a sunlit cafe and waves at the camera" omni_1_imageRef=./me.jpg ratio=9:16 duration=8
 # OUT_DIR sets the folder (default: the current one). If the run is interrupted after the job id was
@@ -13,11 +13,9 @@ source "$DIR/_common.sh"
 PROMPT="${1:?Usage: video.sh \"<prompt>\" [key=value ...]}"
 shift
 
-REGION=""
 ACCOUNT=""
 for KV in "$@"; do
   case "$KV" in
-    resolution=4k|model=seedance-2.5-flash) REGION=CA ;;
     account=*) ACCOUNT="${KV#account=}" ;;
   esac
 done
@@ -27,8 +25,9 @@ UPLOADED=""
 for KV in "$@"; do
   K="${KV%%=*}"
   V="${KV#*=}"
-  if [ "$K" != "$KV" ] && [ -f "$V" ]; then
-    if [ -z "$ACCOUNT" ]; then ACCOUNT=$(account_id "$REGION"); fi
+  case "$K" in firstFrameRef|endFrameRef|omni_[0-9]*_imageRef|omni_[0-9]*_videoRef|omni_[0-9]*_audioRef) REF=1 ;; *) REF= ;; esac
+  if [ -n "$REF" ] && [ -f "$V" ]; then
+    if [ -z "$ACCOUNT" ]; then ACCOUNT=$(account_id); fi
     V=$("$DIR/upload.sh" "$V" "$ACCOUNT")
     KV="$K=$V"
     UPLOADED=1

@@ -1,0 +1,38 @@
+{
+ "order": 51,
+ "name": "Arbitrum Token PnL",
+ "category": "tokens",
+ "summary": "Which side is in profit on one Arbitrum One token: winners vs losers, holders vs cost, top wallets.",
+ "icon": "M12 4v16 M8 20h8 M4.5 7.5h15 M4.5 7.5 2 13.5h5Z M19.5 7.5 17 13.5h5Z",
+ "tile": "#836EF9",
+ "ink": "#FFFFFF",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/chains/arbitrum/token/{address}/pnl",
+  "GET /v1/tokens"
+ ],
+ "also": [
+  "arbitrum-early-buyers",
+  "arbitrum-winning-tokens",
+  "token-check"
+ ],
+ "keywords": [
+  "arbitrum",
+  "arb",
+  "arbitrum one",
+  "pnl",
+  "profit",
+  "loss",
+  "in profit",
+  "who is winning",
+  "holders",
+  "average cost",
+  "winners",
+  "losers",
+  "traders"
+ ],
+ "example": {
+  "ask": "Are ARB traders on Arbitrum in profit today?",
+  "run": "python3 scripts/arbitrum_token_pnl.py 0x912ce59144191c1204e64559fe8253a0e49e6548"
+ }
+}

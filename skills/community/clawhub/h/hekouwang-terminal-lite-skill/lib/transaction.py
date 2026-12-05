@@ -16,48 +16,81 @@ def store_root() -> Path:
     return Path(os.environ.get("HKW_TRANSACTION_ROOT", "~/.config/hekouwang-terminal/transactions")).expanduser()
 
 
-# 回滚只允许碰主题切换真正会写的目录/文件；manifest 被篡改也不能越界。
-_MANAGED_DIRS = (
-    "~/.config/hekouwang-terminal",
-    "~/.config/ghostty",
-    "~/.config/bat",
-    "~/.config/cmux",
-    "~/.warp",
-    "~/Library/Application Support/iTerm2/DynamicProfiles",
-    "~/Library/Application Support/tabby",
-)
 _MANAGED_FILES = (
+    "~/.config/hekouwang-terminal/theme",
+    "~/.config/hekouwang-terminal/auto.conf",
+    "~/.config/ghostty/config",
+    "~/.config/cmux/cmux.json",
+    "~/.warp/settings.json",
+    "~/.warp/settings.toml",
+    "~/Library/Application Support/iTerm2/DynamicProfiles/hekouwang-active-theme.json",
+    "~/Library/Application Support/iTerm2/DynamicProfiles/catppuccin-mocha.json",
+    "~/Library/Application Support/tabby/config.yaml",
     "~/Library/Preferences/com.apple.Terminal.plist",
 )
 
 
-def _managed(path: Path) -> bool:
+def _resolved(path: Path) -> Path:
+    return path.expanduser().resolve(strict=False)
+
+
+def _under(path: Path, root: Path) -> bool:
+    return path == root or root in path.parents
+
+
+def _managed(path: Path, product_root: str | None = None) -> bool:
     try:
-        target = path.expanduser().resolve(strict=False)
+        target = _resolved(path)
+        home = Path.home().resolve()
     except OSError:
         return False
-    for raw in _MANAGED_DIRS:
-        root = Path(raw).expanduser().resolve(strict=False)
-        if target == root or root in target.parents:
-            return True
     for raw in _MANAGED_FILES:
-        if target == Path(raw).expanduser().resolve(strict=False):
+        if target == _resolved(Path(raw)):
+            return True
+    if _under(target, home / ".config/hekouwang-terminal/current"):
+        return True
+    if os.environ.get("BAT_CONFIG_DIR"):
+        bat_root = _resolved(Path(os.environ["BAT_CONFIG_DIR"]))
+    elif os.environ.get("XDG_CONFIG_HOME"):
+        bat_root = _resolved(Path(os.environ["XDG_CONFIG_HOME"])) / "bat"
+    else:
+        bat_root = home / ".config/bat"
+    direct_files = (
+        (home / ".config/ghostty/themes", "hekouwang-", ""),
+        (bat_root / "themes", "hekouwang-", ".tmTheme"),
+        (home / ".warp/themes", "", ".yaml"),
+    )
+    for root, prefix, suffix in direct_files:
+        if target.parent == root and target.name.startswith(prefix) and target.name.endswith(suffix):
+            return True
+    if product_root:
+        root = _resolved(Path(product_root))
+        if target != root and _under(target, root):
             return True
     return False
 
 
-def read_paths(path_file: Path) -> list[Path]:
+def _directory_snapshot_allowed(path: Path, product_root: str | None = None) -> bool:
+    target = _resolved(path)
+    if target == _resolved(Path("~/.config/hekouwang-terminal/current")):
+        return True
+    return bool(product_root) and target == _resolved(Path(product_root)) / "config/themes"
+
+
+def read_paths(path_file: Path, product_root: str | None = None) -> list[Path]:
     paths: list[Path] = []
     for raw in path_file.read_text(encoding="utf-8").splitlines():
         raw = raw.strip()
-        if raw:
-            path = Path(raw).expanduser()
-            if _managed(path):
-                paths.append(path)
+        if not raw:
+            continue
+        path = Path(raw).expanduser()
+        if not _managed(path, product_root):
+            raise SystemExit(f"path outside transaction whitelist: {path}")
+        paths.append(path)
     return paths
 
 
-def snapshot(label: str, path_file: Path) -> Path:
+def snapshot(label: str, path_file: Path, product_root: str | None = None) -> Path:
     root = store_root()
     root.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -65,7 +98,7 @@ def snapshot(label: str, path_file: Path) -> Path:
     data = tx / "data"
     data.mkdir(parents=True)
     entries = []
-    for index, path in enumerate(read_paths(path_file)):
+    for index, path in enumerate(read_paths(path_file, product_root)):
         entry = {"path": str(path), "kind": "missing", "copy": None}
         if path.is_symlink():
             entry.update(kind="symlink", target=os.readlink(path))
@@ -74,6 +107,8 @@ def snapshot(label: str, path_file: Path) -> Path:
             shutil.copy2(path, data / rel)
             entry.update(kind="file", copy=rel)
         elif path.is_dir():
+            if not _directory_snapshot_allowed(path, product_root):
+                raise SystemExit(f"directory outside snapshot whitelist: {path}")
             rel = f"{index:03d}"
             shutil.copytree(path, data / rel, symlinks=True)
             entry.update(kind="dir", copy=rel)
@@ -86,12 +121,11 @@ def snapshot(label: str, path_file: Path) -> Path:
     }
     (tx / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (root / "latest").write_text(tx.name + "\n", encoding="utf-8")
-    prune(root, keep=5)
     return tx
 
 
 def resolve_tx(value: str) -> Path:
-    root = store_root()
+    root = _resolved(store_root())
     if value.startswith("latest-"):
         wanted = value[len("latest-"):]
         candidates = []
@@ -113,9 +147,51 @@ def resolve_tx(value: str) -> Path:
     tx = Path(value).expanduser()
     if not tx.is_absolute():
         tx = root / tx
-    if not (tx / "manifest.json").is_file():
+    tx = _resolved(tx)
+    if tx.parent != root or not (tx / "manifest.json").is_file():
         raise SystemExit(f"invalid transaction: {tx}")
     return tx
+
+
+def _manifest_entries(tx: Path, product_root: str | None = None) -> list[dict]:
+    manifest = json.loads((tx / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("version") != 1 or not isinstance(manifest.get("entries"), list):
+        raise SystemExit("invalid transaction manifest")
+    entries = manifest["entries"]
+    seen = set()
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise SystemExit("invalid transaction entry")
+        try:
+            path = Path(entry["path"]).expanduser()
+            kind = entry["kind"]
+        except (KeyError, TypeError):
+            raise SystemExit("invalid transaction entry") from None
+        if not _managed(path, product_root):
+            raise SystemExit(f"rollback path outside whitelist: {path}")
+        target = str(_resolved(path))
+        if target in seen:
+            raise SystemExit(f"duplicate rollback path: {path}")
+        seen.add(target)
+        if kind not in ("missing", "file", "symlink", "dir"):
+            raise SystemExit(f"invalid rollback kind: {kind}")
+        if kind == "dir" and not _directory_snapshot_allowed(path, product_root):
+            raise SystemExit(f"rollback directory outside whitelist: {path}")
+        if kind == "missing":
+            if entry.get("copy") is not None:
+                raise SystemExit("invalid missing-entry copy")
+            continue
+        expected = f"{index:03d}"
+        if entry.get("copy") != expected:
+            raise SystemExit("invalid rollback copy path")
+        copied = tx / "data" / expected
+        if kind == "file" and (not copied.is_file() or copied.is_symlink()):
+            raise SystemExit(f"missing rollback file: {copied}")
+        if kind == "dir" and (not copied.is_dir() or copied.is_symlink()):
+            raise SystemExit(f"missing rollback directory: {copied}")
+        if kind == "symlink" and not isinstance(entry.get("target"), str):
+            raise SystemExit("invalid rollback symlink")
+    return entries
 
 
 def remove_existing(path: Path) -> None:
@@ -125,13 +201,11 @@ def remove_existing(path: Path) -> None:
         shutil.rmtree(path)
 
 
-def rollback(value: str) -> Path:
+def rollback(value: str, product_root: str | None = None) -> Path:
     tx = resolve_tx(value)
-    manifest = json.loads((tx / "manifest.json").read_text(encoding="utf-8"))
-    for entry in reversed(manifest["entries"]):
+    entries = _manifest_entries(tx, product_root)
+    for entry in reversed(entries):
         path = Path(entry["path"]).expanduser()
-        if not _managed(path):
-            continue
         remove_existing(path)
         kind = entry["kind"]
         if kind == "missing":
@@ -146,12 +220,6 @@ def rollback(value: str) -> Path:
     return tx
 
 
-def prune(root: Path, keep: int) -> None:
-    txs = sorted((p for p in root.iterdir() if p.is_dir() and (p / "manifest.json").is_file()), reverse=True)
-    for old in txs[keep:]:
-        shutil.rmtree(old)
-
-
 def history() -> None:
     root = store_root()
     if not root.is_dir():
@@ -164,8 +232,8 @@ def history() -> None:
             continue
 
 
-def plan(path_file: Path) -> None:
-    for path in read_paths(path_file):
+def plan(path_file: Path, product_root: str | None = None) -> None:
+    for path in read_paths(path_file, product_root):
         state = "existing" if path.exists() or path.is_symlink() else "new"
         print(f"{state}\t{path}")
 
@@ -176,20 +244,23 @@ def main() -> None:
     p = sub.add_parser("snapshot")
     p.add_argument("--label", required=True)
     p.add_argument("--paths", type=Path, required=True)
+    p.add_argument("--product-root")
     p = sub.add_parser("rollback")
     p.add_argument("transaction", nargs="?", default="latest")
+    p.add_argument("--product-root")
     sub.add_parser("history")
     p = sub.add_parser("plan")
     p.add_argument("--paths", type=Path, required=True)
+    p.add_argument("--product-root")
     args = parser.parse_args()
     if args.command == "snapshot":
-        print(snapshot(args.label, args.paths))
+        print(snapshot(args.label, args.paths, args.product_root))
     elif args.command == "rollback":
-        print(rollback(args.transaction))
+        print(rollback(args.transaction, args.product_root))
     elif args.command == "history":
         history()
     elif args.command == "plan":
-        plan(args.paths)
+        plan(args.paths, args.product_root)
 
 
 if __name__ == "__main__":

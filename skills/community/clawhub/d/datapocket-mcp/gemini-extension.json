@@ -1,0 +1,10 @@
+{
+  "name": "datapocket",
+  "version": "1.0.0",
+  "description": "Read-only web analytics and revenue attribution from DataPocket.",
+  "mcpServers": {
+    "datapocket": {
+      "httpUrl": "https://datapocket.vo1d.studio/api/mcp"
+    }
+  }
+}

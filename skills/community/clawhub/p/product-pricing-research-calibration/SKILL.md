@@ -5,7 +5,7 @@ description_zh: "产品定价研究校准"
 description_en: "Product Pricing Research Calibration"
 disable: false
 agent_created: true
-version: "1.0.2"
+version: "1.0.3"
 ---
 
 # Product Pricing Research Calibration
@@ -125,6 +125,7 @@ Before review, verify:
 | Thesis depends on an inferred corporate motive | Narrow to an observable product-boundary claim. |
 | Article becomes a vendor roundup | Reorganize around price units and product attachment, not companies. |
 | Title is abstract or hides the answer | Rewrite it as a concrete research proposition before drafting. |
+| A reseller quote is the only price evidence | Mark the price as unverified and exclude it from the fact matrix used for causal testing |
 
 ## Output format
 

@@ -12,7 +12,7 @@ Design so the correct reading is the obvious one.
 
 When readers cannot understand a chart, the design failed, not the reader. Hard-to-read looks hard-to-do (Song and Schwarz, 2008), so complicated-looking visuals get skipped. Use one legible font and plain, few words; define jargon and spell out acronyms on first use.
 
-Leaving an axis untitled can be a deliberate exception, for example to keep a contested metric from derailing a chart where only the relative peaks matter.
+Omit a redundant axis title when direct labels, the chart title or subtitle already make the measure and units clear. Never hide a contested metric's definition or scale to evade scrutiny; explain it where readers can assess the claim.
 
 ## Aesthetics
 

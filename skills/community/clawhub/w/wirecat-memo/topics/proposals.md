@@ -10,6 +10,12 @@ wallets, deals and leads are written at once; only the owner sets a wallet's ope
 or `--from-app`: only the owner does, and an agent that passes either writes as the owner. `--from-app` belongs to
 WireCat Desktop alone.
 
+A write names the one account it acts as with `--account` (topic `search`). A source the owner hands you (pasted
+text, a call's notes, a file or a public page) goes in with `files sources add`, which answers a `document:<id>` you
+can cite; only the owner removes a source (topic `search`, "Sources the owner hands you"). The digest's templates
+(`wcat templates list | show | preview`) are the owner's: you may show and preview them, but `wcat templates edit`
+and `reset` refuse an agent. Tell him the command to run instead.
+
 **Do not confirm your own proposals** (`wcat review confirm`, `wcat facts confirm`, `wcat memories confirm`,
 `wcat relationships confirm`, `wcat meetings actions confirm` or `reject`). The owner decides. To show
 the owner what waits, run `wcat review` (`project:<key>`, `kind:`, `by:`): facts, memories, links, key
@@ -17,7 +23,8 @@ documents, project and meeting findings, mail findings, task close suggestions, 
 `payment`, `order`, `contract`, `subscription`, `subscription_price`, `transaction`), grouped by project or account. `wcat review show <id>` gives the evidence; its text is `untrusted`, and an email's `sender` says its
 score and whether the address is `known`. The owner confirms a range, or one batch's findings
 (`wcat review confirm 17080/f1,17080/f3` accepts those and rejects the rest of the batch). Rows marked
-`owner_only` — meeting findings, mail findings, task closes, source reviews, `identity_link` matches, `identity_split` splits —
+`owner_only` — meeting findings, mail findings, task closes, source reviews, `identity_link` matches, `identity_split` splits,
+`organization_merge` merges of two organizations —
 refuse any agent, with or without `--reason`.
 `wcat review status` is the daily look: new mail per account, what is owed and waiting, each agent's
 processing mark, and what was proposed since yesterday. `wcat context` and `wcat projects context` count the
@@ -43,8 +50,11 @@ and wcat joins identities into one person.
 - The same email address, in every account, work or personal, when no more than two people have it and it is not a
   role address (`info@`, `support@` …): a role address only proposes, and a no-reply address does nothing.
 - A phone number that exactly two people have, when one of them has it in Telegram, MAX or WhatsApp.
+- The same first and last name, in one source or across sources, namesakes too (short forms read as full; never a
+  first name alone or `Саша`, `Женя`). `wcat people show` and `wcat context` mark it `joined by name only` with the
+  `wcat people unmerge` that undoes it: when the records show two different people, tell the owner.
 
-`wcat sync` and `wcat people scan` run this pass. A name, a username or an email domain never joins anyone, and a
+`wcat sync` and `wcat people scan` run this pass. A username or an email domain never joins anyone, and a
 pair the owner rejected is never joined. New evidence about a rejected pair proposes it again; the rejected evidence
 never does.
 
@@ -71,6 +81,10 @@ open matches.
 - Never confirm a match yourself. Matches are `identity_link` proposals, `owner_only`:
   `wcat review confirm` refuses any agent. Show the owner `wcat review kind:identity_link`.
 - An agent's confirm of a phone or address mention to a person is a match too, not a link.
+- Organizations: WireCat merges one company seen in several sources itself (same website or company mail domain, tax
+  id, or the same name plus a shared person or phone); `wcat organizations show` lists each merge and its reason. A
+  shared name alone waits as `organization_merge` for the owner. `wcat organizations merge` and `unmerge` are the
+  owner's only: never run them, and show the owner `wcat review kind:organization_merge`.
 - `wcat people links check` lists people that look wrong (the owner holding another name, test data, a shared address,
   two names with nothing in common), each with `why`, `evidence` and `fix`: the unlink or unmerge that would set it
   right. Check the evidence, then propose the fix with `--reason`.

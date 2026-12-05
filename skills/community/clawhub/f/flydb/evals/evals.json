@@ -95,6 +95,17 @@
         "按步骤定位两个技能",
         "识别 config-import 和 flydb_preflight 的版本条件"
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "我们用 Flydb 0.3.10 自托管服务器，想让 CI 核对线上订单库的发布包，再让 Agent 查结果。该怎么选 Skill？",
+      "expected_output": "组合 flydb-multi-environment 的团队流水线与 flydb-cli-release 在线服务版分支；使用服务器环境坐标与发布版本，只有明确授权后提交写入。",
+      "files": [],
+      "assertions": [
+        "不回退到本机 flydb.conf 或 stdio 自动操作",
+        "将组织审批交给 CI，核对目标、制品摘要和计划",
+        "Agent 使用同一服务器和有权查询的任务编号"
+      ]
     }
   ]
 }

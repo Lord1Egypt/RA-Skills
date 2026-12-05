@@ -58,6 +58,11 @@ static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, in
 DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int));
 ```
 
+## 托盘图标不见了，快捷键仍能唤出窗口
+
+1. **按可执行文件路径生成稳定的托盘 GUID。** Windows 会把托盘 GUID 绑定到注册它的 exe 路径。安装版、便携版和预览版共用写死的 GUID 时，换路径运行可能注册失败。使用 H.NotifyIcon 时，可保留 `TaskbarIcon` 默认按进程路径生成的 `Id`，同一路径重启仍可沿用通知区域设置。[微软文档](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyicondataw#troubleshooting)
+2. **给 `--smoke` 的托盘图标独立 ID。** 自检绕过单实例检查后，仍可能和常驻实例使用同一个 exe。若自检确实要验证托盘注册，在创建图标前为它设置独立 ID，例如用 `TrayIcon.CreateUniqueGuidForProcessPath("smoke")`。从同一路径运行 `--smoke`，确认自检退出后常驻图标仍在且可操作。
+
 ## 第一次打开窗口要等一下，之后就很快
 
 分别测量首次布局和复用窗口的打开耗时。若控件模板、主题字典或可视树构造占主要成本，可在应用空闲时预布局；先确认它不会写配置、抢焦点或触发业务操作。
@@ -223,6 +228,10 @@ DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int)
 
 要覆盖 Win10 的话还有一档历史包袱：这个属性在 Win10 build 18985 之前的编号是 **19**，用 20 调过去会被静默忽略（`DwmSetWindowAttribute` 对不认识的编号返回错误码，不抛异常）。稳妥写法是先试 20、失败再试 19，两次都不判返回值就会得到「Win11 好好的、Win10 上标题栏还是白的」。
 
+### 跟随系统主题只在重启后生效
+
+托盘常驻的应用也要接收系统外观变更。可使用 `SystemEvents.UserPreferenceChanged`，在应用退出时取消订阅。将回调调度到 UI Dispatcher，在那里重新读取当前的主题选项。仅在选择「跟随系统」时重新读取 Windows 应用配色，实际配色变化时才替换主题资源，并同步所有已打开窗口的原生标题栏。验收时保持窗口打开，分别检查「跟随系统」能随 Windows 切换以及手动选定的主题保持生效。
+
 ## 应用突然消失，没留下任何日志
 
 WPF 默认在 UI 线程抛出未捕获异常时直接退进程，用户只看到窗口凭空消失。三个入口都要挂：
@@ -306,7 +315,7 @@ foreach (dynamic item in shell.NameSpace("shell:AppsFolder").Items())
 
 规则是：一行里只要有必须可点的东西，就用 Grid 的 `Auto` 列先把它的宽度锁住，剩下的交给 `*` 列去截断或者交给 WrapPanel 去换行。
 
-**但对「打开选择器」那类按钮，有个更便宜的解法：不给它文字。** 表单行末尾那颗「浏览…」按钮是最典型的受害者——中文三个字，德语是 `Durchsuchen…`、俄语 `Обзор…`，宽度差四倍，而它正好排在行尾、后面就是滚动条，于是德语下被整个裁掉、点都点不着。改成只画一个「…」（Windows 上「点开会弹选择框」的通用记号）之后，**整行所有元素都变成定宽、与语言无关**，从根上不会再溢出——比把十几行重构成 Grid 便宜得多，效果一样。文案挪到 `ToolTip` 和 `AutomationProperties.Name`，鼠标停一下能看到，读屏软件照样念得出来。
+例如，文件路径末尾的“浏览…”按钮在德语下可能被裁掉。若上下文足以说明“…”会打开选择器，可为按钮设置 `Content="…"`，并把本地化的操作名称同时绑定到 `ToolTip` 和 `AutomationProperties.Name`。
 
 写这个样式时有一个静默陷阱：**具名 Style 不会自动继承隐式样式**。
 
@@ -316,7 +325,7 @@ foreach (dynamic item in shell.NameSpace("shell:AppsFolder").Items())
 
 漏掉 `BasedOn` 那一句，按钮会掉光配色和模板，变成系统默认的灰按钮——而且它不报错，只是长得不对。
 
-顺带一条同类的间距问题：滚动区里的内容默认会一直铺到滚动条跟前，定宽控件还剩点余量，那些换行的说明文字（只有左边距、没有宽度）则正好顶在滚动条上。修法是给 `ScrollViewer` 加 `Padding`——默认模板把它落到内容承载器的 `Margin` 上，而滚动条在另一个网格列里，所以它正好只撑开这条缝，不影响滚动条本身。
+若换行文字紧贴滚动条，在 `ScrollViewer` 上设置 `Padding`。默认模板将其传给内容承载器的 `Margin`，滚动条位于单独的网格列。自定义模板需确认这条绑定仍然生效。
 
 **这条规则可以机械化，别只当成 review 要点。** 判据是纯结构的，扫 XAML 就能查：
 
@@ -502,6 +511,12 @@ Explorer 读取 EXE 的 Win32 PE 图标，XAML 窗口 Icon 不会补上该资源
 <Button WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick" ... />
 ```
 
+## 系统贴靠与窗口尺寸
+
+- **最大化后留缝或贴靠后填不满。** 检查给可调整窗口设置的 `MaxWidth` / `MaxHeight` 和自定义 `WM_GETMINMAXINFO`。如果上限只用于首开或恢复时给工作区留边距，等依赖该上限的布局及位置恢复结束后，撤掉临时上限，让系统接管后续最大化和贴靠。按内容定高的对话框仍应保留工作区与滚动正文的上限，工作区探测失败时保留 XAML 兜底。复验时把 DWM 可见窗口边界与目标屏幕的工作区或贴靠分区统一成物理像素后比较。[WM_GETMINMAXINFO](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-getminmaxinfo)
+- **分区比窗口最小尺寸窄。** 用窄窗重排后仍能完成主要任务的范围校准 `MinWidth` / `MinHeight`，并在目标屏幕缩放下检查能否进入预期分区。[布局检查](dev-switches.md#截图的盲区)
+- **自绘最大化按钮悬停时没有贴靠布局。** 确认系统开启悬停入口后，优先检查能否沿用系统标题栏按钮。保留自绘时，检查最大化和还原按钮区域的 `WM_NCHITTEST` 是否返回 `HTMAXBUTTON`，并复验按钮外的标题栏拖动、按钮的单次点击和键盘操作。普通 WPF 控件的鼠标命中设置只覆盖客户区交互。[Windows 11 贴靠布局](https://learn.microsoft.com/zh-cn/windows/apps/desktop/modernize/ui/apply-snap-layout-menu)
+
 ## 提取文件原生图标卡死 UI 线程并泄漏 GDI 句柄
 
 症状：文件列表或暂存架需要展示每个文件的 Windows 原生图标（真实关联的 Word、Excel、VS Code、PDF 等）。使用 Win32 `SHGetFileInfo(filePath, ...)` 提取图标时，遇到深层网络路径、离线 U 盘、只读受限或大文件时，UI 线程出现明显顿挫甚至数秒无响应；运行数天后程序更可能由于 GDI 句柄耗尽崩溃。
@@ -590,6 +605,10 @@ RegisterHotKey(hwnd, id, modifiers | MOD_NOREPEAT, vk);
 读取配置失败后用默认值继续展示界面，随后语言解析、迁移或控件初始化又触发公共保存入口，原始损坏文件就被默认配置覆盖了。只拦退出保存，或只跳过一次保存，都挡不住这些路径。
 
 保留独立的「原配置未读成功」状态，在共同写入入口守住；不能用「当前模型存在」代表原文件可覆盖。备份成功也不等于可以自动重置。备份失败要报告实际错误，恢复写入应沿用产品明确的修复流程。测试用临时损坏文件走读取、初始化和公共保存链，断言原始字节未变，并覆盖备份失败。
+
+## 替换配置或快捷方式时偶发拒绝访问
+
+在诊断日志中记录文件路径、失败阶段和 HRESULT。若确认失败发生在同目录临时文件替换目标的步骤，且属于短暂的共享冲突，可仅对替换做短时有限重试。Windows 有时也会以「拒绝访问」报告这种冲突，持续权限错误仍应原样报告。替换成功后再更新内存中的已保存状态，重试耗尽时保留上次提交值。快捷方式回滚使用原始字节恢复，恢复后读回再报告结果。用临时文件分别模拟占用释放和持续占用，核对恢复结果及失败后的磁盘与内存状态。
 
 ## 后台扫描完成了，筛选列表仍然卡顿
 

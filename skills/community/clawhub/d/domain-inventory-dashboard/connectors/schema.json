@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "domain-inventory-dashboard/health-row",
+  "title": "Health row",
+  "description": "One health reading for one domain from one source. Health fields only. Tag fields (brand, purpose, status, client) are set by people and are never part of a health row, so a sync can never overwrite a tag.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["domain", "source", "checked_at", "blocklists", "dns", "errors"],
+  "properties": {
+    "domain": {"type": "string", "description": "Lowercase domain, no scheme, no trailing dot."},
+    "source": {"type": "string", "description": "Which connector or script wrote the row, for example dns_check, instantly, smartlead, apollo, lemlist, mcp."},
+    "checked_at": {"type": "string", "format": "date-time", "description": "UTC time of the reading, ISO 8601."},
+    "inboxes": {"type": ["integer", "null"], "description": "Sending inboxes on this domain in the tool."},
+    "sent_7d": {"type": ["integer", "null"], "description": "Emails sent from the domain in the last 7 days."},
+    "bounce_rate_7d": {"type": ["number", "null"], "description": "Bounces divided by sends, 0 to 1."},
+    "spam_rate_7d": {"type": ["number", "null"], "description": "Spam placement or complaint rate as the tool reports it, 0 to 1."},
+    "warmup_score": {"type": ["number", "null"], "description": "Average warmup health score as the tool reports it, 0 to 100."},
+    "blocklists": {"type": "array", "items": {"type": "string"}, "description": "Names of lists that list the domain, for example DBL, SURBL, URIBL. Empty means clear. A refused query is an error, never a listing."},
+    "dns": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mx": {"type": ["object", "null"]},
+        "spf": {"type": ["object", "null"]},
+        "dkim": {"type": ["object", "null"]},
+        "dmarc": {"type": ["object", "null"]}
+      }
+    },
+    "errors": {"type": "array", "items": {"type": "string"}, "description": "Anything the source could not read. A row with errors is still saved, so a failed read never looks like a clean result."}
+  },
+  "x-tag-fields-forbidden": ["brand", "purpose", "status", "client", "status_since", "next_action", "rest_until"]
+}

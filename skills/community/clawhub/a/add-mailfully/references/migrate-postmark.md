@@ -337,9 +337,9 @@ Set it with the domain's Tracking switch in the dashboard. A key the user pasted
 the `dom_…` value from `domains list`:
 
 ```bash
-npx -y mailfully@1.4.0 domains list
-npx -y mailfully@1.4.0 domains tracking <domain-id> --disable
-npx -y mailfully@1.4.0 domains tracking <domain-id> --enable
+npx -y mailfully@1.4.1 domains list
+npx -y mailfully@1.4.1 domains tracking <domain-id> --disable
+npx -y mailfully@1.4.1 domains tracking <domain-id> --enable
 ```
 
 If the app tracks some messages and not others from the same domain, say so in the report: Mailfully

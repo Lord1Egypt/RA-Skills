@@ -1,6 +1,6 @@
-# Copyright (c) 2025-2026 Trent AI. All rights reserved.
-# Licensed under the Trent AI Proprietary License.
+# Copyright 2025-2026 Trent AI
+# SPDX-License-Identifier: Apache-2.0
 
 """OpenClaw security audit plugin powered by Trent AppSec Advisor."""
 
-__version__ = "1.4.0"
+__version__ = "2.0.0"

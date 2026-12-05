@@ -1,8 +1,8 @@
 ---
 name: halucatch
 description: |
-  Evaluates the reliability of AI Skill execution. Assesses whether a Skill's output is trustworthy, reproducible, and withstands business scrutiny when executed by an AI agent. Covers four dimensions: data pipeline integrity, code risk, business logic ambiguity, and interpretation guardrails. Use when auditing an AI Skill, checking for hallucinations or unreliable outputs, verifying execution reproducibility, or reviewing a Skill's safety before deployment or sharing.
-summary: AI Skill 执行可靠性审查工具。评估一个 Skill 被 AI 执行时，结果是否可信、是否可复现、是否经得起业务推敲。覆盖四维度：地基（数据管线）、代码、规则（业务口径）、护栏（解读指南）。
+  Evaluates the reliability of AI Skill execution. Assesses whether a Skill's output is trustworthy, reproducible, and withstands business scrutiny when executed by an AI agent. Covers five dimensions: data pipeline integrity, code risk, business logic ambiguity, interpretation guardrails, and code/documentation complexity. Use when auditing an AI Skill, checking for hallucinations or unreliable outputs, verifying execution reproducibility, or reviewing a Skill's safety before deployment or sharing.
+summary: AI Skill 执行可靠性审查工具。评估一个 Skill 被 AI 执行时，结果是否可信、是否可复现、是否经得起业务推敲。覆盖五维度：地基（数据管线）、代码、规则（业务口径）、护栏（解读指南）、复杂度（可维护性）。
 license: MIT
 allowed-tools:
   - Read
@@ -10,7 +10,7 @@ allowed-tools:
   - Bash
 compatibility: Requires Python 3.8+; Bash only for local 'python3 halucatch_core.py', no network/arbitrary commands
 author: CoderMoray
-version: 1.8.8
+version: 1.8.9
 metadata:
   hermes:
     tags:
@@ -36,7 +36,7 @@ tags:
   - 工程质量
   - 可靠性
 ---
-> **一句话总结**：把一个 AI Skill 的文件夹扔给 HaluCatch，它会逐项检查数据管线、代码逻辑、业务规则、安全护栏有没有漏洞，然后给你三份报告（标准版看全貌、专业版看细节、行动版直接修），全程几秒钟、完全离线。
+> **一句话总结**：把一个 AI Skill 的文件夹扔给 HaluCatch，它会逐项检查数据管线、代码逻辑、业务规则、安全护栏、文档复杂度有没有漏洞，然后给你三份报告（标准版看全貌、专业版看细节、行动版直接修），全程几秒钟、完全离线。
 >
 > [快速开始](#1-入口逻辑) · [能力边界](#能力边界) · [输出解读](#5-报告)
 
@@ -76,24 +76,24 @@ tags:
 | 层级 | 任务 | 执行方 | 原则 |
 |------|------|--------|------|
 | **L1** | 文件扫描 | `halucatch_core.py --validate` | 确定性高，脚本更快更准 |
-| **L2** | 地基 + 代码 + 规则 + 护栏检查 | 脚本取 JSON 基线 → **你在此基础上补充分析** | 正则匹配靠脚本，上下文解读靠你 |
+| **L2** | 地基 + 代码 + 规则 + 护栏 + 复杂度检查 | 脚本取 JSON 基线 → **你在此基础上补充分析** | 正则匹配靠脚本，上下文解读靠你 |
 | **L3** | 三版报告生成 | `halucatch_core.py` **生成并落盘**，你读取后展示给用户 | `reporter.py` 确定性高、格式一致、零幻觉——你只需做语义补充 |
 
 > **核心原则**：`halucatch_core.py` 涵盖全流程——L1 扫描、L2 评估、L3 报告生成一次性完成。你只需读取脚本生成的报告并展示给用户。不再由 AI 独立编写报告正文。
 
 ## 权限与安全边界
 
-**⚠️ 写入警告：HaluCatch 会生成报告文件写入目标目录的 `reports/` 子目录，并可能产出修复指引（需用户确认后才应用）。这不是纯只读工具。**
+**⚠️ 写入警告：HaluCatch 会把报告写入 HaluCatch 仓库的 `halucatch/reports/` 目录（可用 `--output-dir` 改写），并可能产出修复指引（需用户确认后才应用）。这不是纯只读工具。**
 
 HaluCatch 仅需要以下权限即可运行：
 
 | 操作 | 需要 | 说明 |
 |------|------|------|
 | 读取目标 Skill 目录 | Read | 递归读取全部文件 |
-| 写入报告文件 | Write | 仅写入目标目录内的 `reports/` 子目录，不修改 Skill 源文件 |
+| 写入报告文件 | Write | 仅写入 HaluCatch 自身的 `halucatch/reports/`（或 `--output-dir` 指定目录），不修改 Skill 源文件 |
 | 执行 Python 脚本 | Bash | 仅执行本地 `halucatch_core.py`，不访问网络、不执行外部命令 |
 
-**安全约束**：HaluCatch 不会访问目标目录以外的任何路径，不会发起网络连接。Bash 权限仅用于运行自带的 Python 审查脚本，不会执行非本项目代码。审查前必须由用户显式指定目标路径。
+**安全约束**：除写入上述报告目录外，HaluCatch 不会访问目标目录以外的任何路径，不会发起网络连接。Bash 权限仅用于运行自带的 Python 审查脚本，不会执行非本项目代码。审查前必须由用户显式指定目标路径。
 
 ---
 
@@ -123,15 +123,13 @@ HaluCatch 仅需要以下权限即可运行：
 
 ### 语言自动检测
 
-AI 在加载本 Skill 时，应从系统提示（`<response_language>`）或对话上下文判断用户语言，然后自动添加 `--lang` 参数：
+建议根据 `<response_language>` 或对话上下文传递 `--lang` 参数（默认 `auto` 自动检测系统 locale）。用户如有偏好以用户指定为准：
 
 | 用户语言 | 参数 | 示例 |
 |-----------|------|------|
 | 中文（简体/繁体） | `--lang zh-CN` | `python3 halucatch_core.py --skill-dir <path> --lang zh-CN` |
 | 英文 | `--lang en` | `python3 halucatch_core.py --skill-dir <path> --lang en` |
 | 不确定 | 不添加（默认 `auto`，自动检测系统 locale） | `python3 halucatch_core.py --skill-dir <path>` |
-
-**原则**：AI 肯定知道用户用什么语言，不需要用户手动配置。
 
 ### 基本用法
 
@@ -162,13 +160,13 @@ python3 halucatch_core.py --skill-dir /path/to/skill
   │    评估重点：指令完备性、逻辑自洽、可复现性
   │
   ├─ ✅ 代码工程型（含 .py / 数据文件 / md 内嵌代码）
-  │    评估重点：地基 + 代码 + 规则 + 护栏
+  │    评估重点：地基 + 代码 + 规则 + 护栏 + 复杂度
   │
   └─ ⚠️ 不确定
         → 询问用户：「这个 Skill 有数据处理步骤吗？」
 ```
 
-如果文件夹中存在 `.xlsx`、`.csv`、`.py`（含 `pd.read_`、`pd.DataFrame`）等文件或内容，默认按「代码工程型」处理。
+如果文件夹中存在 `.xlsx`、`.csv`、`.py`，或 SKILL.md 中含 `pd.read_` 或嵌入的 Python 代码块，默认按「代码工程型」处理。
 
 ### Phase 1：文件扫描
 
@@ -194,15 +192,14 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 检查 Skill 的数据管线是否稳固。地基越弱，AI 自主写代码出错的概率越高。
 
-| 检查项 | 通过标准 |
+| 检查项（共 6 项） | 通过标准 |
 |--------|---------|
 | 有固化 .py 脚本 | 脚本存在于文件夹中 |
 | 路径参数化 | 硬编码路径数 = 0 |
-| 列名预检/输入验证 | 有 `check_columns` 或类似函数 |
 | validate 模式 | 有 `--validate` 或类似模式 |
-| 文件发现机制 | 使用 glob/通配符而非固定文件名 |
-| 依赖声明 | 在 SKILL.md 中声明了所需的 Python 包 |
-| skiprows 参数化 | Excel 读取行数可配置或自动检测 |
+| 输入验证/列名校验 | 有 `check_columns`、`required_` 或列名校验 |
+| 文件发现机制 | 使用 glob / `os.listdir` 而非固定文件名 |
+| 依赖声明 | 在 SKILL.md 中声明了依赖或 `requirements` |
 
 **评级**：🟢 稳固 / 🟡 有隐患 / 🔴 无地基
 
@@ -210,17 +207,21 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 #### 🤖 代码风险评估
 
-如果 SKILL.md 中嵌入了 Python 代码（AI 须逐字复现），检查以下篡改点：
+如果 SKILL.md 中嵌入了代码（或目录中有 .py 脚本），检查以下风险模式：
 
-| 检查类别 | 高风险模式 | AI 可能误改的行为 |
-|---------|-----------|----------------|
-| 统计函数 | 自定义 p-value 公式、Z-score 计算 | 替换为 `scipy.stats` / 调整常数 |
-| 字符串匹配 | `clean_rate()` 中解析百分比 | 替换 `replace('%','')` 为不同写法 |
-| 浮点比较 | `== 0` / `== 1` | 改为 `math.isclose()`（语义不同） |
-| 异常处理 | 裸 `except: pass` | 改为具体异常类型 |
-| 条件逻辑 | `(条件).sum() > 0` | 改为 `.any(axis=1)`（行为不同） |
-| 聚合逻辑 | `unstack(fill_value=0)` | 移除 `fill_value`（NaN 传播） |
-| 数据清洗 | 无数据类型转换指令 | 可能对字符串列做 `sum()` 报错 |
+| 规则集 | 检测模式 | 适用语言 |
+|---------|-----------|---------|
+| 异常处理 | 裸 `except: pass` / 空 catch / 静默 rescue 等 | Python、JS/TS、Ruby、Shell 等 |
+| 浮点比较 | `== 0.0` 等直接浮点比较 | Python |
+| 除零风险 | `return` 中的无保护除法 | Python |
+| 硬编码阈值 | 固定 `skiprows` 等 | Python |
+| 路径拼接 | 字符串拼路径 | Python、Ruby |
+| 静默覆盖 | `open(..., 'w')` 无警告 | Python |
+| 超时缺失 | `requests` 无 `timeout` | Python |
+| 其他语言专属 | 提权操作、忽略错误、unwrap 滥用、system 注入等 | Shell/Go/JS/TS/Ruby/Rust/Perl |
+| 跨语言通用（2 项） | 硬编码密钥、超长行（info 级） | 全部 |
+
+分数以「被扫描的受支持语言文件中零发现的比例」呈现；无结构化文件列表时回退为 Python 7 条规则计数。
 
 **评级**：🟢 低风险 / 🟠 有风险 / 🔴 高风险
 
@@ -230,14 +231,16 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 检查业务规则在 SKILL.md 中的描述是否明确、无歧义：
 
-| 检查项 | 风险 |
+| 检查项（共 6 项） | 风险 |
 |--------|------|
-| 渠道/分类口径是否明确列举 | 歧义 → AI 自行猜测 |
-| 异常值/边界条件是否定义 | 遗漏 → AI 自行处理 |
-| 代际/映射关系是否固化（而非依赖 AI 知识） | 未固化 → 不同 AI 产出不同结果 |
-| 同店/同比等对比口径是否定义 | 未定义 → AI 自行决定，不可审计 |
-| 特殊纠偏规则（如海南聚时）是否文档化 | 未文档化 → 遗漏关键业务逻辑 |
-| 文件名/列名/数据格式是否约定 | 未约定 → 跑不通 |
+| 分类口径/模糊词是否明确 | 歧义 → AI 自行猜测 |
+| 边界数值约束是否定义 | 遗漏 → AI 自行处理边界 |
+| 计算/公式是否明确 | 未固化 → 不同 AI 产出不同结果 |
+| 单位是否一致 | 不一致 → 结果口径失控 |
+| 异常分支是否覆盖 | 缺失 → 出错时 AI 自行处理 |
+| 默认值/回退策略是否声明 | 未声明 → 不可复现 |
+
+以上为脚本基线；具体业务口径是否合理仍需 AI 结合上下文补充判断。
 
 **评级**：🟢 清晰 / 🟡 有歧义 / 🔴 重大遗漏
 
@@ -247,37 +250,69 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 检查 SKILL.md 是否约束 AI 对结果的解读方式：
 
-| 检查项 | 严重度 |
+| 检查项（代码工程分析型共 11 项） | 严重度 |
 |--------|--------|
-| 有因果语言禁令 | 缺失 → 🔴 严重 |
-| 有四象限/效应量框架 | 缺失 → 🟠 高 |
-| 有自检机制（self-check） | 缺失 → 🟠 高 |
-| 有多重比较提醒 | 缺失 → 🟠 高 |
-| 有限制性声明模板 | 缺失 → 🟠 高 |
-| 有阶段性状态输出 | 缺失 → 🟡 中 |
-| 有数据概要统计打印 | 缺失 → 🟡 中 |
-| 有输出格式定义 | 缺失 → 🟡 中 |
+| 输出格式明确 | 缺失 → 🟡 中 |
+| 禁止/护栏声明 | 缺失 → 🔴 严重 |
+| 验证/自检步骤 | 缺失 → 🟠 高 |
+| 置信度/风险评估 | 缺失 → 🟠 高（工具库/方法论型跳过） |
+| 数据来源/范围限制 | 缺失 → 🟠 高（工具库/方法论型跳过） |
+| 错误处理/回退策略 | 缺失 → 🟠 高 |
+| 数据时效性声明 | 缺失 → 🟡 中（工具库/方法论型跳过） |
+| 前提假设声明 | 缺失 → 🟡 中 |
+| 错误上报要求 | 缺失 → 🟡 中 |
+| 操作前确认 | 缺失 → 🟡 中 |
+| 输出确定性（模板/渲染函数） | 缺失 → 🟡 中 |
+
+工具库型与纯方法论型跳过置信度、数据来源、时效性 3 项，按 8 项核心护栏评分。
 
 **评级**：🟢 完善 / 🟡 缺项 / 🔴 无护栏
 
 ---
 
+#### 📐 复杂度评估
+
+检查 SKILL.md 的结构复杂度与可维护性（纯结构指标检测，无需语义理解）。复杂度过高 → AI 在长文档中越容易漏读步骤、走错分支。
+
+| 检查项（代码工程型 11 项 / 方法论型 9 项） | 风险 |
+|--------|------|
+| 章节深度（最深标题层级） | 过深 → 🔴 复杂 |
+| 章节复杂度（子标题分散程度） | 过高 → 🟡 注意 |
+| 文档引用链深度 | 过长 → AI 易丢失上下文 |
+| 文档引用链广度 | 过广 → 上下文分散 |
+| 脚本引用链深度 | 过深 → 执行路径不清晰 |
+| 脚本引用链广度 | 过广 → 执行路径分散 |
+| 重复冗余（近似段落/指令重复） | 高 → AI 混淆哪段为准 |
+| 表格复杂度（大表/嵌套表密度） | 高 → 解析出错 |
+| 脚本覆盖率（步骤引用脚本的比例） | 低 → 大量自由发挥空间（仅代码工程型） |
+| 代码/文档比 | 失衡 → 可读性或可执行性下降（仅代码工程型） |
+| 指令密度（单位篇幅步骤数） | 过高 → 信息过载 |
+
+指令密度按全文逐行统计（祈使句/步骤/代码块/条件分支，每行最多计 1），×50 归一化：每 50 行 1 个信号 = 1 分、每 10 行 = 5 分、每 5 行 = 10 分。
+
+综合分 = 11（或 9）项加权平均，代码工程型再乘脚本覆盖率折扣 `1 - √覆盖率`。
+
+**评级**：🟢 低风险 / 🟡 注意 / 🔴 复杂（加权综合分 /10，专业版报告含逐指标权重表）
+
+> 复杂度评估对**代码工程型**与**纯方法论型** Skill 均执行；是第五个独立维度，与地基/代码/规则/护栏并列。
+
+---
+
 ### 2b. 纯方法论型 Skill 评估
 
-| 检查项 | 说明 |
+| 检查项（共 5 项） | 说明 |
 |--------|------|
-| 指令完备性 | 每个步骤都有明确的输入/输出/判断条件 |
-| 边界情况 | 是否有「如果…则…」的异常分支处理 |
-| 可复现性 | 不同 AI 执行是否会得到一致的结论 |
-| 示例驱动 | 是否包含具体示例来说明期望输出 |
+| 步骤清晰 | 每个步骤有明确输入/输出/判断条件 |
+| 边界处理 | 是否有「如果…则…」的异常分支处理 |
 | 输出格式定义 | AI 的输出结构是否被约束 |
-| 自我验证 | Skill 执行结果能否自洽检查 |
+| 示例驱动 | 是否包含具体示例来说明期望输出 |
+| 文件引用自洽性 | 引用的文件真实存在、无信息级缺漏 |
 
 **评级**：🟢 可靠 / 🟡 有改进空间 / 🔴 不可靠
 
 ---
 
-> ⚠️ **执行前确认**：在开始扫描文件、运行 `halucatch_core.py`、或生成报告之前，必须先向用户确认目标路径无误，并告知即将执行的操作（读取目标目录文件、运行本地脚本、生成报告到 reports/ 目录）。未明确确认前不得执行任何读写操作。
+> ⚠️ **执行前确认**：在开始扫描文件、运行 `halucatch_core.py`、或生成报告之前，必须先向用户确认目标路径无误，并告知即将执行的操作（读取目标目录文件、运行本地脚本、生成报告到 `halucatch/reports/` 目录）。未明确确认前不得执行任何读写操作。
 
 ### Phase 3：三版输出
 
@@ -289,7 +324,7 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 **输出决策规则**：三版报告**始终由脚本生成并存盘**，对话中只展示标准版。
 
 1. 运行 `halucatch_core.py --skill-dir <路径>` → 脚本自动完成 L1 扫描 + L2 评估 + L3 报告生成
-2. 三份 `.md` 文件写入 `reports/` 目录（或 `--output-dir` 指定路径）
+2. 三份 `.md` 文件写入 `halucatch/reports/` 目录（或 `--output-dir` 指定路径）
 3. 对话中只输出**标准版**（白话、零术语）
 4. 标准版末尾附带提示：「需要看技术细节（专业版）或修复方案（行动版）吗？」
 5. 如果用户说「要」→ 对话中展示对应版本内容（文件已在磁盘上，直接读取展示）
@@ -297,11 +332,11 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 #### 1. 专业版（给数据分析师/工程人员）
 
-由 `reporter.py` 自动生成，包含 TL;DR 摘要、四维评级矩阵表、逐维度发现清单、检查声明。
+由 `reporter.py` 自动生成，包含 TL;DR 摘要、五维评级矩阵表、逐维度发现清单、检查声明。
 
 #### 2. 标准版（给业务方/非技术人员）
 
-由 `reporter.py` 自动生成，包含白话摘要、21 条语境解释映射、无术语输出。
+由 `reporter.py` 自动生成，包含白话摘要、29 条语境解释映射、无术语输出。
 
 #### 3. AI 行动版（供给修复阶段使用）
 
@@ -309,13 +344,13 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 #### 报告检查声明
 
-所有三版报告末尾必须包含检查行：
+专业版报告末尾由 `reporter.py` 自动附加检查行（标准版与行动版无此行），实际格式为：
 
 ```markdown
-> 本报告由 HaluCatch 生成。检查进度: [✅ HaluCatch 四维评估全部执行完毕 / ⚠️ 部分评估维度未完成]。
+> 本报告由 HaluCatch 生成。   ✅ 检查进度: HaluCatch 五维评估全部执行完毕
 ```
 
-如果评估过程中有维度未覆盖（如代码工程型 Skill 但用户未提供 .py 文件），检查等级降为 ⚠️。
+未覆盖维度时降级为 `⚠️ 检查进度: 部分评估维度未完成`（如代码工程型 Skill 但用户未提供 .py 文件）。
 
 #### AI 语义补充（在脚本报告基础上）
 
@@ -368,7 +403,7 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 ## 报告落盘
 
-- 缺省输出到 `reports/` 目录（目标 Skill 目录内）
+- 缺省输出到 HaluCatch 仓库的 `halucatch/reports/` 目录（不是目标 Skill 目录）
 - 指定 `--output-dir` 则输出到自定义路径
 
 ---
@@ -379,7 +414,7 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 | 用户说 | AI 执行动作 |
 |--------|-----------|
-| 「帮我审一下这个 Skill，看看靠不靠谱」 | 完整流程：分类 → 四维评估 → 三版报告 |
+| 「帮我审一下这个 Skill，看看靠不靠谱」 | 完整流程：分类 → 五维评估 → 三版报告 |
 | 「快速扫一眼，有没有明显的坑」 | 仅做 Phase 1 扫描 + Phase 2 L1/L2 规则检查，输出一份精简 checklist |
 | 「这次只关注代码有没有除零/裸 except 这种硬伤」 | 跳过规则和护栏维度，只跑地基 + 代码检查 |
 | 「上次审查后我改了 SKILL.md，帮我再跑一遍对比一下」 | 重新审查，对比上次报告，标注修复状态 |
@@ -388,7 +423,7 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 
 | 用户说 | AI 执行动作 |
 |--------|-----------|
-| 「我的 Skill 里有个 data/ 文件夹和 .py 脚本，帮我全面审」 | 分类为代码工程型，四维全覆盖 |
+| 「我的 Skill 里有个 data/ 文件夹和 .py 脚本，帮我全面审」 | 分类为代码工程型，五维全覆盖 |
 | 「这是一个纯指引文档类 Skill，帮我看看指令写得清楚不清楚」 | 分类为纯方法论型，仅评估方法论和护栏 |
 
 ### 路径写法（不同平台差异）
@@ -412,7 +447,7 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 | 错误现象 | 原因 | 修复方法 |
 |---------|------|---------|
 | `❌ 找不到 SKILL.md` | 目标目录不存在或没有 .md 文件 | 确认路径正确 → 检查目录是否有 `SKILL.md` 或其他 `.md` 文件 → 如无，创建一个 |
-| `⚠️ 未找到标准 SKILL.md` | 文件名不是 `SKILL.md`（如 `skill.md`、`README.md`） | 将文件重命名为 `SKILL.md`，或告知 AI 用 `--file` 指定文件名 |
+| `⚠️ 未找到标准 SKILL.md` | 文件名不是 `SKILL.md`（如 `skill.md`、`README.md`） | 将文件重命名为 `SKILL.md`；CLI 无 `--file` 参数，脚本会启发式选取其他 `.md` 并在报告中标注规范性问题 |
 | `🔧 文件编码异常，已跳过 XXX.py` | 文件包含非 UTF-8 字符（如 GBK 编码的中文注释） | 用编辑器将文件另存为 UTF-8 编码（编码转换不改变内容，仅调整存储方式） |
 | `📦 Skill 包过大（> 2MB）` | 目录包含大量数据文件或依赖包 | 仅保留核心文件（SKILL.md + .py 脚本），数据文件和依赖放入 `.halucatch-ignore` |
 | `⏱️ 审查超时` | 文件过多或脚本执行时间过长 | 告知 AI：「只审查 SKILL.md 和核心 .py 文件」 |
@@ -456,7 +491,7 @@ python3 halucatch_core.py --skill-dir /path/to/skill
 | 「分数低 = 不能用」 | 分数是相对参考。一个「地基弱但规则清晰」的纯方法论型 Skill 可能完全可用 |
 | 「修完所有问题才发布」 | 优先修高优（🔴）和中优（🟠）项，低优项可以渐进改进 |
 | 「AI 行动版报告可以直接执行」 | 行动版是给 AI 的修复指令，需用户确认后再让 AI 执行，防止误改 |
-| 「用 `--validate` 模式跑过就算审查了」 | `--validate` 只做文件扫描和类型分类，不做四维评估。正式审查必须完整跑 |
+| 「用 `--validate` 模式跑过就算审查了」 | `--validate` 只做文件扫描和类型分类，不做五维评估。正式审查必须完整跑 |
 
 ### FAQ
 

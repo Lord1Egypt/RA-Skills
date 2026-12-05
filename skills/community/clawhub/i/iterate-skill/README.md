@@ -306,6 +306,13 @@ iterate show                 # read-only merged config + personalization details
 iterate next                 # fresh project -> init/onboard; drift -> refresh --diff; failing checks -> doctor --fix; healthy -> /iterate "<goal>"
 iterate next --json          # stable plan for scripts/CI: state, blocking, drift, next, steps, notes
 
+# Project health history: is it getting better or worse than last time?
+iterate trend                # timeline of recorded snapshots + latest-vs-previous diff
+iterate trend record         # save a snapshot (idempotent; --force to record an unchanged one)
+iterate trend --json         # one JSON document: entries, latest, delta, summary
+iterate trend prune --keep 20  # keep only the newest 20 snapshots
+iterate trend clear --yes    # delete the history file (refuses without --yes)
+
 # View onboarding status and drift detection
 iterate status
 
@@ -577,6 +584,21 @@ iterate report --github-summary         # append the Markdown report to $GITHUB_
 The Markdown contains the tech stack, effective review configuration (target branch, scope, dimensions, dimension sets, validation/whitelist, personalization count), every doctor check as a table, drift + advice, and concrete next commands. Values are pipe/newline/backtick/HTML escaped, so the document is safe to paste as-is. `--out` refuses to overwrite an existing file (and iterate's own state files) unless `--force` is given, so a stray report can never clobber your notes. Exit code is `0` when healthy, `1` when the report is blocking (errors, plus warnings under `--strict`) — drop it into CI with no extra parsing.
 
 Inside GitHub Actions the report can also land where developers already look: `--github-summary` appends it to the workflow's run-summary page, so a CI run surfaces the whole document on the run-summary block (and `--annotate` pins each failing check on the diff). `iterate template show ci-workflow` prints a ready-to-paste `.github/workflows/iterate.yml` wiring both together plus a JSON artifact.
+
+### iterate trend (project health history)
+
+`iterate report` answers "how healthy is this project **right now**?". `iterate trend` answers the question teams ask after a refactor or a dependency bump: **is it getting better or worse than last time?**
+
+```bash
+iterate trend                 # timeline + latest-vs-previous diff (read-only, always exits 0)
+iterate trend record          # append a snapshot (idempotent: unchanged -> nothing appended)
+iterate trend record --force  # append even when nothing changed
+iterate trend --json          # one document: entries, latest, delta, summary, next_actions
+iterate trend prune --keep 20 # keep only the newest 20 snapshots
+iterate trend clear --yes     # delete the history (refuses without --yes)
+```
+
+Each snapshot is a small row in `.iterate/health.jsonl` (the same local-state directory the dsh plugin uses) holding the health verdict, pass/warn/error counts, drift state, enabled dimensions and the **names of the failing doctor checks**. The default view prints a fixed-column timeline and then the delta: which checks started failing (`New failures`), which got worse (`warn` → `error`), which were fixed (`Resolved`), and how the counts moved. Recording is idempotent — a snapshot identical to the last one is not appended again, so a cron job can call `iterate trend record` daily without growing the file with duplicates; history is capped at 500 rows and trimmed automatically. A hand-edited or truncated line is skipped and counted (with a warning on stderr) instead of crashing, and `--json` still emits exactly one document on stdout. Typical CI use: `iterate trend record` after `iterate report`, then commit `.iterate/health.jsonl` (or ignore it) to keep a team-visible trend.
 
 ### iterate completion (shell tab-completion)
 

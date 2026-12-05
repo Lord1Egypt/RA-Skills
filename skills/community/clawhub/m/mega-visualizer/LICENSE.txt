@@ -1,0 +1,43 @@
+Mega-Visualizer - License (version 1.0)
+
+Thank you for buying Mega-Visualizer. These terms are short and written in plain language.
+By installing or using the product, you agree to them.
+
+1. What you may do
+   - Install and use the product on computers and accounts you use, for your own work, including paid
+     work for your own business and for your clients.
+   - Change it to suit your workflow and keep backup copies.
+   - Everything you make with it (prompts, images, videos, ads) belongs to you, subject to the terms of
+     the AI services and tools you use to make it.
+
+2. What you may not do
+   - Resell, share, give away, rent, publish or sublicense the product or any part of it, changed or
+     unchanged, including placing it in a shared or team skill library where people who did not buy it
+     can use it.
+   - Use it to build a competing skill, course or tool for sale.
+   This license is personal to the buyer and cannot be transferred.
+
+3. Other people's software and services
+   The product works with services it does not include, such as Claude and Magnific. You need your own
+   accounts, and their terms, prices and availability apply.
+
+4. Your content
+   You are responsible for what you create and publish with the product: ad-platform rules, product
+   claims, and the rights to anything you upload, such as photos, music, voices and likenesses.
+
+5. No guarantee
+   The product is provided "as is". AI results vary, and services change their models and prices, so we
+   cannot promise particular results, ad performance or credit costs. Check every paid run's cost before
+   you start it.
+
+6. Limit of liability
+   As far as the law allows, we are not liable for indirect or consequential losses, lost profits, or
+   credits and fees spent on third-party services, and our total liability is limited to the price you
+   paid for the product.
+
+7. Ending the license
+   If you break these terms, your license ends, and you must stop using the product and delete your
+   copies. Updates we provide are covered by these terms.
+
+8. Your rights
+   Nothing in these terms takes away rights you have under the consumer laws of the place where you live.

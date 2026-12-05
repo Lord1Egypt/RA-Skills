@@ -1,15 +1,19 @@
 # QSR Ghost Inventory Hunter
 
-**v1.0.4 · McPherson AI · San Diego, CA**  
+**v1.0.5 · McPherson AI · San Diego, CA**  
 [mcphersonai.com](https://mcphersonai.com)
 
-## Observa Edge Basic Beta
+**From the publisher — McPherson AI**
 
-Observa Edge Basic Beta is a separate, optional OpenClaw plugin from McPherson AI for local guardrails on covered tool routes. Installing this restaurant skill leaves Guard inactive. Accountless Shadow previews covered requests locally. Guard enrollment is restricted and requires approval and a separate local owner activation.
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
 
-[**Explore Observa Edge Basic Beta →**](https://mcphersonai.com/observa/edge-basic?utm_source=github&utm_medium=skill-readme&utm_campaign=observa-edge-basic-beta&utm_content=qsr-ghost-inventory-hunter)
+Build your own governance stack.
 
-*Publisher notice. The QSR skill’s behavior and data handling are unchanged.*
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
 
 QSR Ghost Inventory Hunter helps restaurant and franchise operators identify unaccounted inventory loss by comparing theoretical recipe usage against actual inventory movement.
 

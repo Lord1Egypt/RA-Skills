@@ -1,6 +1,6 @@
 ---
 name: auto-respawn
-version: 1.2.1
+version: 1.2.2
 license: Apache-2.0
 description: >
   Your agent always comes back. Anchor identity and memory on-chain so any new
@@ -72,21 +72,19 @@ Use `remark` for permanent breadcrumbs. Use `anchor` for the respawn primitive.
 
 ## Post-Install Setup (CLI Users)
 
-If you installed via `clawhub install` (not the desktop app), make the setup script executable and run it:
+If you installed via `clawhub install` (not the desktop app), run the setup script from the skill directory, the folder that contains this `SKILL.md`. ClawHub names that folder after the slug you installed: `skills/respawn/` for `npx clawhub install respawn`, or `skills/auto-respawn/` for the older `auto-respawn` slug.
 
 ```bash
-cd <skill-directory>/autonomys/auto-respawn
-chmod +x setup.sh
-./setup.sh
+cd skills/respawn   # or skills/auto-respawn
+bash setup.sh
 ```
 
-ClawHub does not currently preserve file permissions during install.
+Run it with `bash` as shown: ClawHub does not preserve file permissions, so `./setup.sh` fails with "Permission denied".
 
-Or manually:
+Or manually, from the same directory:
 
 ```bash
-cd <skill-directory>/autonomys/auto-respawn
-npm install
+npm ci --omit=dev
 ```
 
 The desktop app handles this automatically. The CLI does not execute install steps — it only downloads and extracts the skill.

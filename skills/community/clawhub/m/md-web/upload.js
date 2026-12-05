@@ -310,8 +310,17 @@ if (require.main === module) {
   try {
     CONFIG = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf-8"));
   } catch (e) {
-    console.error("CONFIG_MISSING: " + CONFIG_PATH);
-    console.error("Run this skill once to configure, or create: " + USER_CONFIG_PATH);
+    if (e.code === "ENOENT") {
+      console.error("CONFIG_MISSING: " + CONFIG_PATH);
+      console.error("Run this skill once to configure, or create: " + USER_CONFIG_PATH);
+    } else {
+      // A JSON parser message may quote credentials from the file.
+      console.error("CONFIG_INVALID: cannot read config as JSON: " + CONFIG_PATH);
+    }
+    process.exit(1);
+  }
+  if (!CONFIG || typeof CONFIG !== "object" || Array.isArray(CONFIG)) {
+    console.error("CONFIG_INVALID: expected a JSON object in " + CONFIG_PATH);
     process.exit(1);
   }
 
@@ -355,7 +364,7 @@ if (require.main === module) {
     ENDPOINT_PORT = Number(endpointWithPort[2]);
   }
   if (!/^https?:\/\//i.test(CONFIG.public_url)) {
-    console.error("CONFIG_INVALID: public_url must start with https:// (e.g. https://pub-XXXX.r2.dev), got: " + CONFIG.public_url);
+    console.error("CONFIG_INVALID: public_url must start with https:// or http:// (e.g. https://pub-XXXX.r2.dev)");
     process.exit(1);
   }
 
@@ -773,7 +782,7 @@ if (require.main === module) {
   function publish() {
     return serverDeployed().then(function (deployed) {
       if (!deployed) {
-        throw new Error("SETUP_REQUIRED: the viewer is not provisioned for this bucket/version yet. Run once: " + SCRIPT_CMD + " " + SETUP_FLAG);
+        throw new Error("SETUP_REQUIRED: the viewer is not provisioned for this bucket/version yet. Once shared viewer writes are authorized, run: " + SCRIPT_CMD + " " + SETUP_FLAG + " --confirm-shared-writes");
       }
       var key = UPLOAD_PREFIX + addTimestamp(args[1]);
       return putObject(prepareMarkdown(fs.readFileSync(localPath)), key).then(function () {

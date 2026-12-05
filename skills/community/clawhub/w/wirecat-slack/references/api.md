@@ -4,13 +4,18 @@
 
 Every operation of the Slack API this CLI offers is a command of its own. Read only the group
 you need: `slk skill show api-<group>` prints it, as does the file `api/api-<group>.md` beside
-this one. Each command lists its usage and flags as `--help` prints them.
+this one. Each command lists its usage and flags as `--help` prints them. A large group is cut into parts,
+runs of its commands in name order: read the part whose range holds the command.
 
 Effects: `read` changes nothing; `write` changes the service; `destructive` deletes or overwrites there.
 
+## Groups
+
 | Group | Read with | Commands | read | write | destructive |
 |---|---|---|---|---|---|
-| admin | `slk skill show api-admin` | 48 | 18 | 24 | 6 |
+| admin, part 1 of 3: `apps-approve` to `emoji-list` | `slk skill show api-admin-1` | 21 | 9 | 10 | 2 |
+| admin, part 2 of 3: `invite-requests-approve` to `users-set-expiration` | `slk skill show api-admin-2` | 25 | 9 | 12 | 4 |
+| admin, part 3 of 3: `users-set-owner` to `users-set-regular` | `slk skill show api-admin-3` | 2 | 0 | 2 | 0 |
 | api | `slk skill show api-api` | 1 | 1 | 0 | 0 |
 | apps | `slk skill show api-apps` | 8 | 5 | 2 | 1 |
 | auth | `slk skill show api-auth` | 2 | 1 | 0 | 1 |

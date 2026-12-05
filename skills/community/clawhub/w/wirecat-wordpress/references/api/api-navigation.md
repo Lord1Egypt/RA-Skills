@@ -2,6 +2,20 @@
 
 # WordPress API: navigation
 
+## Contents
+
+- `navigation-autosaves-create`
+- `navigation-autosaves-get`
+- `navigation-autosaves-list`
+- `navigation-create`
+- `navigation-delete`
+- `navigation-get`
+- `navigation-list`
+- `navigation-revisions-delete`
+- `navigation-revisions-get`
+- `navigation-revisions-list`
+- `navigation-update`
+
 ## `wordpress api navigation-autosaves-create [options]`
 
 - What: postWpV2NavigationByIdAutosaves — write (POST /wp/v2/navigation/{id}/autosaves)

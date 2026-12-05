@@ -3,7 +3,7 @@ name: vendor-summit-report
 description: Build an executive-oriented deep-dive industry report for a major data/AI vendor conference (e.g. Snowflake Summit, Databricks Data+AI Summit / DAIS, Microsoft Build, Google Cloud Next, AWS re:Invent). Use this when the user wants a "深度专题报告" / "专题报告" / "summit report" / "大会报告" for a vendor event, especially as a follow-up to a previous one (e.g. "等 databricks 大会过后用这个做报告"). Produces three aligned deliverables — light-theme HTML, full Markdown, and a WeCom (企微) push version — using a fixed 8-section structure optimized for an industry-insider / executive reader, held to Gartner/Forrester analyst-note standards (state-don't-instruct, vendor-data caveats, a role-based buyer-recommendations section, and confidence-tagged Strategic Planning Assumptions). The HTML follows a judgment-headline + lead + bullet-point reading contract and is optionally put through a reader-fit review. The STRUCTURE and VISUAL STYLE are the reusable asset; the CONTENT (insights, analysis frameworks, industry extension) must be freshly derived from the actual conference — never copy the previous report's specific analytical frameworks (e.g. a "七层治理生态") into a new vendor's report. Covers the proven workflow: research → core judgment → insights-first → product panorama as support → customer evidence → competitive landscape → buyer recommendations → conference-specific industry extension → summary.
 description_zh: 厂商大会深度专题报告
 description_en: Vendor summit deep-dive report
-version: "1.0.6"
+version: "1.0.7"
 agent_created: true
 ---
 
@@ -182,6 +182,7 @@ agent_created: true
 - **证据先于命题的开头**：先讲签约主体、底层云和法律流程，三段后读者仍不知道厂商交付了什么、缺了什么。前两段先给反常事实、客户价值与核心判断，法人结构只留能解释判断的最少信息。
 - **边界清单吞掉产品范式**：不可用功能清单与合规结构很容易写得扎实，却把语义层进入治理目录、Agent 控制平面、上下文工程等同行可迁移路线压成背景句。范式必须独立成条，数字再放产品事实层。
 - **用 `.layer-stack` 呈现并列关系**：层与层之间不是包含/依赖关系时，分层栈会误导读者以为存在架构承继。并列或竞争关系用 `.cmp-table` / `.swot`。
+- **用一张总表替代固定 8 段**：总表看似信息密度高，实际把判断、依据和影响压进同一行，评审时无法逐段追溯出处；段落结构不可省。
 
 ## Verification
 

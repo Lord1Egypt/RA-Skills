@@ -1,5 +1,7 @@
 # 使用示例集合 — 36kr 24小时热榜
 
+Python 示例与配套脚本使用 `httpx`：先执行 `python3 -m pip install httpx==0.27.0`。完整 CLI 支持日期、`--top`、`--json`、`--csv` 和 `--no-fallback`，见 [工具脚本](SKILL.md#工具脚本)。
+
 ## 示例 1：Python — 基础查询（今日热榜）
 
 ```python

@@ -55,16 +55,15 @@ PATTERNS: list[PatternSpec] = [
     ("medium", "side-commentary", r"本文将从", "改为直接进入结论或事实。"),
     ("medium", "side-commentary", r"本节主要(介绍|说明)", "改为正文判断。"),
     ("medium", "side-commentary", r"根据有关资料显示", "核实来源后直接写事实，避免模糊背书。"),
-    ("medium", "side-commentary", r"相关情况如下", "可删除套话，直接进入事项。"),
     ("medium", "side-commentary", r"需要指出的是", "保留实质内容，删除提示语。"),
     ("medium", "side-commentary", r"值得注意的是", "保留实质内容，删除提示语。"),
     ("medium", "side-commentary", r"(?<!不)可以说[，,]", "保留实质判断，删除提示语。"),
-    ("medium", "side-commentary", r"综上所述[，,。：:；;]", "确认是否只是重复上一段；可直接写结论或删除。"),
+    ("low", "side-commentary", r"综上所述[，,。：:；;]", "调研、可研或综合报告中可按需保留；短稿若仅重复上一段可直接写结论或删去。"),
     ("medium", "side-commentary", r"为了便于理解", "核对是否为多余的写作旁白；讲解、解说和必要概念说明可保留，不因解释性措辞直接删除。"),
     ("medium", "side-commentary", r"简单来说", "核对是否为多余的写作旁白；讲解、解说和必要概念说明可保留，不因解释性措辞直接删除。"),
     ("medium", "side-commentary", r"通俗地说", "核对是否为多余的写作旁白；讲解、解说和必要概念说明可保留，不因解释性措辞直接删除。"),
     ("medium", "side-commentary", r"可以理解为", "核对是否为多余的写作旁白；讲解、解说和必要概念说明可保留，不因解释性措辞直接删除。"),
-    ("medium", "cost-explainer", r"测算公式|计算公式|单价\s*[×xX*]\s*数量|计算如下", "核对该测算是否用于说明金额依据或响应用户要求；必要的公式及明细保留，精简与本稿用途无关的计算讲解。"),
+    ("medium", "cost-explainer", r"单价\s*[×xX*]\s*数量|计算如下", "核对该算式是否为正文草稿过程；必要测算移入附件或表格，正文保留结论与依据。"),
     ("medium", "unfinished-placeholder", r"\[[^\]\n]{0,30}(?:具体|待|填写|补充|确认|项目名称|单位名称|金额|日期)[^\]\n]{0,30}\]", "用户指定模板空位、匿名或脱敏内容照留；其他成稿核对是否仍有方括号占位；缺项改为正文外提示。"),
     ("medium", "unfinished-placeholder", r"(?<![A-Za-z])(?:X{2,}(?![A-Za-z\u4e00-\u9fff])|X+(?:万元|亿元|亿|项|%|％|卡|套|人|次|个|年|月|日|张|台|路|并发))", "用户指定模板空位、匿名或脱敏内容照留；其他成稿核对是否仍有 X/XXXX 类占位；缺项改为正文外提示。"),
     ("medium", "unfinished-placeholder", r"(?<![A-Za-z])X{2,}(?=[\u4e00-\u9fff])(?!发〔\d{4}〕\d+号)", "用户指定模板空位、匿名或脱敏内容照留；其他成稿核对是否仍有 XX类、XX系统等紧接中文的 X 类占位；缺项改为正文外提示或删去。"),
@@ -80,13 +79,10 @@ PATTERNS: list[PatternSpec] = [
     ("medium", "casual", r"(?i)(?<!去)(?<!降)AI\s*味(?!\s*(?:审校|检测|识别|清理|清洗|词汇|功能|模块|工具|系统))", "核对是否为口语评价；功能名或术语保留，评价按实际的语言问题正式表述，不一概改成表述偏泛。"),
     ("medium", "casual", r"(?:钱|资金|费用|经费|投入|成本)[^。！？；;\n]{0,10}(?:花得值|花得划算|花得不亏|值不值|划得来|划不划算)", "改为资金使用必要性和预期效果，并保留依据边界。"),
     ("medium", "casual", r"(?:老板|金主|上头)[^。！？；;\n]{0,10}(?:关心|在意|盯着|催)", "改为相关负责人关注该事项，不无依据升级为领导高度关注。"),
-    ("low", "empty-filler", r"全面赋能", "确认是否有具体机制支撑。"),
+    ("low", "empty-filler", r"全面赋能", "改为具体支持、助力或业务措施。"),
     ("low", "empty-filler", r"未来可期", "正式材料中通常改为具体预期目标或删去。"),
-    ("low", "template-phrase", r"形成一批", "确认是否有明确对象、数量或结果形态。"),
     ("low", "template-phrase", r"重点任务包括", "避免用一个总括句承接长清单，改为分项任务条款。"),
     ("low", "template-phrase", r"保障措施包括", "避免泛化清单，改为组织、资金、督导、责任等具体措施。"),
-    ("low", "template-phrase", r"总体看", "确认是否只是过渡填充；可直接写判断。"),
-    ("low", "template-phrase", r"再上新台阶", "改为具体目标、任务或可验收结果。"),
     (
         "low",
         "scene-filler-cluster",
@@ -99,10 +95,6 @@ PATTERNS: list[PatternSpec] = [
         r"(?:(?:现场)?气氛(?:十分|非常|格外)?(?:热烈|融洽|活跃|浓厚)|在(?:热烈|融洽|活跃|浓厚)的?气氛中)[^。\n]{0,36}(?:圆满(?:结束|完成)|取得圆满成功|掌声不断|高潮迭起)",
         "核对氛围与收束描写是否承载材料事实；无事实支撑时删除，已有事实时可保留。",
     ),
-    ("medium", "ai-compute-vague", r"先进算力", "核对算力评价依据；用材料已有的能力或指标说明，依据缺失时收回空泛评价。"),
-    ("medium", "vague-claim", r"强大平台", "结合稿件语境，用材料已有的具体活动、服务或能力说明平台作用，删去无依据的强度评价。"),
-    ("medium", "vague-claim", r"成本更低", "核对材料中的比较对象、周期和成本口径；依据不足时收回比较结论，实际缺项列入文后提示。"),
-    ("medium", "vague-claim", r"满足未来发展需要", "对照材料中的需求及其依据，写清已有内容支持的作用或预期；缺少依据时删去泛化判断。"),
     (
         "medium",
         "staged-contrast-elevation",
@@ -120,13 +112,13 @@ PATTERNS: list[PatternSpec] = [
     (
         "medium",
         "inflated-elevation-tail",
-        r"注入(?:了)?(?:强劲|强大|澎湃|源源不断的)?(?:动力|动能|活力)|谱写[^。！？\n]{0,18}新篇章|绘就[^。！？\n]{0,18}新画卷",
+        r"谱写[^。！？\n]{0,18}新篇章|绘就[^。！？\n]{0,18}新画卷",
         "删去空泛拔高的收尾套话，直接写清实际效果、后续任务或具体行动。",
     ),
     (
         "low",
         "inflated-elevation-tail",
-        r"(?:充分|生动|深刻)?(?:彰显了|折射出|凸显了)[^。！？\n]{0,24}(?:决心|担当|格局|智慧|力量|魅力|底色|追求|精神)",
+        r"注入(?:了)?(?:强劲|强大|澎湃|源源不断的)?(?:动力|动能|活力)|(?:充分|生动|深刻)?(?:彰显了|折射出|凸显了)[^。！？\n]{0,24}(?:决心|担当|格局|智慧|力量|魅力|底色|追求|精神)",
         "核对是否为空泛拔高表述；正式工作汇报或说明优先用具体事实与成效替代。",
     ),
 ]
@@ -481,6 +473,7 @@ OFFICIAL_IDIOM_TERMS: tuple[str, ...] = (
     "持续推进",
     "提供有力支撑",
     "奠定坚实基础",
+    "再上新台阶",
 )
 OFFICIAL_IDIOM_OVERUSE_THRESHOLD = 3
 OFFICIAL_IDIOM_PARAGRAPH_THRESHOLD = 3
@@ -556,14 +549,17 @@ FORMAT_PATTERNS: list[PatternSpec] = [
 REPEAT_TERMS: dict[str, int] = {
     "边界": 4,  # 合规、职责和测算说明常用词，4 次起提示是否重复限定。
     "底座": 6,  # 技术材料可合理多次出现，阈值高于一般空泛词。
-    "闭环": 4,  # 管理类材料常用词，4 次起提示是否以概念替代措施。
-    "赋能": 3,  # 容易空泛化，3 次起提示是否需要改成具体作用。
+    "闭环": 2,  # 互联网黑话，重复出现提示改为全过程管理或具体落实反馈机制。
+    "赋能": 3,  # 近年数字/人工智能政策文偶见 1-2 次，3 次起提示改为支持、助力或具体作用。
     "生态": 4,  # 产业和平台材料常用词，4 次起提示是否泛化。
-    "抓手": 3,  # 容易变成套话，3 次起提示是否需要改成事项或机制。
+    "抓手": 2,  # 互联网黑话，重复出现提示改为着力点、载体或具体举措。
+    "收口": 2,  # 职场行话，重复出现提示改为汇总、收尾或结项。
+    "拉齐": 2,  # 职场黑话，重复出现提示改为统一标准或协同衔接。
+    "颗粒度": 2,  # 职场黑话，重复出现提示改为细化或精细化水平。
+    "倒逼": 2,  # 偏口语行话，重复出现提示改为推动或促进。
     "矩阵": 3,  # 组织和传播材料常用词，3 次起提示是否堆概念。
     "多措并举": 2,  # 空泛并举套话，重复出现提示改为具体举措。
     "靶向发力": 2,  # 抽象黑话，重复出现提示改为具体对象与动作。
-    "全链条": 3,  # 管理类抽象修饰，高频出现提示核对具体环节。
     "立体化": 2,  # 空泛形容词，重复出现提示改成实际措施。
     "打通最后一公里": 2,  # 套话，重复出现提示改为具体衔接事项。
     "形成合力": 3,  # 结尾套话，高频出现提示写出明确分工协同。
@@ -1090,13 +1086,16 @@ ATTACHMENT_HEADER_RE = re.compile(r"^\s*附件(?:\s*[一二三四五六七八九
 
 
 ANCHOR_H1_STOP_RE = re.compile(r"^\s*(?:[一二三四五六七八九十]+、|第[一二三四五六七八九十百]+[章节])")
+ANCHOR_COLON_LEAD_RE = re.compile(
+    r"(?:通知|事项|要求|意见|安排|决定|公告|通报|答复|分工|说明|措施|具体|重点|要点|原则|标准|条件|步骤|流程|方式|办法|如下)\s*[：:]\s*$"
+)
 PERIOD_NUMBER_ITEM_RE = re.compile(r"^\s*([1-9][0-9]?)\.\s+\S")
 
 
 def is_attachment_number_item(
     lines: list[str], line_index: int, line: str, boundary: dict[int, int] | None = None,
 ) -> bool:
-    """附件标题、二级小标题（含中间引导段）或公文名单领起行后的数字编号视为合理格式。"""
+    """附件标题、一级/二级小标题、公文引出冒号行或名单领起行后的规范数字编号（1. 2. ...）视为合理格式。"""
     if not ATTACHMENT_NUMBER_ITEM_PATTERN.match(line):
         return False
     window = lines[max(0, line_index - ATTACHMENT_LOOKBACK_LINES) : line_index]
@@ -1114,28 +1113,38 @@ def is_attachment_number_item(
         ):
             return True
 
-    # GB/T 9704 三级序号“1. 2. ...”位于“（一）”二级标题之下，即使中间隔有引导段或正文段，只要从“1.”起序亦予豁免
+    # GB/T 9704 规范数字序号“1. 2. ...”位于“（一）”二级标题、“一、”一级标题或公文引出冒号行（如“通知如下：”）之下，
+    # 即使中间隔有引导段/多段展开，只要本节从“1.”起序亦予豁免（不设 40 行硬截断）
     m_cur = PERIOD_NUMBER_ITEM_RE.match(line)
     if m_cur:
         cur_num = int(m_cur.group(1))
         saw_one = cur_num == 1
+        min_seen = cur_num
         scan_back = line_index - 1
         steps = 0
-        while scan_back >= 0 and steps < 40:
+        while scan_back >= 0 and steps < 250:
             prev = lines[scan_back].strip()
             scan_back -= 1
             if not prev:
                 continue
             steps += 1
-            if ANCHOR_H1_STOP_RE.match(prev):
-                break
-            if ANCHOR_H2_LEAD_RE.match(prev):
+            if ANCHOR_H2_LEAD_RE.match(prev) or ANCHOR_H1_STOP_RE.match(prev):
+                return saw_one
+            if ANCHOR_COLON_LEAD_RE.search(prev) and not ANCHOR_NEGATIVE_RECEIPT_RE.search(prev):
                 if saw_one:
                     return True
                 break
             m_prev = PERIOD_NUMBER_ITEM_RE.match(prev)
-            if m_prev and int(m_prev.group(1)) == 1:
-                saw_one = True
+            if m_prev:
+                pnum = int(m_prev.group(1))
+                if pnum == 1:
+                    saw_one = True
+                    min_seen = 1
+                elif pnum < min_seen:
+                    min_seen = pnum
+                elif pnum >= cur_num and not saw_one:
+                    # Repeated same number (e.g. 9. 9. 9.) without an earlier 1. is not an ordered GB/T sequence
+                    break
     return False
 
 
@@ -2436,8 +2445,25 @@ def official_idiom_overuse_findings(
     return findings
 
 
-def repeat_term_findings(path_label: str, text: str) -> list[Finding]:
-    """按各术语独立阈值定位全文高频复述。"""
+def repeat_term_findings(
+    path_label: str,
+    text_or_source: str | ScanSource,
+    delivery_mode: str = "generic",
+) -> list[Finding]:
+    """按各术语独立阈值定位全文高频复述（review-only 自动豁免引文内重复词）。"""
+
+    if isinstance(text_or_source, ScanSource):
+        if delivery_mode == "review-only":
+            line_quotes = quoted_spans_by_line(text_or_source.lines_to_scan)
+            masked_lines = [
+                _mask_non_prose_spans(line, qspans)
+                for line, qspans in zip(text_or_source.lines_to_scan, line_quotes)
+            ]
+            text = "\n".join(masked_lines)
+        else:
+            text = text_or_source.text_to_scan
+    else:
+        text = text_or_source
 
     findings: list[Finding] = []
     for term, threshold in REPEAT_TERMS.items():
@@ -2951,7 +2977,7 @@ def _is_numbered_clause_list(non_empty: list[tuple[int, str]], h1_positions: lis
 
 
 def hierarchy_balance_findings(path_label: str, lines: list[str]) -> list[Finding]:
-    """基于 27 份真实政府公文分布校准的主次与分节结构均衡性检查（零误报阈值）。"""
+    """基于真实政府公文语料分布校准的主次与分节结构均衡性检查（零误报阈值）。"""
 
     findings: list[Finding] = []
     recipient_re = re.compile(r"^\s*[^。！？；;\n]{1,42}[：:]\s*$")
@@ -3042,14 +3068,18 @@ def hierarchy_balance_findings(path_label: str, lines: list[str]) -> list[Findin
 
 
 def public_release_leak_findings(path_label: str, source: ScanSource) -> list[Finding]:
-    """对外公开发布稿件（--public）的确定性隐私与内部密级标记拦截。"""
+    """对外公开发布稿件（--public）的常见未脱敏隐私与显式密级标头线索辅助检查。"""
 
     findings: list[Finding] = []
     phone_re = re.compile(r"(?<!\d)1[3-9]\d(?:[\s-]?\d{4}){2}(?!\d)")
     idcard_re = re.compile(r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)")
     addr_re = re.compile(r"[\u4e00-\u9fff]{2,8}\d+(?:号|栋|幢|楼)(?:\d+(?:栋|幢|楼))?(?:\d+单元)?\d+室")
     internal_re = re.compile(
-        r"(?:仅供内部(?:掌握|参考|使用)?|内部掌握|勿对外公开|勿公开|不得外传|绝密|机密|"
+        r"(?:仅供内部(?:掌握|参考|使用)?|内部掌握|勿对外公开|勿公开|不得外传|"
+        r"密级\s*[：:]\s*(?:绝密|机密|秘密|国家秘密|工作秘密)|"
+        r"(?:绝密|机密|秘密|国家秘密|工作秘密)\s*[★▲●]\s*(?:\d+\s*[年月]|长期|永久)?|"
+        r"^\s*(?:国家秘密|工作秘密|内部秘密)\s*$|"
+        r"绝密|机密|"
         r"(?<!国家)(?<!商业)(?<!工作)(?<!保守)秘密(?!保护|法|或者|、商业秘密|义务))"
     )
     for idx, line in enumerate(source.lines_to_scan):
@@ -3255,7 +3285,7 @@ def aggregate_findings(
         findings.extend(duplicate_title_findings(path_label, source.lines_to_scan))
     findings.extend(paired_skeleton_findings(path_label, source, delivery_mode))
     findings.extend(official_idiom_overuse_findings(path_label, source, delivery_mode))
-    findings.extend(repeat_term_findings(path_label, source.text_to_scan))
+    findings.extend(repeat_term_findings(path_label, source, delivery_mode))
     return findings
 
 

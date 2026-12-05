@@ -20,6 +20,16 @@ from common_isbn import extract_isbn_candidates_from_text, to_unique_isbn13
 from common_json import fail_and_print, make_result, print_json
 
 STAGE = "extract_isbn"
+PHOTO_RUNTIME_ERROR = (
+    "Photo extraction requires Python 3.11+ and the pinned photo dependencies. "
+    "Use a Python 3.11+ environment and rerun scripts/setup.sh with that python3 "
+    "(replace an existing Python 3.10 skill environment first), or enter an ISBN/title "
+    "instead. Metadata, CSV import and dashboard workflows still support Python 3.10."
+)
+
+
+def _photo_python_supported() -> bool:
+    return sys.version_info >= (3, 11)
 
 
 def _decode_with_zbarimg(image_path: str, binary: str, timeout_sec: int) -> Tuple[List[str], List[str]]:
@@ -215,6 +225,9 @@ def extract_isbn_from_image(image_path: str) -> dict:
     """Main extraction flow: barcode-first, OCR fallback."""
     warnings: List[str] = []
 
+    if not _photo_python_supported():
+        return make_result(STAGE, ok=False, error=PHOTO_RUNTIME_ERROR, source_image=image_path)
+
     if not image_path:
         return make_result(STAGE, ok=False, error="image_path is required", source_image=image_path)
 
@@ -326,6 +339,8 @@ def diagnose_dependencies() -> Dict[str, object]:
 
     tesseract_bin = tesseract_cmd or "tesseract"
     return {
+        "photo_python_supported": _photo_python_supported(),
+        "photo_runtime_error": None if _photo_python_supported() else PHOTO_RUNTIME_ERROR,
         "zbarimg_bin": zbar_bin,
         "zbarimg_available": bool(shutil.which(zbar_bin)),
         "pillow_available": pillow_ok,

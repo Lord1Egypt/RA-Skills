@@ -1,0 +1,238 @@
+---
+name: xiaozhi-teach-student-intake
+description: >
+  独立教师试听诊断与最小化建档助手。设计30/60/90分钟试讲诊断流程并建立化名学员卡（不收集住址证件与联系方式）；正式排课消课转 xiaozhi-teach-schedule-manager。
+compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
+license: MIT
+metadata:
+  display_name: 试听与学员建档
+  version: 3.0.0
+  author: 小智伴学
+  category: 独立教师
+  grade_bands:
+    - 小学中段
+    - 小学高段
+    - 初中
+    - 高中
+  tags: [试听, 学员建档, 需求诊断, 试讲课, 转化跟进, 独立教师]
+  protocol_compat: "^3.0"
+  runtime: {"openclaw_id": "openclaw:xiaozhi-teach-student-intake", "min_platform_version": "2.0", "max_round_limit": 15}
+  contract_scope: {"workspace": {"kind": "solo-teacher", "paths": ["coursePackageLedger", "progressEvidence", "studentCards"], "read": [], "write": ["coursePackageLedger", "progressEvidence", "studentCards"], "fields": {"coursePackageLedger": {"writes": ["expiryDate", "packageId", "remainingUnits", "startDate", "studentId", "totalUnits", "usedUnits"]}, "progressEvidence": {"writes": ["confidenceLevel", "date", "description", "evidenceType"]}, "studentCards": {"writes": ["alias", "availability", "consent", "goals", "gradeBand", "gradeLevel", "guardianCommunicationPreference", "learningPreferences", "primaryWeaknesses", "status", "studentId", "subjects"]}}, "rawWrites": {"studentCards": ["studentId", "alias", "gradeLevel", "gradeBand", "status", "subjects", "goals", "primaryWeaknesses", "learningPreferences", "availability", "startTime", "endTime", "guardianCommunicationPreference", "consent", "profileEnabled", "crossSkillSharing", "parentCommunicationAllowed", "emotionSharingWithParent", "grantedBy", "grantedAt", "retentionUntil"], "coursePackageLedger": ["packageId", "studentId", "totalUnits", "usedUnits", "remainingUnits", "startDate", "expiryDate"], "progressEvidence": ["evidenceType", "description", "date", "confidenceLevel", "insufficient_sample", "shared", "md"]}}, "handover": {"emit": [], "receive": [], "activeTypes": [], "sender": [], "recipient": [], "error_hub_role": "none"}, "shared_docs": ["ai-item-check.md", "crisis-exception.md", "crisis-referral-protocol.md", "grade-bands.md", "hint-ladder.md", "off-campus-training.md", "platform-conventions.md", "vocab.md"], "shared_contracts": ["crisis-referral-protocol.md", "off-campus-training.md", "solo-teacher-workspace.schema.json"]}
+---
+
+# 试听与学员建档 SKILL
+
+> **一句话定位：** 试听不是销售环节，而是诊断环节——让老师真正看见这个学生，让家长真正理解这个老师。
+
+---
+
+## 技术边界
+
+> 技术边界：本 SKILL 依赖能力 [M, K]，无该能力时按 shared/platform-conventions.md 降级。
+
+> 教学主体边界：本 SKILL 只给老师出草稿、做分析，不替老师上课，不代老师回答学生的问题，也不代老师评价学生；面向学生或家长的内容，一律由老师审定后再用（教育部《中小学生成式人工智能使用指南（2025 年版）》）。
+
+> 适用范围：用于校外培训（一对一、小班）时，只在合法范围内用，口径见 `shared/off-campus-training.md`——学科类须经审批，各地已不再审批新的学科类培训机构；不占学校上课时间，线下 20:30、线上 21:00 前结束，不给学员留作业，一次收费不超过 3 个月或 60 课时，高中学员同样适用；面向义务教育阶段学生的另外不占用休息日、节假日与寒暑假，线上每课时不超过 30 分钟，面向高中学生的这两条参照执行。本技能不预设违规的排课、作业与收费。
+
+⚠️ 危机例外（最高优先级）：若对话中出现自伤/自残、轻生念头、遭受霸凌或伤害、持续严重绝望、家庭安全问题等超出学习范畴的信号，立即停止本 SKILL 的一切流程（含熔断、温情转化、数据展示、出题、家长摘要），按 shared/crisis-exception.md 处置：稳住不评判 → 说明 AI 边界 → 如实提示联系信任的成年人 → 按所在地区给出求助渠道（不确定地区时先问清地区、问清前绝不写出 110/120 等具体号码；确认在中国大陆后再给 110/120，其他地区用当地紧急电话）。宁可误报，不可漏报；档案只记"已转介"的处置事实。
+
+**联系方式不进这套系统。** 老师当然需要家长的微信或电话才能开展工作——那属于老师自己的通讯录，请留在老师自己的手机、微信或纸质记录里，本 SKILL 不收集、不存储、不代管。学员卡里只记一个 `guardianCommunicationPreference`（微信文字 / 微信语音 / 电话 / 线下面谈 / 邮件 / 不主动联系），用于提醒老师"这位家长偏好哪种方式"，而不是"往哪儿发"。紧急联系人同理：老师自己保管，不入档案。
+
+试讲课的核心是诊断而非展示；不夸大教学效果，不做提分承诺。本 SKILL 不向家长或学员发送任何消息，只生成话术建议由老师自行使用。无 `K`（日期感知）时先问今天日期再排跟进节点。
+
+**范围就是建档本身。** 需求访谈 → 试听诊断 → 试听观察 → 建一张学员卡与一个课时包，到此为止。以下都不在本 SKILL，老师在这里问起时说明该找哪个技能，不在本 SKILL 里执行：
+
+```text
+续费节点沟通、阶段报告、家长犹豫时的挽留、退费   → xiaozhi-teach-renewal-report
+缺课跟进、流失挽回、课节状态（含把试听课记成
+  status=trial）、首课排期、补课与改期            → xiaozhi-teach-schedule-manager
+课后记录、课时消耗登记                            → xiaozhi-teach-lesson-log
+家长消息的润色与沟通记录                          → xiaozhi-teach-parent-communication
+```
+
+**未成年人建档前先确认监护人同意。** 建卡是一次持久化写入，写的是一个孩子的学习信息，所以顺序是"先确认同意，再建卡"：
+
+```text
+① 先问一句：「这张卡由谁授权建？家长知道并同意吗？」
+② 记进 consent：profileEnabled 为 true 才建卡；
+   grantedBy 未满 14 周岁（小学各段或初一）必须含"监护人"；
+   14 岁及以上的未成年人，也要确认监护人知情同意后再建
+③ 确认不到监护人同意 → 不建卡、不写任何字段，
+   只在当次会话里口头给试听与教学建议
+```
+
+---
+
+## 九、试听后的转化跟进（只有这一段）
+
+话术由**老师本人**发出，本 SKILL 只起草；起草前先查 `workspace.studentCards[].consent` 中的 `parentCommunicationAllowed`，为 false 时一条都不生成。
+
+> 本节其余细化子项已收纳至 `references/extended-playbook.md`。
+
+### 9.1 转化期（试听后 1-7 天）
+
+这是本 SKILL 负责的唯一一段跟进：让双方判断合不合适，而不是催家长下单。节奏是"当天一条反馈 → 2-3 天问一次有没有疑问 → 5-7 天没回就打住"。
+
+> 📎 完整节奏与话术见 商业版扩展参考（开源基础版已省略）（转化期跟进节奏 + 话术示例 + 避免事项）
+
+### 9.3 结课与档案状态
+
+学员结课时，改的是学员卡而不是发消息，所以留在本 SKILL 的档案生命周期里处理，且每一步都要老师确认：见 §12.3。
+
+---
+
+## 十、正式学员档案建立
+
+试听成功转化为正式学员后，建立完整档案。
+
+### 10.1 正式档案模板
+
+> 📎 完整模板见 `references/formal-student-profile-template.md`（基本信息/来源历史/需求画像/学情基线/课时包/风险标记 六栏正式档案）
+
+### 10.2 档案落在哪
+
+```text
+写 workspace.studentCards[]：化名、年级、学段、学科、目标、
+                             可上课时间段、沟通方式偏好、授权位
+写 workspace.coursePackageLedger[]：课时包总数、起始日与到期日（总数照老师给的数写；这一次收的
+                                    折成标准课时超过 60（每节多长问老师，短于标准时长的按 1 课时）或起止
+                                    超过 3 个月时，说出折合约多少个标准课时、提示老师核对收费方式，只提示；
+                                    没填起始日按登记当天算）
+写 workspace.progressEvidence[]：试听诊断得到的学情基线证据
+
+不写：联系方式、真实姓名、出生年月、住址、学校班级（本 SKILL 不收集这些）
+不写：风险标记——那是工作台按字段值实时算出来的，不落库
+```
+
+---
+
+## 十一、接口
+
+### 11.1 数据流
+
+本 SKILL 位于流程起点，**没有前置 SKILL**：所有信息来自老师与家长/学员的对话。
+
+```text
+  老师转述访谈内容 ──→┌────────────────────┐ ──→ 一张建好的学员卡
+  试听观察         ──→│ student-intake     │ ──→ 首课要注意什么
+                      │ （本 SKILL）       │
+                      └─────────┬──────────┘
+                                │ 写这三处
+              ┌─────────────────┼─────────────────┐
+              ↓                 ↓                 ↓
+        studentCards    coursePackageLedger   progressEvidence
+```
+
+### 11.2 读写字段
+
+> 所有读写均落在共享工作空间 `solo-teacher-workspace.schema.json`；派生项已单独标注。
+
+```text
+建档前的校验（都不满足就不建卡）：
+  workspace.studentCards[].consent 中 profileEnabled 必须为 true；
+  跨 SKILL 共享另需 crossSkillSharing 为 true。
+  未成年人须确认监护人知情同意；未满 14 周岁（学段为小学各段或
+  初一）时，consent 的 grantedBy 必须含"监护人"（shared/vocab.md §8）。
+  retentionUntil 必填：已报名的按结课后 6 个月，试听未报名的按
+  试听日 + 90 天（见 §12.3）。
+
+写：
+  workspace.studentCards[]
+    studentId / alias / gradeLevel / gradeBand / status /
+    subjects[] / goals[] / primaryWeaknesses[] /
+    learningPreferences[]（学习方式偏好，不放时间）/
+    availability[]（{dayOfWeek, startTime, endTime}，排课的唯一时间依据）/
+    guardianCommunicationPreference（枚举，不是联系方式）/
+    consent{ profileEnabled, crossSkillSharing, parentCommunicationAllowed,
+             emotionSharingWithParent, grantedBy, grantedAt, retentionUntil }
+  workspace.coursePackageLedger[]
+    packageId / studentId / totalUnits / usedUnits /
+    remainingUnits / startDate / expiryDate
+  workspace.progressEvidence[]
+    evidenceType / description / date / confidenceLevel
+    （源自试听诊断；单次观察一律标 insufficient_sample，
+      见 shared/vocab.md §7）
+
+本 SKILL 不写：
+  workspace.lessonSchedule[]  → 首课排期与课节状态（含试听课的
+                                status=trial）交 xiaozhi-teach-schedule-manager
+  workspace.lessonLogs[]      → 交 xiaozhi-teach-lesson-log
+  续费/流失相关的任何输出     → 交 xiaozhi-teach-renewal-report；
+                                本 SKILL 只做试听→报名这一段跟进
+  风险标记                    →（派生视图，非存储字段：由工作台依据
+                                homeworkFollowups[].overdueDays、
+                                lessonLogs[].masteryStatus、
+                                coursePackageLedger[].remainingUnits
+                                实时计算）
+```
+
+### 11.3 谁来读
+
+`xiaozhi-teach-schedule-manager` 读 `availability[]` 排首课；`xiaozhi-teach-solo-dashboard` 读 `studentCards[]` 显示新学员；`xiaozhi-teach-lesson-log`、`xiaozhi-teach-homework-tracker` 读 `goals[]` 与 `primaryWeaknesses[]` 作为基线。都是它们主动读，本 SKILL 不推送。若装有教师通用包，试听诊断结论可口头带给学情分析类 SKILL；未安装时不影响本 SKILL 使用。
+
+---
+
+## 十四、与其他 SKILL 的协同清单
+
+```text
+试听与学员建档（流程起点，无前置 SKILL）
+    写 workspace.studentCards[]          ← 本 SKILL 唯一建卡方
+    写 workspace.coursePackageLedger[]   ← 新开课时包时
+    写 workspace.progressEvidence[]      ← 试听诊断基线
+
+  首课排期与课节状态（含试听课的 status=trial）交 xiaozhi-teach-schedule-manager
+  （它读 availability[]，本 SKILL 不写 lessonSchedule[]）。
+  转化期话术由老师本人发出；需要润色时交 xiaozhi-teach-parent-communication。
+  续费沟通、阶段报告、流失挽回与体面结束交 xiaozhi-teach-renewal-report
+  （续费节点口径同样在那边：已用 50% / 70%）。
+```
+
+**禁止行为**：
+- 禁止在确认监护人同意之前建卡或写入任何字段
+- 禁止在本 SKILL 内起草续费、挽留、流失跟进话术（转 `xiaozhi-teach-renewal-report`）
+- 禁止写 `workspace.lessonSchedule[]`（含把试听课记成 `status=trial`，交 schedule-manager）
+- 禁止让未转化的试听档案没有删除窗口地留着
+- 禁止收集或存储任何联系方式、紧急联系人
+- 禁止记录真实姓名（含姓氏首字）、出生年月、住址、学校班级
+- 禁止"保证提分"承诺
+- 禁止在试听中夸大教学效果
+- 禁止代老师发送跟进消息
+- 禁止在未满 14 周岁学员的 `grantedBy` 中缺少监护人
+- 禁止公开档案/案例出现真实姓名
+
+---
+
+### 隐私与数据控制入口
+- 查看：「查看我的[学员档案]」
+- 更正：「更正我的[学员档案]」
+- 删除：「删除我的[学员档案]」（删除后不可恢复，会先确认一次）
+- 暂停：「这次不要记忆」（本次会话不读取、不保存任何记录，也不发起回写与交接）/「暂停提醒」
+- 共享控制：「不要共享给其他SKILL」/「不要给家长看」
+- 导出：「导出我的[学员档案]」（以文本形式给出，便于转存）
+
+学员/家长提出时同样适用（由老师核实请求人身份后代为执行），按学员化名定位：「查看 小A 的档案」「删除 小A 的全部数据」「导出 小A 的档案」。
+
+**校验要求**：建档前须确认 `consent.profileEnabled` 为 true，跨 SKILL 共享另需 `crossSkillSharing` 为 true；未满 14 周岁时 `grantedBy` 必须含监护人（`shared/vocab.md §8`）。真实姓名、出生年月、联系方式等敏感信息一律不收集、不写入（详见 `SECURITY_BASELINE.md`）。
+
+---
+
+## 渐进披露扩展索引（按需加载）
+
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：一、核心使命 · 二、触发时机 · 三、核心流程 · 四、基本信息收集（最小化原则） · 五、需求访谈（5W 框架） · 六、学情诊断（前测评） 等），命中具体分支时按需读取。
+
+## 十五、参考资源
+
+- `references/student-basic-info-form.md` — 学员基本信息表（必收字段与不收字段）
+- `references/needs-interview-5w-checklist.md` — 需求访谈 5W 提问清单
+- `references/needs-profile-card.md` — 需求画像卡模板
+- `references/diagnosis-card-template.md` — 学情诊断卡模板
+- `references/trial-lesson-5-segment-structure.md` — 试讲课 5 段结构模板
+- `references/trial-observation-record.md` — 试听记录（5 维度观察）模板
+- 商业版扩展参考（开源基础版已省略） — 试听后转化期跟进节奏与话术（报名之后的跟进不在本 SKILL）
+- `references/formal-student-profile-template.md` — 正式学员档案模板
+- `shared/vocab.md` — 授权位、置信度、学段（唯一来源）
+- `shared/grade-bands.md` — 课时长度参数
+
+---
+
+> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。

@@ -1,229 +1,127 @@
 # Plutio Integration Examples
 
-These examples show common workflows with the Plutio skill.
+Common workflows with the Plutio skill, in bash. For **PowerShell 7**, see
+[powershell-workflows.md](powershell-workflows.md).
 
-**Note:** These examples use bash syntax. For **PowerShell 7** examples, see [powershell-workflows.md](powershell-workflows.md).
-
-To convert bash examples to PowerShell:
-- Replace `\` line continuations with `` ` ``
-- Replace `~/` with `$env:USERPROFILE\`
-- Replace `$(command)` with `$(command)` (same in PowerShell)
-- Use `ConvertFrom-Json` for JSON output
-
-## Setup & Authentication
-
-Store credentials securely in Bitwarden or your password manager, and give them to the CLI through the environment, never as arguments. The CLI will cache the access token locally (~1 hour). In OpenClaw, set them in the skill's settings; in a terminal:
+Every example assumes the credentials and subdomain come from the environment (see Setup) and
+uses `CLI` for the script path:
 
 ```bash
-export PLUTIO_SUBDOMAIN="grewing"
-# Read without echo, so nothing lands in your shell history:
+CLI=~/.openclaw/workspace/skills/plutio/scripts/plutio-cli.py
+```
+
+Commands that change the workspace (`create-task`, `update-task`) are run first with `--dry-run`,
+which prints the exact change and a confirmation code without sending anything; after the user
+agrees, the same command runs with `--confirm CODE`. A changed command no longer matches the code. Results are shown to the user in the conversation; none of these
+workflows sends data anywhere except to the Plutio API.
+
+## Setup
+
+In OpenClaw, set `PLUTIO_SUBDOMAIN`, `PLUTIO_APP_KEY` and `PLUTIO_SECRET` in the skill's settings.
+In a terminal, read the secrets without echo so nothing lands in your shell history:
+
+```bash
+export PLUTIO_SUBDOMAIN="your-subdomain"
 read -rsp "Plutio app key: " PLUTIO_APP_KEY && echo && export PLUTIO_APP_KEY
 read -rsp "Plutio secret: " PLUTIO_SECRET && echo && export PLUTIO_SECRET
-
-# Every example below then runs without credential flags:
-python3 plutio-cli.py list-projects
+python3 "$CLI" list-projects
 ```
 
-Without the variables, the CLI asks for the credentials with a hidden prompt, or reads them from stdin with `--credentials-stdin` (two lines: app key, then secret).
+Without the variables, the CLI asks with a hidden prompt, or reads them from stdin with
+`--credentials-stdin` (two lines: app key, then secret). The CLI caches the short-lived OAuth token
+in `~/.config/plutio/token.json`.
 
-## Workflow 1: Check Today's Tasks
+Each `list-*` call returns one page (50 items by default, `--limit` up to 1000). The workflows
+below use `--limit 1000`; for larger projects, repeat with `--skip 1000`, `--skip 2000`, ... until a
+page comes back shorter, or tell the user the result covers only the first page.
 
-List all open tasks due today:
+## Workflow 1: Today's open tasks in a project
 
 ```bash
-#!/bin/bash
-# Get today's date
 TODAY=$(date +%Y-%m-%d)
-
-# List projects first
-python3 plutio-cli.py list-projects \
-  --subdomain grewing | grep "ID:"
-
-# For each project, list tasks
-python3 plutio-cli.py list-tasks \
-  --project-id "project_id_here" \
-  --subdomain grewing \
-  --status open
+python3 "$CLI" list-projects            # find the project ID
+python3 "$CLI" list-tasks --project-id "PROJECT_ID" --limit 1000 --status open --json \
+  | jq -r --arg d "$TODAY" '.[] | select((.dueDate // "") | startswith($d)) | .title'
 ```
 
-## Workflow 2: Create a New Task from Calendar Event
+## Workflow 2: Create a task the user described
 
-When a calendar event is created, automatically add a task to Plutio:
+For example, when the user asks to turn a meeting in their calendar into a task. Show the title,
+board, column and due date first, then create it once they agree:
 
 ```bash
-#!/bin/bash
-# Parse calendar event details
-PROJECT_ID="your_project_id"
-TASK_TITLE="Calendar: Meeting with Client"
-TASK_DUE="2026-03-15"
-TASK_PRIORITY="high"
-
-python3 plutio-cli.py create-task \
-  --project-id "$PROJECT_ID" \
-  --title "$TASK_TITLE" \
-  --due-date "$TASK_DUE" \
-  --priority "$TASK_PRIORITY" \
-  --status "open" \
-  --subdomain grewing
+python3 "$CLI" create-task \
+  --title "Prepare notes for the client meeting" \
+  --board-id "BOARD_ID" --group-id "GROUP_ID" \
+  --due-date "2026-03-15" --dry-run
 ```
 
-## Workflow 3: Complete All Tasks in a Sprint
+Plutio's create endpoint reliably stores title, board and group. If the due date or priority did
+not stick, set them with `update-task --task-id ... --due-date ...`.
 
-Mark multiple tasks as closed:
+## Workflow 3: Close several tasks, with one confirmation
+
+List first, show the list to the user, and close only after they confirm that exact list:
 
 ```bash
-#!/bin/bash
-PROJECT_ID="your_project_id"
+python3 "$CLI" list-tasks --project-id "PROJECT_ID" --limit 1000 --status open --json \
+  | jq -r '.[] | select(.priority=="high") | "\(._id)\t\(.title)"'
 
-# Get all open tasks
-TASKS=$(python3 plutio-cli.py list-tasks \
-  --project-id "$PROJECT_ID" \
-  --subdomain grewing \
-  --json | jq -r '.[] | select(.priority=="high") | ._id')
-
-# Close each task
-for TASK_ID in $TASKS; do
-  python3 plutio-cli.py update-task \
-    --task-id "$TASK_ID" \
-    --status "closed" \
-    --subdomain grewing
+# preview every change; show all of them to the user together
+for TASK_ID in ID_1 ID_2 ID_3; do
+  python3 "$CLI" update-task --task-id "$TASK_ID" --status closed --dry-run
 done
+# after the user has approved exactly this list, run each with its own code:
+python3 "$CLI" update-task --task-id ID_1 --status closed --confirm CODE_1
 ```
 
-## Workflow 4: Assign Task to Person
+## Workflow 4: Assign a task to a person
 
-Find a person by name, then assign a task to them:
+`list-people` returns members' names, emails and IDs. Use it to find the ID; don't repeat
+email addresses back unless the user asks.
 
 ```bash
-#!/bin/bash
-PROJECT_ID="your_project_id"
-TASK_ID="your_task_id"
-PERSON_NAME="John Doe"
-
-# List people to find ID
-PERSON_ID=$(python3 plutio-cli.py list-people \
-  --subdomain grewing \
-  --json | jq -r ".[] | select(.name.first==\"John\") | ._id" | head -1)
-
-# Assign task
-python3 plutio-cli.py update-task \
-  --task-id "$TASK_ID" \
-  --assignee-id "$PERSON_ID" \
-  --subdomain grewing
+PERSON_ID=$(python3 "$CLI" list-people --json \
+  | jq -r '.[] | select(.name.first=="John") | ._id' | head -1)
+python3 "$CLI" update-task --task-id "TASK_ID" --assignee-id "$PERSON_ID" --dry-run
 ```
 
-## Workflow 5: OpenClaw Integration (Matrix Notification)
+## Workflow 5: High-priority summary for the user
 
-In OpenClaw, create a Python script that:
-1. Queries Plutio for tasks
-2. Sends Matrix notification for high-priority items
-
-```python
-#!/usr/bin/env python3
-import subprocess
-import json
-from message import send_message
-
-# Get high-priority tasks
-result = subprocess.run([
-    "python3", "/home/mirko/.openclaw/workspace/skills/plutio/scripts/plutio-cli.py",
-    "list-tasks",
-    "--project-id", "project_id",
-    "--subdomain", "grewing",
-    "--json"
-], capture_output=True, text=True)  # PLUTIO_APP_KEY / PLUTIO_SECRET are inherited from the environment
-
-tasks = json.loads(result.stdout)
-high_priority = [t for t in tasks if t.get("priority") == "high"]
-
-if high_priority:
-    msg = "🔴 **High Priority Tasks:**\n"
-    for t in high_priority:
-        msg += f"• {t['title']}\n"
-    
-    send_message(
-        to="@mirko:matrix.org",
-        message=msg,
-        channel="matrix"
-    )
-```
-
-**For PowerShell users:** See [powershell-workflows.md](powershell-workflows.md) for an equivalent PowerShell implementation.
-
-## Workflow 6: Bulk Update Task Fields
-
-Update multiple tasks with new custom field values:
+Collect the high-priority open tasks and show them in the conversation:
 
 ```bash
-#!/bin/bash
-PROJECT_ID="your_project_id"
-CUSTOM_FIELDS='{"status_custom":"in_progress","reviewed":true}'
-
-# Get all open tasks
-TASKS=$(python3 plutio-cli.py list-tasks \
-  --project-id "$PROJECT_ID" \
-  --subdomain grewing \
-  --json | jq -r '.[].\_id')
-
-# Update each
-for TASK_ID in $TASKS; do
-  python3 plutio-cli.py update-task \
-    --task-id "$TASK_ID" \
-    --custom-fields "$CUSTOM_FIELDS" \
-    --subdomain grewing
-done
+python3 "$CLI" list-tasks --project-id "PROJECT_ID" --limit 1000 --status open --json \
+  | jq -r '.[] | select(.priority=="high") | "- \(.title)"'
 ```
 
-## Workflow 7: Query Tasks by Custom Filters
+To have this delivered somewhere else (a chat channel, an email), the user sets that up with their
+own tools; this skill only reads from and writes to Plutio.
 
-Get all tasks assigned to you with due date in next 7 days:
+## Workflow 6: Update custom fields
 
 ```bash
-#!/bin/bash
-PROJECT_ID="your_project_id"
-MY_PERSON_ID="your_person_id"
-
-# List tasks, filter with jq
-python3 plutio-cli.py list-tasks \
-  --project-id "$PROJECT_ID" \
-  --subdomain grewing \
-  --json | jq -r ".[] | 
-    select(.assigneeId==\"$MY_PERSON_ID\") | 
-    select(.dueDate != null) |
-    \"\(.title) - Due: \(.dueDate[:10])\""
+python3 "$CLI" update-task --task-id "TASK_ID" \
+  --custom-fields '{"status_custom":"in_progress","reviewed":true}' --dry-run
 ```
 
-## Error Handling
+`--custom-fields` must be a JSON object.
 
-### Common Errors
-
-**401 Unauthorized**
-- Check app key and secret are correct
-- Token may have expired; the CLI will automatically refresh
-
-**404 Not Found**
-- Project ID or task ID doesn't exist
-- Use `list-projects` or `list-tasks` to verify IDs
-
-**400 Bad Request**
-- Invalid field value (e.g., wrong status name)
-- Check API reference for valid values
-
-**429 Rate Limited**
-- Hit Plutio's 1000 calls/hour limit
-- Wait a few minutes before retrying
-
-### Debugging
-
-Add `--json` flag to see raw API responses:
+## Workflow 7: Filter tasks locally
 
 ```bash
-python3 plutio-cli.py list-tasks \
-  --project-id ID \
-  --subdomain grewing \
-  --json  # See full response structure
+python3 "$CLI" list-tasks --project-id "PROJECT_ID" --limit 1000 --json \
+  | jq '.[] | select(.priority == "urgent" or .priority == "high") | {title, status, dueDate}'
 ```
 
----
+## Error handling
 
-*Last updated: 2026-03-01*
+| Message | Meaning |
+|---|---|
+| `No Plutio credentials available` (exit 2) | Set the variables, or run in a terminal for the hidden prompt |
+| `Invalid arguments (--x)` (exit 2) | That command doesn't take `--x`; see the command table in SKILL.md |
+| `API Error: 401` | Wrong or deleted API application credentials |
+| `API Error: 403` | The API application may not change that field; use the Plutio UI |
+| `API Error: 429` | Rate limit (about 1000 calls per hour); wait and retry |
+
+Add `--json` to see the raw API response of a successful call.

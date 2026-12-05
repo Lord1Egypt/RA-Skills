@@ -1,0 +1,57 @@
+{
+  "qto_spec": "qto-project/v1",
+  "qto_version": "v1",
+  "project_key": {
+    "project": "sample-project",
+    "building": "sample-building",
+    "floor": "F01",
+    "zone": "sample-zone",
+    "room": "sample-room",
+    "specialty": "structural",
+    "source": "explicit",
+    "review_required": false
+  },
+  "draft_type": "概算",
+  "specialty": "structural",
+  "contract": {
+    "schema": "cad-file-reader/v0",
+    "source": "synthetic-structure-sample",
+    "origin_schema": "synthetic",
+    "summary": {
+      "total": 1,
+      "candidate_count": 1,
+      "review_required": 0,
+      "confirmed_evidence": 1,
+      "inferred_candidate": 0
+    },
+    "review_reasons": [],
+    "candidates": [
+      {
+        "id": "sample-001",
+        "kind": "text",
+        "value": "sample",
+        "unit": null,
+        "layer": "sample_layer",
+        "block_name": null,
+        "text": "sample text",
+        "bbox": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "evidence": [],
+        "method": "synthetic",
+        "confidence": 1.0,
+        "confidence_tier": "confirmed_evidence",
+        "review_reasons": [],
+        "review_notes": "",
+        "source_schema": "cad-file-reader/v0",
+        "source_id": "synthetic-001",
+        "final_quantity": false
+      }
+    ],
+    "review_candidates": [],
+    "boundary": "结构样例，仅供 schema 验证；非工程数据"
+  }
+}

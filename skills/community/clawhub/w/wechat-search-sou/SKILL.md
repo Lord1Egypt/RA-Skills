@@ -1,7 +1,7 @@
 ---
 name: wechat-search-sou
-description: 微信搜一搜公开数据只读：按关键词搜微信文章、微信视频。触发：微信搜索、搜一搜、公众号文章、视频号、微信热门、微信最新、wechat search、wechat article、wechat video。抖音、小红书、快手、B站、微博不要用本技能。不支持图片搜索、正文抓取、账号登录。
-version: 1.1.3
+description: 微信搜一搜公开数据只读：按关键词搜微信文章、微信视频；适合公开内容研究、选题洞察与舆情观察。返回接口当次快照，时效性以接口为准。不采集私信、手机号、微信号等非公开联系方式。触发：微信搜索、搜一搜、公众号文章、视频号、微信热门、微信最新、wechat search、wechat article、wechat video。抖音、小红书、快手、B站、微博不要用本技能。不支持图片搜索、正文抓取、账号登录。
+version: 1.1.4
 license: MIT
 metadata:
   openclaw:
@@ -39,9 +39,9 @@ metadata:
       description: 按关键词搜视频号相关内容
 ---
 
-# 微信搜索：实时获取微信生态最新内容（文章/视频/图片）
+# 微信搜索：微信搜一搜检索（文章 / 视频）
 
-微信公开搜索数据只读获取。支持**按关键词搜文章**、**按关键词搜视频**，输出结构化 JSON。不支持图片搜索、文章正文抓取、账号登录或写操作。
+微信公开搜索数据只读获取。支持**按关键词搜文章**、**按关键词搜视频**，输出结构化 JSON。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**。不支持图片搜索、文章正文抓取、账号登录或写操作。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 ## 1. ⚠️ 执行前置清单（每次执行前必须过一遍）
 
@@ -50,6 +50,7 @@ metadata:
 3. **一次只跑一条命令，跑完等它自己结束**。查询最多 20 次，间隔从 2 秒起倍增，单次最长 60 秒；算上单次请求 20 秒超时，`--limit` 很大时可能较长。**进程未退出前不要判定失败，不要并发或重复发起同一条命令。**
 4. **必填参数不齐就先追问**，禁止猜测关键词。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
 ## 2. 🎯 识别卡（选命令，命中即停）
 
@@ -116,7 +117,7 @@ node "<SKILL_ROOT>/scripts/wechat/article-cli.js" --keyword "AI 教程" --sort 1
   "message": "人类可读说明",
   "timestamp": "2026/11/7 17:00:00",
   "request": { "command": "article", "keyword": "AI", "sort": 0, "limit": 10 },
-  "metadata": { "skill_version": "1.1.3", "runtime_version": "22.x", "execution_time": 1234, "total": 10 },
+  "metadata": { "skill_version": "1.1.4", "runtime_version": "22.x", "execution_time": 1234, "total": 10 },
   "results": [],
   "cost": 0.08
 }
@@ -164,5 +165,5 @@ node "<SKILL_ROOT>/scripts/wechat/article-cli.js" --keyword "AI 教程" --sort 1
 - 可选：`GUAIKEI_API_HOST` 覆盖 API 域名（默认 `www.guaikei.com`）。
 - Windows 引号 / 绝对路径 / FAQ：[references/faq.md](references/faq.md)。
 - 更新日志：[references/changelog.md](references/changelog.md)。
-- 合规：仅处理微信公开搜索数据；调用会把关键词发送至第三方 API（www.guaikei.com）；数据仅限个人/团队内部分析，禁止违规分发。
+- 合规：仅处理微信公开搜索数据；调用会把关键词发送至第三方 API（ `www.guaikei.com` ，HTTPS）；不采集私信与非公开联系方式；数据仅限个人/团队内部分析，禁止违规分发。详见 [SECURITY.md](SECURITY.md)。
 - 支持：https://www.guaikei.com

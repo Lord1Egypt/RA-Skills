@@ -31,23 +31,20 @@ else
     exit 1
 fi
 
-# Create config from example if it doesn't exist
-if [ ! -f "config.json" ] && [ -f "config.example.json" ]; then
-    echo
-    echo "📝 Creating config.json from example..."
-    cp config.example.json config.json
-    echo "✓ config.json created (edit with your credentials)"
-fi
+# Credentials are NOT written into the skill directory. A config.json here is
+# one `git add` away from publishing a password: that is exactly how the leak of
+# 2026 happened, and the loader has since been removed so the file has no effect
+# anyway. Point the user at the environment instead.
 
 # Success
 echo
 echo "✅ Installation complete!"
 echo
 echo "Next steps:"
-echo "  1. Add your Garmin credentials:"
-echo "     - Edit config.json, or"
-echo "     - Set GARMIN_EMAIL and GARMIN_PASSWORD env vars, or"
-echo "     - Add to ~/.clawdbot/clawdbot.json skills config"
+echo "  1. Add your Garmin credentials as environment variables:"
+echo "     - GARMIN_EMAIL and GARMIN_PASSWORD in the environment, or"
+echo "     - the OpenClaw skills config for this skill"
+echo "     Do not create a config.json in this directory: it is not read."
 echo
 echo "  2. Authenticate:"
 echo "     python3 scripts/garmin_auth.py login"

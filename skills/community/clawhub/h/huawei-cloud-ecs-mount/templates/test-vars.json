@@ -1,0 +1,101 @@
+{
+  "skill_name": "huawei-cloud-ecs-mount",
+  "created_for": "Issue #414",
+  "notes": "CLI smoke cases are read-only. Write cases are documented but marked skip: they need an explicit user confirmation and real resources; functional write verification is the QA stage.",
+  "test_cases": [
+    {
+      "id": "TC-01",
+      "name": "script help",
+      "command": "bash -n {skill_dir}/scripts/ensure_cli.sh",
+      "expected": "exit 0 (syntax check; ensure_cli.sh has no argument parser)"
+    },
+    {
+      "id": "TC-02",
+      "name": "cli help of the mount script",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py --help",
+      "expected": "exit 0, prints disk/nic/eip/sg/topology subcommands"
+    },
+    {
+      "id": "TC-03",
+      "name": "subcommand help",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py disk --help",
+      "expected": "exit 0, lists list/show/snapshots/attach/detach/batch-attach/batch-detach/resize/snapshot"
+    },
+    {
+      "id": "TC-04",
+      "name": "offline unit tests",
+      "command": "python3 -m unittest discover -s {skill_dir}/tests -v",
+      "expected": "exit 0, 39 tests OK"
+    },
+    {
+      "id": "TC-05",
+      "name": "read: volume list",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py disk snapshots --status available",
+      "expected": "exit 0, table header or (empty) when the region has no snapshots"
+    },
+    {
+      "id": "TC-06",
+      "name": "read: EIP inventory",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py eip list",
+      "expected": "exit 0, table of EIP sessions or (empty)"
+    },
+    {
+      "id": "TC-07",
+      "name": "read: security group rules",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py sg rules --sg <security-group-id>",
+      "expected": "exit 0, rule table (direction/protocol/port/remote/action/priority)"
+    },
+    {
+      "id": "TC-08",
+      "name": "read: NIC detail",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py nic show --port <port-id>",
+      "expected": "exit 0, port status/mac/vpc/subnet/IP/security-group line"
+    },
+    {
+      "id": "TC-09",
+      "name": "read: disk list of a server",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py disk list --server <server-id>",
+      "expected": "exit 0, disk table + remaining attachable quota"
+    },
+    {
+      "id": "TC-10",
+      "name": "read: network topology",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py topology --server <server-id>",
+      "expected": "exit 0, VPC -> subnet -> NIC -> SG -> EIP -> disk tree"
+    },
+    {
+      "id": "TC-11",
+      "name": "guard: deprecated nova argument rejected",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py nic list --server <server-id> --nova-show",
+      "expected": "exit 1, guard message, no cloud call"
+    },
+    {
+      "id": "TC-12",
+      "name": "gate: write without --confirm is a preview",
+      "command": "python3 {skill_dir}/scripts/ecs_mount.py disk detach --server <server-id> --volume <volume-id>",
+      "expected": "exit 3, prints command + rollback, no cloud write"
+    }
+  ],
+  "skipped_cases": [
+    {
+      "id": "TC-W1",
+      "name": "disk attach / detach / resize / snapshot",
+      "reason": "mutating; requires --confirm, a real instance and an available volume. QA stage."
+    },
+    {
+      "id": "TC-W2",
+      "name": "nic add / delete / change",
+      "reason": "mutating; requires --confirm and a real instance with spare NIC quota. QA stage."
+    },
+    {
+      "id": "TC-W3",
+      "name": "eip associate / disassociate",
+      "reason": "mutating; requires --confirm and a free EIP. QA stage."
+    },
+    {
+      "id": "TC-W4",
+      "name": "sg switch",
+      "reason": "high risk; requires --confirm and --confirm-sg-change. QA stage with change window."
+    }
+  ]
+}

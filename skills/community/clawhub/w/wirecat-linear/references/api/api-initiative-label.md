@@ -2,7 +2,7 @@
 
 # Linear API: initiative-label
 
-## `linear api initiative-label [options]`
+## `lnr api initiative-label [options]`
 
 - What: Returns a single initiative label by its identifier.
 - Call: `query initiativeLabel`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-label-create [options]`
+## `lnr api initiative-label-create [options]`
 
 - What: Creates a workspace label or label group for initiatives. Requires workspace label-management permission. Use parentId to place a label in a group.
 - Call: `mutation initiativeLabelCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-label-delete [options]`
+## `lnr api initiative-label-delete [options]`
 
 - What: Deletes an initiative label and its children, removing their assignments from initiatives.
 - Call: `mutation initiativeLabelDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-label-restore [options]`
+## `lnr api initiative-label-restore [options]`
 
 - What: Restores a previously retired initiative label, making it available for use on new initiatives.
 - Call: `mutation initiativeLabelRestore`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-label-retire [options]`
+## `lnr api initiative-label-retire [options]`
 
 - What: Retires an initiative label. Retired labels remain on existing initiatives but cannot be applied to new ones.
 - Call: `mutation initiativeLabelRetire`, effect: write
@@ -63,7 +63,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-label-update [options]`
+## `lnr api initiative-label-update [options]`
 
 - What: Changes the supplied label fields. Omitted fields stay unchanged. Requires workspace label-management permission.
 - Call: `mutation initiativeLabelUpdate`, effect: write
@@ -76,7 +76,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-labels [options]`
+## `lnr api initiative-labels [options]`
 
 - What: Returns all initiative labels in the workspace, with optional filtering.
 - Call: `query initiativeLabels`, effect: read

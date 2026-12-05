@@ -10,11 +10,13 @@
  */
 
 const https = require('https')
+const { object, ids, pagination } = require('./validation')
 
 class PankeApi {
-  constructor(baseURL, tokenGetter) {
+  constructor(baseURL, tokenGetter, request) {
     this.baseURL = baseURL
     this.getToken = tokenGetter
+    if (request) this.request = request
   }
 
   /**
@@ -81,6 +83,15 @@ class PankeApi {
 
       req.end()
     })
+  }
+
+  async getPankeListV2(params = {}) {
+    object(params)
+    const body = pagination({ size: 15, page: 1, userIds: [], tempCondition: { conditions: [] }, ...params })
+    ids(body.userIds, 'userIds')
+    object(body.tempCondition, 'tempCondition')
+    if (!Array.isArray(body.tempCondition.conditions)) throw new TypeError('conditions 必须是数组')
+    return this.request({ method: 'POST', path: '/panke/app/panke/v2/page', params: body })
   }
 
   // ========== 盘客列表 ==========

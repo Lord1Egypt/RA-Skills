@@ -2,9 +2,6 @@
 
 import os
 
-# exit status: 0 done, 1 an error (one line on stderr), 2 a usage error (argparse), and this when
-# `build` refuses: statements without a confirming view, nothing written (a caller can tell it apart)
-EXIT_REFUSED = 3
 LONG_VIDEO_S = 180  # the tool is made for short clips; past this, scan warns what will be slow or large
 FFMPEG_MIN_MAJOR = 7
 REGION_SETTLE_MIN = 0.10  # a suggested region whose changes settle less than this is probably motion
@@ -62,16 +59,8 @@ PACE_WORDS = ("unhurried", "measured", "brisk", "rapid-fire")
 LINE_PAUSE_S = 0.15  # a gap between words this long or longer is a pause (a line may end there)
 SENTENCE_ENDS = (".", "?", "!", "…", "。", "？", "！")
 CLOSING_QUOTES = "\"'”’)]»」』"  # stripped from a word before looking for the punctuation that ends it
-FORMULA_KEYS = (
-    "funnel_stage",
-    "function",
-    "mechanism",
-    "viewer_state_before",
-    "viewer_state_after",
-    "meaning_contract",
-    "constraint",
-    "sensory_channel",
-    "retention_anchor",
-    "linguistic_craft",
-)
 DESCENDERS = set("gjpqy,;")
+# a caption's or graphic's entrance, as `track` measures it (its record's `enter`) and riffsheet.json params carry
+# it: all six or none, and a caption's also its enter_style (pop, fade or rise)
+ENTER_KEYS = ("enter_dx", "enter_dy", "enter_scale", "enter_opacity", "enter_dur", "enter_ease")
+ENTER_STYLES = ("pop", "fade", "rise")

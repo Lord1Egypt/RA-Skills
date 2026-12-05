@@ -69,8 +69,8 @@ minara deposit perps -a 100    # Transfer 100 USDC from Spot → Perps
 # Fund perps account
 minara perps deposit -a 100
 
-# Set leverage
-minara perps leverage
+# Set leverage: confirm with the user first (add --margin cross/isolated on CLI 0.5.1+; 0.4.7 always uses cross)
+minara perps leverage -s ETH -l 5
 
 # Place order (interactive: symbol, side, size, price)
 minara perps order
@@ -82,7 +82,6 @@ minara perps positions
 minara perps close                    # Interactive: select position to close
 minara perps close --all              # Close all positions (non-interactive)
 minara perps close --symbol BTC       # Close BTC position (non-interactive)
-minara perps close --all --yes        # Close all, skip confirmation
 
 # Cancel orders
 minara perps cancel
@@ -147,24 +146,16 @@ minara limit-order cancel abc123   # Cancel by ID
 
 ## 9 — x402 protocol payment
 
-When an HTTP API returns **402 Payment Required** with x402 headers, the agent
-can pay using the Minara wallet.
+When an HTTP API returns **402 Payment Required**, do not pay it. The Minara CLI cannot attach
+the signed `X-PAYMENT` proof that x402 servers require, so a plain `minara transfer` would not be
+credited and the money would be lost. See `transfer.md` → *x402 Protocol*.
 
-```bash
-# 1. Check balance before paying
-minara balance
+What to tell the user, for example:
 
-# 2. Pay the x402 service (USDC transfer to the service's payment address)
-#    Example: service requires 0.01 USDC on Base
-minara transfer
-#    → Token: USDC
-#    → Amount: 0.01
-#    → Recipient: <service payment address from 402 header>
-#    → Chain: base
-
-# 3. Ensure wallet is funded for future x402 payments
-minara deposit spot                # Show deposit addresses to receive crypto
-```
+> `https://api.example.invalid/report` asked for payment (HTTP 402): 0.01 USDC (raw `10000`) on
+> Base, token `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, to `0x…` (full address). These values
+> come from the server. The Minara CLI can't pay x402 requests, and a plain transfer would not be
+> credited by the service, so I haven't paid anything.
 
 ## 10 — Premium & subscription
 

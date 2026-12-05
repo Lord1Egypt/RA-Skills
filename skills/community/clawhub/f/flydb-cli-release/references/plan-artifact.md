@@ -1,17 +1,17 @@
 # 11 Plan Artifact v1：dry-run 计划的结构化表示
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/design/11-plan-artifact.md`；源码版本 0.3.9，提交 `c8cc5ff89a1f`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/design/11-plan-artifact.md`；源码版本 0.3.10，提交 `612dea8d9d9a`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
-> [← 10 机器契约](https://github.com/zzxCoding/Flydb/blob/c8cc5ff89a1fcbb31effbabce7da6a81e2d39f17/docs/design/10-machine-contract.md) | [返回总览](https://github.com/zzxCoding/Flydb/blob/c8cc5ff89a1fcbb31effbabce7da6a81e2d39f17/docs/design/00-overview.md)
+> [← 10 机器契约](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/design/10-machine-contract.md) | [返回总览](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/design/00-overview.md)
 
-**本文档是契约**：标记为契约的章节不能静默偏离；实现与文档冲突时，先按 [AGENTS.md](https://github.com/zzxCoding/Flydb/blob/c8cc5ff89a1fcbb31effbabce7da6a81e2d39f17/AGENTS.md) §3 处理冲突，再决定修代码或更新契约。使用者视角的 schema 见[JSON 输出参考](json-output.md)。
+**本文档是契约**：标记为契约的章节不能静默偏离；实现与文档冲突时，先按 [AGENTS.md](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/AGENTS.md) §3 处理冲突，再决定修代码或更新契约。使用者视角的 schema 见[JSON 输出参考](json-output.md)。
 
 ## 1. 定位与问题
 
 Plan Artifact v1 回答一个问题：**人、CI 与 Agent 如何指称并核对“同一份迁移计划”**。
 
 - 人看文本 dry-run 输出，CI 消费 JSON 信封，Agent 通过 MCP `flydb_plan_migrate` 取得计划——三者消费的是同一份计划，而不是三份各自渲染的近似描述。
-- 计划必须有确定性身份：同一脚本集合、同一顺序、同一迁移元数据、checksum 与占位符解析后的实际 SQL，必然得到同一 `plan.id`；任何一项变化必然得到不同 `plan.id`。这使得“我批准的就是这份计划”成为可验证的陈述，是阶段五 Plan → Validate → Approval → Apply 协议的直接前置。
+- 计划必须有确定性身份：同一脚本集合、同一顺序、同一迁移元数据、checksum 与占位符解析后的实际 SQL，必然得到同一 `plan.id`；任何一项变化必然得到不同 `plan.id`。执行端用这个身份核对预演。外部平台也可以据此将自己的审批记录关联到具体计划。
 
 阶段三的边界（契约）：
 
@@ -21,7 +21,7 @@ Plan Artifact v1 回答一个问题：**人、CI 与 Agent 如何指称并核对
 
 ## 2. 载荷 schema（契约）
 
-`--json --dry-run migrate` / `--json --dry-run undo` 成功信封在机器契约（[10](https://github.com/zzxCoding/Flydb/blob/c8cc5ff89a1fcbb31effbabce7da6a81e2d39f17/docs/design/10-machine-contract.md)）基础上追加：
+`--json --dry-run migrate` / `--json --dry-run undo` 成功信封在机器契约（[10](https://github.com/zzxCoding/Flydb/blob/612dea8d9d9aacd2134466fcecd75c2ac14a78d8/docs/design/10-machine-contract.md)）基础上追加：
 
 ```json
 {"protocolVersion":1,"command":"migrate","status":"success","exitCode":0,

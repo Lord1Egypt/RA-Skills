@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo="nuetzliches/hookaido"
-default_tag="v2.15.2"
+default_tag="v2.15.3"
 
 detect_os() {
   case "$(uname -s)" in
@@ -71,12 +71,12 @@ hash_file_sha256() {
 
 expected_sha_for_pinned_artifact() {
   case "$1" in
-    "hookaido_v2.15.2_darwin_amd64.tar.gz") echo "3c26c0ae36fa40b7ac2ae61d4f021d0f686e2f158edc98856074fda952929289" ;;
-    "hookaido_v2.15.2_darwin_arm64.tar.gz") echo "9f18c14829894a3ecc513b05be785b9c15d3b7e5789190e4757d53e50aa7ad06" ;;
-    "hookaido_v2.15.2_linux_amd64.tar.gz") echo "de4f3970a45fef360872155dc741c5cf3c780b4a7de8c709481897c381528d5d" ;;
-    "hookaido_v2.15.2_linux_arm64.tar.gz") echo "b58664d5534d70b339bf20b81b2a0f737855a407f84120d51b8716f769323416" ;;
-    "hookaido_v2.15.2_windows_amd64.zip") echo "8bd58641a9958d39d9eb19987824d5c27775c383d43064ca9118c092e8a681d6" ;;
-    "hookaido_v2.15.2_windows_arm64.zip") echo "da9cd74a1ef8fd58332fb34fdfff97229e830c8fdda70f3931e47fdb2558ed59" ;;
+    "hookaido_v2.15.3_darwin_amd64.tar.gz") echo "bdcb0e666ba2a2d09674bca9f86b7854b260f666ae5cb4111bf55daae4c1e191" ;;
+    "hookaido_v2.15.3_darwin_arm64.tar.gz") echo "0f48739f29507724cf8e8f226a269e333d04bacc68e7253b65f78b7bdbff3804" ;;
+    "hookaido_v2.15.3_linux_amd64.tar.gz") echo "75dcfad6ab5d9fc554bcceccd09e9f7526ed4ee627e8e9235c7fa3c66eef8ec3" ;;
+    "hookaido_v2.15.3_linux_arm64.tar.gz") echo "b15557288e7c66216967ad2162338c94bae18ac3d2bbefb397649dcdfc4035c3" ;;
+    "hookaido_v2.15.3_windows_amd64.zip") echo "95909a6d15afe2043be2a7fde6765c601c869ccb2fb6c7eb0e3e83b047a7a290" ;;
+    "hookaido_v2.15.3_windows_arm64.zip") echo "41c9b177267c5d30b0c394dc0487a8ae5597e9da1b3978721ea786581733851d" ;;
     *)
       echo "No pinned checksum available for artifact: $1" >&2
       exit 1

@@ -71,6 +71,9 @@ read-only and needs no key.
    For "how many .io domains are there" or "how big is .fm", the record's domains block gives one dated count
    with its source: a gTLD's own monthly report to ICANN, or DomainTools' count for a country code (for .gov,
    CISA's own list too). Quote its answer sentence with the month or date; no block means nobody publishes one.
+   For a gTLD the same block ranks it by size among every gTLD that reports to ICANN and lists the registrars
+   holding the most of its names, with each one's share, from that same report ("where are most .blog domains
+   registered").
 
 ## Rules for answering
 
@@ -112,7 +115,8 @@ year (checked 2026-10-21). Source: tld.expert/de"
   ending, a single domain one, or two when it is taken and the answer carries its registry
   record), and 120 suggest calls a minute. On HTTP 429, wait
   `Retry-After` seconds. The 429 body has `verdict: "unknown"`; it is never an answer. A client
-  that keeps calling through its 429s is blocked at the edge for an hour.
+  that keeps calling through its 429s is blocked at the edge for an hour. Checking names in bulk?
+  The 429's paid_api link (https://tld.expert/developers#paid) says how to get more.
 - Free API and MCP calls share part of our registrar capacity, and the rest is kept for people
   searching on tld.expert. When that part is busy, a free check still answers from the registry
   and a slower registrar, in about 1 to 3 seconds instead of under one. The answer is just as careful.

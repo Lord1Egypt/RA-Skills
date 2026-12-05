@@ -6,14 +6,14 @@ Use this guide when the user wants product titles, descriptions, variants, image
 
 Collect the product facts from the user, the supplier's page, or DSers: what it is, material, size and weight, variants, features, what is in the box, how it is used, who it is for, and the store's language, market, and tone.
 
-- Use only facts you have. Do not add materials, measurements, certifications, approvals, or claims such as "waterproof", "non-toxic", "BPA-free", "FDA approved", or "CE certified" unless the facts state them and the supplier can document them. Do not write medical claims such as "relieves pain" or "treats". If a fact is missing, ask or leave it out.
+- Use only facts you have. Do not add materials, measurements, certifications, approvals, or claims such as "waterproof", "non-toxic", "BPA-free", "FDA approved", or "CE certified" unless the facts state them and the supplier can document them. Do not write medical claims such as "relieves pain" or "treats". Do not add qualities or effects the facts do not state, such as "lightweight", "breathable", "comfortable", "durable", or "keeps you cool". If a fact is missing, ask or leave it out.
 - List the facts you need the user to confirm.
 
 ## What to remove from supplier listings
 
 **Title**: years and "New", "Hot Sale", "Free Shipping", "Dropshipping", "1pc", words in a language the store does not use, repeated synonyms, and other brands' names. Keep another brand's name only to state compatibility, written as "compatible with [model]", never in a way that suggests the product comes from or is endorsed by that brand. Google Merchant Center also rejects promotional text, price, sale, and shipping information, and capitals for emphasis in titles (see [rules.md](rules.md)).
 
-**Description**: notes from the supplier to its own buyers ("Dear buyer", requests for feedback, "contact us for wholesale"), the supplier's shipping, payment, and return terms, Chinese characters, size charts as images with Chinese text, machine-translated sentences, and repeated warranty blocks.
+**Description**: notes from the supplier to its own buyers ("Dear buyer", requests for feedback, "contact us for wholesale"), the supplier's shipping, payment, and return terms, machine-translated sentences, and repeated warranty blocks. If the store does not use Chinese, also remove Chinese characters and size charts as images with Chinese text. Before removing them, translate any product facts found only in the Chinese text, such as material, capacity, or measurements, and rebuild a removed size chart from the supplier's measurements (see Variants and sizes).
 
 **Images**: watermarks, supplier logos, text and promotional overlays, and other brands' logos. Google rejects watermarks and promotional overlays (see [rules.md](rules.md)). Use only images the seller has the right to use. If you cannot edit images, list the changes for the user to make.
 
@@ -35,8 +35,8 @@ Collect the product facts from the user, the supplier's page, or DSers: what it 
 **Title**: start with what the product is, in the words shoppers search for, then its main difference, such as material, size, or use. Put the important words first, because search results and shopping ads often cut long titles. Offer two or three options with a one-line reason each.
 
 **Description**:
-1. One or two sentences on the main benefit.
-2. Bullet points that turn each feature into what it does for the customer.
+1. One or two sentences on what the product is and its main use, taken from the facts.
+2. Bullet points for the features the facts state. Add what a feature does for the customer only when the facts say it; otherwise list the feature on its own.
 3. Specifications: size, material, weight, and variants.
 4. What is in the box.
 5. Care, sizing, compatibility, or usage notes where relevant.

@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: One-shot wallet readiness check for the Stellar agent wallet. Verifies the secret is loadable, the account is funded, the USDC Classic trustline is in place, and there is a USDC balance to pay with. Produces a scorecard with the exact next command for each missing piece. Optional --setup mode walks the user through adding the trustline and (on explicit request) swapping XLM for USDC. Triggers on "onboard", "set up wallet", "am I ready to pay", "first time", "get started", or before the user's first pay-per-call.
+description: One-shot wallet readiness check for the Stellar agent wallet. Verifies the secret is loadable, the account is funded, the USDC Classic trustline is in place, and there is a USDC balance to pay with. Produces a scorecard with the exact next command for each missing piece. Optional --setup mode walks the user through adding the trustline and (on explicit request) swapping XLM for USDC. Use when the user asks to set up this Stellar wallet or check its readiness for a Stellar payment.
 ---
 
 # onboard
@@ -11,11 +11,7 @@ not, prints the exact command to fix each gap.
 
 ## When to trigger
 
-- User says: "onboard", "set up wallet", "am I ready", "first time",
-  "get started", "check my wallet".
-- **Proactively, before the first pay-per-call.** If the user has never
-  paid and there's no selected wallet / USDC in sight, run onboard
-  rather than letting pay-per-call fail mid-flow.
+- The user requests setup of this Stellar wallet or an explicit Stellar payment-readiness check.
 
 ## Not for
 
@@ -28,11 +24,7 @@ not, prints the exact command to fix each gap.
 
 Run in order; the first failure is the one the user should fix first.
 
-1. **Secret resolvable.** Reads from `--identity <name>` or `--secret-file`
-   (default `.stellar-secret`), falling back to `.env.prod` then `.env` only
-   when a secret file is missing. Only
-   recognises these env keys, all validated against the Stellar strkey
-   format `S[A-Z0-9]{55}`:
+1. **Secret resolvable.** Select a Stellar CLI identity or a specific owner-only regular file. Without a selection the wallet uses the configured identity, working-directory wallet or dedicated wallet file. For an older wallet, select its exact file. Only explicitly named `.env` or `.env.prod` files are parsed as dotenv, using these entries:
    - `STELLAR_SECRET` (preferred)
    - `STELLAR_SECRET_KEY`, `STELLAR_PRIVATE_KEY`, `STELLAR_PRIVATE` (legacy)
 

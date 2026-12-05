@@ -213,10 +213,11 @@ plutio list-projects
 - ✅ No packages to install: the CLI uses only the Python standard library
 
 ### Token Cache Issues
-Token is cached locally for ~1 hour. To force a refresh:
-- Delete the token file and retry:
-  - **macOS/Linux**: `rm ~/.config/plutio/token.json`
-  - **Windows**: `Remove-Item $env:USERPROFILE\.config\plutio\token.json`
+The OAuth token is cached locally for ~1 hour. Nothing needs deleting by hand:
+- When the token has expired, or the app key and secret have changed, the CLI gets a new one.
+- When the Plutio API rejects a cached token before it expires (401), the CLI gets a new token and
+  retries the request once. If the new token is rejected too, the error is shown: check the app
+  key and secret.
 
 ### "Rate Limited" (429 Error)
 - Plutio allows 1000 API calls per hour

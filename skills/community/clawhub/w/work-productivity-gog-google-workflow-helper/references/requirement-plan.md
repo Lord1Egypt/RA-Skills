@@ -2,7 +2,7 @@
 
 ## Live Requirement
 
-Validated demand: Agent users show strong demand for Gog-style workflows on Clawhub. They need practical help fixing bugs, hardening setup and safety, improving reliability, or creating adjacent skills inspired by the same job-to-be-done. This requirement is supported by 12 separate online signals across 3 source families, so it represents broader demand rather than a single isolated request.
+Validated demand: Agent users show strong demand for Gog-style workflows on Clawhub. They need practical help fixing bugs, hardening setup and safety, improving reliability, or creating adjacent skills inspired by the same job-to-be-done. This requirement is supported by 12 separate online signals across 2 source families, so it represents broader demand rather than a single isolated request.
 
 ## Audience
 
@@ -14,37 +14,38 @@ work-productivity
 
 ## Requirement Score
 
-Total: 100/100
+Total: 90/100
 
 Demand: 70/70
 
 Local feasibility: 30/30
 
-Evidence coverage: 12 signals across 3 source families.
+Evidence coverage: 12 signals across 2 source families.
 
 Scoring rationale:
 
 - Evidence count: 12; required minimum: 3.
-- Distinct source families: 3; sources: clawhub, github, v2ex.
+- Distinct source families: 2; sources: clawhub, segmentfault.
 - Demand score: 70/70 based on corroboration, source diversity, and professional/community signal.
 - Local feasibility score: 30/30.
 - Implementation is a documentation, workflow, code, or analysis skill that can run on ordinary CPU hardware.
 - Clawhub-derived idea: popularity is only a seed signal; this idea is scored by the same 100-point requirement scorer and must meet the implementation threshold.
+- Score capped because corroborating evidence does not come from at least three different source families.
 
 ## Evidence
 
-- clawhub-popular-skill (2026-10-22T12:42:06.676000+00:00): [Popular Clawhub skill demand: self-improving agent has 495,007 downloads](https://clawhub.ai/skills/self-improving-agent)
-- clawhub-popular-skill (2026-09-16T21:35:54.485000+00:00): [Popular Clawhub skill demand: Gog has 200,461 downloads](https://clawhub.ai/skills/gog)
-- v2ex-hot (2026-11-24T00:37:41+00:00): [2026 年我的常用 Mac 软件分享](https://www.v2ex.com/t/1259301)
-- clawhub-popular-skill (2026-06-12T12:48:37.834000+00:00): [Popular Clawhub skill demand: Github has 206,208 downloads](https://clawhub.ai/skills/github)
-- clawhub-popular-skill (2026-05-11T07:50:52.489000+00:00): [Popular Clawhub skill demand: ontology has 202,314 downloads](https://clawhub.ai/skills/ontology)
-- clawhub-popular-skill (2026-05-11T07:50:48.771000+00:00): [Popular Clawhub skill demand: Agent Browser has 160,405 downloads](https://clawhub.ai/skills/agent-browser-clawdbot)
-- clawhub-popular-skill (2026-05-18T20:48:40.034000+00:00): [Popular Clawhub skill demand: Obsidian has 113,688 downloads](https://clawhub.ai/skills/obsidian)
-- clawhub-popular-skill (2026-05-11T07:48:49.679000+00:00): [Popular Clawhub skill demand: Nano Pdf has 124,054 downloads](https://clawhub.ai/skills/nano-pdf)
-- clawhub-popular-skill (2026-10-29T13:41:01.601000+00:00): [Popular Clawhub skill demand: PollyReach has 102,470 downloads](https://clawhub.ai/skills/pollyreach)
-- github-issues (2026-11-24T05:47:00+00:00): [[Feature]: Add agent workspace and inbound keyword routing for ClawBot](https://github.com/nightly-labs/openbot/issues/15620)
-- github-issues (2026-11-24T05:45:53+00:00): [[Feature Request]: Native, File-Based Per-Project Auto-Memory (Shared Across Antigravity App & agy CLI)](https://github.com/google-antigravity/antigravity-cli/issues/1799)
-- github-issues (2026-11-24T05:41:46+00:00): [[Feature]: Native SSH remote environment execution backend](https://github.com/nightly-labs/openbot/issues/15619)
+- clawhub-popular-skill (2026-10-22T12:42:06.676000+00:00): [Popular Clawhub skill demand: self-improving agent has 496,210 downloads](https://clawhub.ai/skills/self-improving-agent)
+- clawhub-popular-skill (2026-09-16T21:35:54.485000+00:00): [Popular Clawhub skill demand: Gog has 200,924 downloads](https://clawhub.ai/skills/gog)
+- clawhub-popular-skill (2026-06-12T12:48:37.834000+00:00): [Popular Clawhub skill demand: Github has 206,832 downloads](https://clawhub.ai/skills/github)
+- clawhub-popular-skill (2026-05-11T07:50:52.489000+00:00): [Popular Clawhub skill demand: ontology has 202,683 downloads](https://clawhub.ai/skills/ontology)
+- clawhub-popular-skill (2026-05-11T07:50:48.771000+00:00): [Popular Clawhub skill demand: Agent Browser has 160,771 downloads](https://clawhub.ai/skills/agent-browser-clawdbot)
+- clawhub-popular-skill (2026-05-18T20:48:40.034000+00:00): [Popular Clawhub skill demand: Obsidian has 113,995 downloads](https://clawhub.ai/skills/obsidian)
+- clawhub-popular-skill (2026-05-11T07:48:49.679000+00:00): [Popular Clawhub skill demand: Nano Pdf has 124,239 downloads](https://clawhub.ai/skills/nano-pdf)
+- clawhub-popular-skill (2026-10-29T13:41:01.601000+00:00): [Popular Clawhub skill demand: PollyReach has 102,570 downloads](https://clawhub.ai/skills/pollyreach)
+- segmentfault-search (2026-11-30T04:02:52.592763+00:00): [HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
+- segmentfault-search (2026-11-30T04:02:52.592763+00:00): [javascript](https://segmentfault.com/t/javascript)
+- segmentfault-search (2026-11-30T04:02:52.592763+00:00): [typescript](https://segmentfault.com/t/typescript)
+- segmentfault-search (2026-11-30T04:02:52.592763+00:00): [ONES 研发管理](https://ones.cn/?utm_term=ONES%C2%A0%E7%A0%94%E5%8F%91%E7%AE%A1%E7%90%86&utm_campaign=%E9%A6%96%E9%A1%B5%E6%A0%87%E7%AD%BE&_channel_track_key=myqX1C0f&utm_source=%E6%80%9D%E5%90%A6%E8%BD%AC%20ONES)
 
 ## How The Skill Meets The Requirement
 

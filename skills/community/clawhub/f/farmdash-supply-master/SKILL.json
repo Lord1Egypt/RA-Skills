@@ -35,6 +35,7 @@
         "type": "object",
         "properties": {
           "chains": {
+            "description": "Optional chain names to filter (e.g. [\"Base\", \"Arbitrum\", \"Solana\"]).",
             "maxItems": 50,
             "type": "array",
             "items": {
@@ -43,6 +44,7 @@
             }
           },
           "assets": {
+            "description": "Optional token symbols to filter (e.g. [\"USDC\", \"ETH\"]).",
             "maxItems": 50,
             "type": "array",
             "items": {
@@ -51,6 +53,7 @@
             }
           },
           "projects": {
+            "description": "Optional protocol slugs to filter.",
             "maxItems": 50,
             "type": "array",
             "items": {
@@ -58,7 +61,22 @@
               "maxLength": 128
             }
           },
+          "sources": {
+            "description": "Optional yield source filter across Tier-1 DeFiLlama and Tier-2 Merkl, Pendle, and Hyperliquid adapters.",
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "defillama_yields",
+                "merkl",
+                "pendle",
+                "hyperliquid_funding"
+              ]
+            }
+          },
           "riskPreference": {
+            "description": "Risk profile controlling sustainability haircuts and concentration caps (default: balanced).",
             "type": "string",
             "enum": [
               "conservative",
@@ -67,13 +85,124 @@
             ]
           },
           "minTvlUsd": {
+            "description": "Minimum pool TVL in USD (default: 1000000).",
             "type": "number",
             "exclusiveMinimum": 0
           },
           "stableOnly": {
+            "description": "Restrict results to stablecoin pools only (default: false).",
             "type": "boolean"
           },
+          "excludeEmissionDependent": {
+            "description": "Exclude pools where >80% of APY comes from token emissions (default: false).",
+            "type": "boolean"
+          },
+          "includeTier2": {
+            "description": "Include Tier-2 live adapters: Merkl incentive campaigns, Pendle fixed/implied APY markets, and Hyperliquid funding carry (default: false).",
+            "type": "boolean"
+          },
+          "depositUsd": {
+            "description": "Optional capital size in USD to compute deposit dilution, marginal APY, analytical optimal deposit cap, and a multi-pool KKT water-filling capitalAllocationPlan.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minReservePct": {
+            "description": "Optional minimum unallocated cash reserve fraction in [0, 1].",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minReserveUsd": {
+            "description": "Optional minimum unallocated cash reserve floor in USD (>= 0).",
+            "type": "number",
+            "minimum": 0
+          },
+          "correlationCaps": {
+            "description": "Optional correlated concentration caps across protocol, chain, asset, issuer, bridge, oracle, and collateral dimensions (0 = explicit prohibition).",
+            "type": "object",
+            "properties": {
+              "maxProtocolPct": {
+                "description": "Max allocation fraction [0, 1] per protocol.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxChainPct": {
+                "description": "Max allocation fraction [0, 1] per chain.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxAssetPct": {
+                "description": "Max allocation fraction [0, 1] per underlying asset.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxIssuerPct": {
+                "description": "Max allocation fraction [0, 1] per stablecoin or asset issuer.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxBridgePct": {
+                "description": "Max allocation fraction [0, 1] per bridge dependency.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxOraclePct": {
+                "description": "Max allocation fraction [0, 1] per oracle dependency.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "maxCollateralPct": {
+                "description": "Max allocation fraction [0, 1] per collateral dependency.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "existingPortfolioExposures": {
+            "description": "Optional existing portfolio exposures (each with valueUsd and dependency metadata) to avoid breaching correlated concentration caps.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "unknownDependencyPolicy": {
+            "description": "Policy for pools with unknown issuer/bridge/oracle/collateral dependencies when correlationCaps are active (exclude or bucket_unknown).",
+            "type": "string",
+            "enum": [
+              "exclude",
+              "bucket_unknown"
+            ]
+          },
+          "existingPortfolioCapitalMode": {
+            "description": "Whether existingPortfolioExposures are separate from depositUsd or already included in total portfolio capital.",
+            "type": "string",
+            "enum": [
+              "separate_from_new_capital",
+              "includes_total_capital"
+            ]
+          },
+          "exposureDataCompleteness": {
+            "description": "Completeness declaration for caller-supplied existingPortfolioExposures.",
+            "type": "string",
+            "enum": [
+              "complete",
+              "partial",
+              "unprovided"
+            ]
+          },
           "limit": {
+            "description": "Maximum number of ranked pools to return (1-50, default: 15).",
             "type": "integer",
             "minimum": 1,
             "maximum": 50
@@ -99,6 +228,7 @@
     "canonicalSkill": "https://www.farmdash.one/agents/skills/farmdash-supply-master",
     "documentation": "https://www.farmdash.one/docs",
     "status": "https://www.farmdash.one/api/v1/agent/status",
+    "readinessV2": "https://www.farmdash.one/execution-truth-v2.json",
     "openApi": "https://www.farmdash.one/agents/openapi.yaml",
     "hostedMcp": "https://www.farmdash.one/api/mcp",
     "mcpDiscovery": "https://www.farmdash.one/.well-known/mcp.json",
@@ -185,7 +315,7 @@
     {
       "slug": "farmdash-trail-marshal",
       "stage": "Workflow Orchestration",
-      "role": "18-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills",
+      "role": "19-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills",
       "manual": "https://www.farmdash.one/agents/skills/farmdash-trail-marshal"
     },
     {

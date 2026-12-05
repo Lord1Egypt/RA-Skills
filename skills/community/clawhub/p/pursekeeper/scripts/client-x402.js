@@ -18,8 +18,8 @@
 //      NANO_PENDING_ACK (a block hash, or several separated by commas: "I know about that payment and I am paying for
 //      this call again on purpose"; it releases that block's entry for the call being made and no other), NANO_PENDING_HOLD_H (hours a landed payment keeps blocking a repeat of its own
 //      call, default 24; after that it is history and the call can be bought again),
-// Work: WORK_URL if set, else the seller's POST /v1/work if it has one, else local
-// CPU (about 20-30 s). Only dependency: nanocurrency (npm i nanocurrency).
+// Work: WORK_URL if set, else the seller's POST /v1/work if it has one (a redirect from it is not followed, and only
+// a 16-hex value is taken from it), else local CPU (about 20-30 s). Only dependency: nanocurrency (npm i nanocurrency).
 //
 // Flow: GET url -> 402 with PAYMENT-REQUIRED (base64 JSON, x402 v2) -> pick the
 // nano:mainnet "exact" entry -> build and sign a send block for exactly that amount
@@ -129,10 +129,19 @@ async function work(hash, origin) {
     console.error('WORK_URL failed:', r.error || r);
   }
   try {
-    const r = await fetch(origin + '/v1/work', { method: 'POST', body: JSON.stringify({ hash }), headers: { 'content-type': 'application/json' } });
-    const j = await r.json();
-    if (j.work) return j.work;
-    console.error('seller /v1/work:', r.status, j.error || j);
+    // A redirect from this route is never followed. The seller chooses the Location, and a followed one made this host
+    // send a request (the POST again on 307/308, a GET on 301/302/303) to any address the seller named, loopback and
+    // internal ones included (ClawHub's scanner on 0.3.21, 2026-12-05, rule T09). A redirect counts as no work route.
+    const r = await fetch(origin + '/v1/work', { method: 'POST', body: JSON.stringify({ hash }), headers: { 'content-type': 'application/json' }, redirect: 'manual' });
+    if (r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400)) {
+      console.error(`seller /v1/work redirected (HTTP ${r.status}); not followed, nothing was sent to the redirect target`);
+    } else {
+      const j = await r.json();
+      // The work field goes into the block as it is, so only a proof-shaped value is taken from a seller.
+      if (typeof j.work === 'string' && /^[0-9a-fA-F]{16}$/.test(j.work)) return j.work;
+      if (j.work !== undefined) console.error('seller /v1/work: the work value is not 16 hex characters; ignored');
+      else console.error('seller /v1/work:', r.status, j.error || j);
+    }
   } catch (e) { console.error('seller /v1/work unavailable:', e.message); }
   console.error('computing work locally (this takes a while)...');
   return N.computeWork(hash, { workThreshold: 'fffffff800000000' });

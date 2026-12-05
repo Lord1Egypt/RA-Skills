@@ -11,7 +11,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./_lib.sh
+# shellcheck source=SCRIPTDIR/_lib.sh
 source "$SCRIPT_DIR/_lib.sh"
 am_warn_git_bash
 am_require_tools curl jq
@@ -123,7 +123,7 @@ SAFE_AGENT_NAME="${SAFE_AGENT_NAME:-agent}"
 TMPFILE="$TMPDIR_MEMORY/auto-memory-${SAFE_AGENT_NAME}-$(date -u +%Y%m%dT%H%M%S).json"
 trap 'rm -rf "$TMPDIR_MEMORY"' EXIT
 echo "$EXPERIENCE" > "$TMPFILE"
-CID=$("$SCRIPT_DIR/automemory-upload.sh" "$TMPFILE" --json --compress)
+CID=$(bash "$SCRIPT_DIR/automemory-upload.sh" "$TMPFILE" --json --compress)
 
 if [[ -z "$CID" ]]; then
   echo "Error: Upload failed — no CID returned" >&2

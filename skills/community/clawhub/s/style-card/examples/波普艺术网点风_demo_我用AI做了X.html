@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   html-base.css — style-card HTML 引擎强制底座
+   ============================================================ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* === 卡片覆盖变量：波普艺术网点风 === */
+:root { --bg-page: #FFD400; --ink: #111111; }
+
+/* === 区块0：网点底纹 === */
+.card {
+    background:
+        radial-gradient(circle, rgba(17,17,17,0.16) 2px, transparent 2.6px) 0 0 / 42px 42px,
+        var(--bg-page);
+}
+
+/* === 区块1：右上 meta 行 === */
+.meta {
+    position: absolute;
+    top: 56px;
+    right: 60px;
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 34px;
+    letter-spacing: 0.04em;
+    color: #111;
+    text-align: right;
+    line-height: 1.2;
+}
+.meta .sub {
+    font-size: 22px;
+    color: #FF2E2E;
+}
+
+/* === 区块2：漫画爆炸框（星形爆裂） === */
+.burst-wrap {
+    position: absolute;
+    top: 150px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 680px;
+    height: 680px;
+}
+.burst {
+    position: absolute;
+    inset: 0;
+    background: #FF2E2E;
+    clip-path: polygon(50% 0%, 57% 8%, 66% 4%, 68% 14%, 78% 12%, 76% 22%, 86% 22%, 80% 31%, 90% 33%, 80% 41%, 88% 46%, 77% 48%, 84% 58%, 73% 58%, 76% 68%, 66% 64%, 64% 74%, 55% 66%, 46% 74%, 44% 64%, 34% 68%, 40% 58%, 27% 58%, 36% 48%, 23% 46%, 33% 41%, 10% 33%, 22% 31%, 14% 22%, 24% 22%, 22% 12%, 32% 14%, 34% 4%, 42% 8%);
+}
+.burst-inner {
+    position: absolute;
+    inset: 26px;
+    background: #ffffff;
+    clip-path: polygon(50% 0%, 57% 8%, 66% 4%, 68% 14%, 78% 12%, 76% 22%, 86% 22%, 80% 31%, 90% 33%, 80% 41%, 88% 46%, 77% 48%, 84% 58%, 73% 58%, 76% 68%, 66% 64%, 64% 74%, 55% 66%, 46% 74%, 44% 64%, 34% 68%, 40% 58%, 27% 58%, 36% 48%, 23% 46%, 33% 41%, 10% 33%, 22% 31%, 14% 22%, 24% 22%, 22% 12%, 32% 14%, 34% 4%, 42% 8%);
+}
+.burst-text {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 72px;
+    color: #FF2E2E;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* === 区块3：主标题（错版印刷） === */
+.title {
+    position: absolute;
+    top: 900px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1000px;
+    text-align: center;
+}
+.title .main {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 900;
+    font-size: 108px;
+    line-height: 1.1;
+    color: #111;
+    display: inline-block;
+    text-shadow:
+        6px 5px 0 #FF2E88,
+        -6px -4px 0 #00C2A8;
+}
+.sub {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 700;
+    font-size: 40px;
+    color: #111;
+    margin-top: 22px;
+    letter-spacing: 0.04em;
+}
+
+/* === 区块4：圆形要点标签 === */
+.tags {
+    position: absolute;
+    top: 1240px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+}
+.tag {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: #00AEEF;
+    border: 6px solid #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 900;
+    font-size: 32px;
+    color: #fff;
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+    transform: rotate(0deg);
+}
+.tag:nth-child(2) { background: #FF2E2E; transform: rotate(0deg); }
+.tag:nth-child(3) { background: #00C2A8; transform: rotate(0deg); }
+
+/* === 区块5：对话气泡 === */
+.bubble {
+    position: absolute;
+    top: 1290px;
+    right: 100px;
+    left: auto;
+    background: #fff;
+    border: 6px solid #111;
+    border-radius: 28px;
+    padding: 22px 34px;
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 34px;
+    color: #111;
+    transform: rotate(4deg);
+}
+.bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -34px;
+    left: 70px;
+    right: auto;
+    width: 0;
+    height: 0;
+    border-left: 28px solid transparent;
+    border-right: 28px solid transparent;
+    border-top: 34px solid #111;
+}
+
+/* === 区块6：底部 meta === */
+.footer {
+    position: absolute;
+    bottom: 56px;
+    left: 60px;
+    right: 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 28px;
+    color: #111;
+    border-top: 6px solid #111;
+    padding-top: 20px;
+}
+.footer .pop {
+    font-size: 40px;
+    color: #FF2E2E;
+}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- 区块1：右上 meta 行 -->
+  <div class="meta">
+    <div>POP!<br><span class="sub">AI × 创作</span></div>
+  </div>
+
+  <!-- 区块2：漫画爆炸框 -->
+  <div class="burst-wrap">
+    <div class="burst"></div>
+    <div class="burst-inner">
+      <div class="burst-text">就现在</div>
+    </div>
+  </div>
+
+  <!-- 区块3：主标题（错版印刷） -->
+  <div class="title">
+    <span class="main">我用AI做了X</span>
+    <div class="sub">把想法变成能发的东西</div>
+  </div>
+
+  <!-- 区块4：圆形要点标签 -->
+  <div class="tags">
+    <div class="tag">先动手</div>
+    <div class="tag">不完美</div>
+    <div class="tag">可迭代</div>
+  </div>
+
+  <!-- 区块5：对话气泡 -->
+  <div class="bubble">别等了</div>
+
+  <!-- 区块6：底部 meta -->
+  <div class="footer">
+    <span>巴扎嘿 · 2026</span>
+    <span class="pop">WOW!</span>
+  </div>
+
+</div>
+</body>
+</html>

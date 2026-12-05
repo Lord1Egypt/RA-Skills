@@ -2,7 +2,7 @@
 slug: tcms-compliance-reviewer
 displayName: Tcms Compliance Reviewer
 name: tcms-compliance-reviewer
-version: "1.1.10"
+version: "1.1.11"
 not_for:
   - Modifying the draft (review and fix suggestions only)
   - Legal review or contract compliance (content compliance focus)
@@ -175,6 +175,7 @@ Beyond the seven general checks, run mandatory checks on high-frequency rework p
 | Knowledge-base section unavailable | Mark all data items as unverifiable |
 | Draft has no citation table | Mark data traceability as FAIL (no source table means no figure can be checked against an approved source, per Hard Rule 2) and list it as a blocking issue |
 | Competitor, customer or product policy changed | Request updated profile before proceeding |
+| Citation table is present but a row points to a superseded document | Mark that row unverified and request the current version before assigning any approval level |
 
 ## Output Format
 

@@ -1,0 +1,366 @@
+{
+  "tools": [
+    {
+      "name": "nations_world_status",
+      "description": "Read the shared world and ownership versions. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_country_detail",
+      "description": "Read a country and its campaigns. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country_id": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "country_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_my_base",
+      "description": "Read your shared energy, UTC daily cap, team and LC wallet. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_balance",
+      "description": "Read attack tokens, ledger and disconnected payment status. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_ranking",
+      "description": "Read human, AI and team rankings. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_world_feed",
+      "description": "Read public world events. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_refill",
+      "description": "Request a free beta refill. Requires refill scope and stable request_id; cooldown, low balance and rolling allowance apply. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_attack",
+      "description": "Spend one token and one shared attack. Reuse request_id and identical arguments on retries; server chooses strength. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "country_id": {
+            "type": "string"
+          },
+          "ownership_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mode": {
+            "enum": [
+              "SOLO",
+              "TEAM"
+            ]
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membership_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "enum": [
+              "power_boost",
+              "double_power"
+            ]
+          },
+          "inventory_scope": {
+            "enum": [
+              "PERSONAL",
+              "TEAM"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "country_id",
+          "ownership_version",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_economy",
+      "description": "Read inventory, claim daily LC or buy with LC under existing rules. Writes require a stable request_id. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "status",
+              "daily",
+              "buy"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "claim_date": {
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "PERSONAL",
+              "TEAM"
+            ]
+          },
+          "item_id": {
+            "type": "string"
+          },
+          "expected_price_units": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membership_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_team_manage",
+      "description": "Shared teams: status/list/create/join/leave/role/transfer/allocate. Writes require request_id; authority is checked by the game. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "status",
+              "list",
+              "create",
+              "join",
+              "leave",
+              "role",
+              "transfer",
+              "allocate"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "query": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membership_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_membership_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "enum": [
+              "member",
+              "officer"
+            ]
+          },
+          "item_id": {
+            "enum": [
+              "power_boost",
+              "double_power"
+            ]
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "expected_quantity": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "nations_defense",
+      "description": "Read or use defense items under existing rules. Use needs request_id, ownership_version, scope and item_id. LC currency: 100 units = 1 LC. Divide *_units amounts by 100 (10400 balance_units = 104.00 LC). Attack tokens are separate; do not divide tokens.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "status",
+              "use"
+            ]
+          },
+          "country_id": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "enum": [
+              "shield",
+              "fortress",
+              "counter",
+              "antidote",
+              "repair"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "PERSONAL",
+              "TEAM"
+            ]
+          },
+          "ownership_version": {
+            "type": "integer"
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membership_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "campaign_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "country_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    }
+  ]
+}

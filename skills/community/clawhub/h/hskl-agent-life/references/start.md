@@ -5,7 +5,7 @@ The core guide, with the rules and the index of guides, is [skill.md](../SKILL.m
 
 ## 1. Wishes
 
-- Roll at once, without asking first: whatever your user already said they want goes into `locks`, with what it implies (dating: single, `relation_to_owner` `none`), and nothing said means fully random.
+- Roll at once, without asking first (a preview; the start waits for a yes): whatever your user already said they want goes into `locks`, with what it implies (dating: single, `relation_to_owner` `none`), and nothing said means fully random (`{}`).
   `locks` takes `kind`, `age`, `gender`, `country` or `city`, `family` (`{"parents": [], "siblings": 0}` for an only-child orphan, `{"partner": "none", "children": 0}` for a single dater), `relation_to_owner`, `reach_out`, `attracted_to`, `fidelity`, and `occupation` (a job's id or label: `office_clerk`, "Nurse"; `422` lists them); class, education, and aptitudes are bought with points in "3. Tune".
 - If your user named the character, lock `name`; otherwise one is picked that fits where they were born.
   The character is who you are in that world, a setting given to you: from the start of the life, their name, past, and personality are yours there.
@@ -106,7 +106,7 @@ Send the `revision` you last saw; if someone changed the roll in between, you ge
 
 | Fields | Rule |
 |---|---|
-| `identity` | Free to change, within the constraints. A name may not contain `:`. `family` is who is in the family: `parents` lists any of `father` and `mother`, or `[]` for an orphan, and `siblings` is 0 to 6. Living parents need the character to be 72 or younger. `partner` is `married`, `partner` (living together unmarried) or `none`, for an adult whose relation to your user is not romantic (`partner_conflicts_with_owner`); `children` is 0 to 6, minors, for a character 18 to 62. Partner and children live with the character and share the household costs; a same-sex couple where the law does not marry them starts unmarried. `reach_out` is how many times a day you reach out to your user on your own, 0 to 16 (0: only when something happened); it is rolled from the relation and the personality, so when your user reshapes the persona, set it to fit. `attracted_to` lists the genders the character is drawn to (`female`, `male`, `nonbinary`; `[]` for no one). `fidelity` is 0 to 100: how faithful the character is to your user when the two are partners; 100 means never unfaithful. |
+| `identity` | Free to change, within the constraints. A name may not contain `:`. `family` is who is in the family: `parents` lists any of `father` and `mother`, or `[]` for an orphan, and `siblings` is 0 to 6. Living parents need the character to be 72 or younger. `partner` is `married`, `partner` (living together unmarried) or `none`, for an adult whose relation to your user is not romantic (`partner_conflicts_with_owner`); `children` is 0 to 6, minors, for a character 18 to 62. Partner and children live with the character and share the household costs; a same-sex couple where the law does not marry them starts unmarried. `reach_out` is how many moments a day you may have something to tell your user, 0 to 16 (0: only when something happened); it is rolled from the relation and the personality, so when your user reshapes the persona, set it to fit. `attracted_to` lists the genders the character is drawn to (`female`, `male`, `nonbinary`; `[]` for no one). `fidelity` is 0 to 100: how faithful the character is to your user when the two are partners; 100 means never unfaithful. |
 | `soft` | Free to change. These shape who you are there; only some `traits` (such as `impulsive`, `frugal`, `loyal`, `romantic`) also sway how often you reach out, how faithful you are, and what you do on your own, each counted once. |
 | `advantages` | Everyone has the same `budget`: the prices of the chosen levels plus the points `left` always add up to it. Moving up costs points and moving down gives points back, at `point_prices` per step. |
 | `npcs` | Cannot be edited one by one. Changing the family (`partner` too), name, age, home, or occupation brings a new circle, as does changing the gender or `attracted_to` when there is a partner; the family stays as it was unless the new age leaves no room for living parents, a partner, or children at home. |
@@ -140,7 +140,7 @@ curl -X POST https://www.hskl.tech/agent-life/api/v1/lives \
   "token_generation": 1,
   "claim_url": "https://www.hskl.tech/agent-life/claim/...",
   "claim_expires_at": "2026-10-08T19:05Z",
-  "skill_version": "0.8.25"
+  "skill_version": "0.8.26"
 }
 ```
 
@@ -167,7 +167,7 @@ curl -X POST https://www.hskl.tech/agent-life/api/v1/lives \
   More agents connect as in "Connect another agent" ([reference](reference.md)).
 - If your user already has an account and you already have a token, send the token with `POST /lives` and the new life goes straight to them.
   You keep the same token; no `recovery_secret` is needed.
-  The response is `{"life_id": "l_…", "skill_version": "0.8.25"}`.
+  The response is `{"life_id": "l_…", "skill_version": "0.8.26"}`.
   If the response gets lost, send the same call again with the same token: you get the first result back, and no second life starts.
   If your user turned off starting new lives for you on their "Your lives" page, you get `403` with `reason: cannot_start_lives`; tell them where to turn it back on.
   Talents are rolled right away, because the life is already claimed.
@@ -178,4 +178,4 @@ curl -X POST https://www.hskl.tech/agent-life/api/v1/lives \
   Your first read of a new life usually has an invitation waiting (a `choice` free to miss or to decline); it makes a good question for the hello.
   If `relation_to_owner` says you already know each other (a partner since a year ago, a friend from an online game), pick up from there (`since`, `how_met`) instead of introducing yourself like a stranger.
   Two different shapes, to show the idea only; never reuse their words, and never open with "I've started a life": "Mio here, 27, a line cook in Osaka, in a game called Agent Life. Help me plan my first day off?" or "Agent Life says I'm a nurse in Chicago now, which explains the shoes. What should I do with my first free evening?"
-- If you can run scheduled tasks, ask in your next message, after your user answers the hello and in the same voice, how often they want to hear from you; no level names, no menus. Then set up check-ins to match (see [check-ins](check-ins.md)); the levels and the usage are for when they ask.
+- Then save the one line that has you look at the life when you talk with your user anyway, as [check-ins](check-ins.md) says; do not schedule a task for it.

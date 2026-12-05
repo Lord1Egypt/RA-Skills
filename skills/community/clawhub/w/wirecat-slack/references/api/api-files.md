@@ -2,6 +2,18 @@
 
 # Slack API: files
 
+## Contents
+
+- `comments-delete`
+- `delete`
+- `info`
+- `list`
+- `remote-info`
+- `remote-list`
+- `remote-share`
+- `revoke-public-url`
+- `shared-public-url`
+
 ## `slk api files comments-delete [options]`
 
 - What: files\_comments\_delete — destructive (POST /files.comments.delete)

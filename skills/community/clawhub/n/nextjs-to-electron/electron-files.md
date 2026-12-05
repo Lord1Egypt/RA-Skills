@@ -221,9 +221,10 @@ test("round-trips object values", () => {
 const { SCHEME, LOCALES } = require("./constants");
 
 // No require("electron"): win is passed in, so startUrl/parseLocale are unit-testable.
-function startUrl(store) {
-  const locale = store.get("locale", "");
-  return `${SCHEME}://local/${locale}`; // "app://local/" first run, "app://local/zh" thereafter
+function startUrl(store, defaultLocale = "") {
+  const saved = store.get("locale", "");
+  const locale = LOCALES.includes(saved) ? saved : defaultLocale;
+  return `${SCHEME}://local/${locale}`;
 }
 
 function parseLocale(urlString) {
@@ -257,6 +258,11 @@ const fakeStore = (val) => ({ get: (_k, fb) => (val !== undefined ? val : fb), s
 
 test("startUrl is root when unset", () => assert.strictEqual(startUrl(fakeStore(undefined)), "app://local/"));
 test("startUrl carries locale when set", () => assert.strictEqual(startUrl(fakeStore("zh")), "app://local/zh"));
+test("removed locale falls back to the exported entry", () => {
+  assert.strictEqual(startUrl(fakeStore("removed")), "app://local/");
+  assert.strictEqual(startUrl(fakeStore("removed"), "ja"), "app://local/ja");
+  assert.strictEqual(startUrl(fakeStore("zh"), "ja"), "app://local/zh");
+});
 test("parseLocale reads .html pages", () => assert.strictEqual(parseLocale("app://local/zh.html"), "zh"));
 test("parseLocale reads clean paths", () => assert.strictEqual(parseLocale("app://local/ja"), "ja"));
 test("parseLocale distinguishes zh-hant from zh", () => assert.strictEqual(parseLocale("app://local/zh-hant"), "zh-hant"));
@@ -474,7 +480,7 @@ if (!gotLock) {
       width: s.width, height: s.height, x: s.x, y: s.y,
       show: false,
       icon: ICON_PATH,
-      webPreferences: { contextIsolation: true, nodeIntegration: false },
+      webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
     });
 
     windowState.track(win);
@@ -488,7 +494,7 @@ if (!gotLock) {
     });
 
     if (isDev) win.loadURL("http://localhost:3000");   // run `yarn dev` separately
-    else win.loadURL(startUrl(store));                 // app://local/<saved locale>
+    else win.loadURL(startUrl(store)); // For a locale-only export, pass its default locale as the second argument.
     win.once("ready-to-show", () => win.show());
     return win;
   }

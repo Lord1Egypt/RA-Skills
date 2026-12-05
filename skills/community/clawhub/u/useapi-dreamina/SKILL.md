@@ -1,7 +1,9 @@
 ---
 name: useapi-dreamina
-description: Make Seedance 2.5 AI videos in Dreamina (CapCut) by ByteDance on your own Dreamina plan, through the useapi.net Dreamina API, a third-party paid API not affiliated with ByteDance or CapCut. Text-to-video and image-to-video from a photo, a start and end frame or reference images, video and audio (real faces accepted on Seedance 2.5), 4 to 30 seconds, 480p, 720p or 1080p (4K on Canada accounts), 16:9, 9:16 and other ratios, plus cheap 480p drafts finished in 1080p or 4K. Saves the .mp4. Use when the user asks for a Seedance, Seedance 2.5, Seedance 2.0, Dreamina or CapCut AI video, clip, ad or short. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.0
+description: Make Seedance 2.5 AI videos in Dreamina (CapCut) by ByteDance on your own Dreamina plan, through the useapi.net Dreamina API, a third-party paid API not affiliated with ByteDance or CapCut. Text-to-video and image-to-video from a photo, a start and end frame or reference images, video and audio (real faces accepted on Seedance 2.5), 4 to 30 seconds, 480p, 720p, 1080p or 4K, 16:9, 9:16 and other ratios, plus cheap 480p drafts finished in 1080p or 4K. Saves the .mp4. Use when the user asks for a Seedance, Seedance 2.5, Seedance 2.0, Dreamina or CapCut AI video, clip, ad or short. Needs bash, curl, jq and USEAPI_TOKEN.
+version: 1.0.3
+permissions:
+  - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-dreamina-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-dreamina
 metadata:
   author: useapi.net
@@ -39,7 +41,7 @@ These scripts call the [useapi.net Dreamina API](https://useapi.net/docs/api-dre
 ## What the user needs (tell them if something is missing)
 
 1. A useapi.net account and API token in `USEAPI_TOKEN`: https://useapi.net/docs/start-here/setup-useapi. useapi.net is a paid service: one $15/month subscription covers every useapi.net API and connects up to 3 Dreamina accounts (https://useapi.net/docs/subscription). Never print the token or write it to a file.
-2. A Dreamina account with a paid Dreamina plan (Seedance video needs one), connected to useapi.net once on the useapi.net side: https://useapi.net/docs/start-here/setup-dreamina. An account is US or Canada (CA). Seedance 2.5 at 4K and Seedance 2.5 Flash need a Canada account.
+2. A Dreamina account with a paid Dreamina plan (Seedance video needs one), connected to useapi.net once on the useapi.net side: https://useapi.net/docs/start-here/setup-dreamina. An account is US or Canada (CA). Both run every model and resolution below.
 3. `bash`, `curl` and `jq` installed.
 
 `USEAPI_EMAIL` is optional: it picks one of your connected accounts, by email or as `CA:you@example.com`.
@@ -52,7 +54,7 @@ This skill does not sign in to Dreamina or read browser cookies on the user's ma
 bash {baseDir}/scripts/video.sh "<prompt>" [key=value ...]
 ```
 
-Values that are existing local files (for `firstFrameRef`, `endFrameRef`, `omni_N_imageRef`, `omni_N_videoRef`, `omni_N_audioRef`) are uploaded first. It prints progress on stderr and the saved `.mp4` path on stdout (`OUT_DIR` sets the folder). The default model is `seedance-2.5`. A clip usually takes 1 to 3 minutes: run it in the background or with a timeout of at least 15 minutes, and do not start a second copy while it runs.
+A local file given to `firstFrameRef`, `endFrameRef`, `omni_N_imageRef`, `omni_N_videoRef` or `omni_N_audioRef` is uploaded first (images, videos and audio only); no other option uploads anything. It prints progress on stderr and the saved `.mp4` path on stdout (`OUT_DIR` sets the folder). The default model is `seedance-2.5`. A clip usually takes 1 to 3 minutes: run it in the background or with a timeout of at least 15 minutes, and do not start a second copy while it runs.
 
 ```bash
 # Text to video: 8 s, vertical for Shorts and Reels, 720p
@@ -72,10 +74,10 @@ bash {baseDir}/scripts/video.sh "Day turns to night over the city skyline." firs
 
 Options:
 
-- `model`: `seedance-2.5` (default), `seedance-2.5-draft` (see below), `seedance-2.5-flash` (Canada accounts, faster, fewer credits, 480p or 720p), or `seedance-2.0`, `seedance-2.0-fast`, `seedance-2.0-mini`.
+- `model`: `seedance-2.5` (default), `seedance-2.5-draft` (see below), `seedance-2.5-flash` (faster, fewer credits, 480p or 720p), or `seedance-2.0`, `seedance-2.0-fast`, `seedance-2.0-mini`.
 - `ratio`: `16:9` (the API default), `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. Ask the user which one: for phone video it is `9:16`, and forgetting it is the most common wasted generation. Not with `firstFrameRef`, where the image decides.
 - `duration`: seconds, default 5. 4 to 30 on the Seedance 2.5 models, 4 to 15 on Seedance 2.0. On `seedance-2.5`, 31 to 180 is long video mode: priced higher, and takes about 15 minutes (use a timeout of at least 40 minutes).
-- `resolution`: Seedance 2.5 defaults to `480p` (about half the credits of `720p`). It also takes `720p`, `1080p`, and `4k` on Canada accounts. The Seedance 2.0 models default to `720p`.
+- `resolution`: Seedance 2.5 defaults to `480p` (about half the credits of `720p`). It also takes `720p`, `1080p` and `4k`. The Seedance 2.0 models default to `720p`.
 - References: up to 30 images (`omni_1_imageRef` ... cited as `@image1` ...), 10 videos (`@video1`) and 10 audio clips (`@audio1`) on `seedance-2.5`, 50 in all. A reference that the prompt does not mention is ignored. References cannot be mixed with `firstFrameRef` / `endFrameRef`.
 - `unlimited=true`: only for an account that has Dreamina's Unlimited from its November 2026 plan offers. Then the video uses no credits, for Seedance 2.5 at 480p or 720p up to 30 s, drafts at 480p, and the Seedance 2.0 models at 720p. Dreamina decides which models and resolutions an account gets and for how long, can end it early, and runs one Unlimited job at a time per account. An account without it answers `412`.
 
@@ -83,7 +85,7 @@ Every option: https://useapi.net/docs/api-dreamina-v1/post-dreamina-videos
 
 ## Draft first, then full quality
 
-A 480p `seedance-2.5-draft` costs a sixth to a seventh of the same video at 1080p. When the user likes it, the same draft becomes a 1080p video (or 4K on a Canada account), with the same shot, motion and timing:
+A 480p `seedance-2.5-draft` costs a sixth to a seventh of the same video at 1080p. When the user likes it, the same draft becomes a 1080p or 4K video, with the same shot, motion and timing:
 
 ```bash
 bash {baseDir}/scripts/video.sh "Pretty lady dancing in a neon-lit street" model=seedance-2.5-draft ratio=9:16 duration=5
@@ -100,16 +102,16 @@ The full-quality video costs the same as making it with `seedance-2.5` at that r
 
 ## Costs
 
-Dreamina's credits per second of video (as of November 2026, they change often):
+Dreamina's credits per second of video (as of December 3, 2026, they change often):
 
 | Model | US account | Canada account |
 |---|---|---|
 | Seedance 2.5, 480p | 17 | 22 |
 | Seedance 2.5, 720p | 37 | 38 |
 | Seedance 2.5, 1080p | 91 | 117 |
-| Seedance 2.5, 4K | | 129 |
+| Seedance 2.5, 4K | 145 | 129 |
 | Seedance 2.5 Draft, 480p | 13 | 17 |
-| Seedance 2.5 Flash, 480p / 720p | | 11 / 24 |
+| Seedance 2.5 Flash, 480p / 720p | 8 / 17 | 11 / 24 |
 
 Example: 5 seconds of Seedance 2.5 at 480p on a US account is 85 credits. Every Seedance 2.5 reference video adds its length to the billed seconds. Tell the user the credit cost before generating anything over 10 s or above 480p. Every model and rate: https://useapi.net/docs/start-here/setup-dreamina#cost-calculator
 

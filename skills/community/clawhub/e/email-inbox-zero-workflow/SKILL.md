@@ -1,7 +1,7 @@
 ---
 name: email-inbox-zero-workflow
-version: 1.0.0
-description: Process an email inbox to zero with a fixed decision tree: delete, delegate, respond, defer — with a two-minute rule. Use for any overflowing mailbox.
+version: 1.0.1
+description: "Process an email inbox to zero with a fixed decision tree: delete, delegate, respond, defer — with a two-minute rule. Use for any overflowing mailbox."
 ---
 
 # Email Inbox Zero Workflow

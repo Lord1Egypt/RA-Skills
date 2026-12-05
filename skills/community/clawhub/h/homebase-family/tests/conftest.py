@@ -5,11 +5,9 @@ All tests in this package share:
   - A tmp directory tree that mirrors the skill's runtime layout
   - A minimal config.json for config_loader
   - Canned mock objects for Google APIs and WhatsApp
-  - A sample receipt JPEG (1×1 pixel) for media_watcher tests
 """
 
 from __future__ import annotations
-import base64
 import json
 import os
 import sys
@@ -228,37 +226,6 @@ SAMPLE_MEAL_SUGGESTIONS = {
 @pytest.fixture
 def sample_meals():
     return dict(SAMPLE_MEAL_SUGGESTIONS)
-
-
-# ── Sample receipt JPEG (1×1 pixel) ──────────────────────────────────────────
-
-# Minimal valid JPEG bytes (1×1 white pixel)
-_TINY_JPEG_B64 = (
-    "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U"
-    "HRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgN"
-    "DRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIy"
-    "MjL/wAARCAABAAEDASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABgUE/8QAIhAAAQQC"
-    "AwEBAAAAAAAAAAAAAQIDBBEhMUESUf/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAA"
-    "AAAAAAAAAAAAAP/aAAwDAQACEQMRAD8Ak2vb6oqW9EuzWxb+FSqLHFBkXFEwSYJlJGLMkUr"
-    "JLBkSzFNaLqasTt5MAAP/2Q=="
-)
-TINY_JPEG_BYTES = base64.b64decode(_TINY_JPEG_B64)
-
-
-@pytest.fixture
-def sample_receipt_image(tmp_path):
-    """Write a tiny JPEG to tmp_path/receipt.jpg and return the path."""
-    p = tmp_path / "receipt.jpg"
-    p.write_bytes(TINY_JPEG_BYTES)
-    return str(p)
-
-
-@pytest.fixture
-def sample_snack_image(tmp_path):
-    """Write a tiny JPEG named 'snack_schedule.jpg' to tmp_path and return the path."""
-    p = tmp_path / "snack_schedule.jpg"
-    p.write_bytes(TINY_JPEG_BYTES)
-    return str(p)
 
 
 # ── Mock SnackManager ─────────────────────────────────────────────────────────

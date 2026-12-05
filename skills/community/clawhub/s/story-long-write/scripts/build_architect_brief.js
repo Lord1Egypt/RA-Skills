@@ -11,7 +11,39 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { parse: parseVolume, sliceArc, stripRetired, unitChapterRange } = require('./outline_view.js');
-const { genreLine, matchGenreCards, sliceGenrePack } = require('./build_writer_prompt.js');
+const {
+  genreLine,
+  matchGenreCards,
+  isPrimaryBenchmarkCrossGenre,
+  sliceGenrePack,
+  findPrimaryBenchmarkDir,
+  findSecondaryBenchmarkDirs,
+  benchmarkRegistry,
+  extractBenchmarkSceneProgression,
+  extractBenchmarkPlotRecall,
+  extractBenchmarkStyleMetrics,
+  extractBenchmarkEmotionAlternation,
+  extractSecondaryBenchmarkHints,
+} = require('./build_writer_prompt.js');
+const {
+  parseBenchmarkPlotCatalog,
+  extractL1Skeleton,
+  extractL2Opening,
+  extractL4Assets,
+  recallL3UnitsAndChains,
+} = require('./recall_long_benchmark.js');
+const {
+  isFile,
+  isDir,
+  pad3,
+  readText,
+  escapeRegExp,
+  cleanOne,
+  extractMarkdownSection,
+  cleanBulletLines,
+  trimCap,
+  formatTableCompact,
+} = require('./long_write_utils.js');
 
 const SKILL_ROOT = path.resolve(__dirname, '..');
 const REFERENCES = path.join(SKILL_ROOT, 'references');
@@ -54,18 +86,9 @@ function fail(message) {
   throw new BriefError(message);
 }
 
-function readUtf8IfFile(filePath) {
-  try {
-    if (!fs.statSync(filePath).isFile()) return null;
-    return fs.readFileSync(filePath, 'utf8').replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
-  } catch {
-    return null;
-  }
-}
-
 function readReference(name) {
   const filePath = path.join(REFERENCES, name);
-  const text = readUtf8IfFile(filePath);
+  const text = isFile(filePath) ? readText(filePath) : null;
   if (text === null) {
     fail(`ERROR: 缺少 reference：${filePath}`);
   }
@@ -130,10 +153,6 @@ function stripSubsection(text, name) {
   return rstrip([...lines.slice(0, start), ...lines.slice(end)].join('\n'));
 }
 
-function escapeRegExp(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function templateBlock(text, tag, source = '参考文件') {
   const lines = text.replace(/^\ufeff/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
   const hits = [];
@@ -181,7 +200,7 @@ function matchPrimaryGenreStyle(project) {
   if (!genreLine(project)) return null;
   const matched = matchGenreCards(project);
   if (matched.length) return matched[0][0];
-  return readUtf8IfFile(FALLBACK_STYLE) ? FALLBACK_STYLE : null;
+  return readText(FALLBACK_STYLE) ? FALLBACK_STYLE : null;
 }
 
 function conditionalReads(task) {
@@ -227,6 +246,11 @@ function compress(numbers) {
   return spans.join('、');
 }
 
+function volumeOrderKey(fileName) {
+  const m = /第(\d+)卷/.exec(fileName);
+  return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER;
+}
+
 function listVolumeFiles(project) {
   const dir = path.join(project, '大纲');
   let entries;
@@ -237,8 +261,118 @@ function listVolumeFiles(project) {
   }
   return entries
     .filter((name) => /^卷纲_.*\.md$/.test(name))
-    .sort()
+    .sort((a, b) => volumeOrderKey(a) - volumeOrderKey(b) || a.localeCompare(b, 'zh'))
     .map((name) => path.join(dir, name));
+}
+
+function buildTrackingContinuityDigest(project, task, volume) {
+  if (!project || (task !== 'volume' && task !== 'outline')) return null;
+  const statePath = path.join(project, '追踪', '_tracking-state.json');
+  const ctxPath = path.join(project, '追踪', '上下文.md');
+  let state = null;
+  if (isFile(statePath)) {
+    try {
+      const parsed = JSON.parse(readText(statePath) || '');
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) state = parsed;
+    } catch {
+      state = null;
+    }
+  }
+  const lastChapter = state && Number.isInteger(state.last_committed_chapter) ? state.last_committed_chapter : 0;
+  if (lastChapter <= 0) {
+    if (task === 'volume' && volume && volume >= 2 && isFile(ctxPath)) {
+      const rawCtx = readText(ctxPath);
+      if (rawCtx && rawCtx.trim()) {
+        return {
+          label: `跨卷连续性交接（追踪/上下文.md）`,
+          text: trimCap(rawCtx.trim(), 1200),
+        };
+      }
+    }
+    return null;
+  }
+
+  const lines = [];
+  const ctx = state.context && typeof state.context === 'object' ? state.context : {};
+  const pos = ctx.position && typeof ctx.position === 'object' ? ctx.position : {};
+  const posBits = [
+    `已提交至第${lastChapter}章`,
+    pos.volume ? `当前卷：${pos.volume}${pos.volume_start_chapter ? `（始于第${pos.volume_start_chapter}章）` : ''}` : '',
+    pos.story_time ? `故事时间：${pos.story_time}` : '',
+    pos.scene ? `停笔场景：${pos.scene}` : '',
+  ].filter(Boolean);
+  lines.push(`### 当前写作进度与停笔位置\n- ${posBits.join('｜')}`);
+
+  const foreshadowObj = state.foreshadow && typeof state.foreshadow === 'object' ? state.foreshadow : {};
+  const openForeshadow = [];
+  const resolvedIds = [];
+  for (const [id, item] of Object.entries(foreshadowObj)) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.status === '已埋') {
+      const target = item.planned_resolution_chapter ? `预计第${item.planned_resolution_chapter}章收` : '待定';
+      openForeshadow.push(
+        `- ${id}（埋第${item.planted_chapter || '?'}章｜${target}｜${item.importance || '中'}）：${trimCap(item.summary || '', 90)}`
+      );
+    } else if (item.status === '已回收') {
+      resolvedIds.push(id);
+    }
+  }
+  if (openForeshadow.length || resolvedIds.length) {
+    const fLines = [...openForeshadow.slice(0, 8)];
+    if (resolvedIds.length) {
+      fLines.push(`- 已回收伏笔（严禁重复埋设）：${resolvedIds.join('、')}`);
+    }
+    lines.push(`### 伏笔承接清单\n${fLines.join('\n')}`);
+  }
+
+  const charsObj = state.characters && typeof state.characters === 'object' ? state.characters : {};
+  const activeSet = new Set(Array.isArray(ctx.active_character_names) ? ctx.active_character_names : []);
+  const charNames = [
+    ...[...activeSet].filter((n) => Object.prototype.hasOwnProperty.call(charsObj, n)),
+    ...Object.keys(charsObj).filter((n) => !activeSet.has(n)),
+  ].slice(0, 6);
+  const charLines = [];
+  for (const name of charNames) {
+    const snap = charsObj[name];
+    if (!snap || typeof snap !== 'object') continue;
+    const tag = activeSet.has(name) ? '' : '（暂离场）';
+    const bits = [
+      snap.identity ? trimCap(snap.identity, 36) : '',
+      snap.location ? `位于${trimCap(snap.location, 24)}` : '',
+      snap.state ? trimCap(snap.state, 60) : '',
+    ].filter(Boolean);
+    if (bits.length) charLines.push(`- ${name}${tag}：${bits.join('｜')}`);
+  }
+  if (charLines.length) {
+    lines.push(`### 核心角色最新状态快照\n${charLines.join('\n')}`);
+  }
+
+  const constraints = Array.isArray(ctx.long_term_constraints) ? ctx.long_term_constraints.slice(0, 5) : [];
+  const risks = Array.isArray(ctx.continuity_risks) ? ctx.continuity_risks.slice(0, 4) : [];
+  if (constraints.length || risks.length) {
+    const cLines = [
+      ...constraints.map((c) => `- [约束] ${trimCap(c, 100)}`),
+      ...risks.map((r) => `- [风险] ${trimCap(r, 100)}`),
+    ];
+    lines.push(`### 长期约束与连贯性风险\n${cLines.join('\n')}`);
+  }
+
+  if (task === 'volume' && volume && volume >= 2) {
+    lines.push(
+      `### 跨卷换地图交接硬检（第${volume}卷）\n` +
+        `- ① 核对上方全部未回收伏笔：明确哪些转入第${volume}卷收网、哪些顺延后续卷；已回收伏笔绝不重复埋设。\n` +
+        `- ② 换地图必须带走至少 1 条上卷旧债、熟人关系或未结线索，新卷单元编号按 \`L${volume}-01\` 起排，首段章号须顺接上卷末章（当前已写至第${lastChapter}章）。\n` +
+        `- ③ 写正文进入第${volume}卷首章提交追踪时，须同步更新 \`context.position.volume\` 与 \`volume_start_chapter\`。`
+    );
+  }
+
+  return {
+    label:
+      task === 'volume' && volume && volume >= 2
+        ? `跨卷连续性交接（已写至第${lastChapter}章·供第${volume}卷承接）`
+        : `当前续写进度与伏笔交接（已写至第${lastChapter}章）`,
+    text: trimCap(lines.join('\n\n'), 1500),
+  };
 }
 
 function unitClosures(project, first, last) {
@@ -300,8 +434,310 @@ function unitClosures(project, first, last) {
   return found;
 }
 
-function pad3(n) {
-  return String(n).padStart(3, '0');
+function buildBenchmarkPlanningDigest(project, task, chapters, unitTexts = []) {
+  if (!project) return null;
+  if (benchmarkRegistry(project) === 'none') return null;
+  const primary = findPrimaryBenchmarkDir(project);
+  if (!primary) return null;
+  const secondaries = findSecondaryBenchmarkDirs(project, 2);
+  const crossInfo = isPrimaryBenchmarkCrossGenre(project, primary);
+  const blocks = [];
+  const pinnedTailBlocks = [];
+  const fullReportText = readText(path.join(primary.dir, '拆文报告.md')) || '';
+  const previewReportText = readText(path.join(primary.dir, '快速预览.md')) || '';
+  const reportText = fullReportText || previewReportText;
+  const reportSourceLabel = fullReportText ? '拆文报告.md' : '快速预览.md';
+  const avoidLines = cleanBulletLines(extractMarkdownSection(reportText, /^不建议模仿/), 3).map(cleanOne).filter(Boolean);
+
+  if (task === 'world') {
+    const l1 = extractL1Skeleton(primary.dir);
+    const l2 = extractL2Opening(primary.dir, [1, 3], l1);
+    const l4 = extractL4Assets(primary.dir);
+    const storylineText = readText(path.join(primary.dir, '剧情', '故事线.md')) || '';
+    const frameworkSec =
+      extractMarkdownSection(storylineText, /^(?:故事框架|宏观骨架|宏观框架|总骨架)/) || storylineText;
+    const frameworkLines = formatTableCompact(frameworkSec, 6, 150);
+    if (frameworkLines.length || l1.storylines.length || l1.overview.volumes.length) {
+      const ovBits = [
+        l1.overview.total_chapters || l1.overview.total_words
+          ? `- 规模参考（概要.md）：${[l1.overview.total_chapters && `总章数 ${l1.overview.total_chapters}`, l1.overview.total_words && `总字数 ${l1.overview.total_words}`].filter(Boolean).join('｜')}`
+          : '',
+        ...l1.overview.volumes.slice(0, 3),
+        ...frameworkLines,
+        ...l1.storylines.slice(0, 3),
+      ].filter(Boolean);
+      blocks.push(`### 主线框架与核心卖点（含分卷规模与多线结构｜剧情/故事线.md）\n${ovBits.join('\n')}`);
+    }
+    if (l1.stage_skeleton.length) {
+      blocks.push(
+        `### 全书各阶段怎么推进\n${l1.stage_skeleton
+          .slice(0, 4)
+          .map((s) => s.line)
+          .join('\n')}`
+      );
+    }
+    const l2Bits = [
+      l2.hook_model ? `- 开篇情绪走法：${trimCap(l2.hook_model, 130)}` : '',
+      l2.classic_80 ? `- 沿用经典（八成）：${trimCap(l2.classic_80, 120)}` : '',
+      l2.innovation_20 ? `- 换新点（两成）：${trimCap(l2.innovation_20, 120)}` : '',
+      l2.novice_arc ? `- 开篇前两三万字推进：${trimCap(l2.novice_arc.line.replace(/^-\s*/, ''), 120)}` : '',
+    ].filter(Boolean);
+    if (l2Bits.length) {
+      blocks.push(`### 开篇情绪走法与八成守旧、两成换新\n${l2Bits.join('\n')}`);
+    }
+    const coreFindings = cleanBulletLines(
+      extractMarkdownSection(reportText, /^(?:核心发现|早期可借鉴点)/),
+      3
+    )
+      .map(cleanOne)
+      .filter(Boolean);
+    const readerWant = cleanBulletLines(
+      extractMarkdownSection(reportText, /^(?:读者在追什么|开篇判断)/),
+      2
+    )
+      .map(cleanOne)
+      .filter(Boolean);
+    if (coreFindings.length || readerWant.length) {
+      const lines = [
+        ...readerWant.map((x) => `- ${fullReportText ? '读者在追' : '开篇判断'}：${trimCap(x, 120)}`),
+        ...coreFindings.map((x) => `- ${fullReportText ? '核心发现' : '早期可借鉴'}：${trimCap(x, 110)}`),
+      ];
+      blocks.push(`### 读者追读点与核心发现（${reportSourceLabel}）\n${lines.join('\n')}`);
+    }
+    // 人物反差与作用参考（角色/*.md；只学写法，禁抄人名身份）
+    if (l4.character_archetypes.length) {
+      blocks.push(
+        `### 人物反差与作用参考（角色/*.md；只学反差和写法，严禁照搬人名身份）\n${l4.character_archetypes
+          .slice(0, 4)
+          .map((a) => `- [${a.role_pos}] ${a.summary}`)
+          .join('\n')}`
+      );
+    }
+    // L4 表里关系张力结构抽象（由 extractL4Assets 消费 角色/角色关系.md 的表面/真实/阵营/知情列，去专名借鉴）
+    if (l4.relations.length) {
+      blocks.push(
+        `### 人物暗线关系与反差参考（角色/角色关系.md；只学明暗反差，严禁照搬人名身份）\n${l4.relations
+          .slice(0, 4)
+          .map((line) => trimCap(line, 110))
+          .join('\n')}`
+      );
+    }
+    if (l4.golden_finger.length) {
+      blocks.push(`### 金手指机制参考（只学反馈节奏与成长上限，彻底换设定）\n${l4.golden_finger.join('\n')}`);
+    }
+    if (l4.world_systems.length) {
+      blocks.push(`### 力量体系与世界观层级参考（彻底换设定与势力名）\n${l4.world_systems.join('\n')}`);
+    }
+    if (avoidLines.length) {
+      pinnedTailBlocks.push(`### 不建议模仿\n- ${trimCap(avoidLines.join('；'), 200)}`);
+    }
+    if (secondaries.length) {
+      pinnedTailBlocks.push(
+        `### 副对标参考方向（不读副对标文风）\n${secondaries
+          .map((s) => `- 「${s.name}」（${s.strength}）：${s.usage || '单点结构参考'}`)
+          .join('\n')}`
+      );
+    }
+    if (blocks.length || avoidLines.length || secondaries.length) {
+      pinnedTailBlocks.push(
+        '### 沿用与换新要求\n- 沿用同题材读者最买账的八成经典爽点，只在开局新点、人物身份或金手指玩法上换两成新意；人设、专名和桥段必须全部重写。'
+      );
+    }
+  } else if (task === 'volume') {
+    const l1 = extractL1Skeleton(primary.dir);
+    if (l1.stage_skeleton.length) {
+      blocks.push(
+        `### 全书各阶段怎么推进（剧情/故事线.md）\n${l1.stage_skeleton
+          .slice(0, 5)
+          .map((s) => s.line)
+          .join('\n')}`
+      );
+    }
+    if (l1.storylines.length) {
+      blocks.push(`### 多线交织结构参考（剧情/故事线.md）\n${l1.storylines.slice(0, 4).join('\n')}`);
+    }
+    const rhythmText = readText(path.join(primary.dir, '剧情', '节奏.md')) || '';
+    const overview = cleanBulletLines(extractMarkdownSection(rhythmText, /^全书情绪节奏总览/), 4).map(cleanOne).filter(Boolean);
+    const loops = cleanBulletLines(extractMarkdownSection(rhythmText, /^循环单元/), 4).map(cleanOne).filter(Boolean);
+    const burst = cleanBulletLines(extractMarkdownSection(rhythmText, /^爆发节奏总结/), 2).map(cleanOne).filter(Boolean);
+    if (overview.length || loops.length || burst.length) {
+      const lines = [...overview, ...loops, ...burst].map((x) => `- ${trimCap(x, 120)}`);
+      blocks.push(`### 总节奏与循环周期（剧情/节奏.md）\n${lines.join('\n')}`);
+    }
+    if (l1.foreshadow_map.length) {
+      blocks.push(`### 伏笔跨章布局参考（剧情/节奏.md）\n${l1.foreshadow_map.slice(0, 5).join('\n')}`);
+    }
+    // 消费 剧情/README.md 的「剧情链清单」与「剧情单元清单」（复用于 recall_long_benchmark.js）
+    const { chains, units } = parseBenchmarkPlotCatalog(primary.dir);
+    if (chains.length) {
+      const chainLines = chains.slice(0, 5).map((c) => {
+        const strong = /强关联|不可拆/.test(c.strength) ? '【不可拆散】' : `[${c.strength || '可单用'}]`;
+        const detailBits = [
+          c.escalation ? `升级：${trimCap(c.escalation, 90)}` : '',
+          c.handoff ? `期待交接：${trimCap(c.handoff, 90)}` : '',
+        ].filter(Boolean);
+        return `- ${c.id} ${c.name} ${strong}：${c.members}${detailBits.length ? `（${detailBits.join('｜')}）` : ''}`;
+      });
+      blocks.push(`### 连环剧情清单（剧情/README.md）\n${chainLines.join('\n')}`);
+    }
+    if (units.length) {
+      const unitLines = units.slice(0, 8).map((u) => {
+        const meta = [u.type, u.tags, u.span, u.chain ? `链:${u.chain}` : '', u.impact ? `局面变化:${u.impact}` : '']
+          .filter(Boolean)
+          .join('｜');
+        return `- ${u.file.replace(/\.md$/, '')}（${trimCap(meta, 95)}）`;
+      });
+      blocks.push(`### 剧情单元总览（剧情/README.md）\n${unitLines.join('\n')}`);
+    }
+    const emText = readText(path.join(primary.dir, '剧情', '情绪模块.md')) || '';
+    const emHeaders = [...emText.matchAll(/^###\s+(EM-\d+[^\n]*)$/gm)].map((m) => m[1].trim()).slice(0, 6);
+    const engineRows = formatTableCompact(extractMarkdownSection(emText, /^读者需求/), 3, 110);
+    if (engineRows.length || emHeaders.length) {
+      const lines = [...engineRows];
+      if (emHeaders.length) lines.push(`- 可复用模块卡：${emHeaders.join('；')}`);
+      blocks.push(`### 读者需求与情绪模块索引（剧情/情绪模块.md）\n${lines.join('\n')}`);
+    }
+    if (secondaries.length) {
+      pinnedTailBlocks.push(
+        `### 副对标参考方向（不读副对标文风）\n${secondaries
+          .map((s) => `- 「${s.name}」（${s.strength}）：${s.usage || '局部结构参考'}`)
+          .join('\n')}`
+      );
+    }
+    if (avoidLines.length) {
+      pinnedTailBlocks.push(`### 不建议模仿\n- ${trimCap(avoidLines.join('；'), 200)}`);
+    }
+    if (blocks.length || avoidLines.length || secondaries.length) {
+      pinnedTailBlocks.push(
+        '### 剧情链安排与改写前核对\n' +
+          '- ① 标【不可拆散】的连环剧情要按顺序整段排进去，别拆散了导致前后因果接不上；\n' +
+          '- ② 核对这段写完后的局面变化与本卷篇幅（别提前烧光后期宿敌、真相或能力上限）；\n' +
+          '- ③ 核对人物配置与场合前提是否与本书冲突，彻底换掉素材、对手和道具再排进本卷。'
+      );
+    }
+  } else {
+    // task === 'outline'
+    const first = chapters ? chapters[0] : 1;
+    const last = chapters ? chapters[1] : first;
+    const l1 = extractL1Skeleton(primary.dir);
+    if (first <= 10) {
+      const l2 = extractL2Opening(primary.dir, [first, last], l1);
+      const goldenLines = [];
+      if (l2.hook_model) goldenLines.push(`- 开篇情绪走法：${trimCap(l2.hook_model, 120)}`);
+      if (l2.classic_80 || l2.innovation_20) {
+        goldenLines.push(
+          `- 八成经典与两成换新：${[l2.classic_80 && `八成经典：${trimCap(l2.classic_80, 75)}`, l2.innovation_20 && `两成换新：${trimCap(l2.innovation_20, 75)}`].filter(Boolean).join('｜')}`
+        );
+      }
+      if (l2.novice_arc) {
+        goldenLines.push(`- 开篇前两三万字推进：${trimCap(l2.novice_arc.line.replace(/^-\s*/, ''), 120)}`);
+      }
+      for (const g of l2.golden_chapters) {
+        goldenLines.push(`第${g.chapter}章参照：\n${g.text}`);
+      }
+      if (goldenLines.length) {
+        blocks.push(
+          `### 主对标黄金三章深度拆解参考（含开篇情绪走法与八成守旧两成换新，只学入局与钩子，禁抄桥段）\n${trimCap(goldenLines.join('\n'), 850)}`
+        );
+      }
+    }
+    const queryHint = unitTexts.join('\n');
+    const l3 = recallL3UnitsAndChains(primary.dir, secondaries, project, queryHint, [first, last]);
+    if (l3.picked.length) {
+      const unitBlocks = [];
+      const surfacedChains = new Set();
+      for (const entry of l3.picked) {
+        const u = entry.unit;
+        const detail = entry.detail;
+        const srcPrefix = entry.source !== '主对标' ? `[${entry.source}] ` : '';
+        unitBlocks.push(
+          `- ${srcPrefix}剧情段「${u.name}」(${[u.type, u.tags].filter(Boolean).join('·')})：${(detail && detail.compact) || trimCap(u.raw, 150)}`
+        );
+        if (detail && detail.plot_points && detail.plot_points.length) {
+          unitBlocks.push(`  ↳ 这段里的关键情节点：${trimCap(detail.plot_points.join(' → '), 200)}`);
+        }
+        if (entry.chain && !surfacedChains.has(entry.chain.id)) {
+          const isStrong = /强关联|不可拆/.test(entry.chain.strength);
+          if (isStrong || entry.chain.handoff) {
+            surfacedChains.add(entry.chain.id);
+            const tag = isStrong ? '【不可拆散】' : `[${entry.chain.strength || '可单用'}]`;
+            const detailBits = [
+              entry.chain.escalation ? trimCap(entry.chain.escalation, 90) : '',
+              entry.chain.handoff ? `期待交接：${trimCap(entry.chain.handoff, 90)}` : '',
+            ].filter(Boolean);
+            unitBlocks.push(
+              `  ↳ 所属${tag}剧情链 ${entry.chain.id}「${entry.chain.name}」：顺序 ${entry.chain.members}${detailBits.length ? `（${detailBits.join('｜')}）` : ''}`
+            );
+            for (const sib of entry.siblings || []) {
+              unitBlocks.push(
+                `    · 连在一起的下一段剧情「${sib.name}」(${sib.span || '同链'})：${trimCap(sib.summary, 65)}${sib.impact ? `｜局面变化：${trimCap(sib.impact, 45)}` : ''}`
+              );
+            }
+          }
+        }
+      }
+      if (unitBlocks.length) {
+        blocks.push(`### 本批可借用的对标剧情段与前后衔接\n${unitBlocks.join('\n')}`);
+      }
+      if (l3.evaluations.length) {
+        const evalLines = l3.evaluations.map(
+          (ev) =>
+            `- **${ev.unit}**：① ${ev.impact_check}；② ${ev.role_check}；③ ${ev.scene_check}；④ ${ev.chain_policy}`
+        );
+        blocks.push(`### 借用前先核对三件事（剧情、人物、场合）\n${evalLines.join('\n')}`);
+      }
+    }
+    const plotRecall = extractBenchmarkPlotRecall(primary.dir, first, queryHint, { includeSceneProgression: false });
+    if (plotRecall) {
+      blocks.push(`### 本批匹配情绪模块与节奏参考\n${plotRecall.text}`);
+    }
+    const sceneProgRows = extractBenchmarkSceneProgression(primary.dir, { outlineHint: queryHint, maxItems: 2 });
+    if (sceneProgRows.length) {
+      const spLines = sceneProgRows.map((s) => `- ${s.scene}：${trimCap(s.summary, 220)}`);
+      blocks.push(`### 主对标核心场面信息展开参考（只借一步步掀牌的写法，严禁照搬桥段）\n${spLines.join('\n')}`);
+    }
+    if (!crossInfo.cross) {
+      const styleRaw = readText(path.join(primary.dir, '文风.md')) || '';
+      const styleMetrics = extractBenchmarkStyleMetrics(styleRaw);
+      const emotionAlt = extractBenchmarkEmotionAlternation(styleRaw);
+      if (emotionAlt && emotionAlt.cross) {
+        blocks.push(`### 主对标跨章情绪节奏参考\n- ${emotionAlt.cross}`);
+      }
+      if (styleMetrics && styleMetrics.titleBaseline) {
+        pinnedTailBlocks.push(
+          `### 主对标章名风格基线\n- ${styleMetrics.titleBaseline}（起章名尽量简短有力，优先 4–9 字抓冲突或鲜活口语，别每章写成十几字、中间带逗号的概括长标题）`
+        );
+      }
+    }
+    const secHints = extractSecondaryBenchmarkHints(project, first, queryHint);
+    if (secHints) {
+      pinnedTailBlocks.push(`### 副对标单点结构参考\n${secHints}`);
+    }
+    if (avoidLines.length) {
+      pinnedTailBlocks.push(`### 不建议模仿\n- ${trimCap(avoidLines.join('；'), 180)}`);
+    }
+    if (blocks.length || avoidLines.length || secondaries.length || secHints) {
+      pinnedTailBlocks.push(
+        '### 改写前冲突核对\n- 借用上面套路前先核对：① 演完后的局面变化会不会太早把场面掀太大；② 出场角色和阵营是否和本书设定打架；③ 场合与道具是否彻底换新，严禁照抄原书专名和事件顺序。'
+      );
+    }
+  }
+
+  if (!blocks.length && !pinnedTailBlocks.length) return null;
+  if (crossInfo.cross) {
+    pinnedTailBlocks.unshift(
+      `### 跨题材对标隔离提醒\n- 主对标「${primary.name}」与本书不同题材（${crossInfo.reason}）：只借鉴结构、节奏与反转骨架，绝不借鉴其文风、原文例段与世界观专名，正文文风由本书流派包兜底。`
+    );
+  }
+  const tailText = pinnedTailBlocks.join('\n\n');
+  const maxTotal = 3400;
+  const primaryBudget = tailText ? Math.max(1200, maxTotal - tailText.length - 2) : maxTotal;
+  const primaryText = blocks.length ? trimCap(blocks.join('\n\n'), primaryBudget) : '';
+  const combined = [primaryText, tailText].filter(Boolean).join('\n\n');
+  return {
+    name: primary.name,
+    text: combined,
+  };
 }
 
 function build(task, volume, chapters, project = null, rulesOnly = false) {
@@ -356,14 +792,39 @@ function build(task, volume, chapters, project = null, rulesOnly = false) {
       ['flow-outline.md（细纲与排纲笔记模板）', section(outlineDoc, '细纲与排纲笔记白话模板')],
       ['flow-opening-plan.md（主角卡、配角卡模板）', templates('flow-opening-plan.md', '主角卡', '配角卡')],
     ];
+    const unitTexts = [];
     if (!rulesOnly) {
       for (const [name, text] of unitClosures(project, first, last)) {
         parts.push([`卷纲取段：${name}`, text]);
+        unitTexts.push(text);
+      }
+    }
+    if (!rulesOnly) {
+      const continuity = buildTrackingContinuityDigest(project, 'outline', null);
+      if (continuity) {
+        parts.push([continuity.label, continuity.text]);
+      }
+      const benchDigest = buildBenchmarkPlanningDigest(project, 'outline', chapters, unitTexts);
+      if (benchDigest) {
+        parts.push([`主对标「${benchDigest.name}」细纲参考`, benchDigest.text]);
       }
     }
   }
+  if (!rulesOnly && task !== 'outline') {
+    if (task === 'volume') {
+      const continuity = buildTrackingContinuityDigest(project, 'volume', volume);
+      if (continuity) {
+        parts.push([continuity.label, continuity.text]);
+      }
+    }
+    const benchDigest = buildBenchmarkPlanningDigest(project, task, chapters, []);
+    if (benchDigest) {
+      const labelMap = { world: '主线框架与人物暗线参考', volume: '卷级节奏与连环剧情参考' };
+      parts.push([`主对标「${benchDigest.name}」${labelMap[task] || '拆文参考'}`, benchDigest.text]);
+    }
+  }
   if (matchedPack) {
-    const packText = readUtf8IfFile(matchedPack);
+    const packText = readText(matchedPack);
     if (packText) {
       const sliced = sliceGenrePack(packText, [1, 2, 3]);
       const baseName = path.basename(matchedPack);
@@ -459,13 +920,7 @@ function main(argv = process.argv.slice(2)) {
   let included;
   let chapters = null;
   try {
-    let isDir = false;
-    try {
-      isDir = fs.statSync(args.project).isDirectory();
-    } catch {
-      isDir = false;
-    }
-    if (!isDir) {
+    if (!isDir(args.project)) {
       fail(`ERROR: 书目录不存在：${args.project}`);
     }
     chapters = args.task === 'outline' ? parseRange(args.chapters) : null;
@@ -502,4 +957,4 @@ if (require.main === module) {
   process.exitCode = main();
 }
 
-module.exports = { build, templateBlock, parseRange, sliceGenrePack, main };
+module.exports = { build, templateBlock, parseRange, sliceGenrePack, parseBenchmarkPlotCatalog, main };

@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "prompt": "查看我最近的录音记录",
+    "expected": "引导用户完成授权流程（如需），然后调用录音列表 API 返回结果，展示录音基本信息"
+  },
+  {
+    "id": 2,
+    "prompt": "查看今天的接访记录",
+    "expected": "调用接访列表 API，按日期筛选，返回接访记录列表"
+  },
+  {
+    "id": 3,
+    "prompt": "帮我搜索手机号是 13812345678 的客户",
+    "expected": "调用客户搜索 API 或列表 API，按手机号筛选，返回匹配的客户信息"
+  },
+  {
+    "id": 4,
+    "prompt": "查看客户456最新的变美计划",
+    "expected": "latest 定位 visitId 后 GET result/view，展示 presentation 和 sections[].items[] 当前结构，不调用旧详情接口。"
+  },
+  {
+    "id": 5,
+    "prompt": "计划还在生成中，帮我看看状态，不要重做",
+    "expected": "仅 GET generation 查询状态，不 POST 生成；FAILED/GENERATING 或旧结构不回退旧接口。"
+  },
+  {
+    "id": 6,
+    "prompt": "给我提醒批次1024的原文",
+    "expected": "读取 reminder/batch/1024，copyText 包括空白和换行完全保留，不按分享或点击次数推导提醒。"
+  }
+]

@@ -10,7 +10,7 @@ fetch_hotlist.py — 36kr 24小时热榜查询工具
     python fetch_hotlist.py --csv out.csv       # 导出 CSV
 
 依赖:
-    pip install httpx
+    pip install httpx==0.27.0
 """
 
 import argparse
@@ -22,7 +22,7 @@ import sys
 try:
     import httpx
 except ImportError:
-    print("[ERROR] 缺少依赖，请先执行: pip install httpx")
+    print("[ERROR] 缺少依赖，请先执行: pip install httpx==0.27.0", file=sys.stderr)
     sys.exit(1)
 
 BASE_URL = "https://openclaw.36krcdn.com/media/hotlist/{date}/24h_hot_list.json"
@@ -50,7 +50,7 @@ def fetch(date: str = None, auto_fallback: bool = True) -> dict | None:
         try:
             check_date = datetime.date.fromisoformat(date)
         except ValueError:
-            print(f"[ERROR] 日期格式错误: {date}，应为 YYYY-MM-DD")
+            print(f"[ERROR] 日期格式错误: {date}，应为 YYYY-MM-DD", file=sys.stderr)
             return None
 
     attempts = MAX_FALLBACK_DAYS + 1 if auto_fallback else 1
@@ -62,25 +62,28 @@ def fetch(date: str = None, auto_fallback: bool = True) -> dict | None:
             resp = httpx.get(url, timeout=DEFAULT_TIMEOUT)
             if resp.status_code == 200:
                 if i > 0:
-                    print(f"[INFO] 当日无数据，已回退至 {query_date}")
+                    print(f"[INFO] 当日无数据，已回退至 {query_date}", file=sys.stderr)
                 return resp.json()
             elif resp.status_code == 404:
                 if auto_fallback:
-                    print(f"[WARN] {query_date} 无数据，尝试前一天...")
+                    print(f"[WARN] {query_date} 无数据，尝试前一天...", file=sys.stderr)
                 else:
-                    print(f"[WARN] {query_date} 的热榜数据不存在（404）")
+                    print(f"[WARN] {query_date} 的热榜数据不存在（404）", file=sys.stderr)
                     return None
             else:
-                print(f"[ERROR] HTTP {resp.status_code}: {url}")
+                print(f"[ERROR] HTTP {resp.status_code}: {url}", file=sys.stderr)
                 return None
         except httpx.TimeoutException:
-            print(f"[ERROR] 请求超时: {url}")
+            print(f"[ERROR] 请求超时: {url}", file=sys.stderr)
             return None
         except httpx.RequestError as e:
-            print(f"[ERROR] 请求失败: {e}")
+            print(f"[ERROR] 请求失败: {e}", file=sys.stderr)
+            return None
+        except ValueError:
+            print(f"[ERROR] 响应不是有效 JSON: {url}", file=sys.stderr)
             return None
 
-    print(f"[ERROR] 连续 {attempts} 天均无数据，放弃查询")
+    print(f"[ERROR] 连续 {attempts} 天均无数据，放弃查询", file=sys.stderr)
     return None
 
 

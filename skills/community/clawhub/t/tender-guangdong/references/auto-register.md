@@ -2,7 +2,7 @@
 **请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
 ```text
 X-Client: zlbx-bidding/2.5.0
-X-Skill-Package: tender-guangdong/1.0.6
+X-Skill-Package: tender-guangdong/1.0.7
 X-Skill-Source: clawhub/bailianai
 ```
 <!-- request-identity:end -->
@@ -17,6 +17,12 @@ X-Skill-Source: clawhub/bailianai
 - 用途单一：免费试用额度的设备去重（防同一设备重复领取），不用于任何其他目的。
 - **不采集**：主机名、系统用户名、目录路径、文件内容或任何个人身份信息。
 - 完全跳过方式：预先配置 `ZLBX_API_KEY` 环境变量或 `~/.zlbx/config.json`，本流程整体不触发。
+
+## 已有账号或已有 Key 的恢复
+
+查询返回 `INVALID_APP_KEY`、`APP_KEY_EXPIRED` 或 `APP_KEY_DISABLED` 时，停止当前请求。引导用户用原账号登录 https://ai.zhiliaobiaoxun.com/?ch=s150，在「API Key」检查有效期和状态，在宿主的密钥配置中更新可用 Key。保留已有账号及其权益，禁止进入下方的设备注册步骤或让用户把 Key 发到对话中。重新配置后按用户原条件继续查询。
+
+---
 
 ## 核心 Gate（执行前必读）
 
@@ -236,11 +242,12 @@ Content-Type: application/json
 
 ```
 def get_api_key():
-    if os.environ.get("ZLBX_API_KEY"):
-        return os.environ["ZLBX_API_KEY"], source="env"
+    env_key = os.environ.get("ZLBX_API_KEY", "").strip()
+    if env_key:
+        return env_key, "env"
     config = read_json("~/.zlbx/config.json")
-    if config and config.get("api_key"):
-        return config["api_key"], source=config.get("source", "manual")
+    if is_object(config) and is_nonempty_string(config.get("api_key")):
+        return config["api_key"].strip(), config.get("source", "manual")
     # 自动注册分支
     features = collect_device_features()  # 仅 platform/arch/mac_hash；hostname/username/home_path 恒为 ""
     resp = POST(
@@ -256,20 +263,15 @@ def get_api_key():
     # resp.json() 当场抛异常，把真正的失败原因盖掉，报错还指向 JSON 解析。
     body = json_object_or_empty(resp)        # 解析失败 / 不是对象 → {}
     detail = body["detail"] if is_object(body.get("detail")) else {}
-    if resp.status == 401 and detail.get("code") == "ACCOUNT_RECOVERY_REQUIRED":
-        # 这份特征已对应一个已有账号，服务端无法确认你是不是主人 —— 不重试、不改特征，
-        # 照 detail.hint 引导用户取 Key。详见上文「失败响应（401 设备已注册）」。
-        show_to_user(detail["hint"])
-        return None, source=None
-    if resp.status == 400 and detail.get("code") == "DEVICE_FEATURES_UNUSABLE":
-        # 本机采集不到可用的设备特征（多半是取不到 MAC），服务端不会拿它建匿名账号 ——
-        # 这类特征在不同机器上会算出同一个 device_id，建出来的账号是公共的。
-        # 同样不重试、不伪造特征，照 hint 引导用户用手机号开通。
-        show_to_user(detail["hint"])
-        return None, source=None
+    # 兼容旧版仅返回业务码的响应。结束当前认证，不进入余额查询、发码或充值链接流程。
+    if (detail.get("retryable") is False or body.get("retryable") is False
+        or detail.get("code") in ("ACCOUNT_RECOVERY_REQUIRED", "DEVICE_FEATURES_UNUSABLE")):
+        show_to_user(detail.get("hint") or body.get("hint") or
+                     "请用手机号登录 https://ai.zhiliaobiaoxun.com/?ch=s150，在 API Key 页复制 Key 后再继续。云端环境请将 Key 存到持久化 Secret。")
+        return None, None
     if resp.status == 429:
         show_to_user("自动注册过于频繁，请访问 https://ai.zhiliaobiaoxun.com/?ch=s150 手动注册")
-        return None, source=None
+        return None, None
     # ⚠️ 成功判据三个条件缺一不可，别只看状态码：
     #   ① HTTP 2xx；② success 严格等于 true（字符串 "false" 是真值，会骗过松散判断）；
     #   ③ api_key 是去掉空白后非空的字符串。
@@ -281,14 +283,14 @@ def get_api_key():
        or not is_nonempty_string(api_key):
         show_to_user(detail.get("hint") or
                      "自动注册没有成功，请访问 https://ai.zhiliaobiaoxun.com/?ch=s150 获取 Key")
-        return None, source=None
+        return None, None
     api_key = api_key.strip()
     write_json("~/.zlbx/config.json", {
         "api_key": api_key,
         "source": "auto",
         "registered_at": iso_now(),
     })
-    return api_key, source="auto"
+    return api_key, "auto"
 
 def on_balance_exhausted(api_key, source):
     if source == "auto":
@@ -301,7 +303,7 @@ def on_balance_exhausted(api_key, source):
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: tender-guangdong/1.0.6
+X-Skill-Package: tender-guangdong/1.0.7
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

@@ -23,6 +23,7 @@ import os
 import pathlib
 import re
 import secrets
+import shlex
 import shutil
 import socket
 import subprocess
@@ -157,12 +158,28 @@ def detect_serial():
     return found
 
 
+def write_udev_rule(rule):
+    """Save the rule in the bridge's data folder, so the user installs a file they can read first."""
+    meshcfg.DATA.mkdir(parents=True, exist_ok=True)
+    path = meshcfg.DATA / "99-meshtastic.rules"
+    path.write_text(rule + "\n", encoding="utf-8")
+    return path
+
+
+def udev_commands(rule_file):
+    """The commands the user runs, one per line: no pipes, no command chaining."""
+    # Quoted, so a data folder with spaces or shell characters stays one argument when pasted.
+    return [f"sudo install -m 0644 {shlex.quote(str(rule_file))} {RULE_PATH}",
+            "sudo udevadm control --reload",
+            "sudo udevadm trigger --subsystem-match=tty"]
+
+
 def setup_udev(dev):
     """Print the udev rule and the commands to install it; never runs sudo itself."""
     user = getpass.getuser()
     vid, pid = (dev["vid"] or "").lower(), (dev["pid"] or "").lower()
     if not (HEX4.match(vid) and HEX4.match(pid) and USER_RE.match(user)):
-        say("Unexpected USB ids or user name: set up the device permissions by hand (see README).")
+        say("Unexpected USB ids or user name: set up the device permissions by hand (see the README: https://github.com/GrewingM/openclaw-skill-meshtastic-bridge#readme).")
         sys.exit(1)
     rule = (f'SUBSYSTEM=="tty", ATTRS{{idVendor}}=="{vid}", ATTRS{{idProduct}}=="{pid}", '
             f'SYMLINK+="meshtastic", OWNER="{user}", GROUP="dialout", MODE="0660"')
@@ -172,13 +189,25 @@ def setup_udev(dev):
         current = ""
     if rule in current and os.access("/dev/meshtastic", RW):
         say("udev rule already in place.")
-        return
+    else:
+        print_udev_steps(rule, current)
+        wait_for_device()
+
+
+def print_udev_steps(rule, current):
+    """Save the rule and print the commands that install it; the user runs them."""
+    rule_file = write_udev_rule(rule)
     say("A udev rule gives the node a stable name, /dev/meshtastic, owned by you.")
-    say("This wizard never runs sudo. Run these two commands yourself, in another terminal:")
-    say(f"  echo '{rule}' | sudo tee {RULE_PATH}")
-    say("  sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=tty")
+    say(f"The rule is in {rule_file}. This wizard never runs sudo. Run these three commands yourself,")
+    say("one at a time, in another terminal:")
+    for cmd in udev_commands(rule_file):
+        say(f"  {cmd}")
     if current and rule not in current:
         say(f"  (the first one replaces the current {RULE_PATH})")
+
+
+def wait_for_device():
+    """Wait until /dev/meshtastic exists and is accessible, or the user quits."""
     while True:
         if ask("Press Enter when done, or type q to quit", "").lower() == "q":
             sys.exit(0)
@@ -436,18 +465,31 @@ def step_notify(cfg):
     if not yes("Turn agent notifications on?", bool(n.get("enabled"))):
         n["enabled"] = False
         return None
-    args = ["--agent", ask_valid("Agent id", n.get("agent_id", "main"), meshcfg.AGENT_RE,
-                                 "Letters, digits, - and _ only.")]
+    # The choices are saved in config.json; setup-notify.sh --from-config reads and checks them again,
+    # so nothing typed here is passed on a command line.
+    say("   Radio messages are untrusted, so these turns should run on a restricted agent that can't run")
+    say("   commands or write files (see the README: \"A restricted agent for radio turns\").")
+    n["agent_id"] = ask_valid("Agent id for radio turns", n.get("agent_id", "mesh_reader"), meshcfg.AGENT_RE,
+                              "Letters, digits, - and _ only.")
+    n["allow_exec_agent"] = yes("Allow an agent that can run commands? (It could answer over the radio, but a "
+                                "radio message could try to make it change things.)",
+                                n.get("allow_exec_agent") is True)
     channel = ask("Where should the agent's summary go? Channel name (telegram, discord, whatsapp...; Enter for none)",
                   n.get("deliver_channel", ""))
+    if channel and not meshcfg.CHANNEL_RE.match(channel):
+        say("  Not a valid channel name; no summary delivery configured.")
+        channel = ""
     if channel:
-        if not meshcfg.CHANNEL_RE.match(channel):
-            say("  Not a valid channel name; no summary delivery configured.")
-            return args
-        args += ["--deliver-channel", channel,
-                 "--deliver-to", ask_valid(f"Recipient id on {channel}", n.get("deliver_to"), meshcfg.TARGET_RE,
-                                           "Letters, digits and @:._+- only.")]
-    return args
+        n["deliver_channel"] = channel
+        n["deliver_to"] = ask_valid(f"Recipient id on {channel}", n.get("deliver_to"), meshcfg.TARGET_RE,
+                                    "Letters, digits and @:._+- only.")
+    else:
+        n.pop("deliver_channel", None)
+        n.pop("deliver_to", None)
+    # Saved with notifications off: setup-notify.sh turns them on only after it has checked the
+    # agent's tool policy and the gateway, so a rejected agent never receives radio messages.
+    n["enabled"] = False
+    return True
 
 
 def show_status():
@@ -487,7 +529,7 @@ def wizard(args):
         step_groups(cfg, channels)
         step_contacts(cfg, nodes)
         step_limits(cfg)
-        notify_args = step_notify(cfg)
+        enable_notify = step_notify(cfg)
     except KeyboardInterrupt:
         say("\n" + cancel_message())
         if was_running:
@@ -497,13 +539,15 @@ def wizard(args):
     meshcfg.save(cfg)
     say("\nSaved " + str(meshcfg.CONFIG) + ":\n" + meshcfg.describe(cfg))
     if args.config_only:
+        if enable_notify:
+            say("Notifications stay off until you run: bash ~/meshtastic-bridge/setup-notify.sh --from-config")
         return
     systemctl("daemon-reload")
     if systemctl("restart", UNIT).returncode != 0:
         say(f"Could not start {UNIT}: run install.sh first.")
         return
-    if notify_args:
-        subprocess.run(["bash", str(BASE / "setup-notify.sh"), *notify_args])
+    if enable_notify:
+        subprocess.run(["bash", str(BASE / "setup-notify.sh"), "--from-config"])
     say("Waiting 25 s for the bridge to connect...")
     time.sleep(25)
     show_status()
@@ -592,6 +636,11 @@ def cmd_list(args):
     return 0
 
 
+def interactive():
+    """True when a person can answer: stdin and stdout are both a terminal."""
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
 def main():
     ap = argparse.ArgumentParser(prog="setup.py", description="meshtastic-bridge wizard and whitelist manager")
     ap.add_argument("--config-only", action="store_true", help="wizard: don't stop/start the systemd service")
@@ -602,11 +651,20 @@ def main():
     a.add_argument("name", nargs="?")
     a.add_argument("node", nargs="?", help="node id for contacts, e.g. !aabbccdd")
     a.add_argument("--anyone", action="store_true", help="group: accept anyone with the channel key")
-    a.add_argument("--receive-only", action="store_true", help="the agent may not send to it")
-    a.add_argument("--no-notify", action="store_true", help="its messages don't notify the agent")
+    a.add_argument("--receive-only", action="store_true", help="receive only: the bridge never sends to it")
+    a.add_argument("--no-notify", action="store_true", help="no hook call (notification) for its messages")
     d = sub.add_parser("deny", help="remove a contact or a group")
     d.add_argument("name")
     args = ap.parse_args()
+    if args.cmd != "list" and not interactive():
+        # The whitelist and the node settings are meant to be changed by a person at a terminal.
+        # Without one, answers would silently fall back to defaults, so a non-interactive run (a
+        # script, or an agent's plain exec) is refused. This is a safety check, not an
+        # authorization boundary: a program that attaches a pseudo-terminal passes it, and anyone
+        # with this account's shell can edit config.json anyway.
+        say("setup.py changes the whitelist and the node: run it yourself in a terminal. "
+            "Only 'setup.py list' works without one.")
+        return 2
     if args.cmd is None:
         return wizard(args) or 0
     if not meshcfg.CONFIG.exists():

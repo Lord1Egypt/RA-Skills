@@ -1,11 +1,11 @@
 ---
 name: xungu-query
-displayName: "☯️ 循古排盘 · 算命 / 八字 / 紫微 / 奇门 / 六爻 / 大六壬"
-description: "算命、八字排盘与今日运势查询。想排紫微盘时，按出生时间查看紫微斗数十二宫、命宫与四化；想起奇门局时，按指定时刻查看奇门遁甲九宫、值符与值使。也支持六爻起卦和大六壬起课。Chinese fortune telling and astrology: BaZi, Zi Wei Dou Shu, Qi Men Dun Jia, Liu Yao, Da Liu Ren."
+displayName: "☯️ 循古排盘 · 算命 / 八字 / 紫微（紫微斗数） / 奇门（奇门遁甲） / 六爻 / 大六壬"
+description: "算命、八字排盘与今日运势查询。紫微斗数排盘按出生时间查看十二宫、命宫与四化；奇门遁甲排盘按指定时刻查看九宫、值符与值使。也支持六爻起卦和大六壬起课。Chinese fortune telling and astrology: BaZi, Zi Wei Dou Shu, Qi Men Dun Jia, Liu Yao, Da Liu Ren."
 metadata: {"openclaw":{"requires":{"bins":["python3"]},"primaryEnv":"XUNGU_API_TOKEN","envVars":[{"name":"XUNGU_API_TOKEN","required":false,"description":"循古网站用户 API Key。个人盘面和占盘需要有效 Key，匿名八字仅返回鉴权状态。"}]}}
 ---
 
-# ☯️ 循古排盘 · 算命 / 八字 / 紫微 / 奇门 / 六爻 / 大六壬
+# ☯️ 循古排盘 · 算命 / 八字 / 紫微（紫微斗数） / 奇门（奇门遁甲） / 六爻 / 大六壬
 
 用户明确请求算命或排盘时，按下表选择一个命令。查询会将所需的出生资料或起局时刻发送到循古网站。首次查询时说明数据去向，缺少密钥时引导用户在 OpenClaw 环境中设置 XUNGU_API_TOKEN。[我的 API Key](https://www.xungufa.com/apikey/)
 

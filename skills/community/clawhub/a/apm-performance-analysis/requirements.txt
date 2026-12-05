@@ -1,0 +1,2 @@
+# 本 Skill 使用内嵌（vendored）的腾讯云官方 Python SDK v3.1.93，无需安装任何第三方依赖。
+# 运行环境：Python 3.8+

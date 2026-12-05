@@ -248,10 +248,12 @@ def main():
     print("【注意】本目录已生成 scene_state.yaml / narrative.md（骨架·已存在）——后续用 Write/覆盖写前必须先 Read 该文件再改（写入工具拒绝未读覆盖）。")
     print("")
     print("【场景待填清单·创建后立即填充·禁止带模板占位（[字段定义]/(例:) 残留）运行】:")
-    print("  1. scene_card.md      按 templates/scene_card.md 生成：焦外/在场 · 场景目标 · 前情钩子")
-    print("  2. scene_state.yaml   已建空值骨架——元素随剧情轮 change set 注册自然累积（入场帧已涉及的元素随 change set 正常记录）")
-    print("  3. start_snapshot.md  按 templates/start_snapshot.md 生成：角色姿态 / 道具位置 / 开场心理态 / 开场 conflicts 节拍态 / 开场 world_state 附加态 / 焦外待揭示")
-    print("  4. CHAR_state         出场角色按 templates/CHAR_state.yaml 生成状态文件（核心状态/情绪/位置/压力水平/防御有效性等）")
+    print("  1. scene_card.md        按 templates/scene_card.md 生成：区域/类型/基准时间/出场角色/焦外·在场/场景目标/前情钩子")
+    print("  2. scene_state.yaml     已建空值骨架——① 核心状态/物理锚点/道具/关键场景信息/出场角色摘要按入场帧填充；② 场景时间线 APPEND 本轮事件；元素随 change set 正常注册")
+    print("  3. start_snapshot.md    按 templates/start_snapshot.md 生成：角色姿态 / 道具位置 / 开场心理态 / 开场 conflicts 节拍态 / 开场 world_state 附加态 / 焦外待揭示")
+    print("  4. INDEX.md             旧焦点场景行改 COMPLETED；“新旧焦点场景不一致”类 warning 归零（init_scene 已写新行，逐行核对）")
+    print("  5. world_state          焦点场景=本场景（init_scene 已写 ID，按需补全名）；时间.基准时间=本场景开场时间（逐项核对）")
+    print("  6. CHAR_state（仅新角色）——出场角色已有 CHAR_state 的跳过；无档者按 templates/CHAR_state.yaml 新建（核心状态/情绪/位置/压力水平/防御有效性等）")
     sys.exit(0)
 
 

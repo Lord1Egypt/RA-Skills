@@ -106,5 +106,6 @@
  "_scene": "",
  "_description": "",
  "_caption_template": "",
- "_note": "单细胞 RNA-seq 分析管线：viability QC 菱形分支（pass/fail）+ 参考基因库圆柱 + 测序数据 IO——方法章流程图范式"
+ "_note": "单细胞 RNA-seq 分析管线：viability QC 菱形分支（pass/fail）+ 参考基因库圆柱 + 测序数据 IO——方法章流程图范式",
+ "_insight": "单细胞 RNA-seq 分析管线：QC→整合→降维→聚类→注释。误用警示：管线关键参数（阈值/PC 数）写 sublabel 防复现失败；QC 淘汰分支保留不省略。要点：长链 snake 环绕布局省宽度，columns 控制列数。"
 }

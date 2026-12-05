@@ -1,0 +1,11 @@
+{
+  "suiteId": "xiaozhi-suite-geography",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-geography-map-reader",
+  "subskills": [
+    "subskills/xiaozhi-geography-map-reader/SKILL.md",
+    "subskills/xiaozhi-geography-causal-chain/SKILL.md",
+    "subskills/xiaozhi-geography-region-builder/SKILL.md"
+  ]
+}

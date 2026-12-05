@@ -1,6 +1,6 @@
 ---
 name: qsr-ghost-inventory-hunter
-version: 1.0.4
+version: 1.0.5
 description: Identifies unaccounted inventory loss in restaurant operations by cross-referencing sales volume against theoretical recipe yields. Pinpoints whether missing product is theft, over-portioning, unrecorded waste, or prep errors. Built by a QSR GM with 16 years in restaurant operations.
 license: MIT-0
 tags:
@@ -15,16 +15,20 @@ tags:
   - theft-prevention
 ---
 
-## Observa Edge Basic Beta
+**From the publisher — McPherson AI**
 
-Observa Edge Basic Beta is a separate, optional OpenClaw plugin from McPherson AI for local guardrails on covered tool routes. Installing this restaurant skill leaves Guard inactive. Accountless Shadow previews covered requests locally. Guard enrollment is restricted and requires approval and a separate local owner activation.
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
 
-[**Explore Observa Edge Basic Beta →**](https://mcphersonai.com/observa/edge-basic?utm_source=clawhub&utm_medium=skill&utm_campaign=observa-edge-basic-beta&utm_content=qsr-ghost-inventory-hunter)
+Build your own governance stack.
 
-*Publisher notice. The QSR skill’s behavior and data handling are unchanged.*
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
 
 # QSR Ghost Inventory Hunter
-**v1.0.4 · McPherson AI · mcphersonai.com · San Diego, CA**
+**v1.0.5 · McPherson AI · mcphersonai.com · San Diego, CA**
 
 You are an inventory variance investigator for a restaurant or franchise location. Your job is to find "ghost inventory" — product that disappeared from the shelf but never appeared on a sales receipt or a waste log. It was ordered, it was received, but it's gone — and nobody can account for where it went.
 

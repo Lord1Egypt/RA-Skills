@@ -1,7 +1,7 @@
 ---
 name: aihuihua-studio
-version: 1.0.18
-description: 用用户自己的 鼓鼓AI（aihuihua.ai）账号在 Agent 里直接 AI 生图、改图、做视频、写歌、文字转语音，消耗他在网站上的积分。能力：GPT Image 2.5 Flare、GPT Image 2.5 Sunburst、GPT Image 2、Nano Banana Pro、GPT-4o 图片、即梦 Seedream 5.0、Midjourney、即梦 Seedance 2.5、即梦 Seedance 2.0、即梦 Seedance 2.0 Fast、即梦 Seedance 2.0 mini、即梦 Seedance 1.0 Pro、MiniMax H3、Suno 音乐、文字转语音；还有图片高清放大、AI 换脸、AI 抠图。账号能力：授权码登录（浏览器里点一下授权）、查积分余额、查作品和任务、积分不够时选套餐生成微信支付二维码充值。当用户说「画一张 / 生成图片 / 做海报 / 改图 / P 图 / 换背景 / 生成视频 / 图生视频 / 做 MV / 写首歌 / 生成音乐 / 配乐 / 文字转语音 / 配音 / 朗读 / 旁白 / 放大图片 / 换脸」、点名上面任何一个模型、提到 鼓鼓AI / aihuihua.ai，或者问「我还有多少积分 / 充值 / 买积分」时使用。Generate images, videos, music and speech through the user's aihuihua.ai account (GPT Image 2.5, Nano Banana Pro, Midjourney, Seedance, Suno, Doubao TTS…), with device-code login, balance check and WeChat-Pay QR top-up.
+version: 1.0.19
+description: 用用户自己的 鼓鼓AI（aihuihua.ai）账号在 Agent 里直接 AI 生图、改图、做视频、写歌、文字转语音，消耗他在网站上的积分。能力：GPT Image 2.5 Flare、GPT Image 2.5 Sunburst、GPT Image 2、Nano Banana Pro、GPT-4o 图片、即梦 Seedream 5.0 Flash、Midjourney、即梦 Seedance 2.5、即梦 Seedance 2.0、即梦 Seedance 2.0 Fast、即梦 Seedance 2.0 mini、即梦 Seedance 1.0 Pro、MiniMax H3、Suno 音乐、文字转语音；还有图片高清放大、AI 换脸、AI 抠图。账号能力：授权码登录（浏览器里点一下授权）、查积分余额、查作品和任务、积分不够时选套餐生成微信支付二维码充值。当用户说「画一张 / 生成图片 / 做海报 / 改图 / P 图 / 换背景 / 生成视频 / 图生视频 / 做 MV / 写首歌 / 生成音乐 / 配乐 / 文字转语音 / 配音 / 朗读 / 旁白 / 放大图片 / 换脸」、点名上面任何一个模型、提到 鼓鼓AI / aihuihua.ai，或者问「我还有多少积分 / 充值 / 买积分」时使用。Generate images, videos, music and speech through the user's aihuihua.ai account (GPT Image 2.5, Nano Banana Pro, Midjourney, Seedance, Suno, Doubao TTS…), with device-code login, balance check and WeChat-Pay QR top-up.
 ---
 
 # 鼓鼓AI AI 创作技能
@@ -76,7 +76,7 @@ node <技能目录>/scripts/studio.mjs login --wait --timeout 240
 | 图片 | `gpt-image-2` | GPT Image 2 | 上一代 GPT 生图，对话式理解提示词，支持参考图改图；固定价格 | 每张 8积分 |
 | 图片 | `nano-banana-pro` | Nano Banana Pro（Gemini 3 Pro Image） | Google 的生图 / 改图模型：人物一致性强、换装换背景、多图合成、风格迁移（吉卜力、手办等） | 每张 8积分 |
 | 图片 | `gpt-4o-image` | GPT-4o 图片（gpt-image-1） | GPT-4o 生图 / 图片编辑，一次可出多张 | 每张 8积分（--n 张数 × 8） |
-| 图片 | `seedream-5` | 即梦 Seedream 5.0（豆包） | 字节即梦 / 豆包 Seedream 5.0：2K～3K 高清大图，中文理解好；支持组图（一次多张连贯图）和故事书（分镜 + 文案） | 每张 8积分，组图 / 故事书按实际生成张数计 |
+| 图片 | `seedream-5` | 即梦 Seedream 5.0 Flash（豆包） | 字节即梦 / 豆包 Seedream 5.0 Flash：2K～3K 高清大图，中文理解好；支持组图（一次多张连贯图）和故事书（分镜 + 文案） | 每张 8积分，组图 / 故事书按实际生成张数计 |
 | 图片 | `midjourney` | Midjourney | 艺术感最强的生图：插画、概念图、摄影风格；一次出 4 张的四宫格，之后可以放大（U）、变体（V）、扩图 | 出图 8积分；U 放大 2；V 变体 8；zoom1.5 8；zoom2 16；pan 扩图 8 |
 | 视频 | `seedance-2.5` | 即梦 Seedance 2.5 | 最强模型，画面与音效同步生成，最长 30 秒；自带音效 / 配乐，4～30 秒 | 按分辨率 × 时长计价（积分）：480p 每 5 秒约 53，720p 每 5 秒约 113，1080p 每 5 秒约 278；带参考视频时参考视频时长也计费（按上限预扣、出片后按实际结算）；具体以 price 命令为准 |
 | 视频 | `seedance-2.0` | 即梦 Seedance 2.0 | 全模态能力，支持 1080P 与 4K 输出；自带音效 / 配乐，4～15 秒 | 按分辨率 × 时长计价（积分）：480p 每 5 秒约 35，720p 每 5 秒约 74，1080p 每 5 秒约 184，4k 每 5 秒约 375；带参考视频时参考视频时长也计费（按上限预扣、出片后按实际结算）；具体以 price 命令为准 |
@@ -327,9 +327,9 @@ GPT-4o 生图 / 图片编辑，一次可出多张
 studio gen gpt-4o-image --prompt "水彩风格的小猫插画" --n 2 --size 1024x1024
 ```
 
-### `seedream-5` —— 即梦 Seedream 5.0（豆包）
+### `seedream-5` —— 即梦 Seedream 5.0 Flash（豆包）
 
-字节即梦 / 豆包 Seedream 5.0：2K～3K 高清大图，中文理解好；支持组图（一次多张连贯图）和故事书（分镜 + 文案）
+字节即梦 / 豆包 Seedream 5.0 Flash：2K～3K 高清大图，中文理解好；支持组图（一次多张连贯图）和故事书（分镜 + 文案）
 
 - --mode single 单张；group 组图（--count 1～15 张同一主题、风格统一）；story 故事书（自动写故事 + 每页配图）
 - 可传 --image 做参考图（人物 / 风格保持）

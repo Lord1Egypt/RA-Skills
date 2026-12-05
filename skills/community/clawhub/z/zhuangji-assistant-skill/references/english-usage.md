@@ -73,3 +73,7 @@ Read this file when the user's request is primarily in English or explicitly ask
 - Exact catalog product names remain unchanged; Chinese text appears nowhere else.
 - Each selected cooler, power supply, case, and case-fan row has its own short local buying note.
 - Every displayed price date comes from the selected query result rows.
+
+## Live quote refresh
+
+Before quoting a build, follow `live-prices.md` and run `python -B scripts/refresh_prices.py`. The script checks timestamps first and makes network requests only for categories at least 3 days (72 hours) old. Keep the original quote date when skipping. Use only successful exact-product matches as refreshed quotes. If fetching fails, state that clearly and label offline prices with their original dates. Price floors are anomaly-filter references, not current offers. Source attribution uses the URL only.

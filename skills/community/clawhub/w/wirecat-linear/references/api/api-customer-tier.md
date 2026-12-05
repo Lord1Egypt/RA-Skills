@@ -2,7 +2,7 @@
 
 # Linear API: customer-tier
 
-## `linear api customer-tier [options]`
+## `lnr api customer-tier [options]`
 
 - What: One specific customer tier.
 - Call: `query customerTier`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-tier-create [options]`
+## `lnr api customer-tier-create [options]`
 
 - What: Creates a workspace customer tier. Requires permission to manage customer settings and rejects a name or display name already used by another active tier.
 - Call: `mutation customerTierCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-tier-delete [options]`
+## `lnr api customer-tier-delete [options]`
 
 - What: Deletes a customer tier. The tier must not be in use by any customers.
 - Call: `mutation customerTierDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-tier-update [options]`
+## `lnr api customer-tier-update [options]`
 
 - What: Updates a workspace customer tier. Requires permission to manage customer settings. Customers using the tier retain their association with it.
 - Call: `mutation customerTierUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api customer-tiers [options]`
+## `lnr api customer-tiers [options]`
 
 - What: All customer tiers defined in the workspace.
 - Call: `query customerTiers`, effect: read

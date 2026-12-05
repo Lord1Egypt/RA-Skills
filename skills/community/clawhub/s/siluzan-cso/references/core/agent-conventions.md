@@ -24,7 +24,7 @@
 
 ## 二、数据处理协议（最高优先级，防工具死循环）
 
-读取/列表/检索/详情类命令（`list-accounts`、`account-group list`、`persona list`、`rag list/query`、`report fetch/records`、`planning enterprises/content-types/list/get`、`task list/detail/comment list`、`list-members`）都支持 **`--json-out <路径>`**：业务数据落盘为唯一真相源，stdout 只回**一行摘要 + agentHint**。每条 `--json-out` 命令成功后**必须按顺序**处理，不要跳步：
+读取/列表/检索/详情类命令（`list-accounts`、`account-group list`、`persona list`、`rag list/query`、`report overview`、`report period`、`report fetch/records`、`calendar`、`planning enterprises/content-types/list/get`、`task list/detail/comment list`、`list-members`）都支持 **`--json-out <路径>`**：业务数据落盘为唯一真相源，stdout 只回**一行摘要 + agentHint**。每条 `--json-out` 命令成功后**必须按顺序**处理，不要跳步：
 
 1. **解析 stdout 一行摘要 JSON**：拿到 `outlineFile`、`writtenFiles[0]`、`manifestFile`、`agentHint`。摘要里**没有** `total` / `items` 等业务字段——**禁止对 stdout 写翻页循环**，业务数据只在 `writtenFiles[0]` 落盘文件里；**不要**硬编码 `<section>.json` 文件名，以摘要里的 `writtenFiles[]` / `manifestFile` 为准。
 2. **【outline 门禁·先读完再动手】Read 当次产出的每个 `*.outline.txt`**（schema-only，通常 <2KB）确认字段树后**才可**写脚本。类型字面量是**最后一个不以 `//` 开头的行**（提取写法 `outlineRaw.trimEnd().split('\n').filter(l => !l.startsWith('//')).pop()`）。outline 是结构描述，**不是数据**，勿当 JSON `require`、勿贴给用户。**字段真相源 = 当次 outline**；SKILL.md / reference 里出现的字段名都是说明性示例，凡 outline 未确认的字段路径**禁止**凭印象写进脚本。

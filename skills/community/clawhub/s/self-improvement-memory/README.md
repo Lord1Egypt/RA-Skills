@@ -13,9 +13,9 @@
   <img alt="Plain Markdown, no database" src="https://img.shields.io/badge/storage-plain%20Markdown-6B7280?style=flat-square">
 </p>
 
-[Explore the project page](https://ricardodpalmeida.github.io/self-improvement-memory/)
+[Explore the project page](https://ricardodpalmeida.github.io/self-improvement-memory/) · [Memory templates](references/templates.md) · [Release history](CHANGELOG.md)
 
-Agents and the people who maintain them fix the same problems more than once. The fix lands in a config file, a prompt or a skill, and the reason behind it is gone by the next session. **Self-Improvement Memory (SIM)** is an Agent Skill that keeps that reason. Each recurring problem gets one Markdown note with every attempt: what changed, why, what it was expected to fix, written before the test, and what actually happened. An index lists every note, so the next session reads one file, searches with `grep` and skips the directions that already failed.
+Agents and the people who maintain them fix the same problems more than once. The fix lands in a config file, a prompt or a skill, and the reason behind it is gone by the next session. **Self-Improvement Memory (SIM)** is an Agent Skill that keeps that reason. Each recurring problem gets one Markdown note with every attempt: what changed, why, what it was expected to fix, written before the test, and what actually happened. An index lists every note, so the next session reads one file, searches the notes and skips the directions that already failed.
 
 It works with any agent that reads Agent Skills, and with any setup an agent maintains: a coding project, a CI pipeline, a bot or a self-hosted multi-agent platform. The memory is plain Markdown in a folder, so it needs no database, no server and no vendor.
 
@@ -92,13 +92,21 @@ By default the memory lives in `.sim/` at the root of the project being maintain
 
 ```
 SKILL.md                   when to use the memory and the before and after steps
-references/templates.md    note and index templates, read only when a note is created
-scripts/check_sim.py       read-only check that the index and the notes agree
+references/templates.md    templates, closure and shared-write guidance
+scripts/check_sim.py       read-only identity/index consistency check
+examples/                  invented notes and local HTTP evidence fixture
+tests/                     developer-only regressions and equal-information case
+docs/                      project page and historical benchmark assets
+CITATION.cff               citation metadata
 BENCHMARK.md               method and results of the first benchmark
 CHANGELOG.md               release notes
 ```
 
 The memory holds descriptions of changes and links to evidence, never logs, secrets or personal data.
+
+## Development checks
+
+Run `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v`, `python3 scripts/check_sim.py examples/sim` and `python3 examples/reproduce_search_case.py`. Tests use synthetic temporary folders and remove them on exit. See [tests/README.md](tests/README.md) for the equal-information case and checker limits. No extra runtime dependencies are needed; CI uses PyYAML only to validate skill metadata.
 
 ## License
 

@@ -60,17 +60,26 @@ if [ "$SHIPPED" -eq 1 ]; then
   RC=0
   for f in $FILES; do
     [ -f "tests/$f" ] || { echo "FAIL: 清单文件缺失 tests/$f（部分拷贝损坏）"; RC=1; continue; }
+    # v6.9.1 PV18 内容闸（前期评测实锤）：清单文件在且非空 ≠ 有用例——py3.10/3.11
+    # 上空壳文件（ast 可解析 0 个 def test_）unittest rc=0 假绿。必须逐文件断言
+    # 「Ran ≥1」，部分拷贝损坏/空壳清零两种病态都拦下
     case "$f" in
       # helper 模块（_mocks.py 等）只验存在——被测试 import 时即验证
       test_*.py) ;;
       *) continue ;;
     esac
-    if [ "$VERBOSE" -eq 1 ]; then
-      python3 -m unittest discover -s tests -p "$f" -v 2>&1 | tail -3
-    else
-      python3 -m unittest discover -s tests -p "$f" 2>&1 | tail -1
+    [ -s "tests/$f" ] || { echo "FAIL: tests/$f 为 0 字节（空壳拷贝）"; RC=1; continue; }
+    OUT=$(python3 -m unittest discover -s tests -p "$f" 2>&1)
+    FRC=$?
+    echo "$OUT" | tail -1
+    if [ "$VERBOSE" -eq 1 ]; then echo "$OUT" | head -6; fi
+    RAN=$(echo "$OUT" | sed -n 's/^Ran \([0-9]\{1,5\}\) test.*/\1/p' | head -1)
+    if [ -z "$RAN" ] || [ "$RAN" -lt 1 ]; then
+      echo "FAIL: tests/$f 跑出 0 个用例（空壳/导入失败——PV18 假绿闸）"
+      echo "$OUT" | tail -4
+      RC=1
+      continue
     fi
-    FRC=${PIPESTATUS[0]}
     [ "$FRC" -ne 0 ] && RC=1
   done
   echo "== 随包子集完成（rc=$RC）=="

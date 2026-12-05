@@ -5,6 +5,7 @@
  "_command": "python3 scripts/gen_figure.py -t scatter -d templates/12-dose-response-scatter.json -o scatter.pdf --theme glm --verify",
  "_caption_template": "图X | 两株细胞系的药物浓度-抑制率散点：野生株敏感性显著高于耐药株。",
  "_note": "示例数字仅示意，请替换为你的真实数据（groups 长度须与 x/y 一致）",
+ "_insight": "浓度-反应分组散点+趋势。误用警示：趋势形态（线性/对数/饱和）须与药理模型匹配；超出数据范围的外推段虚线示警。要点：groups 分色+均值点；log 轴浓度跨数量级时必开。",
  "x": [
   0.1,
   0.3,

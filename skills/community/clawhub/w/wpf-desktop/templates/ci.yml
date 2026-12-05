@@ -24,12 +24,16 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json   # SDK 版本唯一来源；别再并排写 dotnet-version
-      - name: Verify the .NET 10 build SDK
+      - name: Verify the .NET 10 build SDK and application TFM
         shell: pwsh
         run: |
           $sdk = dotnet --version
-          if ($LASTEXITCODE -or $sdk -notmatch '^10\.0\.\d+$') { throw "Expected stable .NET 10 SDK, got $sdk" }
+          if ($LASTEXITCODE -or $sdk -notmatch '^10\.0\.\d+$') { throw "Expected a stable .NET 10 SDK, got $sdk" }
           Write-Host "Build SDK: $sdk"
+          $tfm = dotnet msbuild src/Xxx.App/Xxx.App.csproj -p:Configuration=Release -getProperty:TargetFramework
+          if ($LASTEXITCODE -or $tfm -notmatch '^net10\.0-windows(?:\d+(?:\.\d+)*)?$') {
+            throw "Expected a .NET 10 Windows target, got $tfm"
+          }
       - name: Test
         run: dotnet test --project tests/Xxx.Core.Tests -c Release --minimum-expected-tests 1
       - name: Build (App)
@@ -70,7 +74,7 @@ jobs:
         shell: pwsh
         run: |
           $sdk = dotnet --version
-          if ($LASTEXITCODE -or $sdk -notmatch '^10\.0\.\d+$') { throw "Expected stable .NET 10 SDK, got $sdk" }
+          if ($LASTEXITCODE -or $sdk -notmatch '^10\.0\.\d+$') { throw "Expected a stable .NET 10 SDK, got $sdk" }
           Write-Host "Build SDK: $sdk"
       - name: Check tag
         shell: pwsh
@@ -81,11 +85,16 @@ jobs:
         run: |
           $v = $env:TAG.Substring(1)
           foreach ($p in 'win-x64', 'win-x64-needs-dotnet10', 'win-arm64', 'win-arm64-needs-dotnet10') {
-            $tfm = dotnet msbuild src/Xxx.App/Xxx.App.csproj -p:Configuration=Release -p:PublishProfile=$p -getProperty:TargetFramework
-            if ($LASTEXITCODE -or $tfm -notmatch '^net10\.0-windows(?:\d+(?:\.\d+)*)?$') {
-              throw "Profile $p must target .NET 10 Windows. Evaluated TFM: $tfm"
+            $settings = dotnet msbuild src/Xxx.App/Xxx.App.csproj -p:Configuration=Release -p:PublishProfile=$p -p:Version=$v '-getProperty:TargetFramework,RuntimeIdentifier,SelfContained'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $props = (ConvertFrom-Json -InputObject ($settings -join "`n")).Properties
+            $rid = $p -replace '-needs-dotnet10$', ''
+            $selfContained = if ($p -eq $rid) { 'true' } else { 'false' }
+            if ($props.TargetFramework -notmatch '^net10\.0-windows(?:\d+(?:\.\d+)*)?$' -or
+                $props.RuntimeIdentifier -ne $rid -or $props.SelfContained -ne $selfContained) {
+              throw "Profile $p must target .NET 10 Windows with RID $rid and SelfContained=$selfContained. Evaluated properties: $settings"
             }
-            dotnet publish src/Xxx.App -c Release -p:PublishProfile=$p -p:Version=$v --nologo
+            dotnet publish src/Xxx.App/Xxx.App.csproj -c Release -p:PublishProfile=$p -p:Version=$v --nologo
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - name: Azure login (for signing)

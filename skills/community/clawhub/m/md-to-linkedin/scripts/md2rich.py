@@ -214,7 +214,7 @@ def image_tag(soup: BeautifulSoup, uri: str, alt: str) -> Tag:
 def convert(md_text: str, base: str, *, tables: str = "flatten",
             degrade_code: bool = False, image_dir: Path | None = None,
             stem: str = "table", embed_images: bool = False,
-            source_dir: Path | None = None,
+            source_dir: Path | None = None, visible_links: bool = False,
             ) -> tuple[str, list[str], list[str], list[str], int]:
     html = markdown.markdown(
         strip_frontmatter(md_text),
@@ -227,6 +227,13 @@ def convert(md_text: str, base: str, *, tables: str = "flatten",
 
     for tag in soup.find_all(list(DROP)):
         tag.decompose()
+
+    # Add visible destinations before a table is flattened to plain text.
+    for link in soup.find_all("a"):
+        rewrite_link(link, base)
+        href = link.get("href", "")
+        if visible_links and href.startswith(("http://", "https://")) and link.get_text(strip=True) != href:
+            link.insert_after(NavigableString(f" ({href})"))
 
     # Snapshot before the table pass: a table may become a new <img>, and that
     # one must not be mistaken for a markdown image and turned back into text.
@@ -302,9 +309,6 @@ def convert(md_text: str, base: str, *, tables: str = "flatten",
         placeholder.append(em)
         img.replace_with(placeholder)
 
-    for a in soup.find_all("a"):
-        rewrite_link(a, base)
-
     for tag in soup.find_all(True):
         if tag.name in KEEP:
             allowed = KEEP_ATTRS.get(tag.name, set())
@@ -360,6 +364,8 @@ def main() -> int:
     ap.add_argument("--base", default=BASE_DEFAULT,
                     help="base URL for relative links")
     ap.add_argument("--no-clip", action="store_true", help="do not touch the clipboard")
+    ap.add_argument("--visible-links", action="store_true",
+                    help="show web URLs after link labels so they remain readable after paste")
     ap.add_argument("--tables", choices=("flatten", "image", "keep"), default="flatten",
                     help="flatten: bullet list (default, what LinkedIn can hold); "
                          "image: screenshot each table to PNG and leave a placeholder; "
@@ -403,6 +409,7 @@ def main() -> int:
         stem=args.source.stem,
         embed_images=args.embed_images,
         source_dir=args.source.parent,
+        visible_links=args.visible_links,
     )
 
     title = args.source.stem

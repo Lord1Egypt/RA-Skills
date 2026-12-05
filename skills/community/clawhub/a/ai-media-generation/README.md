@@ -1,6 +1,6 @@
 # AI Media Generation — AI 媒体生成技能库
 
-> 面向独立开发者和内容创作者的 AI 媒体生成技能集合。覆盖图像生成/编辑与视频生成/编辑，从模型选型、提示词工程到批量出图与视频后处理，帮你把 AI 变成媒体生产流水线。
+> 面向独立开发者和内容创作者的 AI 媒体生成技能集合。覆盖图像生成/编辑、视频生成/编辑与音频生成/转写，从模型选型、提示词工程到批量出图与视频后处理，帮你把 AI 变成媒体生产流水线。
 
 ## 架构说明（superpower）
 
@@ -8,7 +8,7 @@
 
 - `SKILL.md` — L1 路由层，只做能力索引，不写方法论
 - `references/` — L2 深层 playbook（ComfyUI 工作流、图像生成、视频生成），按需加载
-- `skills/` — L3 细粒度子技能（图像生成 / 图像编辑 / 视频生成 / 视频编辑），可单独安装
+- `skills/` — L3 细粒度子技能（图像生成 / 图像编辑 / 视频生成 / 视频编辑 / 音频生成与转写），可单独安装
 - `scripts/` — L4 确定性脚本（工作流 JSON 校验、批量媒体处理）
 - `assets/` — L5 可复用模板（ComfyUI 工作流样例、prompt 模板库）
 
@@ -20,6 +20,7 @@
 | [image-editing](skills/image-editing/SKILL.md) | AI 图像编辑与修图：局部重绘、扩图、抠图换背景、老照片修复 | [skills.sh](https://skills.sh/prime-skills/runcomfy-agent-skills/image-edit) |
 | [video-generation](skills/video-generation/SKILL.md) | AI 视频生成：文生/图生/视频生视频，工具对接与片段化生产 | [skills.sh](https://skills.sh/prime-skills/runcomfy-agent-skills/ai-video-generation) |
 | [video-editing](skills/video-editing/SKILL.md) | AI 视频编辑与后期：剪辑拼接、转场、字幕、配乐、格式转码 | [skills.sh](https://skills.sh/prime-skills/runcomfy-agent-skills/video-edit) |
+| [audio-generation](skills/audio-generation/SKILL.md) | AI 音频生成与转写：TTS 配音、音效生成、语音转文字，云 API/免费/本地三路线 | [skills.sh](https://skills.sh/elevenlabs/skills/text-to-speech) |
 
 ## 工作流
 

@@ -47,10 +47,10 @@ POST `/projects/{id}/materials`：`expected_version`、`material_id`、`material
 管理响应 `data.id` 是项目 UUID，`data.version` 是版本。随后 multipart `POST /projects/{id}/files`，表单字段为 `file`、`expected_version`、`role`。例如招标文件 role=tender，营业执照 role=material。每次上传后重新 GET 项目读取最新 `data.version`，不能沿用第一次的版本。
 
 ```sh
-: "${BID_DOCUMENT_CHECKER_API_KEY:=${AI_SKILLS_API_KEY:?请先配置平台密钥}}"
+: "${AI_SKILLS_API_KEY:-${BID_DOCUMENT_CHECKER_API_KEY:?请先配置平台密钥}}"
 SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
 curl --fail-with-body --silent --show-error \
-  -H "Authorization: Bearer ${BID_DOCUMENT_CHECKER_API_KEY:-$AI_SKILLS_API_KEY}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$BID_DOCUMENT_CHECKER_API_KEY}" \
   -H "Idempotency-Key: $UPLOAD_REQUEST_KEY" \
   -F "expected_version=$PROJECT_VERSION" -F 'role=tender' \
   -F "file=@$TENDER_FILE" "$SITE/api/v1/bid-document-checker/projects/$PROJECT_ID/files"

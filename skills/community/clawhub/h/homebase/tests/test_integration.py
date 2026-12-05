@@ -24,7 +24,6 @@ with patch("core.config_loader._load_config") as _mc:
     _mc.return_value = Config(MINIMAL_CONFIG)
     import features.briefing.morning_briefing as morning_briefing
     import features.meals.weekly_meal_planner as wmp
-    import features.dining.media_watcher as media_watcher
 
 
 # ─── Integration 1: Full Morning Briefing Pipeline ───────────────────────────
@@ -139,65 +138,7 @@ class TestMorningBriefingPipeline:
         assert data.get("snack") in (None, "")
 
 
-# ─── Integration 2: Receipt Scan Pipeline ────────────────────────────────────
-
-class TestReceiptProcessingPipeline:
-    """
-    After the agentic refactor, Python does no LLM work. scan_and_process()
-    classifies images by caption/filename keywords and returns a structured
-    dict — the agent reads each image with its native vision and calls
-    tools.py log_restaurant_visit to persist.
-    """
-
-    def test_receipt_keyword_image_lands_in_receipts_bucket(self, tmp_path, monkeypatch):
-        media_dir = tmp_path / "inbound"; media_dir.mkdir()
-        (media_dir / "receipt_dinner.jpg").write_bytes(b"fake jpeg data")
-
-        state_file = tmp_path / "household" / "state.json"
-        state_file.parent.mkdir()
-        state_file.write_text(json.dumps({"processed": [], "last_run_month": ""}))
-
-        monkeypatch.setattr(media_watcher, "MEDIA_DIR", str(media_dir))
-        monkeypatch.setattr(media_watcher, "STATE_FILE", str(state_file))
-
-        with patch.object(media_watcher, "send_rating_reminders", return_value=None), \
-             patch.object(media_watcher, "should_skip_snacks_this_month", return_value=True):
-            result = media_watcher.scan_and_process()
-
-        assert result["status"] == "ok"
-        assert len(result["receipts"]) == 1
-        assert result["receipts"][0]["file"] == "receipt_dinner.jpg"
-        # Path is included so the agent can read the image directly
-        assert result["receipts"][0]["path"].endswith("receipt_dinner.jpg")
-
-    def test_oversized_image_is_skipped(self, tmp_path, monkeypatch):
-        media_dir = tmp_path / "inbound"; media_dir.mkdir()
-        (media_dir / "big.jpg").write_bytes(b"small bytes")
-
-        state_file = tmp_path / "household" / "state.json"
-        state_file.parent.mkdir()
-        state_file.write_text(json.dumps({"processed": [], "last_run_month": ""}))
-
-        monkeypatch.setattr(media_watcher, "MEDIA_DIR", str(media_dir))
-        monkeypatch.setattr(media_watcher, "STATE_FILE", str(state_file))
-
-        # Patch getsize to look oversized for the scanned file
-        real_getsize = os.path.getsize
-        def fake_getsize(p):
-            if p.endswith("big.jpg"):
-                return 25 * 1024 * 1024
-            return real_getsize(p)
-
-        with patch.object(media_watcher, "send_rating_reminders", return_value=None), \
-             patch.object(media_watcher, "should_skip_snacks_this_month", return_value=True), \
-             patch("os.path.getsize", side_effect=fake_getsize):
-            result = media_watcher.scan_and_process()
-
-        assert result["receipts"] == []
-        assert any(s.get("reason") == "too_large" for s in result["skipped"])
-
-
-# ─── Integration 3: Meal Plan Approval Flow ───────────────────────────────────
+# ─── Integration 2: Meal Plan Approval Flow ───────────────────────────────────
 
 class TestMealPlanApprovalFlow:
     """
@@ -244,7 +185,7 @@ class TestMealPlanApprovalFlow:
         assert "locked" in result.lower() or "Locked" in result
 
 
-# ─── Integration 4: Meal Plan Revision Flow ───────────────────────────────────
+# ─── Integration 3: Meal Plan Revision Flow ───────────────────────────────────
 
 class TestMealPlanRevisionFlow:
     """

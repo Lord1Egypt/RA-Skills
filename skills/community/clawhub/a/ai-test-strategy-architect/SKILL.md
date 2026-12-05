@@ -1,7 +1,7 @@
 ---
 name: "AI Test Strategy Architect"
 description: "AI-powered test strategy and automation assistant — design comprehensive testing frameworks, generate unit/integration/e2e test cases, implement test automation for web/mobile/API, and build CI/CD testing pipelines. Covers Test-Driven Development (TDD), Behavior-Driven Development (BDD), property-based testing, and AI-augmented test generation. Built for QA engineers, software developers, test leads, and DevOps teams shipping reliable software. Keywords: test automation, unit testing, integration testing, e2e testing, TDD, BDD, CI/CD testing, Selenium, Playwright, Pytest, Jest, testing framework, test strategy, quality assurance, 测试自动化, 单元测试, 集成测试, 端到端测试, 测试策略, 质量保障."
-version: "1.0.5"
+version: "1.0.6"
 ---
 
 # AI Test Strategy Architect
@@ -753,7 +753,7 @@ ETL 的测试重点不是"函数对不对"，而是"数据对不对"。分四层
 4. **Set quality gates:** Block releases below thresholds
 5. **Monitor trends:** Track flakiness over time
 
-## Ecosystem Status (as of 2026-11-25 / 截至 2026-11-25)
+## Ecosystem Status (as of 2026-11-30 / 截至 2026-11-30)
 
 Tool versions and best practice shift quickly. Verify against official release
 notes before committing to a stack.
@@ -766,7 +766,7 @@ notes before committing to a stack.
 | 视觉回归方案 | SaaS 还是自托管 | 涉及截图是否出网（受监管行业敏感） |
 | AI 生成测试的合入政策 | 本单位对生成代码的评审要求 | 决定人工检查点设在哪里 |
 
-**最近动态（截至 2026-11-25，以官方发布为准）**
+**最近动态（截至 2026-11-30，以官方发布为准）**
 1. 变异测试与"断言强度"指标正从学术研究走向工程实践，部分团队已用它替代
    单纯的覆盖率门禁。
 2. 视觉回归的自托管方案受关注度上升，主要驱动是数据驻留与合规要求。
@@ -833,7 +833,7 @@ notes before committing to a stack.
   - E2E test patterns (Playwright)
   - CI/CD integration guidance
 
-**Last Updated**: 2026-11-25
+**Last Updated**: 2026-11-30
 
 ## 本轮增量（2026-11-13）：复核维度与举例补充
 
@@ -953,4 +953,46 @@ notes before committing to a stack.
 ### 时效性说明
 
 - 本期时效性核查：**截至 2026-11-25**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
+- 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。
+
+## 本轮增量（2026-11-30）：复核维度与举例补充
+
+> 本节为 2026-11-30 例行轮转的净增量记录：新增举例与复核维度均为本期首次出现，与既有条目不重复；仅作方法论参考，需具备相应资质的人员复核后使用。
+
+### 补充举例（按模块，本期新增）
+
+**### 1. Test Strategy Design**：
+
+- 策略清单补一条「范围是否由使用者圈选」的占位核对项，由使用者留白标注项目类型标签，草稿不代为划定测试层级或设定比例。
+- 为策略对照新增一张纸面对照：左列列策略维度标签，右列留白记录需人工确认的质量目标，不代为生成用例。
+
+**## Release Criteria**：
+
+- 准则清单补一条「判据是否标注占位待人工确认」的占位标注位，草稿不代为给出放行结论或预置通过率。
+- 为门禁项新增一行「需人工复核的证据出处」占位：标注出处标签，具体阈值留白。
+
+### 新增复核维度表（2026-11-30）
+
+> 本表新增「由谁执行 / 数据来源 / 复核要点 / 风险等级 / 适用边界」等维度列，把口径责任、数据来源与人工复核要求落到具体条目。
+
+| 复核维度 | 由谁执行 | 数据来源 | 复核要点 | 风险等级 | 适用边界 |
+| --- | --- | --- | --- | --- | --- |
+| 策略范围留白 | 测试负责人 + 复核人 | 策略清单草稿 | 是否圈选范围、未代为划定层级 | 中 | 纸面对照，结论需人工确认 |
+| 放行判据占位 | 测试负责人 | 发布准则清单草稿 | 是否标注待人工确认、未预置通过率 | 高 | 文档记录，不构成发布放行 |
+
+### 适用边界 / 数据最小化 / 执行边界（本期复核与补齐）
+
+**适用边界**：本技能仅用于测试策略设计与发布准则的纸面草稿的方法论参考与纸面草稿，输出为供使用者自行判断的参考文本；不构成正式结论、专业意见或对外发布内容。涉及正式发布放行、上线批准与测试结论的场景不适用，应由具备相应资质的人员按既有制度独立完成。
+
+**数据最小化**：本期补齐：示例、清单与提问只保留占位标签与抽象情境描述，不写入可识别个人、客户或机构的信息；草稿阶段即标注需人工复核后再补充任何具体背景。
+
+**执行边界**：本期复核：文中「生成 / 输出 / 形成」均指生成待确认的纸面草稿，由使用者自行决定是否采用；不代为发布、提交、保存或进行任何系统操作。
+
+### 参考同类公开框架的补强（2026-11-30）
+
+> 参考 2026 年公开 Agent 分层回归测试实践把「确定性断言覆盖工具调用与预算与延迟、每次改动全量运行」「质量评分作发布前门禁、评测器需校准并固定评分规则」「固定用例集与模型版本同仓版本化、金标准覆盖成功样例与已知失败」「按风险与不可逆程度分层分配验证成本、失败沉淀为回归用例」整理为方向性核对清单；强调放行与定级由具备资质的人员判定，草稿只保留占位维度，不写入具体阈值、通过率或自动化动作。
+
+### 时效性说明
+
+- 本期时效性核查：**截至 2026-11-30**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
 - 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。

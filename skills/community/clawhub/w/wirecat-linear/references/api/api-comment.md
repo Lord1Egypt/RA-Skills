@@ -2,7 +2,7 @@
 
 # Linear API: comment
 
-## `linear api comment [options]`
+## `lnr api comment [options]`
 
 - What: A comment by UUID or URL hash. Returns an error if no accessible comment matches.
 - Call: `query comment`, effect: read
@@ -15,7 +15,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api comment-create [options]`
+## `lnr api comment-create [options]`
 
 - What: Creates a comment on one resource, or a reply when parentId is supplied. You must be allowed to comment on that resource. For issue comments, the author is subscribed to the issue unless doNotSubscribeToIssue is true.
 - Call: `mutation commentCreate`, effect: write
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api comment-delete [options]`
+## `lnr api comment-delete [options]`
 
 - What: Deletes a comment and, for a root comment, its replies. You must be allowed to delete the comment and comment on its resource. Deleting a reply selected as the resolution reopens the parent thread.
 - Call: `mutation commentDelete`, effect: destructive
@@ -40,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api comment-resolve [options]`
+## `lnr api comment-resolve [options]`
 
 - What: Marks a root comment’s thread as resolved by you. You may select one of its replies as resolvingCommentId, or resolve the thread without a specific reply. Pass the root comment ID, even when the discussion ended in a reply.
 - Call: `mutation commentResolve`, effect: write
@@ -53,7 +53,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api comment-unresolve [options]`
+## `lnr api comment-unresolve [options]`
 
 - What: Reopens a resolved thread and clears its resolution time, resolving user, and selected resolving reply. Pass the root comment ID. An already unresolved thread is returned unchanged.
 - Call: `mutation commentUnresolve`, effect: write
@@ -65,7 +65,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api comment-update [options]`
+## `lnr api comment-update [options]`
 
 - What: Replaces a comment’s Markdown body and records an edit time. Content edits are restricted to an authorized author or acting user; comments originating in synced Slack messages or Intercom cannot be edited here. Omit body to keep the existing message.
 - Call: `mutation commentUpdate`, effect: write
@@ -79,7 +79,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api comments [options]`
+## `lnr api comments [options]`
 
 - What: All comments the user has access to in the workspace.
 - Call: `query comments`, effect: read

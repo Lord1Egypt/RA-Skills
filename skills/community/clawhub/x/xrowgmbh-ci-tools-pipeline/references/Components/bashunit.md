@@ -45,8 +45,8 @@ Change `rules` when changing the file name pattern: the default rule checks for 
 
 ## Select a verification environment
 
-The job uses the `int` environment with the `verify` action, matching
-`bash-unit-tests`. Environment-scoped CI/CD variables are available to the tests;
+The job uses the `int` environment with the `verify` action. Environment-scoped
+CI/CD variables are available to the tests;
 the job does not create a deployment. Set `environment` to use another scope:
 
 ```yaml

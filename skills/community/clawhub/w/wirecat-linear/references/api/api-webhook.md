@@ -2,7 +2,7 @@
 
 # Linear API: webhook
 
-## `linear api webhook [options]`
+## `lnr api webhook [options]`
 
 - What: Retrieves a single webhook by its identifier.
 - Call: `query webhook`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api webhook-create [options]`
+## `lnr api webhook-create [options]`
 
 - What: Creates a webhook subscription and returns its configuration, including the signing secret. Choose one team or all public teams, and provide a public HTTPS destination with the resource types you want to receive. The destination must not already be registered for the same team scope. Requires workspace API management permission; a team-specific webhook also requires that team’s management permission. AuditEntry subscriptions have separate audit log access requirements.
 - Call: `mutation webhookCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api webhook-delete [options]`
+## `lnr api webhook-delete [options]`
 
 - What: Deletes a webhook subscription and stops future deliveries.
 - Call: `mutation webhookDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api webhook-rotate-secret [options]`
+## `lnr api webhook-rotate-secret [options]`
 
 - What: Generates and returns a new HMAC-SHA256 signing secret for the webhook. Update your receiver to verify later deliveries with the returned key; the previous key is replaced rather than kept as a second active key. This changes webhook signatures, not the endpoint or subscribed event streams.
 - Call: `mutation webhookRotateSecret`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api webhook-update [options]`
+## `lnr api webhook-update [options]`
 
 - What: Updates an existing webhook without changing its team scope. Omitted properties remain unchanged, and resourceTypes replaces the complete list of event streams. Setting enabled to false pauses delivery while retaining the subscription. Changing secret changes the key your receiver must use for later deliveries. Requires workspace API management permission and access to the subscribed resource types.
 - Call: `mutation webhookUpdate`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api webhooks [options]`
+## `lnr api webhooks [options]`
 
 - What: Webhook subscriptions in the workspace, with cursor-based pagination. Requires permission to manage the workspace API.
 - Call: `query webhooks`, effect: read

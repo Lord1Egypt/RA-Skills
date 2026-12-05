@@ -2,7 +2,7 @@
 name: "sunzi-methodology"
 description: "孙子兵法竞争决策框架（先胜后战/以正合以奇胜/知己知彼/避实击虚/不战而屈人之兵）+ 场景化金句库。Use when: 竞争分析/定价与价格战/进入新市场/以小博大打法/复盘败仗/方案需要兵法引用（竞争定调、打法设计、金句收尾三用）。Art of War competitive decision frameworks + scenario-mapped short attributed quotes; original paraphrase methodology, short quotes only."
 metadata:
-  version: "1.0.1"
+  version: "1.0.3"
   tags: ["decision", "methodology", "quotes", "孙子兵法", "strategy", "competition"]
   author: "Jarvis"
   category: "thinking"
@@ -132,9 +132,9 @@ metadata:
   诡道只指竞争策略的不可预测性，不指欺诈。
 - 不替代数据：框架判定必须落在框架4 的对照打分上，脱节的输出视为未完成。
 
-## 方法论四件套（同系列组合）
+## 方法论五件套（同系列组合）
 
-本 skill 是「方法论四件套」之一，四库同构（五框架 + 十心法/法则 + 输出模板），
+本 skill 是「方法论五件套」之一，五库同构（五框架 + 十心法/法则 + 输出模板），
 各有分工，可独立用也可组合用：
 
 | Skill | 分工 | 什么时候加用 |
@@ -143,6 +143,20 @@ metadata:
 | **maoxuan-methodology** | 拆局面 | 多线混乱时定主攻与资源集中 |
 | **yijing-methodology** | 控节奏 | 判时机与阶段、决定进退扩张 |
 | **richdad-methodology** | 管钱袋 | 竞争背后的资金结构与成本视角 |
+| **jinzita-methodology** | 理表达 | 内容定好后，搭结构讲清楚 |
 
-典型组合：进新市场 = 孙子算五事定打法 → 毛选集中兵力定投入 → 易经判阶段定节奏。
+典型组合：进新市场 = 孙子算五事定打法 → 毛选集中兵力定投入 → 易经判阶段定节奏；
+打法成文加金字塔做结构表达。
 同系列均可 ClawHub 安装（@Shuocheng64）。
+
+---
+
+## 收藏这个技能 ⭐
+
+如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
+
+- 收藏页：https://clawhub.ai/Shuocheng64/sunzi-methodology
+- 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
+- 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
+
+If this skill helped you, a star on ClawHub helps others find it too. Thank you!

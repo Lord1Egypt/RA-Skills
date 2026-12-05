@@ -115,7 +115,7 @@ def _http_error(error):
     raise SystemExit(1)
 
 
-VERSION = "1.4.1"   # keep equal to the VERSION file shipped in this package
+VERSION = "1.4.2"   # keep equal to the VERSION file shipped in this package
 DEFAULT_BASE_URL = "https://phosor.ai"
 WORKSPACE_DIR = Path.home() / ".openclaw" / "workspace"
 PENDING_FILE = WORKSPACE_DIR / "phosor-pending.json"
@@ -605,7 +605,7 @@ MODELS = {
             "input": "text + up to 2 images per request (https or data:image/png|jpeg|webp;base64, <= 4 MB each)",
             "context_window": "48K tokens", "max_tokens": {"default": 1024, "min": 1, "max": 8192},
             "features": ["streaming", "json_mode", "tool_calling", "enable_thinking (default off)"],
-            "billing": "per token: USD 0.2125 / 1M input, USD 1.275 / 1M output (2.125 / 12.75 credits)",
+            "billing": "per token: USD 0.2125 / 1M input, USD 1.275 / 1M output (212.5 / 1275 credits)",
             "rate_limit": "60 requests/min per API key",
         },
     },
@@ -615,24 +615,24 @@ MODELS = {
     },
     "pricing": {
         "inference": {
-            "480p": {"per_frame_usd": 0.0009375, "per_frame_credits": 0.009375},
-            "720p": {"per_frame_usd": 0.001875, "per_frame_credits": 0.01875},
-            "1080p": {"per_frame_usd": 0.0025, "per_frame_credits": 0.025},
+            "480p": {"per_frame_usd": 0.0009375, "per_frame_credits": 0.937500},
+            "720p": {"per_frame_usd": 0.001875, "per_frame_credits": 1.87500},
+            "1080p": {"per_frame_usd": 0.0025, "per_frame_credits": 2.500},
         },
         "s2v": {
-            "480p": {"per_frame_usd": 0.0009375, "per_frame_credits": 0.009375},
-            "512p": {"per_frame_usd": 0.0013125, "per_frame_credits": 0.013125},
-            "720p": {"per_frame_usd": 0.001875, "per_frame_credits": 0.01875},
+            "480p": {"per_frame_usd": 0.0009375, "per_frame_credits": 0.937500},
+            "512p": {"per_frame_usd": 0.0013125, "per_frame_credits": 1.312500},
+            "720p": {"per_frame_usd": 0.001875, "per_frame_credits": 1.87500},
         },
         "animate": {
-            "480p": {"per_frame_usd": 0.00125, "per_frame_credits": 0.0125},
-            "512p": {"per_frame_usd": 0.00175, "per_frame_credits": 0.0175},
-            "720p": {"per_frame_usd": 0.0025, "per_frame_credits": 0.025},
+            "480p": {"per_frame_usd": 0.00125, "per_frame_credits": 1.2500},
+            "512p": {"per_frame_usd": 0.00175, "per_frame_credits": 1.7500},
+            "720p": {"per_frame_usd": 0.0025, "per_frame_credits": 2.500},
         },
         "lora_multiplier": 1.2,
         "minimax_h3": {
-            "480p": {"per_second_usd": 0.0045, "per_second_credits": 0.045},
-            "768p": {"per_second_usd": 0.012, "per_second_credits": 0.12},
+            "480p": {"per_second_usd": 0.0045, "per_second_credits": 4.500},
+            "768p": {"per_second_usd": 0.012, "per_second_credits": 12.00},
         },
         "minimax_h3_ref2va": {
             "formula": "duration * base_rate + max(0, images - 5) * 0.0075 + ref_video_seconds * base_rate  (audio free)",
@@ -644,8 +644,8 @@ MODELS = {
             "note": "Same base rate as plain H3 T2V/I2V since 2026-09-10.",
         },
         "minimax_h3_turbo": {
-            "480p": {"per_second_usd": 0.006, "per_second_credits": 0.06},
-            "768p": {"per_second_usd": 0.012, "per_second_credits": 0.12},
+            "480p": {"per_second_usd": 0.006, "per_second_credits": 6.00},
+            "768p": {"per_second_usd": 0.012, "per_second_credits": 12.00},
         },
         "minimax_h3_ref2va_turbo": {
             "formula": "duration * turbo_base_rate + max(0, images - 5) * 0.0025 + ref_video_seconds * turbo_base_rate (audio free)",
@@ -655,17 +655,18 @@ MODELS = {
         },
         "audio": {"qwen_tts_per_char_usd": 3e-05, "min_charge_usd": 0.003},
         "image": {
-            "gpt_image_2_t2i": {"per_image_usd": 0.03, "per_image_credits": 0.3},
-            "flux2_t2i": {"per_image_usd": 0.006, "per_image_credits": 0.06},
-            "flux2_image_edit": {"per_image_usd": 0.012, "per_image_credits": 0.12},
-            "qwen": {"per_image_usd": 0.015, "per_image_credits": 0.15},
-            "qwen_lora": {"per_image_usd": 0.018, "per_image_credits": 0.18},
-            "qwen_image_edit": {"per_image_usd": 0.003, "per_image_credits": 0.03},
-            "qwen_image_edit_turbo": {"per_image_usd": 0.005, "per_image_credits": 0.05},
-            "z_turbo": {"per_image_usd": 0.0025, "per_image_credits": 0.025},
-            "z_turbo_lora": {"per_image_usd": 0.003, "per_image_credits": 0.03},
+            "gpt_image_2_t2i": {"per_image_usd": 0.03, "per_image_credits": 30.0},
+            "flux2_t2i": {"per_image_usd": 0.006, "per_image_credits": 6.00},
+            "flux2_image_edit": {"per_image_usd": 0.012, "per_image_credits": 12.00},
+            "qwen": {"per_image_usd": 0.015, "per_image_credits": 15.00},
+            "qwen_lora": {"per_image_usd": 0.018, "per_image_credits": 18.00},
+            "qwen_image_edit": {"per_image_usd": 0.003, "per_image_credits": 3.00},
+            "qwen_image_edit_turbo": {"per_image_usd": 0.005, "per_image_credits": 5.00},
+            "z_turbo": {"per_image_usd": 0.0025, "per_image_credits": 2.500},
+            "z_turbo_lora": {"per_image_usd": 0.003, "per_image_credits": 3.00},
         },
-        "credits_per_usd": 10,
+        "credits_per_usd": 1000,
+        "credit_unit": "credit-v2",
         "note": "Model API prices: GET /api/v1/pricing/config. Image Studio prices: studio-pricing. Static estimates may change.",
     },
     "limits": {

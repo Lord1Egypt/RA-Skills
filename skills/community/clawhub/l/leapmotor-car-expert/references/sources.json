@@ -1,5 +1,5 @@
 {
-  "version": "0.5.3",
+  "version": "0.5.513",
   "research_checked": "2026-11-11",
   "notice": "公开网页来源索引。页面内容、价格与配置会变化；引用前应核对具体版本与读取日期。read_status 记录本次实际读取到哪一层内容，未读到正文的来源不得当作已核实事实。",
   "read_status_legend": {
@@ -893,6 +893,27 @@
       }
     },
     {
+      "id": "official-c10-ev-boot-20261121",
+      "publisher": "零跑汽车中国站",
+      "type": "official-parameter-page",
+      "url": "https://www.leapmotor.cn/parameter-pk-web.html?platform=web&carTypeId=10",
+      "retrieved": "2026-11-21",
+      "read_status": "partial",
+      "supports": "C10 纯电 660 智享版和激光雷达版行李箱容积均列 510/1809 L。归档见 ev-c10.md。",
+      "limits": "仅支持纯电两版这一字段。当前页面是否重现和两个数值的测量状态需另核。",
+      "evidence_max": "partial",
+      "covers": {
+        "trims": [
+          "c10-660-zx",
+          "c10-660-lidar"
+        ],
+        "fields": [
+          "boot_capacity_l"
+        ],
+        "unsupported": []
+      }
+    },
+    {
       "id": "official-param-c10-page",
       "publisher": "零跑汽车中国站",
       "type": "official-parameter-page-index",
@@ -996,7 +1017,7 @@
       "retrieved": "2026-11-11",
       "read_status": "full-text",
       "supports": "2026款C16 于 2025-06-18 上市并陆续开启全国交付；质保礼为终身免费电池／电驱／电控／整车质保（限首任车主且非营运）；5000元定金；权益窗口至 2025-07-31 24:00",
-      "limits": "媒体转述，非官方原文；车型与价格属 2025 款（售价区间15.18–18.18万），与当前 2027 款不同，不可混用",
+      "limits": "媒体转述，非官方原文；2025-06-18 报道的是 2026 款 C16，15.18–18.18 万为该年款历史上市售价区间。报道未列逐版价格，限时权益截至 2025-07-31 24:00。",
       "evidence_max": "direct",
       "covers": {
         "trims": [],

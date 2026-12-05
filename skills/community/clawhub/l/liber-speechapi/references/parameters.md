@@ -29,7 +29,7 @@
 |---|---|---|---|
 | `text` | string | 必填 | 要合成的文本 |
 | `model` | string | `multilingual_v3` | 11 个模型包之一 |
-| `language` | string | `zh` | 语言代码 |
+| `language` | string | 不传 | 用户自选语言代码（如 `zh`、`en`、`ja`）。默认不传，不锁定中文 |
 | `format` | string | `wav` | `wav` 或 `ogg_opus`（本地后缀 `.ogg`） |
 | `prompt_file_id` | string | 无 | v2 参考音频 file_id |
 | `speed` | number | 1.0 | 0.5–2.0；ffmpeg atempo，保持音高 |
@@ -67,7 +67,7 @@ Chatterbox TTS 没有 `seed`、`pitch` 或离散情绪标签参数。`exaggerati
 |---|---|---|---|
 | `file_id` | string | 必填（v2） | 输入音频/视频 |
 | `model` | string | 服务端默认 | `large-v3`、`large-v3-turbo`、`qwen3-asr-1.7b` |
-| `language` | string | 自动 | 语言代码 |
+| `language` | string | 不传 | 用户自选语言代码。默认不传，由服务端自动检测，不锁定中文 |
 | `task` | string | `transcribe` | `transcribe` 或 `translate` |
 | `timestamps` | string | `segment` | `none` / `segment` / `word` |
 | `response_format` | string | `json` | `json` / `verbose_json` / `text` / `srt` / `vtt` |

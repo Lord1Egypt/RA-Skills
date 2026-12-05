@@ -16,7 +16,7 @@ from echo_cli.litepage_bundle import bundle
 
 PREFIX = "/p/preview0/"
 # Mirror the content gateway, without importing the separately installed backend.
-CSP = "default-src 'self' https: data: blob:; script-src 'self' https: 'unsafe-inline' 'unsafe-eval'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https:; worker-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+CSP = "default-src 'self' https: data: blob:; script-src 'self' https: 'unsafe-inline' 'unsafe-eval'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 PERMISSIONS = "camera=(self), microphone=(self), geolocation=()"
 
 

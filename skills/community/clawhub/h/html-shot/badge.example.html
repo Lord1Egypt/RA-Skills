@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Transparent badge example</title>
+<style>
+  :root {
+    --badge-width: 480px;
+    --badge-height: 112px;
+    --surface: #25224f;
+    --ink: #f5f4ff;
+    --label: #d7f4a0;
+  }
+  html, body {
+    background: transparent;
+  }
+  body {
+    box-sizing: border-box;
+    inline-size: var(--badge-width);
+    min-block-size: var(--badge-height);
+    margin: 0;
+    padding: 12px;
+    display: grid;
+    font: 700 2rem/1.2 system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+                           "Noto Sans CJK SC", sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 16px 20px;
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .format {
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--label);
+    color: var(--surface);
+    font-size: 1.5rem;
+  }
+  p {
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+  <main class="badge">
+    <span class="format">PNG</span>
+    <p>Rendered locally</p>
+  </main>
+</body>
+</html>

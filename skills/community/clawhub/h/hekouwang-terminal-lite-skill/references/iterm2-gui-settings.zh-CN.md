@@ -2,9 +2,9 @@
 
 > [English](iterm2-gui-settings.md) · **简体中文**
 
-> **这三件事现在已由 `setup-gui.sh` 自动写好（install.sh 会调用它），通常不用手点。**
+> **这三件事现在已由 `setup-gui.sh` 自动写好（hkw install 会调用它），通常不用手点。**
 > 本节保留手动步骤作为：① 自动化没生效时的兜底；② 想理解每项在改什么。
-> 验证是否写好：跑 `./scripts/doctor.sh` 第 4 节。打开设置面板：`Cmd+,`
+> 验证是否写好：跑 `./bin/hkw doctor` 第 4 节。打开设置面板：`Cmd+,`
 >
 > `setup-gui.sh` 用 `defaults write` 写这三项（外加去窗口边框、单 tab 隐藏 tab bar）：
 > `TabStyleWithAutomaticOption=5`（Minimal）、`Default Bookmark Guid`（默认 Profile）、
@@ -28,7 +28,7 @@
 
 ### 2. 设默认 Profile
 
-install.sh 已把 `hekouwang-active-theme.json` 放入 DynamicProfiles 目录（保存即生效，无需重启）。
+hkw install 已把 `hekouwang-active-theme.json` 放入 DynamicProfiles 目录（保存即生效，无需重启）。
 `Settings → Profiles` → 选中那个带 **Dynamic** 标签的 Profile → `Other Actions... → Set as Default`
 
 ### 3. Shift+Enter 换行（AI CLI 必备）
@@ -98,10 +98,9 @@ defaults write -g ApplePressAndHoldEnabled -bool false
 ### 4.1 Shell Integration（官方增强）
 
 ```bash
-# 官方脚本，执行前可先审阅
-curl -L -o /tmp/iterm2-shell-integration.sh https://iterm2.com/shell_integration/install_shell_integration_and_utilities.sh
-# 已保存到：/tmp/iterm2-shell-integration.sh
-bash /tmp/iterm2-shell-integration.sh
+# 安装器从官方地址下载并打印 SHA-256
+# 只有这个显式开关才允许执行下载的脚本
+HKW_ASSUME_YES=1 ./bin/hkw install
 ```
 
 | 能力 | 用法 |
@@ -121,7 +120,7 @@ bash /tmp/iterm2-shell-integration.sh
 
 ### 4.3 tmux 集成模式（iTerm2 独家）⭐ SSH 重度用户必备
 
-先装：`brew install tmux`（已纳入 install.sh 的 CLI 全家桶 / doctor.sh 检查项）。
+先装：`brew install tmux`（已纳入 hkw install 的 CLI 全家桶 / hkw doctor 检查项）。
 
 **核心价值**：`-CC` 控制模式下，tmux 的 window/pane 映射成**原生** iTerm2 tab/分屏（不是字符画，鼠标、滚动、复制全部原生）。SSH 断线/合盖/换网络，**远程会话不丢**，重连原样恢复——服务器上跑长任务时这是救命功能。
 
@@ -171,8 +170,8 @@ alias ecs:prod:web="ssh -o ServerAliveInterval=60 -t root@<你的服务器IP> 't
 
 ### 4.4 Triggers（输出触发自动化）⭐ 已默认随 Profile 交付
 
-**这 4 条已经写进主题 Profile JSON，跟着 `install.sh` / `theme.sh` 自动交付，不用手点 GUI。**
-`doctor.sh` 第 3 节会体检在不在；想看/改去 `Settings → Profiles → Advanced → Triggers → Edit`。
+**这 4 条已经写进主题 Profile JSON，跟着 `./bin/hkw install` / `./bin/hkw theme apply <主题>` 自动交付，不用手点 GUI。**
+`hkw doctor` 第 3 节会体检在不在；想看/改去 `Settings → Profiles → Advanced → Triggers → Edit`。
 
 | 正则（节选） | Action | 效果 |
 |---|---|---|
@@ -188,10 +187,10 @@ alias ecs:prod:web="ssh -o ServerAliveInterval=60 -t root@<你的服务器IP> 't
 
 - 高亮配色用 Dynamic Profile 专用简写 `{#前景,#背景}`（[官方文档](https://iterm2.com/documentation-dynamic-profiles.html)），
   背景是**解算出来的语义表面**（`error_bg` / `warn_bg` / `success_bg`），不再是 raw ANSI 红黄绿；
-  文字色保证 ≥4.5:1，所以 `./scripts/theme.sh` 换肤时标注色自动跟着变。
+  文字色保证 ≥4.5:1，所以 `./bin/hkw theme apply` 换肤时标注色自动跟着变。
 - `action` 就是 iTerm2 的 trigger 类名：`HighlightTrigger` / `PasswordTrigger`。
 - `partial:true` 即 GUI 里的 **Instant**（不等换行就触发）；密码提示行没有换行，必须 Instant。
-- 改触发规则：编辑 `triggers()` → `cd config/themes && python3 _generate.py` → `./scripts/theme.sh <当前主题>` → **新开一个 tab** 生效（Triggers 只对新会话生效，老 tab 不变）。
+- 改触发规则：编辑 `triggers()` → `cd config/themes && python3 _generate.py` → `./bin/hkw theme apply <当前主题>` → **新开一个 tab** 生效（Triggers 只对新会话生效，老 tab 不变）。
 
 > 为什么不做「长任务完成弹系统通知」：macOS 真实通知版式固定，iTerm2 自带的 Post Notification
 > 会硬塞一行删不掉的 `A trigger fired in session…`；换 `terminal-notifier` 既要多装依赖、又要手动
@@ -215,8 +214,8 @@ Semantic History = `best editor`（本机有 Cursor / VS Code 就会用）。
 `setup-gui.sh` 钉住 `CommandSelection=YES`，避免 Cmd-click 被静默关掉。
 
 ```bash
-./scripts/doctor.sh --status          # semantic 行应有产品规则 + SH=best editor
-./scripts/theme.sh <主题> && Cmd+T    # 必须新开 tab
+./bin/hkw doctor --status          # semantic 行应有产品规则 + SH=best editor
+./bin/hkw theme apply <主题> && Cmd+T    # 必须新开 tab
 ```
 
 ### 4.5 状态栏（可选）
@@ -225,27 +224,27 @@ Semantic History = `best editor`（本机有 Cursor / VS Code 就会用）。
 可拖入 CPU/内存/网速/git 分支组件；Minimal 主题下放底部、底色 `#1e1e2e`。
 重度 starship 用户可不开，避免信息重复。
 
-## 五、换主题（推荐用 theme.sh）
+## 五、换主题（推荐用 `hkw theme`）
 
 本 skill 自带七套主题（3 套社区 + 4 套品牌），**一键切换、保存即生效、不用重启**：
 
 ```bash
-./scripts/theme.sh                  # 主题画廊（带真彩色色条）+ 当前主题
-./scripts/theme.sh ember         # 切回默认（Ember 暖烬：暖黑 + 暖橙光标）
-./scripts/theme.sh voltage          # 切到 Voltage 霓虹电压（近黑 + 薄荷光标）
-./scripts/theme.sh tokyo-night      # 切到 Tokyo Night（还有 gruvbox-dark / catppuccin-mocha）
-./scripts/theme.sh --preview voltage  # 先看不换：整块「假终端」预览
+./bin/hkw theme list                # 主题画廊（带真彩色色条）+ 当前主题
+./bin/hkw theme apply ember         # 切回默认（Ember 暖烬：暖黑 + 暖橙光标）
+./bin/hkw theme apply voltage          # 切到 Voltage 霓虹电压（近黑 + 薄荷光标）
+./bin/hkw theme apply tokyo-night      # 切到 Tokyo Night（还有 gruvbox-dark / catppuccin-mocha）
+./bin/hkw theme preview voltage  # 先看不换：整块「假终端」预览
 ```
 
-原理：`config/themes/*.json` 五套 Profile **共享同一个 Guid**，`theme.sh` 把选中的拷成
+原理：`config/themes/*.json` 五套 Profile **共享同一个 Guid**，`hkw theme apply` 把选中的拷成
 `~/Library/Application Support/iTerm2/DynamicProfiles/hekouwang-active-theme.json`，
 并清掉会撞 Guid 的旧文件。因为 Guid 不变，「默认 Profile」绑定永远不断。
-主题列表是扫 `config/themes/*.json` 自动发现的，加主题不用改 `theme.sh`。
+主题列表是扫 `config/themes/*.json` 自动发现的，加主题不用改 `hkw theme apply`。
 
 **加新主题**：在 `config/themes/palettes/` 下加一份 16 色色板（新建 `palettes/mine.py`
 会被自动发现），`cd config/themes && python3 _generate.py` 重跑即可生成同构 Profile JSON。
 装了付费包时，同一次重跑还会一并出 Warp YAML、Ghostty 主题和整套 `ecosystem/`，
-之后 `./scripts/theme.sh <名字>` 一条命令把它们全切过去 —— **不用再手动去 Warp 里点**。
+之后 `./bin/hkw theme apply <名字>` 一条命令把它们全切过去 —— **不用再手动去 Warp 里点**。
 
 ⚠️ **别手改生成出来的 JSON/YAML**，下次重跑就被覆盖。改色去改 `palettes/*.py`。
 ⚠️ **Dynamic Profile 只覆盖 JSON 里声明过的键**——没声明的键会沿用 iTerm2 缓存

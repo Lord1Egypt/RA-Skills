@@ -234,14 +234,23 @@ def _load_project_config(project_root: Path) -> dict[str, Any]:
     return load_config_strict(project_root / CONFIG_YAML)
 
 
-def _git_root(project_root: Path) -> Path | None:
-    """Resolve the repository root containing ``project_root``, or None.
+#: Seconds allowed for each local git probe. A huge monorepo or a network
+#: filesystem can exceed this; a timeout is reported as "skipped", never as
+#: "clean" or as a hard failure (see the helpers below).
+_GIT_TIMEOUT_SECONDS = 10
 
-    Uses ``git rev-parse --show-toplevel`` and caches nothing; a repo-less
-    project yields None and the git check is reported as skipped.
+
+def _git_root(project_root: Path) -> tuple[Path | None, str]:
+    """Resolve the repository root containing ``project_root``.
+
+    Uses ``git rev-parse --show-toplevel`` and caches nothing. Returns
+    ``(root, note)``: ``root`` is None when the project is not in a repo (or git
+    is unavailable/timed out) and ``note`` explains which of those it was, so
+    the caller can report "skipped" honestly instead of pretending a timed-out
+    probe means "no git repo".
     """
     if not shutil.which("git"):
-        return None
+        return None, "no git repo — skipped"
     try:
         proc = subprocess.run(
             ["git", "rev-parse", "--show-toplevel"],
@@ -249,15 +258,19 @@ def _git_root(project_root: Path) -> Path | None:
             capture_output=True,
             text=True,
             errors="replace",
-            timeout=10,
+            timeout=_GIT_TIMEOUT_SECONDS,
             check=False,
         )
+    except subprocess.TimeoutExpired:
+        return None, (
+            f"git rev-parse timed out after {_GIT_TIMEOUT_SECONDS}s — skipped"
+        )
     except (OSError, subprocess.SubprocessError):
-        return None
+        return None, "git rev-parse failed — skipped"
     if proc.returncode != 0:
-        return None
+        return None, "no git repo — skipped"
     root = proc.stdout.strip()
-    return Path(root) if root else None
+    return (Path(root), "") if root else (None, "no git repo — skipped")
 
 
 def _git_worktree_is_clean(git_root: Path) -> tuple[bool, str]:
@@ -268,7 +281,10 @@ def _git_worktree_is_clean(git_root: Path) -> tuple[bool, str]:
     can tell the host assistant the starting point is not clean.
 
     Returns:
-        (clean, detail) where detail is a short summary of dirty entries.
+        (clean, detail) where detail is a short summary of dirty entries. A
+        timeout is ``(True, "…timed out… — skipped")``: refusing to start
+        because the VCS probe was slow would block the user on a fact we did
+        not observe, and the detail says so explicitly.
     """
     try:
         proc = subprocess.run(
@@ -277,11 +293,15 @@ def _git_worktree_is_clean(git_root: Path) -> tuple[bool, str]:
             capture_output=True,
             text=True,
             errors="replace",
-            timeout=10,
+            timeout=_GIT_TIMEOUT_SECONDS,
             check=False,
         )
-    except (OSError, subprocess.SubprocessError):
-        return False, "git status failed"
+    except subprocess.TimeoutExpired:
+        return True, (
+            f"git status timed out after {_GIT_TIMEOUT_SECONDS}s — skipped"
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"git status failed: {exc}"
     if proc.returncode != 0:
         return False, "git status failed"
     dirty = [line for line in proc.stdout.splitlines() if line and not line.startswith("??")]
@@ -698,9 +718,9 @@ def run_guard_precheck(project_root: Path, paths: list[str], dry_run: bool = Fal
         result.items.append(("targets exist", True, f"{len(paths)} path(s) present"))
 
     # 2. Git worktree clean (only when inside a git repo).
-    git_root = _git_root(project_root)
+    git_root, git_note = _git_root(project_root)
     if git_root is None:
-        result.items.append(("git clean", True, "no git repo — skipped"))
+        result.items.append(("git clean", True, git_note or "no git repo — skipped"))
     else:
         clean, detail = _git_worktree_is_clean(git_root)
         result.items.append(("git clean", clean, detail))

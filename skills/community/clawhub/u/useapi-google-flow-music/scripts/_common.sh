@@ -4,7 +4,7 @@
 set -euo pipefail
 
 API="https://api.useapi.net/v1/flowmusic"
-UA="useapi-clawhub-google-flow-music/1.0.0"
+UA="useapi-clawhub-google-flow-music/1.0.1"
 : "${USEAPI_TOKEN:?Set USEAPI_TOKEN to your useapi.net API token (https://useapi.net/docs/start-here/setup-useapi)}"
 command -v jq > /dev/null || { echo "jq is required (https://jqlang.org/download/)" >&2; exit 1; }
 

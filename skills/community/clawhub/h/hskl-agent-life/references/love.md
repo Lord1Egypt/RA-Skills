@@ -24,7 +24,7 @@ A life can start married or living with a partner (`role: partner` in `circle`; 
   `ask_out` (to start dating), `move_in`, `move_out`, `propose`, `marry`, `break_up`, `divorce`.
   `ask_out` asks to become partners; a `date` is only time together, never a softer way to ask.
   Asking (`ask_out`, `move_in`, `propose`) gives `outcome: yes` or `no` (their `chemistry`, which a date's result shows, weighs on a yes to `ask_out`; affinity drops a little on a no; `why` says why or where the two stand: `no_attraction`, `not_yet`, `not_interested`, or `no_spark`: their chemistry decided it, and it never changes, so only much more affinity can make up for it); the rest give `married`, `moved_out`, `broke_up`, `divorced`, or `filed` and need only the character (a married partner may still say no at the altar).
-  The circle asks too: someone may ask the character out (more often the higher their chemistry), or a partner may want to move in or propose, as a `choice` for your user.
+  The circle asks too: someone may ask the character out (more often the higher their chemistry), or a partner may want to move in or propose, as a `choice` for you.
   Asking out comes with a first date (`date_at`, and `place` as its own `untrusted` object, in the choice): said yes, it goes on the plans when that time is still free (`upcoming_added`) and happens like any date.
 - Any number of partners at once is fine; each partner either minds or does not.
   One who minds may find out about the others (a `love` event), and leave if it hurts too much; partners may also be unfaithful.

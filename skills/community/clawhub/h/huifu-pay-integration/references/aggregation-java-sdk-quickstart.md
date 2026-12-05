@@ -88,7 +88,7 @@ public class HuifuLightningConfig {
     @Value("${huifu.rsa-public-key}")
     private String rsaPublicKey;
 
-    @Value("${huifu.skill-source:hfps/1.6.0}")
+    @Value("${huifu.skill-source:hfps/1.7.0}")
     private String skillSource;
 
     @Value("${huifu.mode:prod}")
@@ -138,12 +138,12 @@ config1.setProductId("MYPAY");
 config1.setSysId("6666000123120001");
 config1.setRsaPrivateKey("...");
 config1.setRsaPublicKey("...");
-config1.setSkillSource("hfps/1.6.0");
+config1.setSkillSource("hfps/1.7.0");
 configs.put("merchant1", config1);
 
 MerConfig config2 = new MerConfig();
 config2.setSysId("6666000123120002");
-config2.setSkillSource("hfps/1.6.0");
+config2.setSkillSource("hfps/1.7.0");
 // ... 配置第二个商户
 configs.put("merchant2", config2);
 
@@ -158,7 +158,7 @@ MerConfig merConfig = new MerConfig();
 merConfig.setCustomConnectTimeout("30000");              // 连接超时 30s（默认 20s），注意是 String 类型
 merConfig.setCustomSocketTimeout("30000");               // 读取超时 30s（默认 20s）
 merConfig.setCustomConnectionRequestTimeout("40000");    // 请求超时 40s（默认 30s）
-merConfig.setSkillSource("hfps/1.6.0");
+merConfig.setSkillSource("hfps/1.7.0");
 ```
 
 ## 步骤 3：验证核心类导入

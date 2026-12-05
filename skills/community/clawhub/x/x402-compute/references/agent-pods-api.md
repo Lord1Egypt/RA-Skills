@@ -10,7 +10,9 @@ when signing with OWS.
 
 - **Base:** `https://compute.x402layer.cc/pods/v1`
 - **Auth:** `X-API-Key: x402c_…` on every route
-- **Mint a key:** dashboard → Settings → API Keys
+- **Mint a key:** dashboard → Settings → API Keys. Any login works (wallet, Google, GitHub or X), no wallet needed; the key acts for the account.
+- **Scopes:** `compute:read` / `compute:write`; `spend` to create pods and sandboxes; `pods:control:write` for exec, files, ports and connectors; `pods:wallet:write` for pod wallet money.
+- **Pay:** from credits. Payment headers (x402) are refused with a key.
 
 ---
 

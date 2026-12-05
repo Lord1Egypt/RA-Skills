@@ -9,8 +9,6 @@ import time
 
 from . import VERSION, util
 from .audio import (
-    BED_SILENT_DB,
-    BED_UP_DB,
     ONSET_BLOCK_S,
     SOUND_WORDS,
     change_noun,
@@ -18,14 +16,16 @@ from .audio import (
     sound_at_picture,
     sound_at_summary,
 )
+from .camera import HOLD_S, MOVE_MIN, SHAKE, TURN, camera_words, measure_camera
 from .capabilities import STAGE_RECORDS, stage_lines, stages_of, untested_lines
-from .constants import LONG_VIDEO_S, REGION_SETTLE_MIN, STILL_LOCKED, STILL_MOVING
+from .constants import LONG_VIDEO_S, REGION_SETTLE_MIN, STEP_X, STILL_LOCKED
 from .elements import element_candidates, element_line, element_record, find_panes
-from .hearing import forget
+from .framing import LINE_MARGIN, LINE_MIN, PLACE_ROWS, framing_words
 from .media import extract_cells, probe, run, run_timeout_for, set_timeout
 from .picture import (
     FIX_MOVING,
     FLASHES,
+    STEP_SIDE,
     between_frames,
     between_line,
     find_events,
@@ -41,8 +41,10 @@ from .picture import (
 )
 from .scandir import forget_followups, label_word, nearest_frame, scratch_dir
 from .sheets import cell_dims, compose, fit_cell, label_fs, wrap
+from .sound import load_sound, measure_sound, record_sound, sound_block
 from .transcript import join_words, load_words, speech_doubt, words_in
-from .util import die, even, fmt_t, warn, write_json, write_text
+from .util import InThread, die, even, fmt_t, warn, write_json, write_text
+from .voice import held_spans, measure_voice, voice_lines
 
 # ----------------------------------------------------------------------------- scan
 OVERVIEW_STEP_S = 0.5  # the overview shows a frame every half second ...
@@ -83,6 +85,21 @@ def frame_facts(info, pts):
     info["duration_video_s"] = round(pts[-1] + (statistics.median(ints) if ints else 0), 3)
 
 
+MOVES_SHOWN = 4  # moves per shot on the SHOTS line (the largest; all of them are in index.json)
+
+
+def framing_line(rec):
+    """A shot change's framing on the SHOTS line."""
+    words = framing_words(rec)
+    if rec.get("same_framing") and rec["change"] != "same size":
+        box = ",".join(f"{v:.2f}" for v in rec["crop"])
+        whose = "before" if rec["change"] == "pushed in" else "after"
+        words += f" (box {box} of the frame {whose})"
+    elif rec.get("same_framing"):
+        words += f" (moved {rec['offset'][0]:+.3f},{rec['offset'][1]:+.3f})"
+    return words
+
+
 def find_shots(M, events, info):
     """Shots = spans between whole-picture changes of picture (a flash or dip over one framing starts
     none), each with how it comes in (`in_by`: cut, fade or dissolve), a representative frame (the
@@ -100,7 +117,11 @@ def find_shots(M, events, info):
         else:
             s_eff = s
         s_eff = min(s_eff, e - 1)
-        L = e - s_eff
+        # a gradual change into the next shot is its own: with a switch frame inside it (picture.switch_frame) the next
+        # shot starts there, and this shot's frames of the change, before it, are left out as the next shot's are
+        nxt = cuts[k] if k < len(cuts) else None
+        e_clean = max(s_eff + 1, nxt["span_frames"][0]) if nxt and nxt["onset"] == "gradual" else e
+        L = e_clean - s_eff
         lo, hi = s_eff + int(L * REP_FROM), s_eff + max(1, int(L * REP_TO))
         rng = range(lo, max(lo + 1, hi))
         rep = min(rng, key=lambda i: g[i] + (g[i + 1] if i + 1 < N else 0) + (abs(i - (lo + hi) / 2) * 1e-6))
@@ -115,7 +136,7 @@ def find_shots(M, events, info):
                 "rep_frame": rep,
                 "rep_t": round(pts[rep], 3),
                 "inner_events": [x["id"] for x in events if x["kind"] != "cut" and s <= x["frame"] < e],
-                **still_of_shot(M, s_eff + 2, e - 1),
+                **still_of_shot(M, s_eff + 2, e_clean - 1),
             }
         )
     return shots
@@ -126,7 +147,11 @@ def flash_words(e, box):
     ones), the share of the picture that changed across it, and what that means."""
     rows = e["between"]
     a, b = rows[0], rows[-1]
-    own = f"{fmt_t(a['t'])} #{a['frame']}" if a is b else f"{fmt_t(a['t'])}–{fmt_t(b['t'])} #{a['frame']}–#{b['frame']}"
+    own = (
+        f"{fmt_t(a['t'])} s #{a['frame']}"
+        if a is b
+        else f"{fmt_t(a['t'])}–{fmt_t(b['t'])} s #{a['frame']}–#{b['frame']}"
+    )
     across = f"{own}, {e['changed_across']:.2f} of the picture changed from the frame before to the frame after"
     back = "the same framing comes back" + (", the box changed" if e["box"] else "")
     turns = "lighter" if e["kind"] == "flash" else "darker"
@@ -139,9 +164,41 @@ def flash_words(e, box):
 def jump_words(e):
     """How a jump cut inside one framing is described in the summary."""
     b = ",".join(f"{x:.2f}" for x in e["box"])
+    alone = "; " + one_frame_words(e) + ";" if e.get("one_frame") else ","
     return (
-        f"jump cut (only box {b} changed, {e['changed_fraction']:.2f} of the frame, its colors "
+        f"jump cut (only box {b} changed, {e['changed_fraction']:.2f} of the frame{alone} its colors "
         f"{e['jump_cut']['same_colors']:.2f} alike: the same scene rearranged, check on events.jpg)"
+    )
+
+
+def one_frame_words(e):
+    """What a change found by the region that changes in one frame (picture.step_events) measured there."""
+    of = e["one_frame"]
+    b = ",".join(f"{x:.2f}" for x in of["box"])
+    x = f"at least {of['x']:g}x its change" if of["x"] is not None else "with no change"
+    return (
+        f"in that frame alone {of['share']:.2f} of the frame (box {b}), {x} into each of the {STEP_SIDE} frames before "
+        f"and after it; the rest of the picture {e['rest_still']:.2f} still"
+    )
+
+
+def gradual_words(e):
+    """How a gradual change named a cut comes in: where the picture switches inside it (picture.switch_frame), or
+    that no switch frame is measured."""
+    a, b = e["span"]
+    sw = e.get("switch")
+    if sw:
+        x = f"{sw['x']:g}x the largest" if sw["x"] is not None else "with none"
+        return (
+            f"cut at {fmt_t(sw['t'])} s #{sw['frame']} inside a gradual change {fmt_t(a)}–{fmt_t(b)} s (the "
+            f"picture's change into it {x} into the {STEP_SIDE} frames before and after it; the change's frames before "
+            f"it end the shot before, and neither shot's camera measures the change's frames)"
+        )
+    steps = e.get("switch_steps") or []
+    which = "no frame of it changes" if not steps else "frames " + ", ".join(f"#{p}" for p in steps) + " each change"
+    return (
+        f"gradual change {fmt_t(a)}–{fmt_t(b)} s, peak {fmt_t(e['peak_t'])} s, no switch frame measured ({which} "
+        f"{STEP_X:g}x as much as each of the {STEP_SIDE} frames before and after it)"
     )
 
 
@@ -160,12 +217,23 @@ def sound_at_cuts(audio, events, info, pts):
     return res
 
 
+def sound_at_how(x):
+    """How far an event on a change lies from its first frame, and for a rise or drop each band's change."""
+    bands = x.get("bands")
+    return (
+        f"{x['dt']:+.2f} s"
+        + (f", climbing until {x['until']:.2f} s" if x.get("until") else "")
+        + ("; " + ", ".join(f"{b} {v[0]:+.0f} dB" for b, v in bands.items()) if bands else "")
+    )
+
+
 def sound_at_lines(res):
     """The scan summary's lines for sound_at_cuts."""
     fl = res.get("flashes") or {"changes": []}
     L = [
-        "SOUND AT THE CUTS (measured: a sound event's onset, refined to 10 ms, within one frame interval plus "
-        "10 ms of the change; times only, not what the sound is)",
+        "SOUND AT THE CUTS (measured: a sound event's onset, on 10 ms levels, within one frame interval plus "
+        "10 ms of the change, with each band's change; `inside the climb of` = a rise still climbing at it, not "
+        "counted as on it; times only, not what the sound is)",
         "  " + sound_at_summary(res, change_noun(res["changes"], "cuts", "shot changes")),
     ]
     if fl["changes"]:
@@ -173,14 +241,18 @@ def sound_at_lines(res):
         L.append("  " + sound_at_summary(fl, noun) + " (a flash or dip starts no shot)")
     for c in sorted(res["changes"] + fl["changes"], key=lambda c: c["span"][0]):
         a, b = c["span"]
-        when = fmt_t(a) if a == b else f"{fmt_t(a)}–{fmt_t(b)}"
+        when = f"{fmt_t(a)} s" if a == b else f"{fmt_t(a)}–{fmt_t(b)} s"
         if c["on"]:
-            what = "on " + ", ".join(f"{SOUND_WORDS[x['type']]} {x['t']:.2f} ({x['dt']:+.2f} s)" for x in c["on"])
+            what = "on " + ", ".join(f"{SOUND_WORDS[x['type']]} {x['t']:.2f} s ({sound_at_how(x)})" for x in c["on"])
         elif c["nearest"]:
             x = c["nearest"]
-            what = f"no sound event on it; nearest {SOUND_WORDS[x['type']]} {x['t']:.2f} ({x['dt']:+.2f} s)"
+            what = f"no sound event on it; nearest {SOUND_WORDS[x['type']]} {x['t']:.2f} s ({x['dt']:+.2f} s)"
         else:
             what = "no sound event within 1 s"
+        if c.get("inside"):
+            what += "; inside the climb of " + ", ".join(
+                f"rise {x['t']:.2f} s ({sound_at_how(x)})" for x in c["inside"]
+            )
         L.append(f"  {c['id']} {c['kind']} {when}: {what}")
     return L
 
@@ -404,10 +476,23 @@ def cmd_scan(a):
     F = inside_frames(video, info, events, tmp)
     between_frames(M, events, F)
     name_changes(video, info, M, events, F, tmp)
+    shots = find_shots(M, events, info)
+    # the camera (at each shot change, the same framing shown larger or smaller, or another picture; within each
+    # shot, the whole picture's path from frame to frame), measured while the rest waits on ffmpeg
+    camera = InThread(measure_camera, video, info, pts, events, shots, os.path.join(tmp, "camera"))
     regions = region_settles(video, info, text_regions(M, events, base, info), N)
     fixed = fixed_layers(video, info, M["pts"], tmp)
-    audio = measure_audio(video, words) if info["has_audio"] else None
-    shots = find_shots(M, events, info)
+    # each word's start and end measured on the sound (the recognizer's kept), before anything is set against them;
+    # a cut in one frame marks where a jump cut may splice the sound, known to a frame
+    hard = [e["t"] for e in events if e["kind"] == "cut" and e["transition"] == "cut" and e["onset"] == "abrupt"]
+    fi = statistics.median(pts[i] - pts[i - 1] for i in range(1, N)) if N > 1 else 0.0
+    voice = measure_voice(video, words, tmeta, hard, fi) if words and info["has_audio"] else None
+    voice = voice or ({"state": "not_measured", "why": "the clip has no audio track"} if words else None)
+    measured = bool(voice) and voice.get("state") == "measured"
+    # the sound measures set what they find against the words (voice.held_spans)
+    held = held_spans(words, voice)
+    audio = measure_audio(video, held, measured) if info["has_audio"] else None
+    sound = measure_sound(video, held, audio["quiet"]["stretches"]) if audio else None
     # ---- split layouts and drawn elements, measured (offered to the agent as ready regions)
     panes = find_panes(video, info, pts, events, shots, tmp)
     elements = element_candidates(video, info, pts, shots, events, fixed, tmp, regions=regions, panes=panes)
@@ -419,6 +504,12 @@ def cmd_scan(a):
     images += jump_sheets(video, info, pts, events, words, out, tmp)
     for im in images:
         im["path"] = os.path.relpath(im["path"], out)
+    framings, cams = camera.result()
+    for e in events:
+        if e["kind"] == "cut" and e["frame"] in framings:
+            e["framing"] = framings[e["frame"]]
+    for sh, cam in zip(shots, cams):
+        sh["camera"] = cam
     tmeta_out = {"language": tmeta["language"], "words": len(words), "lines": tmeta["lines"]} if tmeta else None
     if tmeta and "language_probability" in tmeta:
         tmeta_out["language_probability"] = tmeta["language_probability"]
@@ -437,6 +528,7 @@ def cmd_scan(a):
         "panes": panes,
         "elements": elements,
         "scdet": [{"t": round(t, 3), "score": s} for t, s in M["scdet"]],
+        "voice": voice,
         "audio": audio,
         "sound_at_cuts": sound_at_cuts(audio, events, info, pts),
         "images": images,
@@ -444,14 +536,15 @@ def cmd_scan(a):
         "overview_step_s": step,
         "_words": words,
     }
-    forget(out)  # a hearing record and cut sound files belong to the video they were made for
-    # so do the records and pictures follow-up commands wrote, and the earlier scan's element records and pictures
+    # the records and pictures follow-up commands wrote belong to the video they were made for, and so do the earlier
+    # scan's element records and pictures
     forget_followups(out, keep=[im["path"] for im in images])
     for m in elements:  # written after them: an element of this scan may have the id of an earlier one
         write_json(
             os.path.join(out, "look", m["id"] + ".json"), element_record(m, m["id"]), indent=1, ensure_ascii=False
         )
     write_json(os.path.join(out, "frames.json"), {"pts": pts})
+    record_sound(out, sound)  # DIR/sound.json (none: no audio)
     index["scan_seconds"] = round(time.time() - t0, 2)
     write_json(os.path.join(out, "index.json"), index, indent=1, ensure_ascii=False)
     summ = summary_text(index, out)
@@ -464,8 +557,8 @@ def cmd_scan(a):
     if built:
         print(
             f"EARLIER RESULT: {os.path.join(out, 'out')} holds {' and '.join(built)} built before this scan, not "
-            f"from it; a `build` that writes there replaces them, one REFUSED or whose output breaks the format "
-            f"removes them, and any other that stops on an error leaves them"
+            f"from it; a `build` with readings or an account that writes there replaces them, and one that stops "
+            f"removes them"
         )
 
 
@@ -482,13 +575,14 @@ def summary_text(ix, out):
     tm = ix.get("transcript_meta")
     if tm:
         L.append(f"transcript: {tm['words']} words, {len(tm['lines'])} lines, language {tm['language']}")
+        L += voice_lines(ix)
         for ln in tm["lines"]:
             doubt = speech_doubt(ln, tm)
             ii = [i for i, w in enumerate(ix["_words"]) if w["seg"] == ln["i"]]
             if doubt and ii:
                 L.append(
                     f"POSSIBLY NOT SPEECH: words {ii[0]}-{ii[-1]} (L{ln['i']}, {fmt_t(ln['start'])}–"
-                    f"{fmt_t(ln['end'])}), by the recognizer's own estimates (not measurements of the sound): "
+                    f"{fmt_t(ln['end'])} s), by the recognizer's own estimates (not measurements of the sound): "
                     f"{doubt}. Check the mouth before taking them as speech: {CMD} mouth {shlex.quote(out)} "
                     f"--box x0,y0,x1,y1 --words {ii[0]}-{ii[-1]}"
                 )
@@ -504,9 +598,57 @@ def summary_text(ix, out):
         "frame of one level or a frame lighter or darker than both pictures; or a dissolve, each frame inside a "
         "mix of the two; or at a jump cut: in one frame a tenth of the picture or more changes while the rest "
         "holds, and its colors stay alike. A flash or dip after which the same framing comes back starts none: it "
-        "is listed with the changes below). still = share of the picture whose pixels hold "
-        f"through the shot: >= {STILL_LOCKED} locked camera or frozen picture, <= {STILL_MOVING} the whole "
-        "picture moves every frame (handheld or a camera move), between = mixed: look"
+        "is listed with the changes below). Found where the whole picture's change spikes in one frame [spike], by "
+        "scene detection [scdet], or where a region changes in that frame alone [step]: at least half of the cells "
+        f"that change in that frame change {STEP_X:g}x as much as into each of the {STEP_SIDE} frames before and after "
+        "(two, so a frame shown "
+        f"twice does not make motion look like a jump), the region is a local change of a tenth of the frame or more "
+        f"and the rest of the picture holds ({STILL_LOCKED:.2f} of it or more pixel-still, as a locked camera reads), "
+        "then tested as a jump cut. A gradual change named a cut happens at the frame inside it whose "
+        f"whole-picture change is {STEP_X:g}x the largest into the {STEP_SIDE} frames before and after it, the switch "
+        "(a cut hidden in a whip pan's blur); with none, or more than one, no switch frame is measured. "
+        "still = share of the picture whose pixels hold through the shot, and "
+        "per second. At each shot change the frame "
+        "after is fitted to the frame before as a crop of it, and the other way round (a similarity of the whole "
+        "picture): 'same framing pushed in 1.56x' = the picture after is the part of the picture before in the box "
+        "given (pulled out: the picture before is that part of the picture after; boxes are shares of the wider "
+        "frame and may reach past its edge), measured when at least "
+        f"{LINE_MIN} blocks with sharp detail line up to a third of a pixel, {LINE_MARGIN} more than against the "
+        "frame turned upside down; 'same framing, same size, N blocks in place in R rows of blocks, at BOXES' = the "
+        "parts of the picture that stay in place line up so, where they were or where the whole picture's fit at its "
+        "own size places them (a small shift and turn), whichever lines up more (blocks of 16 by 28), in "
+        f"{PLACE_ROWS} rows of "
+        f"blocks or more (that share of the rows what is left in fills, after `camera` leaves parts out, and never "
+        f"fewer than {LINE_MIN}); 'another picture' = neither, with the blocks in "
+        f"place when {LINE_MIN} or more are. Each box is "
+        "a band of rows the blocks in place lie in: a caption, a mark or a bar held over both pictures lies in place "
+        "too, and several of them in different rows can make two other pictures read the same framing; leave them "
+        "out with `camera`. camera = the whole picture fitted from frame to frame (not necessarily the camera: "
+        "anything large moving in front, or a caption held over a moving picture, pulls it): locked (no move, the "
+        f"path within {MOVE_MIN} on each axis), smooth, or handheld (shake: how far the picture strays from its "
+        "smoothed path, place as a share of the frame and size as the scale's log, "
+        f"{SHAKE} or more in either; a frame-rate cadence, a step every so often longer or shorter than the others "
+        "found at a period and phase, is taken out first). The path is measured as the frame's content moves: "
+        "across and down, how far the content at each step's point moves from each frame to the next, added up (a "
+        "push in or pull out's own point, where its scale grows from; else the frame's center); the "
+        "size, the scale. Its moves, each a steady change one way at any "
+        f"speed, ended by a hold of {HOLD_S:g} s or a turn back of more than {TURN:g} or the path's own noise, the "
+        f"{MOVES_SHOWN} that move the frame's content farthest: push "
+        "in / pull out (how much, toward the point its own steps hold still, those no pan goes on during, where its "
+        "scale tells that point from the center and it lies in the frame; with no point, about the center; where two "
+        f"readings, each its point and its pans, both leave under {MOVE_MIN} of it outside their moves and their "
+        "points stay apart, neither point nor any pan during it is measured, and both readings are given), pan / "
+        "tilt (the camera's way: the picture moves "
+        "the other way; how far the content at the point of the push it goes on during, else the frame's center, "
+        "moves from the pan's first frame to its last, a share of the frame), each with its own amount and "
+        "time; an across, a down and a size change that each make more than half of their change while the other "
+        "goes on are one move ('push in 1.45x toward 0.30,0.50 1.733-3.200 s and pan right 0.20 2.100-3.267 s'). "
+        "After each move, the shares of the picture's detail that move with the fit and that hold still "
+        "while it moves. outside the moves = how far the path ranges on an axis outside the moves that cover it "
+        f"(size as the scale's log), where that passes {MOVE_MIN}: a change no move accounts for. picture = over "
+        "the shot, the shares that hold still where they were, move with the fit, or neither, each with the box of "
+        "its largest part (shares of the frame). unresolved = where the fit does not follow the picture, with the "
+        "reason in index.json"
     )
     evid = {e["id"]: e for e in ix["events"]}
     for k, sh in enumerate(ix["shots"]):
@@ -515,13 +657,15 @@ def summary_text(ix, out):
             ce = [e for e in ix["events"] if e["kind"] == "cut" and e["frame"] == sh["frames"][0]]
             if ce:
                 e = ce[0]
-                word = {"fade": "fade", "dissolve": "dissolve"}.get(e.get("transition"), "gradual change")
+                word = {"fade": "fade", "dissolve": "dissolve"}.get(e.get("transition"))
                 came = (
                     jump_words(e)
                     if e.get("jump_cut")
                     else "cut"
                     if e["onset"] == "abrupt"
-                    else f"{word} {fmt_t(e['span'][0])}–{fmt_t(e['span'][1])}, peak {fmt_t(e['peak_t'])}"
+                    else f"{word} {fmt_t(e['span'][0])}–{fmt_t(e['span'][1])} s, peak {fmt_t(e['peak_t'])} s"
+                    if word
+                    else gradual_words(e)
                 )
                 how = f"  in by {came} [{'+'.join(e['found_by'])}]"
                 for r in e.get("flat_frames", []):
@@ -538,16 +682,28 @@ def summary_text(ix, out):
                         "; every frame inside is a mix of the frames either side, residual "
                         f"{e['mix_residual_max']:.2f} at most (measured)"
                     )
+                if e.get("framing"):
+                    how += "; " + framing_line(e["framing"])
+                    unswitched = e["onset"] == "gradual" and "switch" in e and not e["switch"]
+                    if unswitched and e["framing"].get("same_framing"):
+                        how += (
+                            "; no frame switches and the framing after is the same: a fast push, pull or pan reads "
+                            "so too, check on `frames` whether it is a cut"
+                        )
         inner = ""
         if sh["inner_events"]:
-            inner = "  inner: " + ", ".join(f"{x} {evid[x]['kind']}@{fmt_t(evid[x]['t'])}" for x in sh["inner_events"])
+            inner = "  inner: " + ", ".join(
+                f"{x} {evid[x]['kind']} at {fmt_t(evid[x]['t'])} s" for x in sh["inner_events"]
+            )
         cam = ""
         if sh.get("still_share") is not None:
-            cam = f"  still {sh['still_share']:.2f} ({sh['camera_measure']})"
+            cam = f"  still {sh['still_share']:.2f}"
             if len(sh["still_per_s"]) > 1:
                 cam += " per s: " + " ".join(f"{x:.2f}" for x in sh["still_per_s"])
+        if sh.get("camera"):
+            cam += "  " + camera_words(sh["camera"], MOVES_SHOWN)
         L.append(
-            f" {sh['id']:>3} {fmt_t(sh['start'])}–{fmt_t(sh['end'])} ({sh['end'] - sh['start']:.2f}s)"
+            f" {sh['id']:>3} {fmt_t(sh['start'])}–{fmt_t(sh['end'])} s ({sh['end'] - sh['start']:.2f} s)"
             f"  {sh['image']}{how}{inner}{cam}"
         )
     L.append("")
@@ -567,7 +723,9 @@ def summary_text(ix, out):
         if e["kind"] in FLASHES:
             bs, what = flash_words(e, bs)
         flag = "  POSSIBLE JUMP CUT, check on jumps.jpg" if e.get("possible_jump_cut") else ""
-        L.append(f"  {e['id']} {fmt_t(e['t'])} {e['kind']:<5} {bs}  ({what}){flag}")
+        if e.get("one_frame"):
+            flag += f"  [step] {one_frame_words(e)}"
+        L.append(f"  {e['id']} {fmt_t(e['t'])} s {e['kind']:<5} {bs}  ({what}){flag}")
         L += [f"      {between_line(r)} (measured)" for r in e.get("between", [])]
     if any(e.get("possible_jump_cut") for e in other):
         L.append(
@@ -623,18 +781,18 @@ def summary_text(ix, out):
     if fl.get("layers"):
         L.append(
             "  Skip one whose box shows no lettering, logo or drawn shape on the overview (leaves, an edge of "
-            "furniture, a still object): say so under tool_gaps"
+            "furniture, a still object)"
         )
-    span = ", ".join(f"{fmt_t(a_)}–{fmt_t(b_)}" for a_, b_ in fl.get("untested", []))
+    span = ", ".join(f"{fmt_t(a_)}–{fmt_t(b_)} s" for a_, b_ in fl.get("untested", []))
     if span and fl.get("note"):  # the test did not run
         L.append(
-            f"  not tested: {span} s, the whole video, since the test did not run: a caption that stays up is not "
+            f"  not tested: {span}, the whole video, since the test did not run: a caption that stays up is not "
             "listed here. A caption the overview shows: take its box from the overview, with a margin, and read it "
             "with `text`"
         )
     elif span:
         L.append(
-            f"  not tested: {span} s. In each of those seconds less than {FIX_MOVING:.0%} of the picture changed: a "
+            f"  not tested: {span}. In each of those seconds less than {FIX_MOVING:.0%} of the picture changed: a "
             f"caption held there cannot be told from the picture that held with it, so it is not listed here. A "
             f"caption the overview shows in those seconds{' and not listed above' if fl.get('layers') else ''}: take "
             f"its box from the overview, with a margin, and read it with `text`"
@@ -644,8 +802,8 @@ def summary_text(ix, out):
         L.append("  none found")
     for P in ix.get("panes") or []:
         L.append(
-            f"  {P['id']} {P['axis']} seam at {P['seam']:.4f} ({P['seam_px']} px), {fmt_t(P['on'])}–{fmt_t(P['off'])}; "
-            f"panes "
+            f"  {P['id']} {P['axis']} seam at {P['seam']:.4f} ({P['seam_px']} px), "
+            f"{fmt_t(P['on'])}–{fmt_t(P['off'])} s; panes "
             + "; ".join(",".join(f"{v:.3f}" for v in b) for b in P["panes"])
             + f"  (evidence: {', '.join(P['evidence'])})"
         )
@@ -666,78 +824,7 @@ def summary_text(ix, out):
     L.append("")
     au = ix.get("audio")
     if au:
-        L.append("SOUND (mixed track; cannot tell voice from music)")
-        L.append(
-            "  silences < -40 dB, >= 0.3 s: " + (", ".join(f"{a:.1f}–{b:.1f}" for a, b in au["silences"]) or "none")
-        )
-        ev = [f"{e['t']:.1f} {e['type']} {e['db']:.0f}dB" for e in au["events"] if not e["during_speech"]]
-        ns = sum(1 for e in au["events"] if e["during_speech"])
-        if heard:
-            L.append(
-                "  loudness events with no word under them: "
-                + (", ".join(ev) or "none")
-                + f"  (+{ns} during speech, in index.json)"
-            )
-        else:
-            L.append(
-                "  loudness events (speech not transcribed: none is set against words): " + (", ".join(ev) or "none")
-            )
-        L.append(
-            "  momentary loudness peaks: " + (", ".join(f"{t:.1f}" for t in au["loudness_peaks_momentary"]) or "none")
-        )
-        fx = au.get("facts") or {}
-        if fx:
-            L.append("  LOUDNESS FACTS (quote these, not memory; 100 ms RMS of the mixed track):")
-            L.append(
-                f"    level ranges from {fx['min'][1]:.0f} dB at {fx['min'][0]:.1f} s to {fx['max'][1]:.0f} dB "
-                f"at {fx['max'][0]:.1f} s"
-            )
-            L.append(
-                "    quietest 0.3 s stretches: "
-                + "; ".join(
-                    f"{a:.1f}–{b:.1f} {v:.0f} dB" + ((" (a word overlaps it)" if sp else " (no word)") if heard else "")
-                    for a, b, v, sp in fx["quietest"]
-                )
-            )
-            L.append(
-                "    deepest drops: "
-                + (
-                    "; ".join(
-                        f"{t:.1f} to {d:.0f} dB ({dd:+.0f} dB in 0.3 s"
-                        + ((", under a word" if sp else ", no word") if heard else "")
-                        + ")"
-                        for t, d, dd, sp in fx["deepest_drops"]
-                    )
-                    or "none"
-                )
-            )
-            L.append(
-                (
-                    "    sound with no word under it (>= 0.3 s above -40 dB): "
-                    if heard
-                    else "    sound (>= 0.3 s above -40 dB; speech not transcribed, so words are not known): "
-                )
-                + ("; ".join(f"{a:.1f}–{b:.1f} {v:.0f} dB" for a, b, v in fx["sound_without_words"]) or "none")
-            )
-        uv = au.get("under_voice") or {}
-        if uv.get("pauses") is not None and "speech_db" in uv:
-            n = len(uv["pauses"])
-            head = {
-                "no_continuous_bed": f"NO CONTINUOUS BED: in {uv['silent']} of {n} pauses the level falls to near "
-                f"silence and none stays up",
-                "something_continues": f"SOMETHING CONTINUES under the voice (music or ambience; the tool cannot "
-                f"tell which): in {uv['continues']} of {n} pauses the level stays up",
-                "unclear": f"UNCLEAR: {uv['continues']} of {n} pauses stay up, {uv['silent']} fall to near silence",
-                "too_few_pauses": f"NOT MEASURABLE: only {n} pause(s) of 0.12 s or more between words",
-            }[uv["verdict"]]
-            L.append(
-                f"  UNDER THE VOICE (measured; quote this): {head}. Speech median {uv['speech_db']:.0f} dB; "
-                f"quietest 20 ms in each pause (near silence = {BED_SILENT_DB} dB under speech or below -55; "
-                f"stays up = "
-                f"within {BED_UP_DB} dB and above -50): "
-                + (", ".join(f"{a:.1f}-{b:.1f} {f:.0f}" for a, b, f, _ in uv["pauses"]) or "none")
-            )
-        L.append("  RMS dB per 0.5 s from 0.0: " + " ".join(str(x) for x in au["rms_db_per_0_5s"]))
+        L += sound_block(au, heard, load_sound(out))
         L.append("")
     if ix.get("sound_at_cuts"):
         L += sound_at_lines(ix["sound_at_cuts"])
@@ -760,6 +847,15 @@ def summary_text(ix, out):
     q = shlex.quote(out)
     L.append(f"  {CMD} text {q} --box x0,y0,x1,y1          each caption/region state once, with on/off times")
     L.append(f"  {CMD} element {q} --box x0,y0,x1,y1 --at T  measured box and times of a card, icon, logo, pane")
+    L.append(
+        f"  {CMD} track {q} --from S --to E --box ...   how a caption, card or sticker comes in, moves and goes, "
+        "frame by frame"
+    )
+    L.append(
+        f"  {CMD} camera {q} [--shot SN] --leave-out x0,y0,x1,y1[@S-E] ...   each shot's camera and each shot "
+        "change's framing measured on the background (all the video, or one shot): leave out captions, a mark, a "
+        "person, a pane"
+    )
     L.append(f"  {CMD} zoom {q} --at T [--at T] [--box ...]  sharp large view (clothes, shoes, objects, colors)")
     L.append(f"  {CMD} mouth {q} --box ... --words A-B       the mouth at each word and pause of words A-B (one line)")
     L.append(f"  {CMD} frames {q} --from S --to E [--box ...] every real frame in a window, tiled")

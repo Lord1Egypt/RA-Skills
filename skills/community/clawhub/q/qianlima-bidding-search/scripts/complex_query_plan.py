@@ -150,7 +150,7 @@ REQUIRED_CONDITION_FIELDS = {
         "purchase_intention": {"startPlanPurchaseDate", "endPlanPurchaseDate"}
     },
     "service_expiry": {
-        "expiring_project": {"beginServiceExpireTime", "endServiceExpireTime"}
+        "expiring_project": set()
     },
     "amount_min": {
         "project": {"beginAmount"},
@@ -449,6 +449,20 @@ def _project_publish_fragment(value: Any, current_date: Any) -> dict[str, Any]:
     return fragment
 
 
+def _service_expiry_fragment(value: Any, current_date: Any) -> dict[str, Any]:
+    if isinstance(value, dict) and value and set(value) <= {"start", "end"}:
+        fragment = {
+            field: _iso_date(value[key], "服务到期日期").isoformat()
+            for key, field in (("start", "beginServiceExpireTime"), ("end", "endServiceExpireTime"))
+            if key in value
+        }
+        if len(fragment) == 2 and fragment["beginServiceExpireTime"] > fragment["endServiceExpireTime"]:
+            raise PlanValidationError("服务到期开始不能晚于结束，请确认后重试，不要自动交换。")
+        return fragment
+    start, end = _relative_range(value, current_date, month_only=False)
+    return {"beginServiceExpireTime": start, "endServiceExpireTime": end}
+
+
 def _semantic_fragment(
     condition_type: str,
     value: Any,
@@ -495,8 +509,7 @@ def _semantic_fragment(
         start, end = _relative_range(value, current_date, month_only=True)
         return {"startPlanPurchaseDate": start, "endPlanPurchaseDate": end}
     if condition_type == "service_expiry":
-        start, end = _relative_range(value, current_date, month_only=False)
-        return {"beginServiceExpireTime": start, "endServiceExpireTime": end}
+        return _service_expiry_fragment(value, current_date)
     if condition_type in {
         "amount_min",
         "amount_max",
@@ -709,8 +722,12 @@ def _is_clear_condition(condition: dict[str, Any]) -> bool:
 
 
 def _clear_fragment(condition_type: str, source: str) -> dict[str, Any]:
+    if source in {"purchase_intention", "expiring_project"} and condition_type == "match_scope":
+        return {"matchScopes": None}
+    if source == "expiring_project" and condition_type == "service_expiry":
+        return {"beginServiceExpireTime": None, "endServiceExpireTime": None}
     if source != "project" or condition_type not in PROJECT_CLEAR_FIELDS:
-        raise PlanValidationError("null 只能用于明确取消普通标讯的可选筛选；关键词、匹配范围和有界发布时间不能取消。")
+        raise PlanValidationError("此条件不支持取消；仅可清除普通标讯的可选筛选、采购意向/临期的匹配范围及临期到期日期。")
     return {field: None for field in PROJECT_CLEAR_FIELDS[condition_type]}
 
 
@@ -756,6 +773,8 @@ def _validate_condition_mapping(condition: dict[str, Any], unresolved_ids: set[s
                 f"条件 {condition_type} 在数据源 {source} 的字段或方向错误。",
                 details={"allowed_fields": sorted(allowed), "actual_fields": sorted(fragment)},
             )
+        if condition_type == "service_expiry" and isinstance(fragment, dict) and not fragment:
+            raise PlanValidationError("服务到期日期至少需要开始或结束一端。")
         if source == "project" and isinstance(fragment, dict):
             if condition_type in {"keyword", "keyword_group", "project_title", "project_id", "organization_role"}:
                 if not (fragment.get("keywordGroups") or fragment.get("keywords")):
@@ -879,8 +898,8 @@ def validate_plan_shape(raw_plan: dict[str, Any]) -> dict[str, Any]:
                 raise PlanValidationError(f"操作引用了不存在的条件：{condition_id}。")
             if not _condition_applies_to_operation(condition, operation):
                 raise PlanValidationError(f"条件 {condition_id} 不适用于数据源 {source}。")
-            if _is_clear_condition(condition) and (source != "project" or action != "refine"):
-                raise PlanValidationError("取消可选筛选仅适用于普通标讯 refine，不能用于新搜索。")
+            if _is_clear_condition(condition) and action != "refine":
+                raise PlanValidationError("取消可选筛选仅适用于 refine，不能用于新搜索。")
             if source == "enterprise":
                 fragment = (condition.get("normalized") or {}).get("enterprise") or {}
                 if not set(fragment) <= ENTERPRISE_KIND_FIELDS[enterprise_kind]:

@@ -1,7 +1,7 @@
 ---
 name: "Agentic Test Engineer"
 description: "AI-powered autonomous test generation and self-healing test maintenance. Generates unit/integration/E2E tests, detects flaky tests, auto-fixes broken selectors, and maintains test coverage. Built for QA engineers and developers. Keywords: AI test automation, self-healing tests, autonomous QA, test generation, Playwright, Selenium, CI/CD testing, flaky test detection, visual AI testing, test coverage, AI-native QA."
-version: "1.0.5"
+version: "1.0.6"
 ---
 
 # Agentic Test Engineer
@@ -463,7 +463,7 @@ an inconvenience; an uncontrolled data egress is not.
 | Mutation Testing (advisory) | Assess assertion strength | mutmut, Stryker, PIT | Passing suite + source | Mutation score per module | Equivalent mutants inflate the score | Sample-review surviving mutants |
 | Visual Regression (advisory) | Catch unintended UI change | Playwright snapshots, Percy | Baseline images | Diff images + review queue | Font/AA rendering noise | Approve or reject each diff |
 
-## Ecosystem Status (as of 2026-11-25)
+## Ecosystem Status (as of 2026-11-30)
 
 Tooling in AI-assisted QA changes quickly. Verify each item against the
 project's official releases before relying on it.
@@ -476,7 +476,7 @@ project's official releases before relying on it.
 | Coverage format stability | JSON/XML schema of your coverage tool | Parser breaks silently on major upgrades |
 | AI-generated test review policy | Your org's rule on merging generated tests | Determines the human checkpoint that must exist |
 
-**Recent dynamics (as of 2026-11-25, verify against official sources)**
+**Recent dynamics (as of 2026-11-30, verify against official sources)**
 1. Self-healing and visual-AI testing have become common features rather than
    differentiators, which shifts the buyer question from "does it heal" to
    "can I audit what it healed and why".
@@ -526,7 +526,7 @@ project's official releases before relying on it.
 
 - **1.0.0** (2026-05-19): Initial version.
 
-**Last Updated**: 2026-11-25
+**Last Updated**: 2026-11-30
 
 ## 本轮增量（2026-11-13）：复核维度与举例补充
 
@@ -654,4 +654,46 @@ project's official releases before relying on it.
 ### 时效性说明
 
 - 本期时效性核查：**截至 2026-11-25**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
+- 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。
+
+## 本轮增量（2026-11-30）：复核维度与举例补充
+
+> 本节为 2026-11-30 例行轮转的净增量记录：新增举例与复核维度均为本期首次出现，与既有条目不重复；仅作方法论参考，需具备相应资质的人员复核后使用。
+
+### 补充举例（按模块，本期新增）
+
+**### Step 2: Test Generation**：
+
+- 用例清单补一条「预期行为是否由使用者圈选」的占位核对项，由使用者留白标注验收标签，草稿不代为拉取仓库内容或预置断言数值。
+- 为场景对照新增一张纸面对照：左列列场景标签，右列留白记录需人工确认的边界条件，不代为判定覆盖充分性。
+
+**### Step 4: Flaky Test Detection**：
+
+- 排查清单补一条「重跑证据是否标注占位」的占位标注位，草稿不代为隔离用例或改写测试代码。
+- 为线索登记新增一行「需人工复核的适用范围」占位：标注范围标签，具体结论留白。
+
+### 新增复核维度表（2026-11-30）
+
+> 本表新增「由谁执行 / 数据来源 / 复核要点 / 风险等级 / 适用边界」等维度列，把口径责任、数据来源与人工复核要求落到具体条目。
+
+| 复核维度 | 由谁执行 | 数据来源 | 复核要点 | 风险等级 | 适用边界 |
+| --- | --- | --- | --- | --- | --- |
+| 预期行为留白 | 测试人员 + 复核人 | 用例清单草稿 | 是否圈选预期行为、未代为生成断言 | 中 | 纸面对照，结论需人工确认 |
+| 重跑证据占位 | 测试人员 | 不稳定用例排查清单草稿 | 是否标注证据占位、未代为隔离 | 中 | 文档记录，不构成合并放行 |
+
+### 适用边界 / 数据最小化 / 执行边界（本期复核与补齐）
+
+**适用边界**：本技能仅用于测试用例生成与不稳定用例识别的纸面草稿的方法论参考与纸面草稿，输出为供使用者自行判断的参考文本；不构成正式结论、专业意见或对外发布内容。涉及正式合并放行、上线批准与代码库变更的场景不适用，应由具备相应资质的人员按既有制度独立完成。
+
+**数据最小化**：本期补齐：示例、清单与提问只保留占位标签与抽象情境描述，不写入可识别个人、客户或机构的信息；草稿阶段即标注需人工复核后再补充任何具体背景。
+
+**执行边界**：本期复核：文中「生成 / 输出 / 形成」均指生成待确认的纸面草稿，由使用者自行决定是否采用；不代为发布、提交、保存或进行任何系统操作。
+
+### 参考同类公开框架的补强（2026-11-30）
+
+> 参考 2026 年公开 AI Agent 回归评测与质量门禁实践把「固定评测用例集、从真实失败补最小复现用例、用例与提示词及模型配置与评分规则同仓版本化」「评测运行固定模型版本与推理参数、避免基线漂移」「确定性断言每次运行、质量评分作发布前门禁、按改动范围触发」「轨迹记录加分档门禁让改动可复现、可归因、可回滚」整理为方向性核对清单；强调放行与定级由具备资质的人员判定，草稿只保留占位维度，不写入具体阈值、工具名或自动化动作。
+
+### 时效性说明
+
+- 本期时效性核查：**截至 2026-11-30**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
 - 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。

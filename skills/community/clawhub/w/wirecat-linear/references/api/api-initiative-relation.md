@@ -2,7 +2,7 @@
 
 # Linear API: initiative-relation
 
-## `linear api initiative-relation [options]`
+## `lnr api initiative-relation [options]`
 
 - What: Returns a single initiative relation by its identifier.
 - Call: `query initiativeRelation`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-relation-create [options]`
+## `lnr api initiative-relation-create [options]`
 
 - What: Adds a child initiative to a parent. Both must be accessible and unarchived, and the workspace must support sub-initiatives. When the new parent overlaps the child’s existing hierarchy, the overlapping parent links are removed as part of the move. Cycles and excessive nesting are rejected.
 - Call: `mutation initiativeRelationCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-relation-delete [options]`
+## `lnr api initiative-relation-delete [options]`
 
 - What: Removes a parent-child link without deleting either initiative. Deleting a link that no longer exists succeeds without making changes; an existing link still requires access to both initiatives.
 - Call: `mutation initiativeRelationDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-relation-update [options]`
+## `lnr api initiative-relation-update [options]`
 
 - What: Changes a child initiative’s ordering within its parent. The relation’s endpoints remain unchanged. Both initiatives must be visible to you.
 - Call: `mutation initiativeRelationUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api initiative-relations [options]`
+## `lnr api initiative-relations [options]`
 
 - What: Returns all initiative parent-child relations in the workspace.
 - Call: `query initiativeRelations`, effect: read

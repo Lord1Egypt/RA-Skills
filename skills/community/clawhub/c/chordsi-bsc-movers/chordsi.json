@@ -1,0 +1,36 @@
+{
+ "order": 39,
+ "name": "BSC Movers Screen",
+ "category": "tokens",
+ "summary": "Today's biggest BNB Chain movers, each with Chord's safety verdict: honeypot, tax, owner powers.",
+ "icon": "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z M14.8 14.8 20 20 M7.5 12.5l2-2 1.5 1.5 2.5-2.5",
+ "tile": "#836EF9",
+ "ink": "#FFFFFF",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/chains/bnb/tokens",
+  "GET /v1/security/token/56/{address}"
+ ],
+ "also": [
+  "bsc-pulse",
+  "token-check"
+ ],
+ "keywords": [
+  "bsc",
+  "bnb chain",
+  "gainers",
+  "movers",
+  "pumps",
+  "honeypot",
+  "scam",
+  "rug",
+  "tax",
+  "safety",
+  "screen",
+  "four.meme"
+ ],
+ "example": {
+  "ask": "Which of today's BSC gainers are traps?",
+  "run": "python3 scripts/bsc_movers.py --limit 8"
+ }
+}

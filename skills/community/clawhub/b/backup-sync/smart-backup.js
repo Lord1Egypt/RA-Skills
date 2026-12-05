@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smart Backup & Sync v1.0.7
- * Intelligent file backup with compression and verification
+ * Smart Backup & Sync — local file copies and digest verification
  * 
  * Modes:
  *   --backup <source> <destination>          → Create backup
@@ -11,14 +10,13 @@
  *   --verify <backup_file>                   → Verify backup integrity
  *   --dedup <dir>                            → Content-aware deduplication
  *   --list                                   → List available backups
- *   --restore <backup_file>                  → Restore from backup
+ *   --restore <backup_dir> <destination>     → Restore from backup
  *   --status                                 → Backup status overview
  */
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const zlib = require('zlib');
 
 const WORKSPACE = (() => {
   if (process.env.BACKUP_DIR) return process.env.BACKUP_DIR;
@@ -30,12 +28,67 @@ const WORKSPACE = (() => {
   return path.resolve(__dirname, '..', '..');
 })();
 
-const BACKUP_DIR = path.join(WORKSPACE, 'backups', 'smart-backups');
-const MANIFEST_FILE = path.join(BACKUP_DIR, 'manifest.json');
+let BACKUP_DIR = path.join(WORKSPACE, 'backups', 'smart-backups');
 const HASH_DIR = path.join(WORKSPACE, 'memory', 'backup-hashes');
 
 function ensureDir(dir) {
+  checkedPath(dir, true);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
+
+function checkedPath(target, directory = false) {
+  const absolute = path.resolve(target);
+  const { root } = path.parse(absolute);
+  const components = absolute.slice(root.length).split(path.sep).filter(Boolean);
+  let current = root;
+  for (const [index, component] of components.entries()) {
+    current = path.join(current, component);
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (!stat) break;
+    const needsDirectory = index < components.length - 1 || directory;
+    if (needsDirectory ? !stat.isDirectory() : !stat.isFile() || stat.nlink !== 1) {
+      throw new Error(`Unexpected file type or linked path: ${current}`);
+    }
+  }
+  return absolute;
+}
+
+function containedPath(root, relative) {
+  const components = relative.split('/');
+  if (components.some(part => !part || part === '.' || part === '..' ||
+      /[\\:\x00-\x1f<>|?*"]|[. ]$/.test(part) ||
+      /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part))) {
+    throw new Error('Invalid backup entry path');
+  }
+  return checkedPath(path.join(root, ...components));
+}
+
+function rootPair(source, destination, allowNestedDestination = false) {
+  const src = checkedPath(source, true);
+  const dst = checkedPath(destination, true);
+  if (!fs.existsSync(src)) throw new Error(`Source does not exist: ${src}`);
+  const isOutside = relative => relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
+  if (!isOutside(path.relative(dst, src)) || (!allowNestedDestination && !isOutside(path.relative(src, dst)))) {
+    throw new Error('Source and destination must be separate directory trees');
+  }
+  return [src, dst];
+}
+
+function copyChecked(source, destination, overwrite = false) {
+  checkedPath(source);
+  checkedPath(destination);
+  ensureDir(path.dirname(destination));
+  if (!overwrite) {
+    fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
+    return;
+  }
+  const temporary = `${destination}.tmp-${crypto.randomUUID()}`;
+  try {
+    fs.copyFileSync(source, temporary, fs.constants.COPYFILE_EXCL);
+    fs.renameSync(temporary, destination);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
 }
 
 function loadJSON(file, fallback) {
@@ -47,7 +100,14 @@ function loadJSON(file, fallback) {
 
 function saveJSON(file, data) {
   ensureDir(path.dirname(file));
-  fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
+  checkedPath(file);
+  const temporary = `${file}.tmp-${crypto.randomUUID()}`;
+  try {
+    fs.writeFileSync(temporary, JSON.stringify(data, null, 2), { flag: 'wx', mode: 0o600 });
+    fs.renameSync(temporary, file);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
 }
 
 function getToday() {
@@ -55,10 +115,17 @@ function getToday() {
 }
 
 function getFileHash(filepath) {
+  const fd = fs.openSync(checkedPath(filepath), fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
   try {
-    const content = fs.readFileSync(filepath);
-    return crypto.createHash('sha256').update(content).digest('hex').substring(0, 16);
-  } catch { return null; }
+    if (!fs.fstatSync(fd).isFile()) throw new Error('Expected a regular file');
+    const buffer = Buffer.alloc(64 * 1024);
+    const hash = crypto.createHash('sha256');
+    let bytes;
+    while ((bytes = fs.readSync(fd, buffer)) > 0) hash.update(buffer.subarray(0, bytes));
+    return hash.digest('hex');
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 function formatBytes(bytes) {
@@ -69,19 +136,22 @@ function formatBytes(bytes) {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-function collectFiles(dir, skipDirs = ['.git', 'node_modules', '.cache', '.npm']) {
+function collectFiles(dir, skipDirs = ['.git', 'node_modules', '.cache', '.npm'], excluded = null) {
   const files = [];
+  checkedPath(dir, true);
   if (!fs.existsSync(dir)) return files;
   
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
+    if (excluded && path.relative(fullPath, excluded) === '') continue;
     if (entry.isDirectory()) {
       if (!skipDirs.includes(entry.name)) {
-        files.push(...collectFiles(fullPath, skipDirs));
+        files.push(...collectFiles(fullPath, skipDirs, excluded));
       }
-    } else {
-      files.push({ path: fullPath, name: entry.name, size: fs.statSync(fullPath).size });
+    } else if (entry.isFile()) {
+      const stat = fs.lstatSync(fullPath);
+      if (stat.isFile() && stat.nlink === 1) files.push({ path: fullPath, name: entry.name, size: stat.size });
     }
   }
   return files;
@@ -90,10 +160,11 @@ function collectFiles(dir, skipDirs = ['.git', 'node_modules', '.cache', '.npm']
 // ─── BACKUP ────────────────────────────────────────────────────────────────
 
 function createBackup(source, destination, dryRun = false) {
-  const sourceFiles = collectFiles(source);
+  [source, destination] = rootPair(source, destination, true);
+  const sourceFiles = collectFiles(source, undefined, destination);
   const timestamp = getToday() + '-' + Date.now();
   const backupName = `backup-${timestamp}`;
-  const backupPath = path.join(BACKUP_DIR, backupName);
+  const backupPath = path.join(destination, backupName);
   
   if (dryRun) {
     console.log(`[smart-backup] Would backup ${sourceFiles.length} files:`);
@@ -101,39 +172,33 @@ function createBackup(source, destination, dryRun = false) {
     console.log(`  Destination: ${backupPath}`);
     const totalSize = sourceFiles.reduce((s, f) => s + f.size, 0);
     console.log(`  Total size: ${formatBytes(totalSize)}`);
-    console.log(`  Would compress: ~${formatBytes(totalSize * 0.4)} (estimated 60% compression)`);
     return { dryRun: true, fileCount: sourceFiles.length, totalSize };
   }
   
-  ensureDir(backupPath);
+  ensureDir(destination);
+  fs.mkdirSync(backupPath, { mode: 0o700 });
   
   // Create manifest
   const manifest = {
+    schemaVersion: 2,
     name: backupName,
     source,
     created: getToday(),
     fileCount: sourceFiles.length,
     totalSize: sourceFiles.reduce((s, f) => s + f.size, 0),
-    files: sourceFiles.map(f => ({
-      path: f.path,
-      name: f.name,
-      size: f.size,
-      hash: getFileHash(f.path)
-    }))
+    files: []
   };
   
-  // Copy files (in production, would compress)
   let copied = 0;
   for (const file of sourceFiles) {
-    const relPath = path.relative(source, file.path);
-    const destPath = path.join(backupPath, relPath);
-    ensureDir(path.dirname(destPath));
-    fs.copyFileSync(file.path, destPath);
+    const relPath = path.relative(source, file.path).split(path.sep).join('/');
+    const destPath = containedPath(path.join(backupPath, 'files'), relPath);
+    copyChecked(file.path, destPath);
+    manifest.files.push({ path: relPath, size: fs.statSync(destPath).size, hash: getFileHash(destPath) });
     copied++;
   }
   
   saveJSON(path.join(backupPath, 'manifest.json'), manifest);
-  saveJSON(MANIFEST_FILE, loadJSON(MANIFEST_FILE, {}));
   
   console.log(`[smart-backup] ✅ Backed up ${copied} files to ${backupPath}`);
   console.log(`[smart-backup] Total size: ${formatBytes(manifest.totalSize)}`);
@@ -143,26 +208,31 @@ function createBackup(source, destination, dryRun = false) {
 // ─── INCREMENTAL BACKUP ───────────────────────────────────────────────────
 
 function loadHashManifest(source) {
-  const key = Buffer.from(source).toString('base64').substring(0, 20);
+  const key = crypto.createHash('sha256').update(source).digest('hex');
   const file = path.join(HASH_DIR, `${key}.json`);
-  return loadJSON(file, {});
+  return loadJSON(checkedPath(file), {});
 }
 
 function saveHashManifest(source, hashes) {
-  const key = Buffer.from(source).toString('base64').substring(0, 20);
+  const key = crypto.createHash('sha256').update(source).digest('hex');
   ensureDir(HASH_DIR);
   const file = path.join(HASH_DIR, `${key}.json`);
   saveJSON(file, hashes);
 }
 
 function createIncrementalBackup(source, destination, fromManifest = null, dryRun = false) {
-  const sourceFiles = collectFiles(source);
+  [source, destination] = rootPair(source, destination, true);
+  const sourceFiles = collectFiles(source, undefined, destination);
   const timestamp = getToday() + '-' + Date.now();
   const backupName = `backup-${timestamp}-incr`;
-  const backupPath = path.join(BACKUP_DIR, backupName);
+  const backupPath = path.join(destination, backupName);
   
   // Load previous hashes
-  const prevHashes = fromManifest || loadHashManifest(source);
+  const prevHashes = fromManifest ? Object.fromEntries(
+    readBackupManifest(path.dirname(fromManifest), fromManifest).map(entry => [
+      containedPath(source, entry.relative), { hash: entry.hash }
+    ])
+  ) : loadHashManifest(source);
   
   // Find changed/new files
   const changedFiles = [];
@@ -194,22 +264,25 @@ function createIncrementalBackup(source, destination, fromManifest = null, dryRu
     return { changed: 0, unchanged: unchangedCount };
   }
   
-  ensureDir(backupPath);
+  ensureDir(destination);
+  fs.mkdirSync(backupPath, { mode: 0o700 });
   
   // Copy only changed files
   let copied = 0;
   const manifestFiles = [];
   for (const file of changedFiles) {
-    const relPath = path.relative(source, file.path);
-    const destPath = path.join(backupPath, relPath);
-    ensureDir(path.dirname(destPath));
-    fs.copyFileSync(file.path, destPath);
-    manifestFiles.push({ path: file.path, name: file.name, size: file.size, hash: file.currentHash });
+    const relPath = path.relative(source, file.path).split(path.sep).join('/');
+    const destPath = containedPath(path.join(backupPath, 'files'), relPath);
+    copyChecked(file.path, destPath);
+    const hash = getFileHash(destPath);
+    if (hash !== file.currentHash) throw new Error(`Source changed during backup: ${relPath}`);
+    manifestFiles.push({ path: relPath, size: fs.statSync(destPath).size, hash });
     copied++;
   }
   
   // Save manifest
   const manifest = {
+    schemaVersion: 2,
     name: backupName,
     source,
     type: 'incremental',
@@ -236,6 +309,7 @@ function createIncrementalBackup(source, destination, fromManifest = null, dryRu
 // ─── SYNC ──────────────────────────────────────────────────────────────────
 
 function syncFiles(source, destination, dryRun = false, deleteAllowed = false, forceMode = false) {
+  [source, destination] = rootPair(source, destination);
   const sourceFiles = collectFiles(source);
   const destFiles = collectFiles(destination);
   
@@ -284,15 +358,17 @@ function syncFiles(source, destination, dryRun = false, deleteAllowed = false, f
   }
   
   // Perform sync
+  for (const file of sourceFiles) checkedPath(path.join(destination, path.relative(source, file.path)));
   for (const file of toCopy) {
     const relPath = path.relative(source, file.path);
     const destPath = path.join(destination, relPath);
-    ensureDir(path.dirname(destPath));
-    fs.copyFileSync(file.path, destPath);
+    copyChecked(file.path, destPath);
   }
   
-  for (const file of toUpdate) {
-    fs.copyFileSync(file.source.path, file.dest.path);
+  if (forceMode) {
+    for (const file of toUpdate) copyChecked(file.source.path, file.dest.path, true);
+  } else if (toUpdate.length) {
+    console.log(`Skipping ${toUpdate.length} existing files (use --force after reviewing a dry run)`);
   }
   
   if (deleteAllowed) {
@@ -300,7 +376,7 @@ function syncFiles(source, destination, dryRun = false, deleteAllowed = false, f
       // Delete all files unconditionally, logging each one
       for (const file of toDelete) {
         console.log(`[smart-backup] DELETED: ${file.path}`);
-        fs.unlinkSync(file.path);
+        fs.unlinkSync(checkedPath(file.path));
       }
     } else {
       // List what would be deleted, require explicit --delete to proceed
@@ -318,47 +394,85 @@ function syncFiles(source, destination, dryRun = false, deleteAllowed = false, f
     }
   }
   
-  console.log(`[smart-backup] ✅ Synced: ${toCopy.length} new, ${toUpdate.length} updated, ${toDelete.length} deleted`);
+  console.log(`[smart-backup] Synced: ${toCopy.length} new, ${forceMode ? toUpdate.length : 0} updated, ${forceMode && deleteAllowed ? toDelete.length : 0} deleted`);
 }
 
 // ─── VERIFY ────────────────────────────────────────────────────────────────
 
-function verifyBackup(backupFile) {
-  const manifestPath = path.join(backupFile, 'manifest.json');
-  if (!fs.existsSync(manifestPath)) {
-    console.log(`[smart-backup] No manifest found in: ${backupFile}`);
-    return;
+function readBackupManifest(backupRoot, manifestPath = path.join(backupRoot, 'manifest.json')) {
+  checkedPath(backupRoot, true);
+  const file = checkedPath(manifestPath);
+  if (fs.statSync(file).size > 32 * 1024 * 1024) throw new Error('Backup manifest is too large');
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!Array.isArray(manifest.files) || (manifest.schemaVersion !== undefined && manifest.schemaVersion !== 2)) {
+    throw new Error('Invalid backup manifest');
   }
-  
-  const manifest = loadJSON(manifestPath, {});
+  const modern = manifest.schemaVersion === 2;
+  const seen = new Set();
+  const entries = manifest.files.map(entry => {
+    if (typeof entry?.path !== 'string' || typeof entry.hash !== 'string' ||
+        !(modern ? /^[a-f0-9]{64}$/ : /^(?:[a-f0-9]{16}|[a-f0-9]{64})$/).test(entry.hash)) {
+      throw new Error('Invalid backup entry');
+    }
+    let relative = entry.path;
+    if (!modern) {
+      if (typeof manifest.source !== 'string' || !manifest.source) throw new Error('Invalid legacy backup path');
+      const parser = /^[a-z]:/i.test(manifest.source) || manifest.source.includes('\\') || entry.path.includes('\\')
+        ? path.win32 : path.posix;
+      if (parser.isAbsolute(manifest.source) !== parser.isAbsolute(entry.path)) throw new Error('Invalid legacy backup path');
+      relative = parser.relative(manifest.source, entry.path).split(parser.sep).join('/');
+    }
+    const source = containedPath(modern ? path.join(backupRoot, 'files') : backupRoot, relative);
+    const key = relative.toLowerCase();
+    if (seen.has(key) || (!modern && key === 'manifest.json')) throw new Error('Conflicting backup entries');
+    seen.add(key);
+    return { relative, source, hash: entry.hash };
+  });
+  for (const { relative } of entries) {
+    const components = relative.toLowerCase().split('/');
+    while (components.length > 1) {
+      components.pop();
+      if (seen.has(components.join('/'))) throw new Error('Conflicting backup entries');
+    }
+  }
+  if (entries.some(entry => entry.hash.length === 16)) {
+    console.warn('[smart-backup] Legacy backup: integrity checks use a truncated digest');
+  }
+  return entries;
+}
+
+function verifyBackup(backupFile) {
+  const entries = readBackupManifest(backupFile);
   let verified = 0;
   let failed = 0;
   
-  for (const file of manifest.files || []) {
-    const restoredPath = path.join(backupFile, path.relative(manifest.source, file.path));
+  for (const file of entries) {
+    const restoredPath = file.source;
     if (!fs.existsSync(restoredPath)) {
-      console.log(`  ❌ Missing: ${file.path}`);
+      console.log(`  ❌ Missing: ${file.relative}`);
       failed++;
       continue;
     }
     
     const restoredHash = getFileHash(restoredPath);
-    if (restoredHash === file.hash) {
+    if (restoredHash.slice(0, file.hash.length) === file.hash) {
       verified++;
     } else {
-      console.log(`  ❌ Hash mismatch: ${file.path}`);
+      console.log(`  ❌ Hash mismatch: ${file.relative}`);
       failed++;
     }
   }
   
   console.log(`[smart-backup] Verification: ${verified} OK, ${failed} failed`);
+  if (failed) process.exitCode = 1;
 }
 
 // ─── LIST ──────────────────────────────────────────────────────────────────
 
 function listBackups() {
   ensureDir(BACKUP_DIR);
-  const backups = fs.readdirSync(BACKUP_DIR).filter(f => f.startsWith('backup-'));
+  const backups = fs.readdirSync(BACKUP_DIR, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name.startsWith('backup-')).map(entry => entry.name);
   
   if (backups.length === 0) {
     console.log('[smart-backup] No backups found.');
@@ -370,7 +484,7 @@ function listBackups() {
   console.log('-'.repeat(65));
   
   for (const name of backups) {
-    const manifestPath = path.join(BACKUP_DIR, name, 'manifest.json');
+    const manifestPath = checkedPath(path.join(BACKUP_DIR, name, 'manifest.json'));
     if (!fs.existsSync(manifestPath)) continue;
     const manifest = loadJSON(manifestPath, {});
     const size = manifest.totalSize || 0;
@@ -381,34 +495,32 @@ function listBackups() {
 // ─── RESTORE ───────────────────────────────────────────────────────────────
 
 function restoreBackup(backupFile, destination, forceMode = false) {
-  const manifestPath = path.join(backupFile, 'manifest.json');
-  if (!fs.existsSync(manifestPath)) {
-    console.log(`[smart-backup] No manifest found in: ${backupFile}`);
-    return;
+  [backupFile, destination] = rootPair(backupFile, destination);
+  const entries = readBackupManifest(backupFile).map(entry => ({
+    ...entry, destination: containedPath(destination, entry.relative)
+  }));
+  for (const entry of entries) {
+    if (getFileHash(entry.source).slice(0, entry.hash.length) !== entry.hash) {
+      throw new Error(`Backup integrity check failed: ${entry.relative}`);
+    }
   }
-  
-  const manifest = loadJSON(manifestPath, {});
   let restored = 0;
   let overwritten = 0;
   let skipped = 0;
   
-  for (const file of manifest.files || []) {
-    const sourcePath = path.join(backupFile, path.relative(manifest.source, file.path));
-    const relPath = path.relative(manifest.source, file.path);
-    const destPath = path.join(destination, relPath);
-    ensureDir(path.dirname(destPath));
+  for (const { source: sourcePath, destination: destPath } of entries) {
     
     if (fs.existsSync(destPath)) {
       if (forceMode) {
         console.log(`[smart-backup] OVERWRITE: ${destPath}`);
-        fs.copyFileSync(sourcePath, destPath);
+        copyChecked(sourcePath, destPath, true);
         overwritten++;
       } else {
         console.log(`[smart-backup] WARNING: Skipping existing file (use --force to overwrite): ${destPath}`);
         skipped++;
       }
     } else {
-      fs.copyFileSync(sourcePath, destPath);
+      copyChecked(sourcePath, destPath);
       restored++;
     }
   }
@@ -446,9 +558,10 @@ function findDuplicates(dir) {
 
 function showStatus() {
   ensureDir(BACKUP_DIR);
-  const backups = fs.readdirSync(BACKUP_DIR).filter(f => f.startsWith('backup-'));
+  const backups = fs.readdirSync(BACKUP_DIR, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name.startsWith('backup-')).map(entry => entry.name);
   const totalSize = backups.reduce((sum, name) => {
-    const manifestPath = path.join(BACKUP_DIR, name, 'manifest.json');
+    const manifestPath = checkedPath(path.join(BACKUP_DIR, name, 'manifest.json'));
     if (!fs.existsSync(manifestPath)) return sum;
     const manifest = loadJSON(manifestPath, {});
     return sum + (manifest.totalSize || 0);
@@ -463,7 +576,9 @@ function showStatus() {
 // ─── CLI ───────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2);
-let mode = 'status';
+const operations = new Set(['backup', 'sync', 'verify', 'dedup', 'list', 'restore', 'status']);
+const positional = [];
+let mode;
 let searchQuery = null;
 let incremental = false;
 let fromManifest = null;
@@ -471,26 +586,33 @@ let deleteFlag = false;    // --delete: enable file deletion during sync
 let forceFlag = false;      // --force: overwrite existing files (restore) or proceed with deletion (sync)
 
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--backup') mode = 'backup';
-  if (args[i] === '--sync') mode = 'sync';
-  if (args[i] === '--verify') mode = 'verify';
-  if (args[i] === '--dedup') mode = 'dedup';
-  if (args[i] === '--list') mode = 'list';
-  if (args[i] === '--restore') mode = 'restore';
-  if (args[i] === '--status') mode = 'status';
-  if (args[i] === '--dry-run') searchQuery = 'dryrun';
-  if (args[i] === '--incr') incremental = true;
-  if (args[i] === '--from-manifest' && i + 1 < args.length) fromManifest = args[i + 1];
-  if (args[i] === '--dir' && i + 1 < args.length) process.env.BACKUP_DIR = args[i + 1];
-  if (args[i] === '--delete') deleteFlag = true;
-  if (args[i] === '--no-delete') deleteFlag = false;
-  if (args[i] === '--force') forceFlag = true;
+  const arg = args[i];
+  if (arg.startsWith('--') && operations.has(arg.slice(2))) {
+    if (mode) throw new Error('Select one backup operation');
+    mode = arg.slice(2);
+  } else if (arg === '--dry-run') searchQuery = 'dryrun';
+  else if (arg === '--incr') incremental = true;
+  else if (arg === '--from-manifest' && args[i + 1] && !args[i + 1].startsWith('--')) fromManifest = args[++i];
+  else if (arg === '--dir' && args[i + 1] && !args[i + 1].startsWith('--')) BACKUP_DIR = path.resolve(args[++i]);
+  else if (arg === '--delete') deleteFlag = true;
+  else if (arg === '--no-delete') deleteFlag = false;
+  else if (arg === '--force') forceFlag = true;
+  else if (!arg.startsWith('--')) positional.push(arg);
+  else throw new Error(`Invalid option: ${arg}`);
 }
 
+mode ??= 'status';
+if ((mode === 'backup' && ![1, 2].includes(positional.length)) ||
+    (['restore', 'sync'].includes(mode) && positional.length !== 2) ||
+    (mode === 'verify' && positional.length !== 1) ||
+    (mode === 'dedup' && positional.length !== 1) ||
+    (['list', 'status'].includes(mode) && positional.length) ||
+    (searchQuery && !['backup', 'sync'].includes(mode))) {
+  throw new Error(`Invalid arguments for --${mode}`);
+}
 switch (mode) {
   case 'backup': {
-    const source = args[2];
-    const dest = args[3];
+    const [source, dest = BACKUP_DIR] = positional;
     if (!source || !dest) {
       console.log('Usage: smart-backup.js --backup <source> <destination>');
     } else {
@@ -503,8 +625,7 @@ switch (mode) {
     break;
   }
   case 'sync': {
-    const source = args[2];
-    const dest = args[3];
+    const [source, dest] = positional;
     if (!source || !dest) {
       console.log('Usage: smart-backup.js --sync <source> <destination>');
     } else {
@@ -513,14 +634,14 @@ switch (mode) {
     break;
   }
   case 'verify': {
-    verifyBackup(args[2]);
+    verifyBackup(positional[0]);
     break;
   }
   case 'dedup': {
-    const dups = findDuplicates(args[2] || WORKSPACE);
+    const dups = findDuplicates(positional[0]);
     console.log(`[smart-backup] Found ${dups.length} groups of duplicate files:\n`);
     for (const d of dups.slice(0, 5)) {
-      console.log(`  ${d.files.length} files (${formatBytes(d.size)}) — ${d.hash}`);
+      console.log(`  ${d.files.length} files (${formatBytes(d.size)})`);
       for (const f of d.files) console.log(`    → ${f.path}`);
     }
     break;
@@ -529,8 +650,7 @@ switch (mode) {
     listBackups();
     break;
   case 'restore': {
-    const backup = args[2];
-    const dest = args[3];
+    const [backup, dest] = positional;
     if (!backup || !dest) {
       console.log('Usage: smart-backup.js --restore <backup> <destination>');
     } else {

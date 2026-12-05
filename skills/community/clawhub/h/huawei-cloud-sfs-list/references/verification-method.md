@@ -3,7 +3,7 @@
 ## Offline unit tests (primary, CI-safe)
 
 ```bash
-cd skills/storage/sfs/huawei-cloud-sfs-list
+cd skills/ai/sfs/huawei-cloud-sfs-list
 python3 -m unittest discover -s tests -v
 ```
 

@@ -64,8 +64,7 @@ def cmd_inbox(a):
     for r in rows:
         t = dt.datetime.fromisoformat(r["ts"]).astimezone().strftime("%d/%m %H:%M")
         where = "private" if r.get("kind") == "dm" else (r.get("group") or r.get("kind"))
-        who = r.get("alias") or r.get("from_name") or r["from"]
-        print(f"{t} [{where}] {who}: {r['text']}")
+        print(f"{t} [{where}] {meshcfg.sender_label(r)}: {r['text']}")
     return 0
 
 

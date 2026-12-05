@@ -23,7 +23,7 @@
 ## Acceptance verification
 
 ```bash
-cd skills/storage/sfs/huawei-cloud-sfs-list
+cd skills/ai/sfs/huawei-cloud-sfs-list
 python3 -m unittest discover -s tests -v
 bash <creator>/scripts/validate-skill.sh -s .
 ```

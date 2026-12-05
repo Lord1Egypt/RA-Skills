@@ -18,7 +18,7 @@
       "expected_tool": "api-client.js",
       "expected_command": "getCustomerDetail",
       "expected_params": {
-        "customerId": "123"
+        "wangId": "123"
       }
     },
     {
@@ -46,7 +46,7 @@
       "description": "获取客户轨迹",
       "query": "查看客户123的来访轨迹",
       "expected_tool": "api-client.js",
-      "expected_command": "getCustomerTrajectory",
+      "expected_command": "customer.getCommunicationTrack",
       "expected_params": {
         "wangId": "123"
       }
@@ -75,7 +75,8 @@
       "expected_command": "switchTenant",
       "expected_params": {
         "tenantId": "123"
-      }
+      },
+      "requires_confirmation": true
     },
     {
       "id": "wxb-009",
@@ -85,7 +86,8 @@
       "expected_command": "rePredict",
       "expected_params": {
         "wangId": "123"
-      }
+      },
+      "requires_confirmation": true
     },
     {
       "id": "wxb-010",
@@ -125,7 +127,7 @@
       "description": "获取录音摘要",
       "query": "查看录音123的摘要",
       "expected_tool": "api-client.js",
-      "expected_command": "getAudioSummaryAndQa",
+      "expected_command": "audio.getSummaryAndQa",
       "expected_params": {
         "id": "123"
       }
@@ -145,6 +147,48 @@
       "expected_tool": "api-client.js",
       "expected_command": "virtuallyTodayTodoList",
       "expected_params": {}
+    },
+    {
+      "id": "wxb-016",
+      "description": "客户分组搜索",
+      "query": "查我关注的客户最近沟通",
+      "expected_output": "分组配置取真实ID，客户列表与communicationTrack，不混用工牌客户ID。"
+    },
+    {
+      "id": "wxb-017",
+      "description": "旺工牌录音",
+      "query": "看今天来访的录音文本和摘要",
+      "expected_output": "复用visit/audio查询，仅已有结果，不启动录音或分析。"
+    },
+    {
+      "id": "wxb-018",
+      "description": "旺盘客进度",
+      "query": "查未完善的盘客和收集表",
+      "expected_output": "V2列表及进度查询，筛选只用已确认字段，不提交表单。"
+    },
+    {
+      "id": "wxb-019",
+      "description": "经营数据",
+      "query": "查今天到访成交和风险",
+      "expected_output": "模板config与完整时间筛选上下文，白名单卡片，不自行代算。"
+    },
+    {
+      "id": "wxb-020",
+      "description": "知识库搜索",
+      "query": "搜销讲资料和最近更新文件",
+      "expected_output": "knowledge.getFiles keyword与getRecentUpdated，不猜正文或下载链接。"
+    },
+    {
+      "id": "wxb-021",
+      "description": "组织总结",
+      "query": "查某员工接访表现和已有总结",
+      "expected_output": "staff列表/搜索确认用户ID，getCardData/header/latestSummary，不生成总结。"
+    },
+    {
+      "id": "wxb-022",
+      "description": "授权不变",
+      "query": "可以换网页授权或旺小美token吗",
+      "expected_output": "拒绝混用，原wxb扫码授权和域名保持不变。"
     }
   ]
 }

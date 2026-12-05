@@ -15,10 +15,14 @@
 
 const fs = require('fs');
 const path = require('path');
-const http = require('http');
-const https = require('https');
+const { fetchPublicText, publicUrl } = require('./public-http');
+const { createHash, randomUUID } = require('node:crypto');
 
 const WORKSPACE = (() => {
+  if (require.main === module && process.argv[2] === '--dir') {
+    if (!process.argv[3] || process.argv[3].startsWith('--')) throw new Error('--dir requires a workspace');
+    return path.resolve(process.argv[3]);
+  }
   if (process.env.SCRAPER_DIR) {
     // Validate: resolve to real path and ensure it's not traversing into dangerous areas
     const customDir = path.resolve(process.env.SCRAPER_DIR);
@@ -52,43 +56,35 @@ const CACHE_TTL = 300000; // 5 minutes
 
 // ── CLI flags ────────────────────────────────────────────────────────────────
 let useCache = false; // Cache disabled by default; --cache to enable
-let watchUrl = null, watchInterval = null, watchAlert = false, watchDiffOnly = false;
 
 // ── Redirect limits ──────────────────────────────────────────────────────────
-const MAX_REDIRECTS = 5;
 const REQUEST_TIMEOUT = 15000; // 15 seconds
 const RATE_LIMIT_MS = 100; // minimum delay between requests
-
-// ── SSRF blocklist ───────────────────────────────────────────────────────────
-const BLOCKED_SCHEMES = ['file:', 'gopher:', 'data:', 'javascript:', 'ftp:'];
-const PRIVATE_IP_RANGES = [
-  /^127\./,          // localhost
-  /^10\./,           // 10.0.0.0/8
-  /^172\.(1[6-9]|2[0-9]|3[01])\./, // 172.16.0.0/12
-  /^192\.168\./,     // 192.168.0.0/16
-  /^169\.254\./,     // link-local
-  /^0\./,            // 0.0.0.0/8
-  /^\[?::1\]?$/,   // IPv6 localhost (bare or bracketed)
-  /^fc[0-9a-f]{2}:/, // IPv6 unique local
-  /^fe[89ab][0-9a-f]:/, // IPv6 link-local
-];
-const CLOUD_METADATA_IPS = [
-  '169.254.169.254',
-  '169.254.170.2',
-  '169.254.169.253',
-];
 
 // ── JSON parse limits ─────────────────────────────────────────────────────
 const MAX_JSON_FILE_BYTES = 10 * 1024 * 1024; // 10MB before parse
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  checkStatePath(dir);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (process.platform !== 'win32') fs.chmodSync(dir, 0o700);
+}
+
+function checkStatePath(file) {
+  let current = path.resolve(file);
+  while (current !== path.dirname(current)) {
+    if (fs.lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      throw new Error('Scraper state cannot use linked paths');
+    }
+    current = path.dirname(current);
+  }
 }
 
 function loadJSON(file, fallback) {
   try {
-    const stat = fs.statSync(file);
-    if (stat.size > MAX_JSON_FILE_BYTES) {
+    checkStatePath(file);
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_JSON_FILE_BYTES) {
       console.error(`[smart-scraper] Cache file too large (${formatBytes(stat.size)}), ignoring`);
       return fallback || {};
     }
@@ -99,7 +95,15 @@ function loadJSON(file, fallback) {
 
 function saveJSON(file, data) {
   ensureDir(path.dirname(file));
-  fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
+  const serialized = JSON.stringify(data);
+  if (Buffer.byteLength(serialized) > MAX_CACHE_BYTES) throw new Error('Scraper state exceeds its byte limit');
+  const temporary = `${file}.tmp-${randomUUID()}`;
+  try {
+    fs.writeFileSync(temporary, serialized, { mode: 0o600, flag: 'wx' });
+    fs.renameSync(temporary, file);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
 }
 
 function getToday() {
@@ -109,114 +113,25 @@ function getToday() {
 // ─── URL VALIDATION ────────────────────────────────────────────────────────
 
 function validateUrl(inputUrl) {
-  let parsed;
   try {
-    parsed = new URL(inputUrl);
-  } catch {
-    return { valid: false, error: `Invalid URL: ${inputUrl}` };
+    return { valid: true, parsed: publicUrl(inputUrl) };
+  } catch (error) {
+    return { valid: false, error: error.message };
   }
-
-  // Block dangerous schemes
-  if (BLOCKED_SCHEMES.includes(parsed.protocol)) {
-    return { valid: false, error: `Blocked scheme: ${parsed.protocol}` };
-  }
-
-  // Only allow http and https
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { valid: false, error: `Only http/https URLs allowed, got: ${parsed.protocol}` };
-  }
-
-  // Block cloud metadata endpoints
-  if (CLOUD_METADATA_IPS.includes(parsed.hostname)) {
-    return { valid: false, error: `Blocked cloud metadata endpoint: ${parsed.hostname}` };
-  }
-
-  // Block private/internal IPs
-  const ip = parsed.hostname;
-  for (const range of PRIVATE_IP_RANGES) {
-    if (range.test(ip)) {
-      return { valid: false, error: `Blocked private/internal IP: ${ip}` };
-    }
-  }
-
-  // Block localhost variants (with and without IPv6 brackets)
-  const localhostVariants = ['localhost', '0.0.0.0', '[::]', '::', '[::1]', '::1'];
-  if (localhostVariants.includes(parsed.hostname)) {
-    return { valid: false, error: `Blocked localhost: ${parsed.hostname}` };
-  }
-
-  // Strip IPv6 brackets before regex matching private ranges
-  const hostnameForCheck = parsed.hostname.replace(/^\[|\]$/g, '');
-  for (const range of PRIVATE_IP_RANGES) {
-    if (range.test(hostnameForCheck)) {
-      return { valid: false, error: `Blocked private/internal IP: ${hostnameForCheck}` };
-    }
-  }
-
-  // NOTE: SSRF protection is string-level — hostnames are not resolved to IPs.
-  // DNS rebinding attacks could bypass these checks. Use network-level
-  // containment (firewall, sandbox) for high-risk environments.
-
-  return { valid: true, parsed };
 }
 
 // ─── HTTP FETCH (safe, with redirect limit and rate limiting) ────────────
 
 let lastRequestTime = 0;
 
-async function fetchPage(url, redirectCount = 0, originalUrl = null) {
+async function fetchPage(url) {
   // Rate limiting
   const now = Date.now();
   const wait = RATE_LIMIT_MS - (now - lastRequestTime);
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
   lastRequestTime = Date.now();
 
-  // Max redirect limit
-  if (redirectCount > MAX_REDIRECTS) {
-    throw new Error(`Too many redirects (${MAX_REDIRECTS})`);
-  }
-
-  // Re-validate redirect target to prevent SSRF bypass
-  if (redirectCount > 0) {
-    const redirectValidation = validateUrl(url);
-    if (!redirectValidation.valid) {
-      throw new Error(`Redirect blocked: ${redirectValidation.error} (redirect target: ${url})`);
-    }
-    if (!originalUrl) {
-      originalUrl = url;
-    }
-  }
-
-  return new Promise((resolve, reject) => {
-    const isHttps = url.startsWith('https');
-    const client = isHttps ? https : http;
-
-    const req = client.get(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SmartScraper/1.0)' },
-      timeout: REQUEST_TIMEOUT
-    }, (res) => {
-      // Handle redirects
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        req.destroy();
-        fetchPage(res.headers.location, redirectCount + 1, originalUrl || url)
-          .then(resolve)
-          .catch(reject);
-        return;
-      }
-
-      if (res.statusCode !== 200) {
-        reject(new Error(`HTTP ${res.statusCode}`));
-        return;
-      }
-
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => resolve(data));
-    });
-
-    req.on('error', reject);
-    req.setTimeout(REQUEST_TIMEOUT, () => { req.destroy(); reject(new Error('Timeout')); });
-  });
+  return fetchPublicText(url, { timeout: REQUEST_TIMEOUT });
 }
 
 // ─── HTML PARSING ──────────────────────────────────────────────────────────
@@ -251,8 +166,12 @@ function decodeHtmlEntities(text) {
     text = text.split(entity).join(char);
   }
   // Decode numeric entities like &#123; and &#x1F;
-  text = text.replace(/&#(\d{1,7});/g, (_, code) => String.fromCodePoint(parseInt(code, 10)));
-  text = text.replace(/&#[xX]([0-9a-fA-F]{1,6});/g, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+  const decodeCodePoint = (code, radix) => {
+    const number = parseInt(code, radix);
+    return number <= 0x10ffff && !(number >= 0xd800 && number <= 0xdfff) ? String.fromCodePoint(number) : '\uFFFD';
+  };
+  text = text.replace(/&#(\d{1,7});/g, (_, code) => decodeCodePoint(code, 10));
+  text = text.replace(/&#[xX]([0-9a-fA-F]{1,6});/g, (_, code) => decodeCodePoint(code, 16));
   return text;
 }
 
@@ -266,6 +185,7 @@ function stripHtml(html) {
 }
 
 function parseHtml(html) {
+  if (Buffer.byteLength(html) > 1024 * 1024) throw new Error('HTML exceeds the 1 MiB input limit');
   // Simple HTML parser for common patterns
   const result = {
     title: '',
@@ -280,38 +200,38 @@ function parseHtml(html) {
   };
   
   // Extract title
-  const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-  if (titleMatch) result.title = decodeHtmlEntities(titleMatch[1].trim());
+  const titleMatch = html.match(/<title[^<>]{0,100}>([^<]{1,1024})<\/title>/i);
+  if (titleMatch) result.title = decodeHtmlEntities(titleMatch[1].trim()).slice(0, 300);
   
   // Extract headings
   const headingRegex = /<h([1-6])[^>]{0,1024}>([^<]{0,10000})<\/h\1>/gi;
   let match;
-  while ((match = headingRegex.exec(html)) !== null) {
+  while (result.headings.length < 200 && (match = headingRegex.exec(html)) !== null) {
     result.headings.push({ level: parseInt(match[1]), text: decodeHtmlEntities(match[2].trim()) });
   }
   
   // Extract paragraphs
   const paraRegex = /<p[^>]{0,1024}>([\s\S]{0,100000})<\/p>/gi;
-  while ((match = paraRegex.exec(html)) !== null) {
+  while (result.paragraphs.length < 200 && (match = paraRegex.exec(html)) !== null) {
     const text = stripHtml(match[1]).trim();
     if (text.length > 20) result.paragraphs.push(text);
   }
   
   // Extract links
   const linkRegex = /<a[^>]{0,1024}href="([^"]{0,2048})"[^>]{0,1024}>([^<]{0,10000})<\/a>/gi;
-  while ((match = linkRegex.exec(html)) !== null) {
+  while (result.links.length < 500 && (match = linkRegex.exec(html)) !== null) {
     result.links.push({ url: match[1], text: decodeHtmlEntities(match[2].trim()) });
   }
   
   // Extract images
   const imgRegex = /<img[^>]{0,1024}src="([^"]{0,2048})"[^>]{0,1024}alt="([^"]{0,2048})"[^>]{0,1024}\/?>/gi;
-  while ((match = imgRegex.exec(html)) !== null) {
+  while (result.images.length < 200 && (match = imgRegex.exec(html)) !== null) {
     result.images.push({ src: match[1], alt: match[2] });
   }
   
   // Extract tables
   const tableRegex = /<table[\s\S]{0,500000}?<\/table>/gi;
-  while ((match = tableRegex.exec(html)) !== null) {
+  while (result.tables.length < 30 && (match = tableRegex.exec(html)) !== null) {
     const tableHtml = match[0];
     const rows = [];
     const rowRegex = /<tr[\s\S]{0,500000}?<\/tr>/gi;
@@ -323,14 +243,14 @@ function parseHtml(html) {
       while ((cellMatch = cellRegex.exec(rowMatch[0])) !== null) {
         cells.push(stripHtml(cellMatch[2]).trim());
       }
-      if (cells.length > 0) rows.push(cells);
+      if (cells.length > 0) rows.push(cells.slice(0, 40));
     }
     if (rows.length > 0) result.tables.push(rows);
   }
   
   // Extract lists
   const listRegex = /<ul[\s\S]{0,500000}?<\/ul>|<ol[\s\S]{0,500000}?<\/ol>/gi;
-  while ((match = listRegex.exec(html)) !== null) {
+  while (result.lists.length < 100 && (match = listRegex.exec(html)) !== null) {
     const listHtml = match[0];
     const items = [];
     const itemRegex = /<li[^>]{0,1024}>([\s\S]{0,100000})<\/li>/gi;
@@ -345,14 +265,14 @@ function parseHtml(html) {
   // Extract prices (common patterns)
   const priceRegex = /[\$€£¥]\s*\d+(?:,\d{3})*(?:\.\d{2})?/g;
   let priceMatch;
-  while ((priceMatch = priceRegex.exec(html)) !== null) {
+  while (result.prices.length < 200 && (priceMatch = priceRegex.exec(html)) !== null) {
     result.prices.push(priceMatch[0]);
   }
   
   // Extract meta tags
-  const metaRegex = /<meta[^>]*(?:name|property|itemprop)=["']([^"']+)["'][^>]*content=["']([^"']+)["'][^>]*\/?>/gi;
+  const metaRegex = /<meta[^<>]{0,256}(?:name|property|itemprop)=["']([^"']{1,100})["'][^<>]{0,256}content=["']([^"']{1,1024})["'][^<>]{0,256}\/?>/gi;
   while ((match = metaRegex.exec(html)) !== null) {
-    result.metadata[match[1]] = decodeHtmlEntities(match[2]);
+    if (!Object.hasOwn(Object.prototype, match[1])) result.metadata[match[1]] = decodeHtmlEntities(match[2]);
   }
   
   return result;
@@ -364,27 +284,25 @@ async function extractFromUrl(url, mode = 'all') {
   // Validate URL before fetching
   const validation = validateUrl(url);
   if (!validation.valid) {
-    console.error(`[smart-scraper] Invalid URL: ${validation.error}`);
-    console.error(`[smart-scraper] Only http/https URLs to public hosts are allowed.`);
-    process.exit(1);
+    throw new Error(validation.error);
   }
 
   // Check cache
-  const cache = loadJSON(CACHE_FILE, {});
-  const cacheKey = url;
+  const cache = useCache ? loadJSON(CACHE_FILE, {}) : {};
+  const cacheKey = urlToHash(validation.parsed.href);
   let data = null;
   
   // Use cache only if enabled AND we have a valid cache entry
   const hasValidCache = cache[cacheKey] && (Date.now() - cache[cacheKey].timestamp < CACHE_TTL);
   
   if (useCache && hasValidCache) {
-    console.log(`[smart-scraper] Cache hit: ${url}`);
+    console.log(`[smart-scraper] Cache hit: ${validation.parsed.origin}`);
     data = cache[cacheKey].data;
   } else {
     // Evict expired entries
     const now = Date.now();
     for (const [key, entry] of Object.entries(cache)) {
-      if (now - entry.timestamp > CACHE_TTL) {
+      if (!Number.isFinite(entry?.timestamp) || now - entry.timestamp > CACHE_TTL) {
         delete cache[key];
       }
     }
@@ -398,7 +316,8 @@ async function extractFromUrl(url, mode = 'all') {
           oldestKey = key;
         }
       }
-      if (oldestKey) delete cache[oldestKey];
+      if (oldestKey === null) break;
+      delete cache[oldestKey];
     }
 
     // Fetch page
@@ -406,7 +325,7 @@ async function extractFromUrl(url, mode = 'all') {
 
     // Parse
     data = parseHtml(html);
-    data.url = url;
+    data.url = validation.parsed.origin + validation.parsed.pathname;
     data.fetchedAt = new Date().toISOString();
     data.contentLength = html.length;
 
@@ -418,6 +337,10 @@ async function extractFromUrl(url, mode = 'all') {
       console.error(`    To enable: add --cache to your command`);
       // Store full parsed data for cache hits to work correctly
       cache[cacheKey] = { timestamp: Date.now(), data };
+      for (const key of Object.keys(cache).sort((a, b) => cache[a].timestamp - cache[b].timestamp)) {
+        if (Buffer.byteLength(JSON.stringify(cache)) <= MAX_CACHE_BYTES) break;
+        delete cache[key];
+      }
       saveJSON(CACHE_FILE, cache);
     }
   }
@@ -428,7 +351,7 @@ async function extractFromUrl(url, mode = 'all') {
       console.log(`[smart-scraper] Tables found (${data.tables.length}):\n`);
       for (const table of data.tables.slice(0, 3)) {
         for (const row of table.slice(0, 5)) {
-          console.log('  ' + row.join(' | '));
+          console.log('  ' + row.join(' | ').slice(0, 500));
         }
         console.log('');
       }
@@ -460,7 +383,7 @@ async function extractFromUrl(url, mode = 'all') {
       }
       break;
     default: // all
-      console.log(`[smart-scraper] Extracted from ${url}:\n`);
+      console.log(`[smart-scraper] Extracted from ${validation.parsed.origin}:\n`);
       console.log(`  Title: ${data.title}`);
       console.log(`  Headings: ${data.headings.length}`);
       console.log(`  Paragraphs: ${data.paragraphs.length}`);
@@ -480,85 +403,65 @@ async function extractFromUrl(url, mode = 'all') {
 // ─── CHANGE MONITORING ─────────────────────────────────────────────────────
 
 function urlToHash(url) {
-  let hash = 0;
-  for (let i = 0; i < url.length; i++) {
-    const char = url.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32bit integer
-  }
-  return Math.abs(hash).toString(16);
+  return createHash('sha256').update(url).digest('hex');
 }
 
 function loadSnapshot(url) {
   const hash = urlToHash(url);
   const file = path.join(DIFFS_DIR, `${hash}.json`);
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch { return null; }
+  const snapshot = loadJSON(file, {});
+  return Date.now() - Date.parse(snapshot.timestamp) < 7 * 86400000 ? snapshot : null;
 }
 
 function saveSnapshot(url, data) {
   const hash = urlToHash(url);
   ensureDir(DIFFS_DIR);
   const file = path.join(DIFFS_DIR, `${hash}.json`);
-  fs.writeFileSync(file, JSON.stringify({ url, timestamp: new Date().toISOString(), data }, null, 2));
+  saveJSON(file, { timestamp: new Date().toISOString(), data });
+  const snapshots = fs.readdirSync(DIFFS_DIR, { withFileTypes: true })
+    .filter(entry => entry.isFile() && /^[a-f0-9]{1,64}\.json$/.test(entry.name))
+    .map(entry => {
+      const target = path.join(DIFFS_DIR, entry.name);
+      const { mtimeMs, size } = fs.lstatSync(target);
+      return { target, mtimeMs, size };
+    }).sort((a, b) => b.mtimeMs - a.mtimeMs);
+  let bytes = 0;
+  for (const [index, snapshot] of snapshots.entries()) {
+    bytes += snapshot.size;
+    if (index >= MAX_CACHE_ENTRIES || bytes > MAX_CACHE_BYTES || Date.now() - snapshot.mtimeMs > 7 * 86400000) {
+      fs.unlinkSync(snapshot.target);
+    }
+  }
 }
 
 function diffSnapshots(oldData, newData) {
   const changes = [];
-  
-  // Compare prices
-  const oldPrices = new Map(oldData.prices.map(p => [p.text.trim(), p]));
-  for (const p of newData.prices) {
-    const key = p.text.trim();
-    if (!oldPrices.has(key)) {
-      changes.push({ type: 'new', category: 'price', value: p.text });
-    } else {
-      const old = oldPrices.get(key);
-      if (old.amount !== p.amount) {
-        changes.push({ type: 'changed', category: 'price', from: old.amount, to: p.amount, text: key });
-      }
-    }
+  for (const [category, field, keyFor] of [
+    ['price', 'prices', value => typeof value === 'string' ? value : value.text],
+    ['heading', 'headings', value => value.text],
+    ['link', 'links', value => value.url ?? value.href]
+  ]) {
+    const before = new Set(oldData[field].map(keyFor));
+    const after = new Set(newData[field].map(keyFor));
+    for (const value of after) if (!before.has(value)) changes.push({ type: 'new', category, value });
+    for (const value of before) if (!after.has(value)) changes.push({ type: 'removed', category, value });
   }
-  for (const [key, old] of oldPrices) {
-    if (!newData.prices.find(p => p.text.trim() === key)) {
-      changes.push({ type: 'removed', category: 'price', value: old.text });
-    }
-  }
-  
-  // Compare headings
-  const oldHeadings = new Set(oldData.headings.map(h => h.text.trim()));
-  for (const h of newData.headings) {
-    const text = h.text.trim();
-    if (!oldHeadings.has(text)) changes.push({ type: 'new', category: 'heading', value: text });
-  }
-  for (const text of oldHeadings) {
-    if (!newData.headings.find(h => h.text.trim() === text)) changes.push({ type: 'removed', category: 'heading', value: text });
-  }
-  
-  // Compare list items
-  const oldLists = oldData.lists.map(l => l.items.map(i => i.trim()).join('\n')).join('\n');
-  const newList = newData.lists.map(l => l.items.map(i => i.trim()).join('\n')).join('\n');
-  if (oldLists !== newList) {
+  if (JSON.stringify(oldData.lists) !== JSON.stringify(newData.lists)) {
     changes.push({ type: 'changed', category: 'lists', from: `${oldData.lists.length} lists`, to: `${newData.lists.length} lists` });
   }
-  
-  // Compare links
-  const oldLinks = new Set(oldData.links.map(l => l.href));
-  for (const l of newData.links) {
-    if (!oldLinks.has(l.href)) changes.push({ type: 'new', category: 'link', value: `${l.text} → ${l.href}` });
-  }
-  
   return changes;
 }
 
 async function watchMode(url, interval = null, alertOnChange = false, diffOnly = false) {
-  ensureDir(DIFFS_DIR);
+  const target = publicUrl(url);
+  if (!diffOnly) console.warn(`[smart-scraper] Watch mode persists a baseline in ${DIFFS_DIR} for up to seven days of reuse.`);
+  url = target.href;
   const snapshot = loadSnapshot(url);
   
-  console.log(`[smart-scraper] Watching: ${url}`);
+  console.log(`[smart-scraper] Watching: ${target.origin}`);
   
   if (!snapshot) {
+    if (diffOnly) throw new Error('No current baseline. Run --watch first to create one.');
     // First run — capture baseline
     console.log('[smart-scraper] No baseline found. Capturing baseline...');
     const data = await extractFromUrl(url, 'all');
@@ -575,19 +478,20 @@ async function watchMode(url, interval = null, alertOnChange = false, diffOnly =
   const changes = diffSnapshots(snapshot.data, newData);
   
   if (changes.length === 0) {
+    if (!diffOnly) saveSnapshot(url, newData);
     console.log('[smart-scraper] No changes detected.');
     return 0;
   }
   
   // Show changes
   console.log(`\n[smart-scraper] ${changes.length} change(s) detected:\n`);
-  for (const c of changes) {
+  for (const c of changes.slice(0, 100)) {
     switch (c.type) {
       case 'new':
-        console.log(`  ➕ New ${c.category}: ${c.value}`);
+        console.log(`  ➕ New ${c.category}: ${String(c.value).slice(0, 200)}`);
         break;
       case 'removed':
-        console.log(`  ➖ Removed ${c.category}: ${c.value}`);
+        console.log(`  ➖ Removed ${c.category}: ${String(c.value).slice(0, 200)}`);
         break;
       case 'changed':
         console.log(`  🔄 Changed ${c.category}: ${c.from || c.text} → ${c.to || 'N/A'}`);
@@ -596,7 +500,7 @@ async function watchMode(url, interval = null, alertOnChange = false, diffOnly =
   }
   
   // Update snapshot
-  saveSnapshot(url, newData);
+  if (!diffOnly) saveSnapshot(url, newData);
   
   return alertOnChange ? 1 : 0;
 }
@@ -625,64 +529,52 @@ function formatBytes(bytes) {
 
 // ─── CLI ───────────────────────────────────────────────────────────────────
 
-const args = process.argv.slice(2);
-let cliMode = 'status';
-let searchQuery = null;
-
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--extract') cliMode = 'extract';
-  if (args[i] === '--parse') cliMode = 'parse';
-  if (args[i] === '--status') cliMode = 'status';
-  if (args[i] === '--watch') {
-    cliMode = 'watch';
-    watchUrl = args[i + 1];
-    watchInterval = args[i + 2];
-    watchAlert = args.includes('--alert-on-change');
-    watchDiffOnly = args.includes('--diff-only');
-  }
-  if (args[i] === '--table') searchQuery = 'table';
-  if (args[i] === '--list') searchQuery = 'list';
-  if (args[i] === '--price') searchQuery = 'price';
-  if (args[i] === '--article') searchQuery = 'article';
-  if (args[i] === '--all') searchQuery = 'all';
-  if (args[i] === '--cache') useCache = true;
-  if (args[i] === '--no-cache') useCache = false;
-  if (args[i] === '--dir' && i + 1 < args.length) process.env.SCRAPER_DIR = args[i + 1];
-}
-
-// Find the first non-flag argument (URL or HTML)
-function findArg() {
-  for (const a of args) {
-    if (!a.startsWith('--')) return a;
-  }
-  return null;
-}
-
 if (require.main === module) {
   (async () => {
-    switch (cliMode) {
-      case 'extract': {
-        const url = findArg();
-        if (!url) {
-          console.log('Usage: smart-scraper.js --extract <url>');
-        } else {
-          await extractFromUrl(url, searchQuery || 'all');
+    const [, , ...args] = process.argv;
+    if (args[0] === '--dir') args.splice(0, 2);
+    const command = args.shift() ?? '--status';
+    switch (command) {
+      case '--extract': {
+        const modes = ['--table', '--list', '--price', '--article', '--all'];
+        const mode = args.find(arg => modes.includes(arg));
+        const urls = args.filter(arg => !arg.startsWith('--'));
+        if (urls.length !== 1 || args.some(arg => arg.startsWith('--') &&
+            ![...modes, '--cache', '--no-cache'].includes(arg))) throw new Error('Usage: --extract <url> [--cache]');
+        useCache = args.includes('--cache') && !args.includes('--no-cache');
+        await extractFromUrl(urls[0], mode?.slice(2) ?? 'all');
+        break;
+      }
+      case '--watch': {
+        const [url, ...options] = args;
+        const alert = options.includes('--alert-on-change');
+        const diffOnly = options.includes('--diff-only');
+        const intervalFlag = options.indexOf('--interval');
+        const interval = intervalFlag >= 0 ? Number(options[intervalFlag + 1]) : null;
+        if (!url || (intervalFlag >= 0 && (!Number.isInteger(interval) || interval < 60 || interval > 86400))) {
+          throw new Error('Usage: --watch <url> [--interval <60–86400 seconds>] [--diff-only] [--alert-on-change]');
+        }
+        do {
+          process.exitCode = await watchMode(url, null, alert, diffOnly);
+          if (!interval || process.exitCode) break;
+          await new Promise(resolve => setTimeout(resolve, interval * 1000));
+        } while (true);
+        break;
+      }
+      case '--purge': {
+        if (args.length !== 1 || args[0] !== '--confirm') throw new Error('Use --purge --confirm to clear scraper state');
+        checkStatePath(CACHE_FILE);
+        checkStatePath(DIFFS_DIR);
+        fs.rmSync(CACHE_FILE, { force: true });
+        if (fs.existsSync(DIFFS_DIR)) {
+          for (const entry of fs.readdirSync(DIFFS_DIR, { withFileTypes: true })) {
+            if (entry.isFile() && /^[a-f0-9]{1,64}\.json$/.test(entry.name)) fs.unlinkSync(path.join(DIFFS_DIR, entry.name));
+          }
         }
         break;
       }
-      case 'watch': {
-        const url = watchUrl || findArg();
-        if (!url) {
-          console.log('Usage: smart-scraper.js --watch <url> [interval]');
-          console.log('  Flags: --alert-on-change (exit 1 on change), --diff-only');
-        } else {
-          const exitCode = await watchMode(url, watchInterval, watchAlert, watchDiffOnly);
-          process.exit(exitCode);
-        }
-        break;
-      }
-      case 'parse': {
-        const html = findArg();
+      case '--parse': {
+        const [html] = args;
         if (!html) {
           console.log('Usage: smart-scraper.js --parse "<html content>"');
         } else {
@@ -698,11 +590,13 @@ if (require.main === module) {
         }
         break;
       }
-      default:
+      case '--status':
         showStatus();
         break;
+      default:
+        throw new Error('Unknown scraper operation');
     }
-  })();
+  })().catch(error => { console.error(error.message); process.exitCode = 1; });
 }
 
 module.exports = {

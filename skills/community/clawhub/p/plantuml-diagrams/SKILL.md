@@ -957,6 +957,23 @@ skinparam class {
 
 内联颜色样式：`#color;line:color;line.[bold|dashed|dotted];text:color`。
 
+## 交付形态选型：PlantUML 静态图 vs 纯 HTML 交互方案（2026-12 增补）
+
+画图前先问：这张图**给谁看、在哪看**？纯 HTML 交互方案（ECharts/D3/mermaid 自适应、可缩放、可 hover）在会话内体验远好于静态图，但版本管理和文档归档不如 `.puml` 源码——按场景三选一：
+
+| 交付场景 | 首选 | 理由 |
+|---|---|---|
+| 归档进工程 Docs/、随代码走、评审留痕 | `.puml` 源码 + 渲染 SVG | 文本 diff 友好、版本可控 |
+| 聊天内即时展示、需交互（缩放/hover/下钻/数据驱动） | **纯 HTML 方案** | 静态图表达不了交互，见下 |
+| 用户要继续手工拖拽编辑图形 | `.drawio`（drawio-diagram-builder 技能） | 可编辑交付 |
+
+### HTML 交互方案怎么做
+
+- **数据驱动/统计类**（趋势、占比、状态拓扑、吞吐）：不要用 PlantUML 硬画，用 **ECharts 产独立 HTML**（CDN 引入 echarts.min.js，数据内联 JSON），通过 `show_widget` 或 canvas `[embed]` 在会话里直接展示；同一份数据需要存档时再补一张静态图。
+- **交互式流程/时序演示**：mermaid（CDN）嵌 HTML，支持缩放平移，语法比 PlantUML 更适合网页嵌入。
+- **PlantUML × HTML 组合双交付**：归档用 `.puml`，聊天展示把服务器返回的 SVG **内联进自带样式的 HTML**（自适应宽度、浅/深双主题、可加图例注释），比裸 SVG 体验好一档；适合「文档要归档 + 当场要看」的场景，两边一次生成。
+- **判据一句话**：图元需要 hover 详情、点击下钻、联动筛选或实时数据 → 必须 HTML；纯结构关系、要进文档仓库 → PlantUML。
+
 ## 渲染与预览（闭环）
 
 生成 `.puml` 后必须能出图才算闭环。按环境三选一：

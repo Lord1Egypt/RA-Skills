@@ -9,6 +9,10 @@
 
 const path = require('path');
 const fs = require('fs');
+const { spawnSync } = require('node:child_process');
+const workspace = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'triage-test-'));
+process.env.NOTIFY_TRIAGE_DIR = workspace;
+process.on('exit', () => fs.rmSync(workspace, { recursive: true, force: true }));
 
 const NT = require(path.resolve(__dirname, '..', 'notification-triage.js'));
 
@@ -151,6 +155,23 @@ group('Edge cases — 4 cases', () => {
   // Numeric message
   const num = NT.classifyMessage('12345 67890', 'edge-test-numeric');
   assert(typeof num === 'object', 'Numeric message works');
+});
+
+group('Read-only digest and CLI command boundaries', () => {
+  NT.saveRules({ legacy: 'ignore' });
+  assert(NT.classifyMessage('critical security alert', 'legacy').level === 'urgent', 'Legacy ignore rules are inactive');
+  assert(!Object.hasOwn(NT.loadRules(), 'urgency-test-1'), 'Classification did not persist a rule');
+  NT.saveDigest({ entries: [{ message: 'legacy' }], lastDigest: null });
+  NT.addNotification('pending-test', 'scheduled report', 'safe-source', 'batch');
+  const digestBefore = NT.loadDigest();
+  const batchBefore = NT.loadBatch();
+  NT.generateDigest('daily');
+  assert(JSON.stringify(NT.loadDigest()) === JSON.stringify(digestBefore), 'Digest leaves legacy digest records untouched');
+  assert(JSON.stringify(NT.loadBatch()) === JSON.stringify(batchBefore), 'Digest leaves the queue untouched');
+  const script = path.resolve(__dirname, '..', 'notification-triage.js');
+  const result = spawnSync(process.execPath, [script, '--classify', '--flush', 'fixture-source'], { encoding: 'utf8' });
+  assert(result.status === 0 && NT.getBatched().some(entry => entry.id === 'pending-test'), 'Message data cannot select a command');
+  assert(spawnSync(process.execPath, [script, '--flush']).status === 1, 'Flush requires approval');
 });
 
 // ─── Summary ──────────────────────────────────────────────────────

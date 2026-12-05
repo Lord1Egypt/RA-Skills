@@ -1,5 +1,7 @@
 # Phosor AI API Reference
 
+Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credits). Request `/api/v1/pricing/config?credit_unit=credit-v2` and check the returned `credit_unit`; older servers may ignore the query. Legacy API amount fields, including chat `usage.credits_charged`, remain `credit-v1` unless explicitly labeled otherwise: multiply v1 amounts by 100 for current-credit display. Never multiply v2 amounts again. Historical charges retain their original economic value.
+
 ## Contents
 
 - [Endpoints](#endpoints)
@@ -395,13 +397,13 @@ Only these exact pairs are accepted.
 
 > Video/image inference pricing below is a static reference and can drift — verify against support before relying on it for billing-sensitive integrations. Image Studio has its own pricing surface with a live endpoint (`GET /api/v1/image-studio/pricing`) — always prefer that over any static table for Image Studio.
 
-### Video Inference (10 credits = $1 USD)
+### Video Inference (1000 credits = $1 USD)
 
 | Resolution | Per-Frame (USD) | Per-Frame (Credits) |
 |-----------|----------------|-------------------|
-| 480p | $0.0009375 | 0.009375 |
-| 720p | $0.001875 | 0.01875 |
-| 1080p | $0.0025 | 0.025 |
+| 480p | $0.0009375 | 0.9375 |
+| 720p | $0.001875 | 1.875 |
+| 1080p | $0.0025 | 2.5 |
 
 LoRA multiplier: 1.2x (applied when any LoRA is specified).
 
@@ -411,14 +413,14 @@ LoRA multiplier: 1.2x (applied when any LoRA is specified).
 
 H3 charges per output second. Confirm currently effective rates with [GET /api/v1/pricing/config](https://phosor.ai/api/v1/pricing/config).
 
-10 credits = USD 1. Prices and billing are in USD.
+1000 credits = USD 1. Prices and billing are in USD.
 
 | Model | 480p USD/sec | 768p USD/sec | 480p credits/sec | 768p credits/sec |
 |---|---:|---:|---:|---:|
-| `text-to-video`, `image-to-video` | $0.0045 | $0.012 | 0.045 | 0.12 |
-| `text-to-video/turbo`, `image-to-video/turbo` | $0.006 | $0.012 | 0.06 | 0.12 |
-| `reference-to-video` | $0.0045 | $0.012 | 0.045 | 0.12 |
-| `reference-to-video/turbo` | $0.006 | $0.012 | 0.06 | 0.12 |
+| `text-to-video`, `image-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
+| `text-to-video/turbo`, `image-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
+| `reference-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
+| `reference-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
 
 Reference-to-video adds reference inputs to the output charge:
 
@@ -433,56 +435,56 @@ Reference-to-video adds reference inputs to the output charge:
 inputs_usd = round(max(image_count - free_image_count, 0) * image_rate
                    + audio_count * audio_rate
                    + round(sum(actual_reference_video_seconds), 3) * reference_video_rate, 6)
-total_usd = round(output_billable_seconds * output_rate + inputs_usd, 6)
-total_credits = round(total_usd * 10, 4)
+total_usd = output_billable_seconds * output_rate + inputs_usd
+total_credits = decimal_half_up(total_usd * 1000, 2)
 ```
 
-Reference video uses the actual combined duration of all clips, even when longer than the output; it is not capped at output duration. Reference audio remains free. Rounding follows the Gateway (Python rounding).
+Reference video uses the actual combined duration of all clips, even when longer than the output; it is not capped at output duration. Reference audio remains free. Final credit charges use decimal ROUND_HALF_UP to two places; reference-duration rounding is unchanged.
 
 Turbo 768p example: 5 output seconds + 9 images + 14.75 reference-video seconds + 3 audio clips = USD 0.247.
 
 Existing task charges remain as recorded; current rates do not reprice past tasks.
 
-### S2V Inference (10 credits = $1 USD)
+### S2V Inference (1000 credits = $1 USD)
 
 | Resolution | Per-Frame (USD) | Per-Frame (Credits) |
 |-----------|----------------|-------------------|
-| 480p | $0.0009375 | 0.009375 |
-| 512p | $0.0013125 | 0.013125 |
-| 720p | $0.001875 | 0.01875 |
+| 480p | $0.0009375 | 0.9375 |
+| 512p | $0.0013125 | 1.3125 |
+| 720p | $0.001875 | 1.875 |
 
-### Animate Inference (10 credits = $1 USD)
+### Animate Inference (1000 credits = $1 USD)
 
 | Resolution | Per-Frame (USD) | Per-Frame (Credits) |
 |-----------|----------------|-------------------|
-| 480p | $0.00125 | 0.0125 |
-| 512p | $0.00175 | 0.0175 |
-| 720p | $0.0025 | 0.025 |
+| 480p | $0.00125 | 1.25 |
+| 512p | $0.00175 | 1.75 |
+| 720p | $0.0025 | 2.5 |
 
-### Image Inference (10 credits = $1 USD)
+### Image Inference (1000 credits = $1 USD)
 
 | Model | Per Image (USD) | Per Image (Credits) |
 |-------|----------------|-------------------|
-| GPT Image 2 T2I | $0.03 | 0.3 |
-| FLUX.2-dev T2I | $0.006 | 0.06 |
-| FLUX.2-dev Image Edit | $0.012 | 0.12 |
-| qwen-image T2I | $0.015 | 0.15 |
-| qwen-image T2I + LoRA | $0.018 | 0.18 |
-| qwen-image-edit | $0.003 | 0.03 |
-| z-image turbo | $0.0025 | 0.025 |
-| z-image turbo + LoRA | $0.003 | 0.03 |
+| GPT Image 2 T2I | $0.03 | 30 |
+| FLUX.2-dev T2I | $0.006 | 6 |
+| FLUX.2-dev Image Edit | $0.012 | 12 |
+| qwen-image T2I | $0.015 | 15 |
+| qwen-image T2I + LoRA | $0.018 | 18 |
+| qwen-image-edit | $0.003 | 3 |
+| z-image turbo | $0.0025 | 2.5 |
+| z-image turbo + LoRA | $0.003 | 3 |
 
 GPT Image 2 and FLUX.2-dev are fixed at one image per request. For batch-capable models, total cost = per-image price x accepted `num_images` (1-4). LoRA pricing is built into the model-specific rate (no separate multiplier).
 
-### LLM chat (per 1M tokens, 10 credits = $1 USD)
+### LLM chat (per 1M tokens, 1000 credits = $1 USD)
 
 | Model | Input | Output | Input credits | Output credits |
 |-------|-------|--------|---------------|----------------|
-| `qwen3.8-27b` | $0.2125 | $1.275 | 2.125 | 12.75 |
+| `qwen3.8-27b` | $0.2125 | $1.275 | 212.5 | 1275 |
 
 Cached input is billed as input; thinking tokens are billed as output. A reservation for estimated input + `max_tokens` is placed when the request starts and settled to actual `usage` when it ends. Each response reports `usage.credits_charged`.
 
-### Audio (10 credits = $1 USD)
+### Audio (1000 credits = $1 USD)
 
 | Item | Cost |
 |------|------|
@@ -647,11 +649,11 @@ Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
 
 | Resolution tier | USD/image | credits/image |
 |---|---:|---:|
-| 1K | 0.0175 | 0.1750 |
-| 1.5K | 0.0180 | 0.1800 |
-| 2K | 0.0187 | 0.1870 |
-| 3K | 0.0338 | 0.3380 |
-| 4K | 0.0550 | 0.5500 |
+| 1K | 0.0175 | 17.5 |
+| 1.5K | 0.0180 | 18 |
+| 2K | 0.0187 | 18.7 |
+| 3K | 0.0338 | 33.8 |
+| 4K | 0.0550 | 55 |
 
-1 USD = 10 credits. USD and credits use at most four decimal places. Billing uses the supported width/height preset's pixel-area tier; do not infer a tier from the longest edge or invent custom sizes. PNG/JPEG/WebP and aspect ratio do not add a surcharge within a tier. One image per request. Check the target environment's `/api/v1/pricing/config` for effective prices before submission; availability follows that environment's model catalog. Prompt processing runs automatically and is not a configurable API parameter.
+1 USD = 1000 credits. Credit amounts use two decimal places; USD rates retain their published precision. Billing uses the supported width/height preset's pixel-area tier; do not infer a tier from the longest edge or invent custom sizes. PNG/JPEG/WebP and aspect ratio do not add a surcharge within a tier. One image per request. Check the target environment's `/api/v1/pricing/config` for effective prices before submission; availability follows that environment's model catalog. Prompt processing runs automatically and is not a configurable API parameter.
 <!-- /H3-IMAGE-PRICING -->

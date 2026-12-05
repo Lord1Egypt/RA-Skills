@@ -40,8 +40,8 @@ fpx profile declare teams \
 That header capture is the only scope needed — widening it later forces the
 user to re-approve. Requirements: the **ContextMint Bridge** browser
 extension (from https://github.com/nullnet-app/contextmint-bridge/releases —
-load the chrome zip unpacked in Chrome; Safari isn't available yet, so use
-Chrome for now — it's the fetchproxy extension renamed, source at
+load the chrome zip unpacked in Chrome, Edge or another Chromium browser;
+Safari isn't available yet — it's the fetchproxy extension renamed, source at
 https://github.com/nullnet-app/contextmint-bridge; verify a zip with its
 `.sha256`), with an open `teams.cloud.microsoft` tab you're signed into. The
 first `fpx` call prints a pair code — approve it in the ContextMint Bridge

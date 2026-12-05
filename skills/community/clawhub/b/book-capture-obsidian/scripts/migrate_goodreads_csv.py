@@ -171,7 +171,7 @@ def _build_payload(
     return payload, None, warnings
 
 
-def migrate_csv(
+def _migrate_csv(
     csv_path: str,
     vault_path: str,
     notes_dir: str,
@@ -181,6 +181,8 @@ def migrate_csv(
     limit: int = 0,
     resolver: Optional[MetadataResolver] = None,
 ) -> Dict[str, Any]:
+    if not vault_path.strip() or not Path(vault_path).expanduser().is_dir():
+        return make_result(STAGE, ok=False, error="an existing vault directory is required")
     path = Path(csv_path).expanduser()
     if not path.exists():
         return make_result(STAGE, ok=False, error=f"csv file not found: {path}")
@@ -195,6 +197,7 @@ def migrate_csv(
     unchanged = 0
     skipped = 0
     moved = 0
+    preview = {"would_create": 0, "would_update": 0, "would_skip": 0, "would_move": 0}
     errors: List[Dict[str, Any]] = []
     warning_counts: Dict[str, int] = {}
 
@@ -225,36 +228,33 @@ def migrate_csv(
                 errors.append({"line": idx, "error": err or "invalid row"})
                 continue
 
-            if dry_run:
-                unchanged += 1
-                continue
-
-            result = upsert_note(payload=payload, vault_path=vault_path, notes_dir=notes_dir, target_note=None)
+            result = upsert_note(payload=payload, vault_path=vault_path, notes_dir=notes_dir, target_note=None, dry_run=dry_run,
+                                 refile_dir=str(root / _shelf_subfolder(str(payload.get("shelf") or "inbox"))) if group_by_shelf else None)
+            for warning in result.get("warnings") or []:
+                warning_counts[warning] = warning_counts.get(warning, 0) + 1
             if not result.get("ok"):
                 skipped += 1
-                errors.append({"line": idx, "error": result.get("error") or "upsert failed"})
+                errors.append({"line": idx, "error": result.get("error") or "upsert failed",
+                               **{key: result[key] for key in ("note_path", "previous_note_path", "published", "cleanup_pending") if key in result}})
                 continue
 
-            if result.get("created"):
+            if dry_run:
+                unchanged += 1  # Legacy field: validated preview rows, not disk state.
+            elif result.get("created"):
                 created += 1
             elif result.get("updated"):
                 updated += 1
             else:
                 unchanged += 1
 
-            if group_by_shelf:
-                note_path = Path(str(result.get("note_path") or ""))
-                if note_path.exists():
-                    shelf_dir = (root / _shelf_subfolder(str(payload.get("shelf") or "inbox"))).resolve()
-                    target = shelf_dir / note_path.name
-                    if note_path.resolve() != target:
-                        if target.exists():
-                            # Never delete or overwrite: a same-named note may be a different book.
-                            errors.append({"line": idx, "error": f"not moved, target exists: {target.name}"})
-                        else:
-                            shelf_dir.mkdir(parents=True, exist_ok=True)
-                            note_path.rename(target)
-                            moved += 1
+            if dry_run:
+                preview["would_create" if result.get("created") else "would_update" if result.get("updated") else "would_skip"] += 1
+
+            if result.get("moved"):
+                if dry_run:
+                    preview["would_move"] += 1
+                else:
+                    moved += 1
 
     total_processed = created + updated + unchanged + skipped
 
@@ -272,6 +272,7 @@ def migrate_csv(
             "moved": moved,
             "total_processed": total_processed,
         },
+        preview=preview if dry_run else None,
         errors=errors[:200],
         enrichment={
             "enabled": active_resolver is not None,
@@ -279,6 +280,13 @@ def migrate_csv(
             "warnings": dict(sorted(warning_counts.items())),
         },
     )
+
+
+def migrate_csv(*args: Any, **kwargs: Any) -> Dict[str, Any]:
+    try:
+        return _migrate_csv(*args, **kwargs)
+    except (OSError, UnicodeError, csv.Error, ValueError) as exc:
+        return make_result(STAGE, ok=False, error=f"CSV migration failed: {exc}; earlier rows may have been written")
 
 
 def _self_check() -> Dict[str, Any]:

@@ -1,0 +1,63 @@
+{
+ "_chart_type": "swimmer",
+ "_command": "python3 scripts/gen_figure.py -t swimmer -d templates/51-swimmer-colon.json -o swim_colon.pdf --journal lancet",
+ "_note": "数据：R survival::colon（死亡终点）真实前 12 例（按生存时长降序）。end=天/30.4（月）；group=化疗臂；ongoing=删失（试验结束时仍存活）。 臂色与 31 号 KM 同序同源（组首现序：左旋咪唑→左旋咪唑+5-FU→观察，journal lancet 主题色一一对应）。",
+ "_insight": "按治疗臂着色的游泳图范式：长存活者的臂别分布给『谁获益最久』的直观感。误用警示：泳长排序后臂间对比不是统计检验（需 KM/log-rank）；ongoing 删失与死亡终点必须区分。要点：lancet 预设；里程碑 markers 可加复发/移植事件。",
+ "end": [
+  109.5,
+  109.4,
+  108.8,
+  108.8,
+  106.5,
+  105.7,
+  105.0,
+  104.8,
+  104.4,
+  101.5,
+  101.5,
+  101.2
+ ],
+ "names": [
+  "COL-0020",
+  "COL-0087",
+  "COL-0012",
+  "COL-0010",
+  "COL-0031",
+  "COL-0016",
+  "COL-0008",
+  "COL-0073",
+  "COL-0009",
+  "COL-0002",
+  "COL-0084",
+  "COL-0069"
+ ],
+ "group": [
+  "左旋咪唑",
+  "左旋咪唑",
+  "左旋咪唑+5-FU",
+  "左旋咪唑+5-FU",
+  "左旋咪唑+5-FU",
+  "观察",
+  "观察",
+  "左旋咪唑+5-FU",
+  "左旋咪唑",
+  "左旋咪唑+5-FU",
+  "左旋咪唑",
+  "观察"
+ ],
+ "ongoing": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "x_label": "总生存时长（月）"
+}

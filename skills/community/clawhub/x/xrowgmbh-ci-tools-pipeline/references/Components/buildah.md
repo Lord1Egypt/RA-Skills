@@ -219,7 +219,7 @@ This publishes `myapplication` below `$CI_REGISTRY/$CI_REGISTRY_PROJECT_PATH`. O
 
 #### Test the configuration
 
-Run the pipeline from a branch that can read the configured credentials. The build log should report the selected registry and successful login without printing the password. The component test pipeline also publishes an expiring image to [ttl.sh](https://ttl.sh/) with test-only credentials, covering the authenticated OCI client path without retaining a permanent image.
+Check the test log to confirm the job can inspect the image it pushed. The OCI Mirror, Helm Mirror, and Buildah integration fixtures default to the runner’s private `ephemeral-registry:5000` Service. The test job must be able to resolve and reach that name. On other runners, set the `disposable-registry` pipeline input to `ttl.sh` for synthetic data or to another disposable TLS registry. Set it to an empty string to skip these registry fixtures without skipping the independent tests. Do not send project images or credentials to a public fixture registry.
 
 ## Build timeout
 

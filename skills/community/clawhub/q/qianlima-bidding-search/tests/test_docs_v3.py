@@ -22,14 +22,14 @@ class DocumentationV3Tests(unittest.TestCase):
         for word in ['中标','采购意向','临期','企业','正文','附件','进展','积分']:
             self.assertIn(word,description)
         body=self.skill.split('---',2)[2]
-        # 在原入口基线上补齐凭据配置触发条件与缺 Key 检查顺序，保留短入口约束。
+        # 保留短入口约束；积分统计/明细只增加选路，详细规则放 references。
         self.assertLessEqual(len(re.sub(r'\s+','',body)),3820)
-        for command in ['search','search-purchase','search-expiring','search-company','enterprise','full-text','attachments','timeline','entitlement','next','refine','detail']:
+        for command in ['search','search-purchase','search-expiring','search-company','enterprise','full-text','attachments','timeline','entitlement','points-consumption','points-details','next','refine','detail']:
             self.assertIn('`'+command,self.skill)
         ui=(ROOT/'agents/openai.yaml').read_text()
         self.assertIn('allow_implicit_invocation: true',ui)
         self.assertIn('$qianlima-bidding-search',ui)
-        self.assertEqual(json.loads((ROOT/'manifest.json').read_text())['version'],'1.0.2')
+        self.assertEqual(json.loads((ROOT/'manifest.json').read_text())['version'],'1.0.3')
 
     def test_all_relative_document_links_exist(self):
         for p in self.docs:
@@ -37,8 +37,8 @@ class DocumentationV3Tests(unittest.TestCase):
                 if '://' in target or target.startswith('#'):continue
                 self.assertTrue((p.parent/target.split('#')[0]).exists(),(p,target))
 
-    def test_all_21_api_endpoints_have_caller_documentation(self):
-        endpoints=['/api/search','/api/search/purchase','/api/search/expiring','/api/detail/{id}','/api/purchase/detail/{id}','/api/expiring/detail/{id}','/api/fullText/{projectId}','/api/attachments/{projectId}','/api/timeline/{projectId}','/api/sourceUrl/{id}','/api/searchCompany','/api/user/verify','/api/user/entitlement','/api/enterprise/partners','/api/enterprise/principals','/api/enterprise/areaDistribution','/api/enterprise/winningAreaDistribution','/api/enterprise/coBidderCompetitors','/api/enterprise/potentialCompetitors','/api/enterprise/businessInfo','/api/enterprise/contacts']
+    def test_all_api_endpoints_have_caller_documentation(self):
+        endpoints=['/api/user/points/consumption','/api/user/points/consumption/details','/api/search','/api/search/purchase','/api/search/expiring','/api/detail/{id}','/api/purchase/detail/{id}','/api/expiring/detail/{id}','/api/fullText/{projectId}','/api/attachments/{projectId}','/api/timeline/{projectId}','/api/sourceUrl/{id}','/api/searchCompany','/api/user/verify','/api/user/entitlement','/api/enterprise/partners','/api/enterprise/principals','/api/enterprise/areaDistribution','/api/enterprise/winningAreaDistribution','/api/enterprise/coBidderCompetitors','/api/enterprise/potentialCompetitors','/api/enterprise/businessInfo','/api/enterprise/contacts']
         for endpoint in endpoints:self.assertIn(endpoint,self.text)
 
     def test_project_request_and_response_fields_are_documented(self):

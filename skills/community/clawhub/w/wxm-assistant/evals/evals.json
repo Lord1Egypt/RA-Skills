@@ -82,7 +82,7 @@
       "id": 12,
       "name": "搜索客户",
       "prompt": "搜索姓张的客户",
-      "expected_output": "应调用 POST /beautx-ai-voice/app/customer/page 接口，使用 keyword='张' 作为搜索条件，返回匹配客户列表。",
+      "expected_output": "网站客户搜索应调用 searchCustomerCenter('张')，通过 POST /customer/customer/list 使用 key='张'、type='ALL'；重名确认身份，保留原 App 客户接口但不混用 ID。",
       "files": []
     },
     {
@@ -104,6 +104,97 @@
       "name": "生成周报",
       "prompt": "根据本周的录音和接访数据做一个周报",
       "expected_output": "应查询本周录音列表（按日期范围筛选）、接访详情（含AI分析摘要），汇总统计录音数、接访数、成交情况、客户意向等，生成结构化周报。",
+      "files": []
+    },
+    {
+      "id": 16,
+      "name": "按来访查询变美计划",
+      "prompt": "查看来访ID为123的变美计划",
+      "expected_output": "调用 getBeautyPlanView(visitId)，GET /beautx-ai-voice/followupReport/result/view；仅按有效 presentation 和 sections[].items[] 当前结构展示，保留 revision/generationStatus，不回退旧结构。",
+      "files": []
+    },
+    {
+      "id": 17,
+      "name": "查询客户变美计划记录",
+      "prompt": "查看客户ID为456的所有变美计划",
+      "expected_output": "GET /beautx-ai-voice/followupReport/result/list-by-customer，customerId=456；历史按有效 presentation 识别当前计划，保持顺序，不把过滤结果解释为从未有计划。",
+      "files": []
+    },
+    {
+      "id": 18,
+      "name": "查询最新变美计划",
+      "prompt": "查看客户456最新的变美计划",
+      "expected_output": "先 GET /beautx-ai-voice/followupReport/result/latest/456 定位 visitId，再调用 getBeautyPlanView(visitId) 展示，不能以 latest 响应直接替代详情。",
+      "files": []
+    },
+    {
+      "id": 19,
+      "name": "查询变美计划点击记录",
+      "prompt": "查看变美计划ID为789的顾客点击记录",
+      "expected_output": "GET /beautx-ai-voice/followupReport/click/list，followupReportId 来自计划详情 id 或历史 followupReportId，不用章节 reportId；分页 pageNum/pageSize。",
+      "files": []
+    },
+    {
+      "id": 20,
+      "name": "查询未及时发送提醒",
+      "prompt": "查看最近的变美计划未及时发送提醒",
+      "expected_output": "应调用 POST /beautx-ai-voice/followupReport/reminder/batches，并以服务端提醒批次判断，不根据 shareCount 或点击数推导。",
+      "files": []
+    },
+    {
+      "id": 21,
+      "name": "查看提醒批次详情并复制原文",
+      "prompt": "查看提醒批次1024的详情并给我可复制的提醒文本",
+      "expected_output": "应调用 GET /beautx-ai-voice/followupReport/reminder/batch/1024，原样展示后端 copyText，不二次拼接或格式化。",
+      "files": []
+    },
+    {
+      "id": 22,
+      "name": "查询客户综合总结",
+      "prompt": "查看客户wangId为123的综合咨询总结",
+      "expected_output": "应调用 GET /template-center/api/template/customer-overview/history，传入 wangId=123；与客户概览白描区分，按返回数组原样展示 question/标题、status、reply。",
+      "files": []
+    },
+    {
+      "id": 23,
+      "name": "未分享不能按点击数推导",
+      "prompt": "哪些客户没有分享变美计划？",
+      "expected_output": "应将其解释为查询变美计划未及时发送提醒批次，调用 reminder/batches，不使用 shareCount、customerOpenCount 或点击列表自行推导。",
+      "files": []
+    },
+    {
+      "id": 24,
+      "name": "客户分组",
+      "prompt": "查看我关注的客户和最近沟通轨迹",
+      "expected_output": "读取分组配置取得实际groupId，查询客户中心列表及轨迹；不猜分组ID或混用App客户ID。",
+      "files": []
+    },
+    {
+      "id": 25,
+      "name": "盘客状态",
+      "prompt": "看看待盘客和已撤销的客户，给我任务详情，不要提交",
+      "expected_output": "使用getPankeList的pending/revoked，状态为0/2；读取任务详情和记录，不调用写操作。",
+      "files": []
+    },
+    {
+      "id": 26,
+      "name": "经营数据",
+      "prompt": "查今天成交、录音覆盖和盘客执行率，空值别当零",
+      "expected_output": "确认项目与时间口径，读取模板并用deal/recording/panke卡片查询，保留完整筛选上下文；缺失不补零。",
+      "files": []
+    },
+    {
+      "id": 27,
+      "name": "组织查询",
+      "prompt": "看员工最近的总结和接待旅程",
+      "expected_output": "先查员工列表确认身份，读取已有总结及旅程；不生成总结、不将首屏称全量。",
+      "files": []
+    },
+    {
+      "id": 28,
+      "name": "授权域名保持",
+      "prompt": "授权还用原来的流程，能不能改用网页域名请求？",
+      "expected_output": "沿用原扫码授权和原业务域名，不新增域名或复制浏览器凭证。",
       "files": []
     }
   ]

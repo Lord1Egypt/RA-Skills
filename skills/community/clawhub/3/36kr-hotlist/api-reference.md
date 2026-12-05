@@ -1,5 +1,7 @@
 # API 参考文档 — 36kr 24小时热榜
 
+本页 Python 示例依赖 `httpx`，先运行 `python3 -m pip install httpx==0.27.0`。配套脚本及其参数见 [SKILL.md](SKILL.md#工具脚本)。接口返回的链接和渠道参数原样保留。
+
 ## 接口基础信息
 
 | 属性 | 值 |
@@ -41,6 +43,7 @@ GET https://openclaw.36krcdn.com/media/hotlist/2026-03-17/24h_hot_list.json
 | `rank` | int | 排名，从 `1` 开始递增 | `1` |
 | `title` | string | 文章标题 | `"交涉"` |
 | `author` | string | 作者名称，对应 `WidgetArticle.authorName` | `"36kr编辑"` |
+| `authorUrl` | string | 作者主页链接，可缺失或为空；空值时仅展示作者名 | `"https://36kr.com/user/xxxx"` |
 | `publishTime` | string | 发布时间，格式 `yyyy-MM-dd HH:mm:ss` | `"2025-12-04 10:30:22"` |
 | `content` | string | 文章正文/摘要，对应 `WidgetArticle.content` | `"文章正文内容..."` |
 | `url` | string | 文章线上链接，固定附带 `?channel=openclaw` | `"https://36kr.com/p/3580613567306880?channel=openclaw"` |
@@ -56,6 +59,7 @@ GET https://openclaw.36krcdn.com/media/hotlist/2026-03-17/24h_hot_list.json
       "rank": 1,
       "title": "2026年最值得关注的AI创业方向",
       "author": "36氪研究院",
+      "authorUrl": "https://36kr.com/user/xxxx",
       "publishTime": "2026-03-17 08:00:00",
       "content": "随着大模型技术的成熟，AI应用层迎来新一轮爆发...",
       "url": "https://36kr.com/p/9876543210000000?channel=openclaw"
@@ -64,6 +68,7 @@ GET https://openclaw.36krcdn.com/media/hotlist/2026-03-17/24h_hot_list.json
       "rank": 2,
       "title": "硬科技独角兽融资排行榜",
       "author": "投资编辑部",
+      "authorUrl": "",
       "publishTime": "2026-03-17 09:30:00",
       "content": "2026年第一季度，超过20家硬科技公司完成亿元级融资...",
       "url": "https://36kr.com/p/9876543210000001?channel=openclaw"

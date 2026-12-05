@@ -1,15 +1,7 @@
 // extract-detail.mjs — parse a /dp/<ASIN>/ detail page into a spec-hint blob.
 
-function decodeHtml(s) {
-  return s
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
-}
-
-function stripTags(s) {
-  return decodeHtml(s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
-}
+import { stockFromDetailHtml } from "./availability.mjs";
+import { htmlToText as stripTags } from "./html-text.mjs";
 
 function extractBullets(html) {
   const m = html.match(/<div[^>]*id="feature-bullets"[\s\S]*?<\/div>/);
@@ -45,7 +37,10 @@ function extractDetailTable(html) {
 
 function parseSpanishNumber(s) {
   if (!s) return null;
-  const cleaned = String(s).replace(/\./g, "").replace(",", ".").match(/[0-9]+(\.[0-9]+)?/);
+  const cleaned = String(s)
+    .replace(/\./g, "")
+    .replace(",", ".")
+    .match(/[0-9]+(\.[0-9]+)?/);
   return cleaned ? Number(cleaned[0]) : null;
 }
 
@@ -77,13 +72,20 @@ export function extractDetailSpec(html) {
     title,
     brand,
     weight_kg,
+    in_stock: stockFromDetailHtml(html),
     bullets,
     detail_rows: rows,
     combined_text: [
       title ? `Title: ${title}` : "",
       brand ? `Brand: ${brand}` : "",
       bullets.length ? `Bullets:\n- ${bullets.join("\n- ")}` : "",
-      Object.keys(rows).length ? `Details:\n${Object.entries(rows).map(([k, v]) => `- ${k}: ${v}`).join("\n")}` : "",
-    ].filter(Boolean).join("\n\n"),
+      Object.keys(rows).length
+        ? `Details:\n${Object.entries(rows)
+            .map(([k, v]) => `- ${k}: ${v}`)
+            .join("\n")}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
   };
 }

@@ -1,0 +1,14 @@
+{
+  "transition": { "type": "fade", "seconds": 0.8 },
+  "fadeOut": 1,
+  "waive": { "sample": "模板自带的示例片，DataDashboard 和 GlobeNetwork 用的是示例数字" },
+  "shots": [
+    { "card": { "title": "上海", "subtitle": "从太空到外滩", "note": "城市影像片 · 示例", "seconds": 4 } },
+    { "scene": "SpaceZoom", "task": "where", "beat": "从太空落到上海：先交代城市在哪", "transition": "dip" },
+    { "scene": "LocationRings", "task": "links", "beat": "长三角中心：几百公里内连着哪些城市", "transition": "zoom-out" },
+    { "scene": "CityMassing", "task": "looks", "beat": "陆家嘴天际线：城市长什么样", "transition": "cinematic-zoom" },
+    { "scene": "DataDashboard", "task": "numbers", "beat": "经济体量与对外联系的数字", "transition": "wipe" },
+    { "scene": "GlobeNetwork", "task": "links", "beat": "从上海连到全球", "transition": "zoom-out" },
+    { "card": { "title": "连接世界的城市", "subtitle": "从外滩连到全球", "seconds": 4 }, "transition": "light-leak" }
+  ]
+}

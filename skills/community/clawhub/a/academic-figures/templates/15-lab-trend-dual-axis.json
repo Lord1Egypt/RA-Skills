@@ -5,6 +5,7 @@
  "_command": "python3 scripts/gen_figure.py -t dual_axis -d templates/15-lab-trend-dual-axis.json -o dual_axis.pdf --theme glm --verify",
  "_caption_template": "图X | 治疗期间血红蛋白（左轴）回升与 CRP（右轴）下降呈镜像趋势。",
  "_note": "示例数字仅示意；left/right 各系列长度须与 labels 一致",
+ "_insight": "双指标趋势（左柱右线）。误用警示：双轴易生虚假关联观感——两轴范围独立合理且图注声明；慎用于因果暗示。要点：左柱右线是接受度最高的双轴形态，图例入顶部预留带不压数据。",
  "labels": [
   "Wk 0",
   "Wk 2",

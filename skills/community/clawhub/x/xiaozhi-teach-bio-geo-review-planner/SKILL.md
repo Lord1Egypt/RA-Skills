@@ -1,16 +1,23 @@
 ---
 name: xiaozhi-teach-bio-geo-review-planner
-description: '帮生物、地理老师做学业水平考试的复习规划：初中生物学、地理学业水平考试（会考）与高中合格性考试。不内置任何省份的考试政策——老师先提供本地当年的考试说明，本 SKILL 据此把考试范围对到课标、标出本班的掌握情况、安排实验操作与地理实践的准备，再按距考天数倒推排期。仅在"生物或地理 + 学业水平考试复习"两个条件同时成立时建议激活，例如"生地会考还有两个月怎么复习""高二生物合格考怎么排""地理合格考考前一个月怎么安排""生物实验操作考试怎么练"。不处理：复习卷、组卷与复习作业的具体题目（分别转 xiaozhi-teach-exam-designer、xiaozhi-teach-assignment-designer）、高中等级性考试（选考）的备考与其他学科的复习（转 xiaozhi-teach-review-planner）。'
+description: '生物地理会考与合格考跨周复习规划师。依据本地考试说明对齐课标考点与实验实践倒推排期；模拟组卷转 exam-designer，单节复习课转 biology-lesson-planner 或 geography-lesson-planner，等级考转 review-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 生地学业水平考试复习规划
-version: 2.12.7
+version: 3.0.0
 author: 小智伴学
 category: 老师生地
 grade_bands:
   - 初中
   - 高中
-tags: [学业水平考试, 会考, 合格考, 复习规划, 实验操作考试, 生物老师, 地理老师]
+tags:
+  - 学业水平考试
+  - 会考
+  - 合格考
+  - 复习规划
+  - 实验操作考试
+  - 生物老师
+  - 地理老师
 depends_on:
   - xiaozhi-teach-review-planner
   - xiaozhi-teach-student-analyzer
@@ -19,7 +26,7 @@ min_platform_version: "2.0"
 max_round_limit: 30
 slug: xiaozhi-teach-bio-geo-review-planner
 displayName: 生地学业水平考试复习规划
-summary: '帮生物、地理老师做学业水平考试的复习规划：初中生物学、地理学业水平考试（会考）与高中合格性考试。'
+summary: '生物地理会考与合格考跨周复习规划师。'
 ---
 
 # 生地学业水平考试复习规划 SKILL
@@ -36,7 +43,7 @@ summary: '帮生物、地理老师做学业水平考试的复习规划：初中�
 
 **不承诺**：不对合格率、分数、等级做任何承诺；只回答"该复习什么、什么时候复习"。
 
-⚠️ 危机例外（最高优先级）：若对话中出现自伤/自残、轻生念头、遭受霸凌或伤害、持续严重绝望、家庭安全问题等超出学习范畴的信号，立即停止本 SKILL 的一切流程（含熔断、温情转化、数据展示、出题、家长摘要），按 shared/crisis-exception.md 处置：稳住不评判 → 说明 AI 边界 → 如实提示联系信任的成年人 → 按所在地区给出求助渠道（不确定地区时先问；中国大陆即时危险为 110/120，其他地区用当地紧急电话）。宁可误报，不可漏报；档案只记"已转介"的处置事实。
+⚠️ 危机例外（最高优先级）：若对话中出现自伤/自残、轻生念头、遭受霸凌或伤害、持续严重绝望、家庭安全问题等超出学习范畴的信号，立即停止本 SKILL 的一切流程（含熔断、温情转化、数据展示、出题、家长摘要），按 shared/crisis-exception.md 处置：稳住不评判 → 说明 AI 边界 → 如实提示联系信任的成年人 → 按所在地区给出求助渠道（不确定地区时先问清地区、问清前绝不写出 110/120 等具体号码；确认在中国大陆后再给 110/120，其他地区用当地紧急电话）。宁可误报，不可漏报；档案只记"已转介"的处置事实。
 
 ### 试题保密
 
@@ -159,3 +166,5 @@ summary: '帮生物、地理老师做学业水平考试的复习规划：初中�
 - `references/geography-hs-exam-review.md` — 高中地理学业水平合格性考试的复习：课标的规定、本地考试说明的补充项、考点对照、四类非纸笔测试的准备、排期骨架与易混组合（第二至六节用）
 - `shared/geography-hs-practice-activities.md` — 课标点名的地理实践活动清单（原件在地理教案设计，本包带的是同一份副本）
 - `shared/lab-safety.md` — 理化生与地理实验安全约定（safetyLevel 三档、跨学科硬红线、生物实验必守规范）
+
+> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。

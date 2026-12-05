@@ -4,7 +4,7 @@ description: "使用场景: 用户要求通过平台创建、修改或导出报�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.4.0",
+        "packageVersion": "1.5.0",
         "openclaw": {
             "emoji": "🧾",
             "homepage": "https://ai-skills.open-idea.net",
@@ -16,7 +16,7 @@ metadata:
                 {
                     "name": "AI_SKILLS_API_KEY",
                     "required": false,
-                    "description": "通用平台 Key；与产品专用变量任选其一。"
+                    "description": "优先使用的通用平台 Key；旧产品变量仅作兼容兜底。"
                 },
                 {
                     "name": "BUSINESS_DOCUMENTS_API_KEY",
@@ -59,7 +59,7 @@ openclaw gateway restart
 
 推荐创建账号通用 Key，以上全局变量只需配置一次即可供各 Skill 使用；仍需在产品管理中开通目标产品。原有产品专用 Key 仅能调用对应产品。
 
-兼容旧配置：如需隔离本产品，可改用 `openclaw config set env.BUSINESS_DOCUMENTS_API_KEY "你的平台APIKey"`，然后重启 Gateway。调用时优先读取 `BUSINESS_DOCUMENTS_API_KEY`，为空时读取 `AI_SKILLS_API_KEY`；两者均缺失时停止调用并引导创建密钥。不要输出、记录或要求用户在对话中粘贴完整密钥。
+兼容旧配置：仅配置 `openclaw config set env.BUSINESS_DOCUMENTS_API_KEY "你的平台APIKey"` 的用户仍可使用，然后重启 Gateway。调用时优先读取 `AI_SKILLS_API_KEY`，为空时读取 `BUSINESS_DOCUMENTS_API_KEY`；两者均缺失时停止调用并引导创建密钥。两者同时存在且值不同时，提示已采用通用变量，仅显示变量名，不显示密钥。401 时停止自动重试，不自动换 Key；迁移与排查按参考资料中的 API 密钥配置执行。不要输出、记录或要求用户在对话中粘贴完整密钥。
 
 
 ## Skill 使用

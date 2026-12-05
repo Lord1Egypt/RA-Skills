@@ -3,7 +3,7 @@
 # Usage: generate.sh "<prompt>" [key=value ...]
 #   model=lyria-3.5 (this script's default) | lyria-3-pro (the API's default)
 #   instrumental=true|false (true forces an instrumental, false lets the model decide from the prompt)
-#   lyrics=<text or a local .txt file> ([Verse] / [Chorus] tagged, up to 10,000 characters, the song sings these words)
+#   lyrics=<text, or a local .txt file whose text is sent> ([Verse] / [Chorus] tagged, up to 10,000 characters, the song sings these words)
 #   ghostwriter=standard|pro (the lyrics writer when the model writes the lyrics, no effect with your own lyrics)
 # The prompt (1 to 10,000 characters) describes style, mood, genre, instruments, BPM and any vocal direction.
 # Every option: https://useapi.net/docs/api-flowmusic-v1/post-flowmusic-music
@@ -23,7 +23,7 @@ for KV in "$@"; do
       case "$V" in true|false) ;; *) echo "instrumental must be true or false" >&2; exit 1 ;; esac
       BODY=$(jq --argjson v "$V" '.instrumental = $v' <<< "$BODY") ;;
     lyrics)
-      if [ -f "$V" ]; then V=$(cat "$V"); fi
+      case "$V" in *.txt|*.TXT) if [ -f "$V" ]; then V=$(cat "$V"); fi ;; esac
       BODY=$(jq --arg v "$V" '.lyrics = $v' <<< "$BODY") ;;
     model|ghostwriter|email)
       BODY=$(jq --arg k "$K" --arg v "$V" '.[$k] = $v' <<< "$BODY") ;;

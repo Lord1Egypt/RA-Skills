@@ -5,6 +5,7 @@
  "_command": "python3 scripts/gen_figure.py -t box -d templates/13-qol-box.json -o box.pdf --theme lancet --stats auto --verify",
  "_caption_template": "图X | 三组生活质量评分分布：联合治疗组中位评分最高（自动显著性标注）。",
  "_note": "示例数字仅示意；--stats auto 自动加显著性括号（各组 vs 第一组），--stats multi 全两两",
+ "_insight": "评分分布比较（QOL 等量表）。误用警示：box 隐藏样本量与形态——n<20 叠加原始散点；--stats auto 由 Shapiro 定检验。要点：须线=1.5×IQR；离群点可见不删除。",
  "labels": [
   "Mono",
   "Combo",

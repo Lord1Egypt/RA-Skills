@@ -26,6 +26,10 @@ include:
 
 The test directory is mounted at `/e2e`. Its npm dependencies are installed before Cypress starts. Use `needs` when the tests require artifacts or a job that prepares their target.
 
+On Kubernetes runners, Cypress jobs default to a 4 GiB build-container memory
+limit. The runner must allow this override. To use a different limit, set
+`KUBERNETES_MEMORY_LIMIT` on the generated job (`review:cypress` by default).
+
 ## Test a public URL
 
 Set `review-domain` to the public host and read `CI_ENVIRONMENT_URL` in the Cypress configuration. The following example checks the public GitLab project API.

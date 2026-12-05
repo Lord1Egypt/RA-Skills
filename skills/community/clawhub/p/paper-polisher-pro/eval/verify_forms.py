@@ -44,9 +44,9 @@ def _make_form_copy(form, tmp_root):
 
 
 def _run_smoke(copy):
-    # v7.8.0 预算对齐：smoke 内层随包单测预算=420+75s×36 文件≈3120s，外加探针段；
-    # 外层 2400s < 内层预算=结构性超时（CH 形态实测 TimeoutExpired）。外层取 4500s。
-    p = subprocess.run([sys.executable, str(copy / "eval" / "release_smoke.py"), "--fast"],
+    # v7.10.0: --fast 已真实现（快速文档自检）——双形态验收必须全量强度，去 --fast。
+    # 外层预算保持 4500s（全量 smoke 内层单测 420+75s×36≈3120s + 探针段）。
+    p = subprocess.run([sys.executable, str(copy / "eval" / "release_smoke.py")],
                        capture_output=True, text=True, timeout=4500,
                        encoding="utf-8", cwd=str(copy))
     return p

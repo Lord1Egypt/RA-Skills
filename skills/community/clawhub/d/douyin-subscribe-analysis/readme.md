@@ -6,7 +6,7 @@
 
 > **能力补充**：在账号订阅追踪场景之外，底层支持**关键词搜索**、**博主作品抓取**、**单条作品详情**、**视频评论分析**、**实时热榜**，输出结构化 JSON；不登录、不发布。
 
-**维护状态**：持续更新中，当前版本 `1.5.1`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
+**维护状态**：持续更新中，当前版本 `1.5.2`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
 
 > **🔥核心优势**
 >
@@ -102,7 +102,7 @@ node src/douyin/hot-cli.js
     "limit": 20
   },
   "metadata": {
-    "skill_version": "1.5.1",
+    "skill_version": "1.5.2",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -217,6 +217,7 @@ node src/douyin/hot-cli.js
 
 ### Schema 入口
 
+- 上游 Create/`id` 查询约定（非 CLI 字段）→ [references/contract.md](references/contract.md)
 - 输出信封 [output_envelope.schema.json](assets/output_envelope.schema.json)
 - 关键词搜索 [入参](assets/search_cli_req.schema.json) / [出参](assets/search_cli_resp.schema.json)
 - 用户搜索 [入参](assets/user_search_cli_req.schema.json) / [出参](assets/user_search_cli_resp.schema.json)

@@ -1,7 +1,6 @@
 ---
 name: drawio-diagram-builder
-description: 创建、编辑、复刻并迭代精修 diagrams.net/draw.io（.drawio XML）格式的可编辑科研与技术图表。
-适用于以下场景：根据提示词、论文、代码仓库、截图或现有图表生成内容；被要求绘制科学插图、论文方法图、机器学习/系统架构图、draw.io 文件；复刻参考图；利用浏览器截图反馈循环进行优化；在 Windows 环境下安全预览 draw.io；以及修复文本重叠、箭头样式、配色、图标、字体和组件对齐等布局问题。
+description: 创建、编辑、复刻并迭代精修 diagrams.net/draw.io（.drawio XML）格式的可编辑科研与技术图表。适用于以下场景：根据提示词、论文、代码仓库、截图或现有图表生成内容；被要求绘制科学插图、论文方法图、机器学习/系统架构图、draw.io 文件；复刻参考图；利用浏览器截图反馈循环进行优化；在 Windows 环境下安全预览 draw.io；以及修复文本重叠、箭头样式、配色、图标、字体和组件对齐等布局问题。
 ---
 
 # Research Draw.io 图表构建器（中文版）
@@ -183,6 +182,22 @@ description: 创建、编辑、复刻并迭代精修 diagrams.net/draw.io（.dra
 - 交付内容应包括：`.drawio` 文件路径、最新截图路径、自评打分卡和缺陷日志摘要。若用户希望继续迭代，保持本地预览服务器运行。
 
 ------
+
+## HTML/SVG 免客户端预览与双产物交付（2026-12 增补）
+
+`.drawio` 文件必须用 draw.io 客户端才能看——聊天交付时**永远补一个免客户端视图**，只发 .drawio 等于让用户自己想办法开图：
+
+1. **首选 headless 导出**：装了 drawio 桌面版时直接命令行导出（免开 UI、免浏览器自动化）：
+   - Windows：`"C:\Program Files\draw.io\draw.io.exe" -x -f svg -o out.svg in.drawio`（也支持 `-f png -s 2` 高分辩）
+   - Linux：`drawio -x -f svg -o out.svg in.drawio`（snap/deb 同名）
+   导出的 SVG 可直接随消息发（MEDIA:），或内联进带样式的 HTML 再交付。
+2. **无客户端时用 viewer 静态页**：生成自包含 HTML，浏览器打开即渲染、无需登录安装：
+   ```html
+   <div class="mxgraph" style="max-width:100%" data-mxgraph='{"xml":"<encodeURIComponent 后的 .drawio XML>","toolbar":"zoom","page":0}'></div>
+   <script src="https://viewer.diagrams.net/js/viewer-static.min.js"></script>
+   ```
+3. **双产物铁律**：可编辑 `.drawio`（源）+ SVG/PNG 或 HTML 预览（呈现），两者一起交付；源文件归档进工程 Docs/，预览件随消息走。
+4. **越界转 HTML 方案**：需要点击下钻、数据驱动更新、实时联动等交互超出 draw.io 表达力时，直接转 ECharts/D3/mermaid 产 HTML（配 show_widget/canvas 展示），不要在 draw.io 里硬画；纯静态结构图才留在本技能。
 
 ## 编辑规则
 

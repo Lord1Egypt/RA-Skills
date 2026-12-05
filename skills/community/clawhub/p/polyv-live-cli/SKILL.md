@@ -1,6 +1,11 @@
 ---
 name: polyv-live-cli
+version: 1.10.0
+display_name: 保利威云直播
+display_name_en: PolyV Live
 description: 保利威官方 skill。通过 npm 发布版 polyv-live-cli 管理保利威云直播服务。用于查询或管理直播频道、推流地址和状态、商品、优惠券、回放、文档、场次、聊天、签到、问答、问卷、抽奖、打赏、观众、观看条件、白名单、平台设置、播放器、卡片推送、推广渠道、转播频道、AI 数字人、监控面板、场景初始化和直播统计。
+description_zh: 保利威云直播官方技能：通过命令行管理直播频道、推流、商品、优惠券、回放、互动、观众、统计等全部能力，命令结果以 JSON 输出，适合自动化与数据提取。
+description_en: Official PolyV Live skill. Manage live channels, stream keys and status, products, coupons, replays, sessions, chat, check-in, Q&A, questionnaires, lotteries, viewers, watch conditions, platform settings and live statistics via the npm-published polyv-live-cli. JSON output preferred for automation and data extraction.
 allowed-tools: Bash(npx --yes polyv-live-cli@latest:*)
 ---
 
@@ -38,6 +43,8 @@ npx --yes polyv-live-cli@latest
 
 不要根据本地源码、旧示例、缓存文档或记忆推断 npm latest 语法。
 
+频道 ID 参数有两种拼写。大多数命令用 `--channel-id`；`channel get/update/delete` 以及 `stream`、`card-push`、`transmit`、`promotion` 的部分命令是 `-c, --channelId`，这些命令两种写法都接受。提示词里统一写 `--channel-id`。
+
 ## 认证预检
 
 除 `--help`、`--version`、`account` 和 `use` 外，直播 API 命令通常需要账号配置。
@@ -57,7 +64,7 @@ npx --yes polyv-live-cli@latest
 
 高频路由：
 
-- 频道基础、状态、角色、装修、分发、MR、频道 token：`channel`
+- 频道基础、状态、角色、角色权限-功能配置（开播端功能开关：摄像头、混流布局、提词器、数据大屏、实时字幕、AI 抠像背景图）、直播分类、观看链接二维码、开播链接、装修、分发、MR、频道 token：`channel`
 - 推流地址、直播状态、断流恢复、推流开关：`stream`
 - 本地图片上传为公网图片 URL：`web image-upload`
 - 观看页菜单、分享、退出跳转、页面信息、观看页打赏：`web`
@@ -66,18 +73,20 @@ npx --yes polyv-live-cli@latest
 - 回放、录制文件、合并、转码、断点续录：`playback`、`record`
 - 文档、课件、多媒体资源关联：`document`
 - 场次、外部 ID、场次统计：`session`、`statistics`
-- 聊天消息、聊天开关、在线人数、禁言、踢人：`chat`
+- 聊天消息、聊天开关、在线人数、禁言、踢人、频道的主讲信息（头衔、昵称、密码、头像）：`chat`
 - 抽奖、签到、问答、问卷、打赏：`lottery`、`checkin`、`qa`、`questionnaire`、`donate`
 - 互动脚本、互动监听、任务奖励、点赞/奖励：`interaction`
 - 商品、优惠券、商品标签、商品统计/设置：`product`、`coupon`
 - 卡片推送、推广渠道、转播频道：`card-push`、`promotion`、`transmit`
 - 观众、用户自定义字段、邀请榜单：`viewer`、`custom-field`、`invite-sales`
-- 平台/账号/全局设置、分组账号、伙伴账号：`platform`、`global`、`user`、`group`、`partner`
+- 平台/账号/全局设置、账号级主讲（主讲管理、主讲微信绑定二维码）、分组账号、伙伴账号：`platform`、`global`、`user`、`group`、`partner`
 - 素材库、WebApp、机器人、财务/审核、AI 数字人：`material`、`webapp`、`robot`、`finance`、`ai`
 
 ## 风险规则
 
 只读命令如 `list`、`get`、`detail`、`status`、`export` 通常可以直接执行。写入或影响生产状态的命令必须先确认，或者在用户已经明确授权时使用命令支持的 `--force`。
+
+非交互环境（agent、脚本、CI）无法弹出确认，这类命令必须带 `--force`。也可以用全局的 `--yes`，放在命令的任意位置，作用等同该命令的 `--force`。
 
 下列动词默认视为高风险：`create`、`add`、`update`、`delete`、`remove`、`clear`、`batch-delete`、`enable`、`disable`、`start`、`stop`、`end`、`push`、`send`、`import`、`apply`、`register`、`allocate`、`merge`、`transcode`、`resume`、`cancel`。
 
@@ -103,7 +112,7 @@ npx --yes polyv-live-cli@latest
 <CLI> web image-upload --type <图片类型> --files <本地图片路径> --force -o json
 ```
 
-返回值是图片 URL 数组；单图场景通常取第一个 URL。`--type` 必须按用途选择并用 `web image-upload --help` 校验，常见值包括 `coverImage`、`splashImage`、`logoImage`、`warmImage`、`adImage`、`startAdImage`、`stopAdImage`、`goodImage`、`invitationImage`、`menuImage`、`adminAvatar`、`assistantAvatar`、`authCodeImage`。
+返回值是图片 URL 数组；单图场景通常取第一个 URL。`--type` 必须按用途选择并用 `web image-upload --help` 校验，常见值包括 `coverImage`、`splashImage`、`logoImage`、`warmImage`、`adImage`、`startAdImage`、`stopAdImage`、`goodImage`、`invitationImage`、`menuImage`、`adminAvatar`、`assistantAvatar`、`authCodeImage`、`cameraImage`（AI 抠像背景图，写进 `channel role config-update` 的 `aiVirtualBgUrl`）。每个取值的用途和尺寸限制见 web.md「通用图片上传」。上传后的图片没有删除命令，只在确实要换图时上传。
 
 示例流程：用户给本地 logo 并要求设置播放器 logo 时，先上传：
 

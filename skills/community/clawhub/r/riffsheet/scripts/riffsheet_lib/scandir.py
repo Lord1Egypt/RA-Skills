@@ -25,7 +25,7 @@ def load_dir(d):
     if not os.path.exists(idx.get("video", "")):
         die(
             f"the video this scan was made from is no longer at {idx.get('video')}; scan it again (a new scan "
-            f"into this folder starts its analysis over: run the follow-up commands and the hearing check again)"
+            f"into this folder starts its analysis over: run the follow-up commands again)"
         )
     set_timeout(run_timeout_for(idx["facts"].get("duration_video_s", 0)))
     return idx, fr["pts"], words
@@ -144,6 +144,33 @@ def forget_followups(d, keep=()):
                 os.remove(p)
 
 
+def name_owner(idx, name):
+    """The command whose files in look/ go by this name (look/NAME.json, look/NAME.jpg or its pages
+    look/NAME_01.jpg, ...), from the follow-up records of the scan index, or None when none does."""
+    mine = re.compile(re.escape(name) + r"(?:\.json|\.jpg|_\d\d\.jpg)")
+    owner = None
+    for f in idx.get("followups") or []:
+        paths = [f.get("json")] + [im.get("path") for im in f.get("images") or [] if isinstance(im, dict)]
+        for p in paths:
+            if isinstance(p, str):
+                head, tail = os.path.split(p.replace("\\", "/"))
+                if head == "look" and mine.fullmatch(tail):
+                    owner = f.get("cmd")
+    return owner
+
+
+def claim_name(idx, name, cmd):
+    """Refuse a name another command's files in look/ already go by: `cmd` would replace them (a text region or
+    element record build reads, a sheet the agent opens). Running the same command again under its name replaces
+    what it wrote, as documented."""
+    owner = name_owner(idx, name)
+    if owner is not None and owner != cmd:
+        die(
+            f"--name {name}: `{owner}` already wrote look/{name} in this scan folder, and `{cmd}` under the same "
+            f"name would replace it; give another name"
+        )
+
+
 def record_followup(d, entry):
     """Add a command's record to index.json: read, add and write under a lock, so records added at the
     same time are all kept, and the new file replaces the old in one step, so a reader never sees half."""
@@ -156,13 +183,13 @@ def record_followup(d, entry):
         os.replace(tmp, p)
 
 
-def parse_box(s):
+def parse_box(s, what="--box"):
     try:
         b = [float(x) for x in s.split(",")]
     except ValueError:
         b = []
     if not (len(b) == 4 and 0 <= b[0] < b[2] <= 1 and 0 <= b[1] < b[3] <= 1):
-        die("--box must be x0,y0,x1,y1 as fractions with x0<x1, y0<y1 (e.g. 0.05,0.6,0.95,0.72)")
+        die(f"{what} must be x0,y0,x1,y1 as fractions with x0<x1, y0<y1 (e.g. 0.05,0.6,0.95,0.72)")
     return b
 
 

@@ -4,7 +4,7 @@ A non-custodial USDC wallet on Base that an AI agent installs by itself, with
 spending limits enforced below the instruction layer.
 
 ```
-pip install eth-account && curl -sL stipend.sh/install | sh
+pip install eth-account && curl -sL https://stipend.sh/install | sh
 ```
 
 This is the source of the package that installer fetches. It is published so

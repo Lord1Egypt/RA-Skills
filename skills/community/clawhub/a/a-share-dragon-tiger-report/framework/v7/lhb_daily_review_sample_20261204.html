@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>正丹股份龙虎榜每日复评 · 2026-12-04 · V7.0-factors-r2</title>
+<style>
+:root{--ink:#1B2A45;--paper:#FFFEFA;--brown:#A8723D;--red:#8A1E1E;--green:#1E6B4F;--gE:#6B4E8A;--ink06:rgba(27,42,69,.06);--ink12:rgba(27,42,69,.12)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);line-height:1.65;font-size:14.5px;padding:28px 18px}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:24px;letter-spacing:.5px}
+h2{font-size:18px;margin:34px 0 12px;padding-left:10px;border-left:4px solid var(--brown)}
+h3{font-size:15px;margin:18px 0 8px;color:var(--ink)}
+.meta{color:rgba(27,42,69,.62);font-size:12.5px;margin-top:6px}
+.src{color:rgba(27,42,69,.55);font-size:11.5px;margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kpi{border:1px solid var(--ink12);border-radius:10px;padding:12px 14px;background:#fff}
+.kpi .l{font-size:11.5px;color:rgba(27,42,69,.6)}
+.kpi .v{font-size:22px;font-weight:700;margin:2px 0}
+.kpi .s{font-size:11.5px;color:rgba(27,42,69,.65)}
+.kpi.bad .v{color:var(--red)}
+.kpi.warn .v{color:var(--brown)}
+.kpi.ok .v{color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px;background:#fff}
+th{background:var(--ink);color:#fff;padding:7px 9px;text-align:left;font-weight:600;font-size:12.5px}
+td{padding:7px 9px;border-bottom:1px solid var(--ink06);vertical-align:top}
+tr:nth-child(even) td{background:rgba(27,42,69,.02)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.veto{border:2px solid var(--red);background:rgba(138,30,30,.05);border-radius:10px;padding:14px 16px;margin:14px 0}
+.veto b{color:var(--red)}
+.note{background:var(--ink06);border-left:3px solid var(--brown);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;font-size:13px}
+.note.red{border-left-color:var(--red);background:rgba(138,30,30,.05)}
+.fx{font-family:Menlo,Consolas,monospace;font-size:12.5px;background:var(--ink06);padding:8px 12px;border-radius:6px;margin:8px 0;display:block}
+.up{color:var(--red);font-weight:600}
+.dn{color:var(--green);font-weight:600}
+.bar{height:9px;border-radius:5px;background:var(--ink06);overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;margin-right:4px}
+.tag.hit{background:rgba(138,30,30,.12);color:var(--red);font-weight:600}
+.tag.miss{background:rgba(30,107,79,.1);color:var(--green)}
+footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--ink12);font-size:12px;color:rgba(27,42,69,.55)}
+@media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<h1>正丹股份（sz300641）龙虎榜每日复评 · 2026-12-04</h1>
+<div class="meta">引擎 v7.0-factors-r2（五组 22 因子）｜运行方式：<b>定时任务手动验证跑</b>（16:23 实测，正式调度为交易日 18:30）｜数据源：腾讯自选股连接器（quote/lhb/fund_flow/technical/market_overview）</div>
+</header>
+
+<div class="note red"><b>结论先行</b>：总分 <b>37.02 → 剔除档</b>（12-03 基线 42.11，−5.09），且 F20 六触发器当日命中 <b>4 项（S1/S2/S4/S6）→ 一票否决禁入维持</b>。兑现信号连续第 2 天 2/3 红灯预触发，凯利 f* 更负（公允已低于现价 0.36 元），CASH_WAIT 现金等待维持。该卖的卖、该等的等——结论与昨日一致且证据加深。</div>
+
+<h2>§0 结论仪表盘</h2>
+<div class="kpis">
+<div class="kpi bad"><div class="l">总分</div><div class="v">37.02</div><div class="s">12-03: 42.11 ↓5.09</div></div>
+<div class="kpi bad"><div class="l">档位判定</div><div class="v">剔除+禁入</div><div class="s">F20 veto（4 项触发）</div></div>
+<div class="kpi warn"><div class="l">兑现信号</div><div class="v">2/3 红灯</div><div class="s">RSI6 87.97 ✓ / J 107.26 ✓</div></div>
+<div class="kpi warn"><div class="l">状态机</div><div class="v">CASH_WAIT</div><div class="s">f*&lt;0，带再入场条件</div></div>
+<div class="kpi warn"><div class="l">收盘 / 涨跌</div><div class="v">14.14 +5.37%</div><div class="s">振幅 11.62%｜未涨停（天花板 16.10）</div></div>
+<div class="kpi bad"><div class="l">安全边际</div><div class="v">−2.61%</div><div class="s">14.14 vs 加权公允 13.78，溢价扩大</div></div>
+</div>
+
+<h2>§1 五组得分卡（vs 12-03 基线）</h2>
+<table>
+<tr><th>组</th><th>权重</th><th>12-04</th><th>12-03</th><th>Δ</th><th>加权贡献</th><th>组内主要变化</th></tr>
+<tr><td><b>A 资金</b></td><td class="num">27%</td><td class="num">40.00</td><td class="num">48.75</td><td class="num dn">−8.75</td><td class="num">10.80</td><td>F1 85→55（12-04 主力净流出 −5057 万）；F4 60→55（内盘&gt;外盘，抛压主导）</td></tr>
+<tr><td><b>B 趋势量价</b></td><td class="num">22%</td><td class="num">41.25</td><td class="num">49.00</td><td class="num dn">−7.75</td><td class="num">9.07</td><td>F7 超买复合 84.84→<b>100（clamp 顶格）</b>→11→5 分；F8 量价背离 55→40（冲高回落 5.4%）</td></tr>
+<tr><td><b>C 龙头</b></td><td class="num">18%</td><td class="num">46.67</td><td class="num">50.00</td><td class="num dn">−3.33</td><td class="num">8.40</td><td>F10 45→40（中洲特材 +15.02% 接棒）；F12 70→65（2 连榜但当日未涨停）</td></tr>
+<tr><td><b>D 巴菲特扣分</b></td><td class="num">21%</td><td class="num">31.67</td><td class="num">32.50</td><td class="num dn">−0.83</td><td class="num">6.65</td><td>F15 30→25（溢价扩大至 +2.61%）；PE TTM 24.22/PB 2.31（昨日待核实项补齐）</td></tr>
+<tr><td><b>E 叙事穿透</b></td><td class="num">12%</td><td class="num">17.50</td><td class="num">19.50</td><td class="num dn">−2.00</td><td class="num">2.10</td><td>F19 9→5（heat 升但 gap=−2.55%&lt;0，热度反向）；F20 触发 3→4 项</td></tr>
+<tr><td colspan="4"><b>总分</b></td><td class="num"><b>−5.09</b></td><td class="num"><b>37.02</b></td><td>五组全线走弱，无对冲项</td></tr>
+</table>
+<span class="fx">复算：0.27×40.00 + 0.22×41.25 + 0.18×46.67 + 0.21×31.67 + 0.12×17.50 = 10.80+9.07+8.40+6.65+2.10 = <b>37.02</b></span>
+
+<h2>§2 F20 一票否决：六触发器状态</h2>
+<table>
+<tr><th>触发器</th><th>12-04 状态</th><th>证据（来源：腾讯自选股，2026-12-04）</th></tr>
+<tr><td>S1 流动性驱动</td><td><span class="tag hit">✓ 触发</span></td><td>买一开源西安西大街 7220 万独行大单 + 买二东方松江 2023 万（温州帮标签）——游资接力非机构定价 [事实]</td></tr>
+<tr><td>S2 顶部形态</td><td><span class="tag hit">✓ 由半转全</span></td><td>RSI6 87.97 + RSI2 99.43 + KDJ-J 107.26 + 收盘 14.14 &gt; BOLL 上轨 13.54，四重超买较昨日加剧 [事实]</td></tr>
+<tr><td>S3 基本面反向</td><td><span class="tag miss">✗</span></td><td>TMA 涨价叙事未见官方反向证据（维持不触发）[待核实]</td></tr>
+<tr><td>S4 聪明钱撤离</td><td><span class="tag hit">✓</span></td><td>12-04 主力净流出 −5056.7 万（超大单 −2705.8 万）；12-03 榜机构净卖 −513 万 + 深股通净卖 −2329 万（最新可用榜单）[事实]</td></tr>
+<tr><td>S5 筹码绑架</td><td><span class="tag miss">✗</span></td><td>质押/减持公告未检索到新增 [待核实]</td></tr>
+<tr><td>S6 情绪透支</td><td><span class="tag hit">✓</span></td><td>5 日 +27.5% / 10 日 +28.55% 双超阈值；换手 9.04%×量比 6.24 高热未熄 [事实]</td></tr>
+</table>
+<div class="veto"><b>4 项触发（S1+S2+S4+S6）≥ 3 → veto=true → 直接降档禁入</b>。昨日为 3 项（S4+S6+S2半），今日 S2 转全、S1 新增——禁入证据从「边界触发」变为「明确触发」。</div>
+
+<h2>§3 兑现信号 · 凯利 · 状态机</h2>
+<h3>3.1 兑现信号（李大霄三灯）——连续第 2 天 2/3 预触发</h3>
+<table>
+<tr><th>信号</th><th>阈值</th><th>12-04 实测</th><th>灯</th></tr>
+<tr><td>RSI6</td><td>&gt;85</td><td class="num">87.97</td><td class="up">红 ✓</td></tr>
+<tr><td>KDJ-J</td><td>&gt;100</td><td class="num">107.26</td><td class="up">红 ✓</td></tr>
+<tr><td>换手率</td><td>&gt;近20日均值2倍 且 &gt;12%</td><td class="num">9.04%（&lt;12%）</td><td class="dn">未亮</td></tr>
+</table>
+<div class="note red"><b>持仓者动作不变</b>：预触发状态，若第三灯（换手异常放大）亮起 → 立即减半、次日清。解除条件：RSI6&lt;60 且 J&lt;80。</div>
+
+<h3>3.2 凯利与安全边际（硬计算）</h3>
+<span class="fx">公允 13.78 vs 收盘 14.14 → 溢价 +2.61%（12-03: +2.32%，恶化 0.29pp）<br>上行空间：0（公允低于现价）→ 赔率 b 无正侧；悲观下行：(14.14−9.899)/14.14 = −29.99%<br>期望收益 = 0.5×(−2.55%) − 0.5×(29.99%) = <b>−16.3%</b>（12-03: −13.5%，再恶化）→ f* 更负 → 最优仓位 = 0</span>
+
+<h3>3.3 CASH_WAIT 状态机（空仓者视角）</h3>
+<table>
+<tr><th>状态</th><th>判定</th><th>转移条件</th></tr>
+<tr><td><b>CASH_WAIT</b>（当前）</td><td>f*&lt;0 恒成立</td><td>→ WATCH：F20 触发降至 ≤1 项 且 收盘回落至 BOLL 中轨 11.72 下方，或 TMA 二次走强</td></tr>
+<tr><td>WATCH</td><td>—</td><td>→ RE-ENTRY：f*&gt;0 且 F19&gt;60 且 兑现信号解除（RSI6&lt;60 且 J&lt;80）</td></tr>
+<tr><td>RE-ENTRY</td><td>—</td><td>→ FULL：放量突破前高 且 机构净买 &gt;500 万</td></tr>
+</table>
+
+<h2>§4 关键价位与情景</h2>
+<table>
+<tr><th>价位</th><th>数值</th><th>含义（12-04 口径）</th></tr>
+<tr><td>BOLL 下轨</td><td class="num">9.899</td><td>悲观锚（−29.99%）</td></tr>
+<tr><td>BOLL 中轨</td><td class="num">11.72</td><td>WATCH 转移观察线（−17.1%）</td></tr>
+<tr><td>MA60</td><td class="num">12.567</td><td>中期均线（现价偏离 +12.5%）</td></tr>
+<tr><td>加权公允</td><td class="num">13.78</td><td>三情景加权（现价溢价 +2.61%）</td></tr>
+<tr><td>收盘</td><td class="num">14.14</td><td>盘中最高 14.94，冲高回落 −5.4%</td></tr>
+<tr><td>涨停价</td><td class="num">16.10</td><td>未触及（收盘距天花板 −12.2%）</td></tr>
+</table>
+
+<h2>§5 数据质量与待核实（本次手动验证的重点发现）</h2>
+<div class="note red"><b>发现 1｜龙虎榜时序坑（已验证 18:30 调度必要性）</b>：16:23 查询时，data_lhb 返回 date=「2026-12-04」但营业部明细与 12-03 完全一致（机构净卖 −513 万/深股通 −2329 万/买卖比 2.03 逐项吻合）——交易所约 17:30 后才披露当日榜单，上游在披露前回填 T-1 数据。本复评按 T-1 榜单处理。<b>18:30 的正式调度恰好避开此坑，时间设定验证有效。</b></div>
+<div class="note"><b>发现 2｜口径分歧</b>：个股 LHB 前五席位合计净买 +6432 万 vs 全市场榜全营业部口径净卖 −9606 万（正丹列净卖第 35 位）——「上榜席位净额」与「全市场净额」口径不同，F1/F2 采用榜单前五席位口径，全市场口径并列披露。</div>
+<div class="note"><b>发现 3｜prev_close 归属待核实</b>：quote 返回 prev_close 13.42，与 V7.0 基线报告记录的 12-03 收盘 14.10 不一致（若 13.42 为真则 12-03 收盘归属需改判）。技术指标接口 closePrice=14.14 与 quote 自洽，BOLL 中轨 11.72 与基线 11.718 自洽。安全边际按最新收盘 14.14 计算，12-03 收盘归属列入待核实。</div>
+<div class="note"><b>待核实项更新</b>：①总股本 5.256 亿股 / PE TTM 24.22 / PB 2.31 —— <b>昨日待核实项已补齐 [事实]</b> ②换手 9.04% 与近 20 日均值的倍数关系（决定第三灯）③TMA 高频价格源 ④质押/减持公告 ⑤12-04 当日龙虎榜（18:30 后可查，下次定时任务运行时数据齐备）。</div>
+
+<footer>
+正丹股份龙虎榜每日复评 · 引擎 v7.0-factors-r2 · 2026-12-04 16:23 手动验证跑<br>
+定时任务「正丹股份龙虎榜深度报告V7.0每日更新」· 交易日 18:30 自动运行 · 下一轮今日 18:30（届时 12-04 龙虎榜已披露）<br>
+方法论文档：/tmp/zhengdan/lhb_report_v7.html（V7.0 完整版基准报告）｜数据源：腾讯自选股连接器｜纪律：事实/推断/假设三分法，待核实项如实标注
+</footer>
+</div>
+</body>
+</html>

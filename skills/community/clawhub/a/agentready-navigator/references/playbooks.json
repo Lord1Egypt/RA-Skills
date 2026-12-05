@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-28",
+  "evidence_status": "documentation_only_not_execution_tested",
+  "playbooks": [
+    {
+      "id": "pdf-tables",
+      "task_id": "extract-pdf-text",
+      "intent": "Extract structured tables from PDF or scanned documents",
+      "choose_by": "Required table format, merged cells, scan quality, data residency and cost; verify on a representative non-sensitive sample.",
+      "candidates": [
+        {
+          "slug": "llamaparse",
+          "name": "LlamaParse",
+          "output": "Structured rows, CSV, HTML, Markdown; optional XLSX export",
+          "authentication": "not_verified",
+          "pricing": "not_verified",
+          "limits": "not_verified",
+          "execution_tested": false,
+          "agentready_url": "https://agentready-tools.com/tools/llamaparse",
+          "evidence": [
+            "https://developers.llamaindex.ai/llamaparse/parse/features/tables/"
+          ],
+          "limitations": "Verify access and plan; output structure does not guarantee cell accuracy.",
+          "deployment": "hosted"
+        },
+        {
+          "slug": "reducto",
+          "name": "Reducto",
+          "output": "Configurable table representation including HTML and structured JSON",
+          "authentication": "API key",
+          "pricing": "not_verified",
+          "limits": "not_verified",
+          "execution_tested": false,
+          "agentready_url": "https://agentready-tools.com/tools/reducto",
+          "evidence": [
+            "https://docs.reducto.ai/configs/parse/table-output-formats",
+            "https://docs.reducto.ai/quickstart"
+          ],
+          "limitations": "Verify exact requested format, plan, and sample accuracy before uploading.",
+          "deployment": "hosted"
+        }
+      ],
+      "next_step": "Confirm desired output and upload permission; verify current pricing and test one representative non-sensitive file."
+    },
+    {
+      "id": "remote-playwright",
+      "task_id": "browse-website",
+      "intent": "Run existing Playwright code with a hosted browser, without local browser binaries",
+      "choose_by": "CDP versus native Playwright protocol, runtime support, session limits and account cost.",
+      "candidates": [
+        {
+          "slug": "browserless",
+          "name": "Browserless",
+          "output": "Hosted browser session through CDP; native Playwright endpoint also documented",
+          "authentication": "API token",
+          "pricing": "not_verified",
+          "limits": "not_verified",
+          "execution_tested": false,
+          "agentready_url": "https://agentready-tools.com/tools/browserless",
+          "evidence": [
+            "https://docs.browserless.io/overview/getting-started/connect-playwright"
+          ],
+          "limitations": "CDP does not support every native Playwright feature; check protocol compatibility.",
+          "deployment": "hosted"
+        },
+        {
+          "slug": "browserbase-mcp",
+          "name": "Browserbase",
+          "output": "Hosted Chromium browser session accessible with Playwright over CDP",
+          "authentication": "API key",
+          "pricing": "not_verified",
+          "limits": "not_verified",
+          "execution_tested": false,
+          "agentready_url": "https://agentready-tools.com/tools/browserbase-mcp",
+          "evidence": [
+            "https://www.browserbase.com/templates/playwright"
+          ],
+          "limitations": "Requires provisioned session and credentials; this reference describes Playwright, not proof of MCP equivalence.",
+          "deployment": "hosted"
+        }
+      ],
+      "next_step": "Confirm existing Playwright features and session budget; choose a protocol before obtaining authorized credentials."
+    },
+    {
+      "id": "delegate-research",
+      "task_id": "delegate-to-agent",
+      "intent": "Delegate web research to a callable agent returning structured and cited results",
+      "choose_by": "Required schema and citations, budget controls, asynchronous result retrieval and disclosure permissions.",
+      "candidates": [
+        {
+          "slug": "parallel-task-api",
+          "name": "Parallel Task API",
+          "output": "Research result with structured output and citations",
+          "authentication": "API key",
+          "pricing": "not_verified",
+          "limits": "not_verified",
+          "execution_tested": false,
+          "agentready_url": "https://agentready-tools.com/tools/parallel-task-api",
+          "evidence": [
+            "https://docs.parallel.ai/task-api/task-quickstart"
+          ],
+          "limitations": "Verify processor, pricing, limits and source policy before submitting a task.",
+          "deployment": "hosted"
+        },
+        {
+          "slug": "exa-agent-api",
+          "name": "Exa Agent API",
+          "output": "Asynchronous research run with structured output and grounding fields",
+          "authentication": "API key",
+          "pricing": "not_verified",
+          "limits": "not_verified",
+          "execution_tested": false,
+          "agentready_url": "https://agentready-tools.com/tools/exa-agent-api",
+          "evidence": [
+            "https://exa.ai/docs/reference/agent-api/create-a-run"
+          ],
+          "limitations": "Verify output schema, run budget and retrieval behavior; no invocation tested.",
+          "deployment": "hosted"
+        }
+      ],
+      "next_step": "Confirm that external delegation is authorized, define output schema and spending limit, and verify current vendor documentation."
+    }
+  ],
+  "deployment_note": "deployment describes the offering documented in the card's evidence; self-hosted variants are not evaluated."
+}

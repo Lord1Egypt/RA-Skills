@@ -1,7 +1,7 @@
 ---
 name: "Agent Skills Framework Explorer"
 description: "AI-powered assistant for exploring, understanding, and building with AI agent skills frameworks — covers Anthropic agent-skills, OpenAI agent SDKs, LangChain tools, CrewAI protocols, and open-source agent skill marketplaces. Built for AI developers and agent builders. Keywords: agent-skills, AI agent framework, LangChain tools, CrewAI, OpenAI Agents SDK, Claude Agent SDK, agent tool ecosystem, skills marketplace, MCP tools, n8n agent nodes, agent protocol."
-version: "1.0.6"
+version: "1.0.7"
 ---
 
 # Agent Skills Framework Explorer
@@ -419,7 +419,7 @@ requires, look for a narrower alternative rather than granting them.
 | CrewAI | crewAIInc/crewAI | - | Python | MIT |
 | MCP | modelcontextprotocol/spec | - | Multi | Apache 2.0 |
 
-## Ecosystem Status (as of 2026-11-26)
+## Ecosystem Status (as of 2026-12-01)
 
 The agent framework landscape moves fast. Treat every item below as a starting
 point to verify, not as settled fact — check each project's official releases
@@ -433,7 +433,7 @@ and changelogs before making a decision.
 | Model-provider pricing & terms | Current pricing, rate limits, data-processing terms | Drives unit economics and compliance |
 | Security scanning of third-party skills | Whether the marketplace scans published skills | Supply-chain risk for agent tooling |
 
-**Recent dynamics (as of 2026-11-26, verify against official sources)**
+**Recent dynamics (as of 2026-12-01, verify against official sources)**
 1. MCP has continued to mature as the de-facto tool-integration layer, with
    governance moving toward a neutral foundation structure — confirm current
    status from the official MCP specification repository before citing it.
@@ -482,7 +482,7 @@ and changelogs before making a decision.
 
 - **1.0.0** (2026-05-19): Initial version.
 
-**Last Updated**: 2026-11-26
+**Last Updated**: 2026-12-01
 
 ## 本轮增量（2026-11-13）：复核维度与举例补充
 
@@ -612,4 +612,46 @@ and changelogs before making a decision.
 ### 时效性说明
 
 - 本期时效性核查：**截至 2026-11-26**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
+- 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。
+
+## 本轮增量（2026-12-01）：复核维度与举例补充
+
+> 本节为 2026-12-01 例行轮转的净增量记录：新增举例与复核维度均为本期首次出现，与既有条目不重复；仅作方法论参考，需具备相应资质的人员复核后使用。
+
+### 补充举例（按模块，本期新增）
+
+**### Step 2: Framework Deep Dive**：
+
+- 能力对照清单补一条「能力项是否留白待人工核对」的占位核对项，由使用者圈选能力项标签并留白依据，草稿不代为调用工具或预置结论数值。
+- 为能力项对照新增一张纸面对照：左列列能力项标签，右列留白记录需人工核实的官方出处，不代为取数或匹配。
+
+**### Step 4: Framework Comparison Matrix**：
+
+- 对比清单补一条「对比维度是否标注占位待人工确认」的占位标注位，草稿不代为给出排名或给出结论。
+- 为对比维度登记新增一行「需人工复核的适用边界」占位：标注边界标签，具体处置意见留白。
+
+### 新增复核维度表（2026-12-01）
+
+> 本表新增「由谁执行 / 数据来源 / 复核要点 / 风险等级 / 适用边界」等维度列，把口径责任、数据来源与人工复核要求落到具体条目。
+
+| 复核维度 | 由谁执行 | 数据来源 | 复核要点 | 风险等级 | 适用边界 |
+| --- | --- | --- | --- | --- | --- |
+| 能力项留白 | 评估人员 + 复核人 | 框架能力对照清单草稿 | 是否留白待人工核对、未代为判定 | 中 | 纸面对照，结论需人工确认 |
+| 对比维度占位 | 评估人员 | 框架对比清单草稿 | 是否标注待人工确认、未代写结论 | 低 | 文档记录，不构成正式结论 |
+
+### 适用边界 / 数据最小化 / 执行边界（本期复核与补齐）
+
+**适用边界**：本技能仅用于技能与框架选型的纸面讨论草稿的方法论参考与纸面草稿，输出为供使用者自行判断的参考文本；不构成正式结论、专业意见或对外发布内容。涉及正式选型结论、框架安装与生产部署的场景不适用，应由具备相应资质的人员按既有制度独立完成。
+
+**数据最小化**：本期补齐：示例、清单与提问只保留占位标签与抽象情境描述，不写入可识别个人、客户或机构的信息；草稿阶段即标注需人工复核后再补充任何具体背景。
+
+**执行边界**：本期复核：文中「生成 / 输出 / 形成」均指生成待确认的纸面草稿，由使用者自行决定是否采用；不代为发布、提交、保存或进行任何系统操作。
+
+### 参考同类公开框架的补强（2026-12-01）
+
+> 参考 2026 年公开 AI Agent 回归评测实践把「固定一个可观察行为与单一测试对象、从普通与边界与拒答情形建紧凑且版本化的用例集」「硬门禁保护可观察契约、诊断信号只作解释、两者分开记录」「运行前审查执行效果与成本、改动前后按同一基线对照并留存评审回执」整理为方向性核对清单；强调放行与定级由具备资质的人员判定，草稿只保留占位维度，不写入具体工具名、阈值或自动化动作。
+
+### 时效性说明
+
+- 本期时效性核查：**截至 2026-12-01**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
 - 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。

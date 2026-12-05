@@ -1,6 +1,6 @@
 # Kaggle MCP Server Reference
 
-Checked on 2026-09-30 against the live server: 71 tools.
+Checked on 2026-11-29 against the live server: 76 tools.
 
 - Endpoint: `https://www.kaggle.com/mcp` (streamable HTTP)
 - Official page: https://www.kaggle.com/docs/mcp, also as Markdown at
@@ -80,11 +80,11 @@ for clients without OAuth.
 - **API token.** "Generate New Token" at kaggle.com/settings gives a token
   that starts with `KGAT_`. It is sent as `Authorization: Bearer <token>`.
 
-What was measured on 2026-09-30, for the 57 read tools that could be probed:
+What was measured on 2026-11-29, for the 57 read tools that could be probed:
 
 - 32 answer with no credential.
-- 23 answer only with one.
-- 2 are limited to hosts and judges.
+- 21 answer only with one.
+- 4 were permission-gated on the tested resources.
 - The OAuth access token from `kaggle auth login` and an API token gave the
   same result on every one of them.
 
@@ -185,8 +185,9 @@ are not listed twice: Claude Code matches on the URL, and Codex on the name
 
 **Other clients.** Most take `{"type": "http", "url":
 "https://www.kaggle.com/mcp"}`. Claude Code drops an entry that has a `url`
-and no `type`. Clients without remote-server support can use `npx mcp-remote
-https://www.kaggle.com/mcp`, as Kaggle's page shows for Claude Desktop.
+and no `type`. Use a client with native remote HTTP and OAuth support to
+connect to Kaggle. The skill's own commands also work without a host-managed
+MCP connection.
 
 If a client can only take a static header, it stores the token in its config
 file in plain text. Keep that file out of version control and readable only
@@ -307,14 +308,19 @@ them. The full schema of any tool is in the `tools/list` answer.
 |---|---|---|---|---|---|
 | `get_benchmark_leaderboard` | read | yes | yes | `benchmarkSlug`, `ownerSlug`, `versionNumber` |  |
 | `create_benchmark_task_from_prompt` | write | not tested | not tested | `assertionDescription`, `taskDescription` |  |
+| `get_benchmark_arena_settings` | read | no | role-gated | `benchmarkSlug`, `ownerSlug`, `versionNumber` | Requires `benchmarkVersions.update` on the tested arena. |
+| `list_benchmark_arena_combinations` | read | no | role-gated | `benchmarkSlug`, `ownerSlug`, `versionNumber` | Requires `benchmarkVersions.update` on the tested arena. |
+| `create_benchmark_arena_settings` | write | not tested | not tested | `benchmarkSlug`, `ownerSlug`, `settings`, `versionNumber` | Creates a version's arena. |
+| `update_benchmark_arena_settings` | write | not tested | not tested | `benchmarkSlug`, `ownerSlug`, `settings`, `updateMask`, `versionNumber` | Updates settings, optionally using `updateMask.paths`. |
+| `update_benchmark_arena_combinations` | write | not tested | not tested | `add`, `benchmarkSlug`, `ownerSlug`, `remove`, `versionNumber` | Adds or removes task and candidate pairs. |
 
 ### Simulation episodes
 
 | Tool | Kind | No credential | With a credential | Main arguments | Notes |
 |---|---|---|---|---|---|
 | `list_submission_episodes` | read | no | yes | `submissionId` | Takes a submission id from a simulation competition. |
-| `get_episode_replay` | read | no | yes | `episodeId` | Takes an episode `id` from `list_submission_episodes`. |
-| `get_episode_agent_logs` | read | no | yes | `agentIndex`, `episodeId` | `agentIndex` counts from 0. |
+| `get_episode_replay` | read | not tested | not tested | `episodeId` | Takes an episode `id` from `list_submission_episodes`. |
+| `get_episode_agent_logs` | read | not tested | not tested | `agentIndex`, `episodeId` | `agentIndex` counts from 0. |
 
 ### Account and search
 
@@ -323,7 +329,7 @@ them. The full schema of any tool is in the `tools/list` answer.
 | `authorize` | other | not tested | not tested | none | Starts sign-in for clients that support it. Takes no `request` object. |
 | `get_user_profile` | read | yes | yes | `userId`, `userName` |  |
 | `get_accelerator_quota` | read | no | yes | none | Weekly GPU and TPU use for the whole account. |
-| `search_content` | read | yes | yes | `canonicalOrderBy`, `competitionsOrderBy`, `datasetsOrderBy`, `discussionsOrderBy`, `filters`, `kernelsOrderBy`, … | `filters` is required: `{"filters": {"query": "..."}}`. |
+| `search_content` | read | yes | yes | `benchmarksOrderBy`, `canonicalOrderBy`, `competitionsOrderBy`, `datasetsOrderBy`, `discussionsOrderBy`, `filters`, … | `filters` is required: `{"filters": {"query": "..."}}`. `benchmarksOrderBy` takes `Relevance` or `Hotness`. |
 
 <!-- mcp-tools:end -->
 

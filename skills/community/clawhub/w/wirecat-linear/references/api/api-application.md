@@ -2,7 +2,7 @@
 
 # Linear API: application
 
-## `linear api application-info [options]`
+## `lnr api application-info [options]`
 
 - What: Looks up an OAuth application's name, developer, and branding using its OAuth clientId. Use this to identify an application before authorization. Private applications can be read only from their owning workspace; this lookup does not grant or install the application.
 - Call: `query applicationInfo`, effect: read

@@ -522,6 +522,8 @@ iterate-harness/                     # fork 自 HKUDS/OpenHarness @ v0.1.9
 
 **为什么不是 WebUI 路由**：控制通道必须在 WebUI 未启动时也成立（CI、SSH、定时任务），所以它属于引擎/CLI 层；WebUI 后续可把同一模块包成路由，而不需要另造一套状态。
 
+**v2.28：WebUI 接入同一通道**。管理台此前能检测到「另一个进程持有本项目运行租约」，却只能提示，无法督促/暂停/停止。现在 `web/routes/control.py` 把 `iterate.control.run_status` / `append_command` / `clear_pending` 原样包成 `GET /api/v1/control/status` 与 `POST /api/v1/control/command`，Dashboard 只在存在活跃控制状态时显示「外部运行控制」面板（pid、已运行时长、当前轮次、排队命令、最近 checkpoint），提供督促 / 暂停 / 停止 / 清空；`stop` 与 `clear` 要求 `confirm=true`，所有已应用命令写 `run.control` 审计。租约被 TUI/WebUI 持有时面板明确显示「不可控制」，不提供收不到命令的按钮；上一次运行残留的状态标注为「残留状态」且不冒充活跃运行。
+
 ### 11.5 CLI 命令集（v0）
 
 > ⚠️ v1.11 勘误（源码级）：① 会话恢复参数不存在 `--session`，上游用 `--continue` / `--resume <id>`（`cli.py:2110-2123`），iterate 命令集对齐为 `iterate-harness resume <id>`（缺省 = 最近会话）；② 入口命令沿用上游 console script `oh`，iterate 以子命令组挂载（`oh iterate ...`，参照 `cli.py:765-777` 子命令先例），同时保留独立 `iterate-harness` 别名；③ 「harness --dry-run 静态预览」直接复用上游 `oh --dry-run`（预览 settings/auth/skills/commands/tools）。
@@ -596,6 +598,7 @@ iterate-harness/                     # fork 自 HKUDS/OpenHarness @ v0.1.9
 - v1.40（2026-08-17）：**WebUI 迭代：工作区 / Findings 分诊 / 健壮性（新增 §19）**——落地 §17.3 P2 的 Findings 分诊（持久化 approve/reject 审批日志）与 P4 的工作区管理（主工作区 + 隔离 worktree 列表/删除）；对话面板新增工具调用可视化卡片；管理台新增 ErrorBoundary / Skeleton / 键盘快捷键 / SSE 断线轮询兜底 / 连接状态 toast / 浏览器通知等健壮性增强。
 - v2.0（2026-09-02）：**大版本方向：双模式（iterate 纯审查 / code 通用编程 agent + 防御式内核 + 多 agent 编排）（新增 §20）**——v1 系列已至 1.11.0 稳定期，功能趋于做尽；本条目确立 harness 2.0 升级方向。核心决策：① `task_mode`（code / iterate）与 `permission_mode`（default/plan/full_auto）**分离**——`task_mode` 决定 agent 干什么（通用编程 vs iterate 审查迭代闭环），`permission_mode` 决定权限多宽松；② **iterate 模式 = 1.x 完整保留**（9 维度审查→分诊→原子/架构修复→验证→收敛，零破坏）；③ **code 模式 = 通用编程 agent + 防御式内核**——深度融入 iterate 理念但**不脱离 iterate 基础**，防御式编程（最小化假设 / 信任边界验证 / fail-fast+原子事务 / 前置后置条件 / 不变量守护 / 假设声明与校验）成为 agent **每个动作的默认行为**而非事后审查，多 agent 编排（agent / send_message / task_stop + coordinator + swarm 全套）直接启用；④ **TUI 模式切换对齐 opencode**——空输入框 Tab 直切 code ↔ iterate，输入框左侧竖向色条随模式变色（code=primary / iterate=amber），输入框底部模式文字随切随色；⑤ 完整能力审计（§20.4）：对比 `.external/OpenHarness` 原始代码，通用编程 + 多 agent 能力 **100% 完整保留**，仅缺 4 个外围扩展（image_generation / autopilot / channels / vim），不影响 code 模式编程核心。**本版为纯设计细化，不修改 harness 源文件**。头部状态行更新至 v2.0。
 - v2.25（2026-11-22）：新增 §11.4.3 跨进程控制通道并补 §17.4 模块表——无头运行的第二个终端入口（`ih iterate control status|nudge|pause|stop|clear`）：`.iterate/run-control.json` 发布运行状态、`run-control.jsonl` append-only 命令流、`run-control.cursor` 单调游标（含 `lastId` 替换检测）；运行方唯一消费，`nudge` 复用 WebUI 注入路径，`pause`/`stop` 在轮次边界优雅收尾并保留 checkpoint，全部命令写决策日志审计；`status` 只读并区分可控运行与仅持租约的 TUI/WebUI 运行。失败开放：控制面损坏绝不阻断收敛闭环。同时把「跨终端干预」补入 §11.2.1 摸类体验。
+- v2.28（2026-11-29）：WebUI 接入 §11.4.3 的跨进程控制通道——Dashboard 新增「外部运行控制」面板（§17.3 P18）：`web/routes/control.py` 提供 `GET /control/status` 与 `POST /control/command`，直接复用 `iterate/control.py`，因此浏览器与 `ih iterate control` 看到同一份状态；督促/暂停/停止/清空排队，停止与清空需二次确认并写 `run.control` 审计；租约被 TUI/WebUI 持有时显示「不可控制」而非死按钮，残留状态明确标注。同版修复 `ih iterate control status` 在 checkpoint 计数为非数值时崩溃（安全降级为 0）。
 ## 13. 发布手册（Release Manual）
 
 > 本节为 `RELEASE.md` 的镜像章节（v1.31 并入），是 iterate 生态三个对外发布项目的统一发布 checklist。发布操作以本节为准，独立 `RELEASE.md` 保留便于快速勾选。
@@ -1069,6 +1072,7 @@ harness/iterate-plugin/
 | P15 | Hooks 生命周期钩子 | 已注册钩子清单（事件/类型/来源/匹配器/命令或提示或 URL/超时/失败拦截/静态检查），未知事件名与跑不起来的命令/URL/空提示带可复制 remedy；执行台账（事件/类型/结果筛选、最新在前分页、Markdown/CSV/JSON 导出）；每事件「复制试运行命令」直达 `ih hooks test`；页面只读、永不启动钩子命令或模型 | `hooks` 模块（`ih hooks` 同源） |
 | P16 | Permissions 权限 | 引擎实际执行的合并策略（模式、允许/拒绝工具列表、路径与命令规则、内置敏感路径、iterate `protected_paths` / `risk_areas` / `forbidden_fix_patterns`）+ 配置问题（空模式、允许/拒绝冲突、非法正则、iterate 停用，带可复制 remedy）；**策略预演**：用引擎自己的检查器回答「会执行 / 停下问 / 被拒绝，为什么」（同一套路径/命令/内容归一化），一键示例 + 复制等价 `ih permissions check` 命令；页面只读、永不写设置/执行工具/联系提供商 | `permissions` 模块（`ih permissions` 同源） |
 | P17 | Defense 防御守卫 | 引擎实际生效的 code 模式守卫（来源：`invariants` / `validation.commands` 回退 / 显式 `invariants: {}` 停用 / 未配置；检查数、ensure、逐模块命令）+ 配置问题（含 shell 元字符而被拒绝的命令、空 ensure/空模块，带可复制 remedy）+ 假设声明/成立/证伪汇总 + 回滚台账（kind/outcome/tool 筛选、最新在前分页、Markdown/CSV/JSON 导出）+ 复制 `ih defense check` 命令；与内核共用同一解析器与同一台账；页面只读、永不执行检查命令/调用模型/写配置；同一清单进入 `ih doctor`（`defense_guard`） | `defensive/journal.py` + `defensive/inventory.py`（`ih defense` 同源） |
+| P18 | 外部运行控制（Dashboard 面板） | 另一个终端启动的无头运行：pid、已运行时长、当前轮次、排队命令、最近 checkpoint 与最近决策；督促 / 暂停 / 停止 / 清空排队；停止与清空需二次确认，全部写 `run.control` 审计；租约被 TUI/WebUI 持有时明确显示「不可控制」，残留状态不冒充活跃运行 | `iterate/control.py`（`ih iterate control` 同源，同一磁盘通道） |
 
 **操作边界（安全默认）**：P2/P3/P6 涉及写操作（启动/停止/恢复 checkpoint/保存配置）一律「只读默认 + 显式确认 + 写入前备份 + 失败回滚」，与 CLI 既有语义一致。
 
@@ -1097,6 +1101,7 @@ harness/iterate-plugin/
 | `hooks/testing.py` | 钩子试运行（`ih hooks test`）：与引擎同一注册表、同一执行器、同一台账；command/http 真跑，prompt/agent 无模型时明确 skipped，`--dry-run` 绝不执行；`--require-match` 供 CI 断言 |
 | `permissions/inventory.py` | 权限策略只读投影 + 决策模拟：`build_permission_policy`（合并边界 + 配置问题）/ `simulate_permission_decision`（复用引擎归一化与检查器，`ih permissions` / `GET /api/v1/permissions`）；`checker.build_permission_checker` 增 `cwd` 参数让策略可针对任意项目根构建 |
 | `web/routes/defense.py` | 防御守卫清单 + 回滚台账读取：分页 / kind·outcome·tool 筛选 / Markdown·CSV·JSON 导出（与 `ih defense show|journal` 共用 `defensive` 模块；只读、永不执行检查） |
+| `web/routes/control.py` | 跨进程控制通道路由：`GET /control/status`（只读，Dashboard 轮询）+ `POST /control/command`（nudge/pause/stop/clear，stop 与 clear 需 `confirm=true`，全部写 `run.control` 审计）；直接复用 `iterate/control.py`，与 `ih iterate control` 同一份状态、同一套拒绝语义（§11.4.3 / §17.3 P18） |
 | `defensive/journal.py` | 防御判定台账：内核与 `ih defense check` 共用的写入侧（best-effort、失败不阻断、5MB 惰性轮转）+ 读取侧（坏行跳过、最新在前、精确筛选、summary、table/Markdown/CSV 渲染） |
 | `defensive/inventory.py` | 守卫只读投影：`build_defense_inventory`（用 `resolve_invariants` 与内核同一套规则解析来源/检查/配置问题、重建假设、汇总台账，`ih defense show --json` / `GET /api/v1/defense` / `ih doctor` 的 `defense_guard`） |
 | `iterate/control.py` | 跨进程控制通道（`ih iterate control`）：`run-control.json` 运行状态 + append-only `run-control.jsonl` 命令流 + 单调游标；运行方唯一消费，`nudge` 注入下一轮、`pause`/`stop` 在轮次边界优雅收尾并审计；`run_status` 只读且区分可控运行与仅持租约的 TUI/WebUI 运行（§11.4.3） |
@@ -1130,6 +1135,8 @@ harness/iterate-plugin/
 | GET | `/api/v1/defense` | 引擎实际生效的 code 模式守卫（来源/检查/配置问题/假设/台账摘要）；只读、永不执行检查 | `DefenseView` |
 | GET | `/api/v1/defense/journal` | 防御判定台账：`kind`/`outcome`/`tool` 筛选，最新在前分页；未知取值返回 422 | `DefenseJournalView` |
 | GET | `/api/v1/defense/journal/export` | 防御判定台账导出（Markdown / CSV / JSON，沿用筛选、不分页） | 下载（`X-Defense-Total`） |
+| GET | `/api/v1/control/status` | 跨进程控制通道只读状态（活跃/可控制/仅持租约/残留、排队命令、checkpoint、最近决策）；永不修改 state/lease/journal | `ControlStatusView` |
+| POST | `/api/v1/control/command` | 向另一个终端的无头运行追加 nudge/pause/stop 或清空排队；`stop`/`clear` 需 `confirm=true`（422），无活跃运行时拒绝（409），全部写 `run.control` 审计 | `ControlCommandResult` |
 
 **错误码约定**：`400` 参数非法 / `401` 未授权（非本机）/ `404` 资源不存在 / `409` 冲突（如恢复中再操作、把已有计划迁到另一目录未带 `replace`）/ `422` 校验失败 / `500` 内部错误（含日志 trace）。
 

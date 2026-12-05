@@ -1,0 +1,30 @@
+{
+  "suiteId": "xiaozhi-suite-subject-lesson",
+  "version": "3.0.0",
+  "side": "teacher",
+  "entrypoint": "xiaozhi-teach-math-lesson-planner",
+  "subskills": [
+    "subskills/xiaozhi-teach-chinese-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-chinese-reading-guide/SKILL.md",
+    "subskills/xiaozhi-teach-chinese-writing-guide/SKILL.md",
+    "subskills/xiaozhi-teach-chinese-classical-guide/SKILL.md",
+    "subskills/xiaozhi-teach-math-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-math-error-analyzer/SKILL.md",
+    "subskills/xiaozhi-teach-math-exam-designer/SKILL.md",
+    "subskills/xiaozhi-teach-english-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-english-speaking-designer/SKILL.md",
+    "subskills/xiaozhi-teach-english-listening-designer/SKILL.md",
+    "subskills/xiaozhi-teach-english-assessment/SKILL.md",
+    "subskills/xiaozhi-teach-physics-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-physics-experiment-coach/SKILL.md",
+    "subskills/xiaozhi-teach-physics-problem-guide/SKILL.md",
+    "subskills/xiaozhi-teach-chemistry-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-chemistry-lab-guide/SKILL.md",
+    "subskills/xiaozhi-teach-chemistry-notation-drill/SKILL.md",
+    "subskills/xiaozhi-teach-history-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-history-assessment-guide/SKILL.md",
+    "subskills/xiaozhi-teach-biology-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-bio-geo-review-planner/SKILL.md",
+    "subskills/xiaozhi-teach-geography-lesson-planner/SKILL.md"
+  ]
+}

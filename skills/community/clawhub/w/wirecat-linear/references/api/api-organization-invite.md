@@ -2,7 +2,18 @@
 
 # Linear API: organization-invite
 
-## `linear api organization-invite [options]`
+## Contents
+
+- `organization-invite`
+- `organization-invite-create`
+- `organization-invite-delete`
+- `organization-invite-details`
+- `organization-invite-update`
+- `organization-invites`
+- `resend-organization-invite`
+- `resend-organization-invite-by-email`
+
+## `lnr api organization-invite [options]`
 
 - What: Fetches a specific workspace invite by its ID.
 - Call: `query organizationInvite`, effect: read
@@ -14,7 +25,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api organization-invite-create [options]`
+## `lnr api organization-invite-create [options]`
 
 - What: Invites an email address to the workspace and sends an invitation email. Your role and workspace invitation settings must allow the requested role and teams. Guest invitations require teams; an existing user or unexpired invitation for the address causes an error.
 - Call: `mutation organizationInviteCreate`, effect: write
@@ -26,7 +37,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api organization-invite-delete [options]`
+## `lnr api organization-invite-delete [options]`
 
 - What: Deletes (archives) a workspace invite, preventing it from being accepted.
 - Call: `mutation organizationInviteDelete`, effect: destructive
@@ -39,7 +50,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api organization-invite-details [options]`
+## `lnr api organization-invite-details [options]`
 
 - What: Fetches public details of a specific workspace invite by its ID. This query does not require authentication and is used for invite acceptance flows.
 - Call: `query organizationInviteDetails`, effect: read
@@ -51,7 +62,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api organization-invite-update [options]`
+## `lnr api organization-invite-update [options]`
 
 - What: Replaces the teams an invitee will join on acceptance. Requires permission to manage invitations, and the selected teams must be valid for the invite’s role. This does not change the invitee’s email or role.
 - Call: `mutation organizationInviteUpdate`, effect: write
@@ -64,7 +75,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api organization-invites [options]`
+## `lnr api organization-invites [options]`
 
 - What: All pending and accepted invites for the workspace.
 - Call: `query organizationInvites`, effect: read
@@ -83,7 +94,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api resend-organization-invite [options]`
+## `lnr api resend-organization-invite [options]`
 
 - What: Re-sends a workspace invitation email for the specified invite ID.
 - Call: `mutation resendOrganizationInvite`, effect: write
@@ -95,7 +106,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api resend-organization-invite-by-email [options]`
+## `lnr api resend-organization-invite-by-email [options]`
 
 - What: Re-sends a workspace invitation email to the specified email address, if an outstanding invite exists for that address.
 - Call: `mutation resendOrganizationInviteByEmail`, effect: write

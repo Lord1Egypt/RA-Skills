@@ -13,7 +13,7 @@ For installation and usage, please refer to the project's [README.md](https://gi
 The skill provides the following subcommands:
 
 - `sn-image-generate`: image generation
-- `sn-image-edit`: image editing (SenseNova U1.5 Lite)
+- `sn-image-edit`: image editing (SenseNova U1.6 Lite)
 - `sn-image-recognize`: image recognition (VLM)
 - `sn-text-optimize`: text optimization (LLM)
 
@@ -45,7 +45,7 @@ SN_BASE_URL="https://token.sensenova.cn/v1"
 SN_API_KEY="<sensenova-token-plan-api-key>"
 
 # Optional model overrides
-SN_IMAGE_GEN_MODEL="sensenova-u1.5-lite"   # or sensenova-u1-fast, or another Token Plan image model
+SN_IMAGE_GEN_MODEL="sensenova-u1.6-lite"   # or sensenova-u1-fast, or another Token Plan image model
 SN_CHAT_MODEL="sensenova-6.8-flash-lite"
 ```
 
@@ -87,7 +87,7 @@ Full configuration for image generation:
 | `SN_BASE_URL` | Global base URL used when capability-specific base URLs are unset | `""` |
 | `SN_IMAGE_GEN_API_KEY` | Optional image-generation-only API key override | `SN_API_KEY` |
 | `SN_IMAGE_GEN_MODEL_TYPE` | The type of image generation model to use | `"sensenova"` |
-| `SN_IMAGE_GEN_MODEL` | The name of the image generation model to use | `"sensenova-u1.5-lite"` |
+| `SN_IMAGE_GEN_MODEL` | The name of the image generation model to use | `"sensenova-u1.6-lite"` |
 | `SN_IMAGE_GEN_BASE_URL` | The base URL for the image generation API | `SN_BASE_URL`, then `"https://token.sensenova.cn/v1"` |
 
 The default values are recommended for the [SenseNova](https://platform.sensenova.cn/).
@@ -106,6 +106,8 @@ To use non-default image generation models, please:
     SN_IMAGE_GEN_MODEL_TYPE="nano-banana"
     # For OpenAI's image generation API
     SN_IMAGE_GEN_MODEL_TYPE="openai-image"
+    # For Atlas Cloud's task-based image generation API
+    SN_IMAGE_GEN_MODEL_TYPE="atlas-cloud"
     ```
 
 2. Set `SN_IMAGE_GEN_BASE_URL` to the base URL for the image generation API. For example:
@@ -117,19 +119,23 @@ To use non-default image generation models, please:
     SN_IMAGE_GEN_BASE_URL="https://generativelanguage.googleapis.com"
     # For OpenAI's image generation API
     SN_IMAGE_GEN_BASE_URL="https://api.openai.com/v1"
+    # For Atlas Cloud
+    SN_IMAGE_GEN_BASE_URL="https://api.atlascloud.ai/api/v1"
     ```
 
 3. Set `SN_IMAGE_GEN_MODEL` to the model name provided by the model type. For example:
 
     ```ini
     # (Default) For [SenseNova](https://platform.sensenova.cn/)
-    SN_IMAGE_GEN_MODEL="sensenova-u1.5-lite"
+    SN_IMAGE_GEN_MODEL="sensenova-u1.6-lite"
     # Or use SenseNova U1 Fast:
     # SN_IMAGE_GEN_MODEL="sensenova-u1-fast"
     # For Google's Nano Banana model API
     SN_IMAGE_GEN_MODEL="gemini-3.1-flash-image-preview"
     # For OpenAI's image generation API
     SN_IMAGE_GEN_MODEL="gpt-image-2"
+    # For Atlas Cloud
+    SN_IMAGE_GEN_MODEL="bytedance/seedream-v5.0-lite"
     ```
 
 4. If image generation uses a different key than the global key, set `SN_IMAGE_GEN_API_KEY`. If `SN_API_KEY` already works for image generation, skip this.

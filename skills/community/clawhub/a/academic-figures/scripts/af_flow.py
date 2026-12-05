@@ -3019,3 +3019,83 @@ def render(ax, fig, blocks, arrows, groups=(), annotations=(), theme=None,
         if blocks else [],
     }
     return violations, ratio
+
+
+def validate_flow_data(data):
+    """v8.1.7 flow 前置结构校验（validate_data 委托，零增加 gen_figure 行预算）。
+
+    返回致命错误列表（空=合法）：节点非空/id 唯一/形状白名单/direction 合法值/
+    swimlane lanes 与节点 lane 索引或名称一致/edges 端点均引用已定义节点 id。"""
+    import difflib as _dif
+    fatal = []
+    nodes = data.get("nodes", [])
+    if not isinstance(nodes, list) or len(nodes) < 2:
+        fatal.append("flow 需要 'nodes'（≥2 个节点对象）")
+    if data.get("layout") not in (None, "chain", "layered", "snake", "swimlane"):
+        fatal.append("flow: layout 只支持 chain | layered | snake | swimlane")
+    _dir = data.get("direction")
+    if _dir is not None and (not isinstance(_dir, str)
+                             or _dir.strip().upper() not in ("TB", "TD", "LR", "RL", "BT")):
+        fatal.append(f"flow: direction 只支持 TB | TD | LR | RL | BT，收到 {_dir!r}")
+    _lanes = data.get("lanes")
+    if data.get("layout") == "swimlane" and (not isinstance(_lanes, list) or not _lanes):
+        fatal.append("flow: layout=swimlane 需要 'lanes'（非空名称列表）")
+    _lg_flag = data.get("legend")
+    if _lg_flag is not None and not isinstance(_lg_flag, bool):
+        fatal.append(f"flow: 'legend' 需为布尔（true/false；缺省=混合样式自动），收到 {_lg_flag!r}")
+    _cols = data.get("columns")
+    if _cols is not None and (isinstance(_cols, bool)
+                              or not str(_cols).lstrip("-").isdigit()
+                              or not 2 <= int(_cols) <= 8):
+        fatal.append(f"flow: columns 需为 [2, 8] 整数，收到 {_cols!r}")
+    _canon = set(SHAPES) | {a for s in SHAPES.values() for a in s["aliases"]}
+    _lane_names = [str(x) for x in _lanes] if isinstance(_lanes, list) else []
+    _ids, _seen_dup = [], set()
+    if isinstance(nodes, list):
+        for idx, _n in enumerate(nodes):
+            if not isinstance(_n, dict):
+                fatal.append(f"flow: nodes[{idx}] 须为对象，收到 {type(_n).__name__}")
+                continue
+            nid = _n.get("id")
+            if not isinstance(nid, str) or not nid.strip():
+                fatal.append(f"flow: nodes[{idx}] 缺少非空字符串 'id'")
+            else:
+                if nid in _ids and nid not in _seen_dup:
+                    _seen_dup.add(nid)
+                    fatal.append(f"flow: 节点 id '{nid}' 重复（每个节点 id 必须唯一）")
+                _ids.append(nid)
+            if "label" in _n and (not isinstance(_n["label"], str) or not _n["label"].strip()):
+                fatal.append(f"flow: 节点 '{nid or idx}' 的 'label' 不能为空")
+            if _n.get("shape") and str(_n["shape"]).strip().lower() not in _canon:
+                fatal.append(f"flow: 未知形状 '{_n['shape']}'——可用: {', '.join(sorted(SHAPES))} 及别名")
+            if data.get("layout") == "swimlane" and _lane_names and "lane" in _n and _n["lane"] is not None:
+                lv = _n["lane"]
+                if isinstance(lv, bool):
+                    fatal.append(f"flow: 节点 '{nid or idx}' 的 lane 不能为布尔值")
+                elif isinstance(lv, str):
+                    if lv not in _lane_names:
+                        fatal.append(f"flow: 节点 '{nid or idx}' lane '{lv}' 不在 lanes {_lane_names} 中")
+                elif isinstance(lv, int):
+                    if not (0 <= lv < len(_lane_names)):
+                        fatal.append(f"flow: 节点 '{nid or idx}' lane 索引 {lv} 越界（范围 0..{len(_lane_names) - 1}）")
+                else:
+                    fatal.append(f"flow: 节点 '{nid or idx}' lane 须为整数索引或泳道名称，收到 {lv!r}")
+    edges = data.get("edges")
+    if edges is not None:
+        if not isinstance(edges, list):
+            fatal.append("flow: 'edges' 须为边对象列表")
+        else:
+            id_set = set(_ids)
+            for idx, _e in enumerate(edges):
+                if not isinstance(_e, dict):
+                    fatal.append(f"flow: edges[{idx}] 须为对象，收到 {type(_e).__name__}")
+                    continue
+                for end_k in ("from", "to"):
+                    ref = _e.get(end_k)
+                    if not isinstance(ref, str) or not ref.strip():
+                        fatal.append(f"flow: edges[{idx}] 缺少 '{end_k}' 节点 id")
+                    elif id_set and ref not in id_set:
+                        near = _dif.get_close_matches(ref, sorted(id_set), n=1, cutoff=0.5)
+                        hint = f"（是否想用 '{near[0]}'？）" if near else ""
+                        fatal.append(f"flow: edges[{idx}] 的 {end_k}='{ref}' 引用了未定义的节点 id{hint}")
+    return fatal

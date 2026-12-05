@@ -15,5 +15,49 @@
     }
   ],
   "project_experience": "generic failure patterns only; no business exports or company policies",
-  "independent_maintenance": true
+  "independent_maintenance": true,
+  "local_revision_checked_at": "2026-11-13",
+  "engineering_lessons": {
+    "origin": "Independent synthesis of FastGPT multi-model expert tests; rewritten for n8n; no FastGPT source code, business data or protocol copied",
+    "scope": "final-export data paths, HTTP/error contracts, assertion evidence and installation integrity"
+  },
+  "documentation_checks_20261113": [
+    {
+      "url": "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/",
+      "use": "HTTP configuration and response options"
+    },
+    {
+      "url": "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.code/",
+      "use": "all-items / each-item modes and runtime limits"
+    },
+    {
+      "url": "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/",
+      "use": "test and production endpoints differ"
+    }
+  ],
+  "local_r2_lessons": {
+    "checked_at": "2026-11-13",
+    "source": "Independent review of local expert test artifacts; only synthetic general lessons retained",
+    "scope": [
+      "trigger reachability and executed references",
+      "actual main-edge selection and final Respond",
+      "canonical address identity and natural-language input",
+      "explicit HTTP response cardinality and request contracts"
+    ],
+    "not_claimed": [
+      "complete n8n engine or node schemas",
+      "target-client import",
+      "real business API calls"
+    ]
+  },
+  "local_r3_lessons": {
+    "checked_at": "2026-11-13",
+    "scope": "Generic configured JSON variants, complete invalid tokens, record cardinality, HTTP status requirements and mutation-evidence roles",
+    "business_data_included": false
+  },
+  "local_r4_lessons": {
+    "checked_at": "2026-11-13",
+    "scope": "Pre-HTTP endpoint syntax, arbitrary MAC group length capture, per-contract positive/mutant pairing with tool provenance",
+    "business_workflow_in_public_skill": false
+  }
 }

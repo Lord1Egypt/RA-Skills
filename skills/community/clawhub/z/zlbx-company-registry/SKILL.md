@@ -2,7 +2,7 @@
 name: zlbx-company-registry
 description: 查询企业工商登记、股东出资、分支机构、对外投资、工商变更、企业年报、建筑资质及详情、资质证书和信用评级。用于企业核验、年度财务与社保、工程资质、ISO认证及评级历史查询；十项工商能力成功有数据每次或每页3积分，按需调用，不自动联查或翻页。司法风险和复杂股权穿透未开放。完整企业背调使用zlbx-company-intel，项目决策使用zlbx-bid-decision；复用平台API Key，首次自动注册需用户同意。
 slug: zlbx-company-registry
-version: 1.0.4
+version: 1.0.5
 displayName: 工商数据查询 · 企业基本信息、股东、分支、投资与变更
 summary: 企业工商十项查询，含年报、建筑资质、证书与评级；成功有数据每次/每页3积分，按需调用。
 homepage: https://ai.zhiliaobiaoxun.com/docs/skill/company-registry
@@ -16,7 +16,7 @@ metadata:
 
 # 知了标讯 · 企业工商信息查询
 
-给我一个公司名，查清它的**工商登记信息**——统一社会信用代码、法定代表人、注册资本、经营状态、经营范围，以及股东、分支机构、对外投资和工商变更。
+给我一个公司名，按需查询**工商登记、企业年报、建筑资质、资质证书和信用评级**，以及股东、分支机构、对外投资和工商变更。
 
 需要时还能补充**这家公司中过什么标、最近在招什么**。工商登记与招投标战绩分别调用，先说明额外消耗，再按用户需求查询。
 
@@ -24,7 +24,9 @@ metadata:
 
 把下面这句原样发给我：
 
-> 查一下科大讯飞股份有限公司的工商信息
+> 查「华为」的登记股东，只看第一页。若返回多个企业，请先列出候选让我确认。
+
+先用 `search_company` 给出候选全称与可用的主体标识。用户确认后只查该主体的股东第一页，注明数据口径和当前页范围。
 
 ## API 概览
 
@@ -48,7 +50,7 @@ metadata:
 Headers:
   X-API-Key: $ZLBX_API_KEY
   X-Client: company-registry/1.1.0
-  X-Skill-Package: zlbx-company-registry/1.0.4
+  X-Skill-Package: zlbx-company-registry/1.0.5
   X-Skill-Source: clawhub/bailianai
   Content-Type: application/json
 ```
@@ -71,22 +73,25 @@ Headers:
 |---|---|
 | 工商基本信息（`get_company_registry`） | 3 积分 |
 | 股东（`get_company_shareholders`）、分支（`get_company_branches`）、投资（`get_company_investments`）、变更（`get_company_changes`） | 每个接口每页 3 积分 |
+| 企业年报（`get_company_annual_reports`） | 每次 3 积分，返回本次取得的年报集合 |
+| 建筑资质（`get_company_qualifications`）、资质证书（`get_company_certificates`）、信用评级（`get_company_credit_ratings`） | 每个接口每页 3 积分 |
+| 建筑资质详情（`get_company_qualification_detail`） | 每次 3 积分，需要先取得资格标识 |
 | 招中标战绩（`get_company_profile`） | 1 积分 |
 | 企业名称搜索（`search_company`） | 免费 |
 | 项目联系人（`get_company_contacts`，按需） | 5 积分 |
 | 司法与经营风险、复杂股权穿透 | 本期未开放，不调用 |
 
-只查工商基本信息消耗 **3 积分**，再补招投标战绩共 **4 积分**。十项工商能力按实际需要分别调用，不默认全部联查。
-按用户需要调用，不默认全部联查、不自动翻页；每页最多20条，继续翻页每个接口再扣3积分。
+只查工商基本信息消耗 **3 积分**，再补招投标战绩共 **4 积分**。工商共十项能力，按用户需要调用。建筑资质列表和详情分别计费，先查列表再查一项详情合计 **6 积分**，不默认执行第二步。
+不默认全部联查，不自动翻页。分页接口每页最多20条，继续翻页再扣3积分；年报和建筑资质详情不支持分页。
 成功有数据扣费（含启用缓存后的命中），无结果/空页和失败不扣费。工商查询允许会员每日额度抵扣：有效会员先扣当日额度，不足时按用户的钱包续扣设置执行；以服务端实际计费配置和响应为准。
 
 ## 工作流
 
 ### ① 主体定位
 
-主体参数只使用 `company_name`，填准确企业全称、统一社会信用代码或注册号。**不要传入平台主体ID，也不要寻找或展示数据源内部ID。**
+按企业查询只使用 `company_name`，填准确企业全称、统一社会信用代码或注册号。资质证书只接受准确企业全称；建筑资质详情改用列表返回的 `qualification_id`，不传企业名称。**不要传入平台主体ID，也不要寻找或展示数据源内部ID。**
 
-基本信息直接调 `get_company_registry`；用户只问股东、分支、投资或变更时，直接调对应接口，不额外付费查询基本信息。
+基本信息直接调 `get_company_registry`；用户只问股东、分支、投资、变更、年报、资质、证书或评级时，直接调对应接口，不额外付费查询基本信息。
 简称会尝试免费主体消歧：只有唯一候选才自动查询；`QUERY_EMPTY` 的 `error.details.candidates` 非空时，把候选列给用户确认，绝不自行挑选。
 `matched_by=bidding_index` 时说明实际查询的规范全称；`identifier` 表示以信用代码或注册号查询。
 
@@ -135,14 +140,23 @@ Headers:
 
 统一分页参数：`page_num=1`、`page_size=20`（最大20）；用 `total` 和 `has_more` 说明只展示当前页。需要后续页时告知每页3积分，按用户要求继续，不循环拉取全部数据。
 
+### ⑥ 年报、资质、证书与信用评级（按需）
+
+- 企业年报、历年财务或社保 → `get_company_annual_reports`。只传企业名称，不传年份或分页参数；用户指定年份时从本次返回的年度中筛选。结合 `returned_count`、`total`、`data_complete` 说明完整性，缺少某年份不等于没有年报。保留“企业选择不公示”和金额原文，不当作0，不猜单位；电话邮箱按 `contact_privacy` 原样展示。
+- 施工、设计、勘察、监理等建筑资质 → `get_company_qualifications`。列表已有证书号、资质名称、发证机关和有效期，通常无需再查详情。用户需要单项详情时，才把该条的 `qualification_id` 原样传给 `get_company_qualification_detail`；不能用企业ID或证书号代替，不自行构造标识。
+- ISO认证、许可证等资质证书 → `get_company_certificates`。使用准确企业全称；`certificate_name`可选，填完整类型，例如`质量管理体系认证（ISO9001）`、`信息安全管理体系认证`，不要只写`ISO9001`。类型不明确时可不传过滤条件，并说明只按本页已返回证书筛选，不自动遍历全部页。
+- 企业信用评级 → `get_company_credit_ratings`。分别展示日期、机构、主体等级、债券等级与评级展望，历史评级不当作当前评级；空结果不代表信用良好，也不等同于司法风险或失信名单。
+
+建筑工程资质和通用资质证书是两个查询范围。按用户关键词选择；范围不清楚时先明确需求，不默认两个接口都查。详细参数及示例见 `references/api-quick.md` 的“年报、资质和评级”。
+
 司法风险、失信、经营异常、行政处罚明细及复杂股权穿透本期未开放，不调用风险工具，不编造风险结论。
 
 ## 错误处理
 
 | 错误码 | 处理方式 |
 |------|---------|
-| INVALID_APP_KEY | Key 缺失或无效。**不要让用户去翻环境变量**——按 `references/auto-register.md` 走自动注册领取（首次免费、无需人工）。已有 Key 仍报此错时也走同一流程，但**若自动注册返回 401 `ACCOUNT_RECOVERY_REQUIRED`，不要重试、不要改设备特征**，照它的 hint 引导用户登录取 Key |
-| APP_KEY_EXPIRED / APP_KEY_DISABLED | Key 已过期或被停用，按上一条重新注册 |
+| INVALID_APP_KEY | 已请求时被拒绝。登录原账号核对当前 Key，再在宿主里重新配置；现有凭证走恢复流程。仅首次确实未配置凭证时才按 `references/auto-register.md` 征得同意后开通试用。 |
+| APP_KEY_EXPIRED / APP_KEY_DISABLED | 登录原账号检查 Key 的有效期和状态，取得可用 Key 后重新配置。停止当前请求，禁止通过创建新账号绕过。 |
 | QUOTA_EXCEEDED | 额度用尽，按 `references/auto-register.md` 的「余额耗尽」流程输出充值引导 |
 | RATE_LIMIT_EXCEEDED | 降低请求频率，稍后重试 |
 | INVALID_PARAMETER / MISSING_REQUIRED_PARAMETER | 检查必填参数和类型 |
@@ -172,24 +186,11 @@ Headers:
 | 搜索招中标公告数据 | `zlbx-bidding` |
 
 工具参数速查见 `references/api-quick.md`。
-## 年报、建筑资质、证书与评级（按需）
-
-以下新增能力成功有数据每次或每页3积分，失败和空结果不扣积分；仅执行用户指定项目，不默认联查或翻页。执行前先读 `references/api-quick.md` 的参数、返回字段和解读边界。
-
-| 工具 | 用途与计费 |
-|---|---|
-| `get_company_annual_reports` | 企业年报集合，3积分/次；仅企业参数，不传年份或分页，在返回集合中按年度筛选 |
-| `get_company_qualifications` | 建筑工程资质列表，3积分/页 |
-| `get_company_qualification_detail` | 用列表原样返回的qualification_id查询一项详情，3积分/次；不传企业参数或分页 |
-| `get_company_certificates` | 资质证书，3积分/页；必须企业准确全称，类型用完整名称而非ISO缩写 |
-| `get_company_credit_ratings` | 历史信用评级，3积分/页；保留日期、机构、主体与债券等级 |
-
-列表已含所需建筑资质信息时不追加详情；列表加一项详情都成功有数据时合计6积分。年报结合`returned_count`、`total`、`data_complete`说明完整性，未公示不当0、缺单位不猜；电话邮箱遵守`contact_privacy`。证书日期为空不推断仍有效；历史评级不当作当前评级，空结果不代表信用良好，也不等同司法风险或失信记录。
 
 <!-- package-identity:start -->
 **安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
 ```text
-X-Skill-Package: zlbx-company-registry/1.0.4
+X-Skill-Package: zlbx-company-registry/1.0.5
 X-Skill-Source: clawhub/bailianai
 ```
 这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。

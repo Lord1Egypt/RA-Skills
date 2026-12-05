@@ -48,7 +48,7 @@ Hekouwang Terminal theme's background.
 Either:
 
 - set `theme = dark` (or `theme = light`) in your AI CLI's settings file — the exact path is
-  documented by that CLI, this skill does not probe it for you,
+  documented by that CLI, Hekouwang Terminal does not probe it for you,
 - run `/theme` in the CLI and choose **Dark** / **Light** (not the ANSI variants), or
 - run `./scripts/setup-cli.sh --config <path-to-settings.json> --apply` (backs up the settings
   file first, then writes the non-ANSI theme that matches the current terminal).
@@ -57,7 +57,7 @@ Verify:
 
 ```bash
 ./scripts/setup-cli.sh --config <path-to-settings.json> --check   # 0 = safe, 1 = ANSI theme, 2 = nothing checked
-./scripts/doctor.sh --status       # the CLI line reports the same check
+./bin/hkw doctor --status       # the CLI line reports the same check
 python3 config/themes/_preview.py --cli-diff voltage   # reproduce the bad pair
 ```
 

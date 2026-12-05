@@ -1,7 +1,7 @@
 ---
 name: data-cleaning-checklist
-version: 1.0.0
-description: Clean a dataset before analysis: schema check, nulls, duplicates, outliers, and unit consistency, with every fix logged. Use before trusting any CSV, export, or scraped dataset.
+version: 1.0.1
+description: "Clean a dataset before analysis: schema check, nulls, duplicates, outliers, and unit consistency, with every fix logged. Use before trusting any CSV, export, or scraped dataset."
 ---
 
 # Data Cleaning Checklist

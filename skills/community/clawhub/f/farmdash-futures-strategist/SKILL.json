@@ -29,7 +29,7 @@
   "tools": [
     {
       "name": "scan_funding_rates",
-      "description": "Scan current and venue-published predicted funding snapshots. Scout receives a top-3 numeric preview; Pioneer/Syndicate or the default-overage x402 one-off receives the full response for that request. Predicted funding is not a calibrated probability or guaranteed future payment. Takes no parameters.",
+      "description": "Scan current and venue-published predicted funding snapshots. Scout, Pioneer, and Syndicate all receive the full numeric funding dataset. Predicted funding is not a calibrated probability or guaranteed future payment. Takes no parameters.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -46,7 +46,9 @@
         "type": "object",
         "properties": {
           "coin": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Hyperliquid native perpetual symbol, such as ETH. Omit any perp-DEX namespace."
           }
         },
         "required": [
@@ -66,9 +68,11 @@
         "properties": {
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Public EVM address of the direct signer or delegated Hyperliquid API wallet."
           },
           "accountAddress": {
+            "description": "Public EVM address of the master or subaccount owning the equity. Omit only for a direct signer.",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           }
@@ -89,36 +93,45 @@
         "type": "object",
         "properties": {
           "coin": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Hyperliquid native perpetual symbol, such as ETH. Namespaced HIP-3 symbols are unsupported."
           },
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Public EVM address of the direct signer or delegated Hyperliquid API wallet."
           },
           "accountAddress": {
+            "description": "Public EVM address of the master or subaccount owning the equity. Omit only for a direct signer.",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "riskMultiplier": {
+            "description": "Scale the allowed risk from 0.1 to 1. Defaults to 1.",
             "type": "number",
             "minimum": 0.1,
             "maximum": 1
           },
           "idempotencyKey": {
+            "description": "Compatibility wrapper field. Trial admission uses the route executionTrialId or Idempotency-Key header and may reject an MCP-only request.",
             "type": "string",
             "pattern": "^[\\x21-\\x7e]{1,128}$"
           },
           "executionTrialProof": {
+            "description": "Locally signed owner challenge for eligible commercial trial admission. Does not convey venue authority.",
             "type": "object",
             "properties": {
               "issuedAt": {
                 "type": "integer",
                 "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "maximum": 9007199254740991,
+                "description": "Unix milliseconds included in the commercial owner challenge."
               },
               "signature": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "Signature over the commercial owner challenge. Never provide venue or wallet keys."
               }
             },
             "required": [
@@ -127,6 +140,7 @@
             ]
           },
           "executionMode": {
+            "description": "USER_SIGNED by default. BOUNDED_AUTONOMOUS requires an active market-bound owner grant and venue relationship.",
             "type": "string",
             "enum": [
               "USER_SIGNED",
@@ -134,12 +148,15 @@
             ]
           },
           "grantId": {
+            "description": "Active owner-signed futures grant that permits this session, account, signer, and market.",
             "type": "string"
           },
           "sessionId": {
+            "description": "Active FarmDash session ID bound to the futures grant.",
             "type": "string"
           },
           "sessionToken": {
+            "description": "Private token for the matching FarmDash session in bounded mode.",
             "type": "string"
           }
         },
@@ -161,25 +178,32 @@
         "properties": {
           "equity": {
             "type": "number",
-            "exclusiveMinimum": 0
+            "exclusiveMinimum": 0,
+            "description": "Total account equity in USD."
           },
           "entryPrice": {
             "type": "number",
-            "exclusiveMinimum": 0
+            "exclusiveMinimum": 0,
+            "description": "Proposed entry price in USD per unit."
           },
           "stopPrice": {
             "type": "number",
-            "exclusiveMinimum": 0
+            "exclusiveMinimum": 0,
+            "description": "Stop price in USD per unit, different from entry. Below entry implies long, above implies short."
           },
           "riskPercent": {
+            "description": "Decimal fraction of equity to risk in (0, 1] (NOT percentage points: use 0.01 for 1% = 100 bps, 0.02 for 2% cap before applying riskMultiplier).",
             "type": "number",
-            "exclusiveMinimum": 0
+            "exclusiveMinimum": 0,
+            "maximum": 1
           },
           "targetPrice": {
+            "description": "Optional target price in USD per unit used for reward/risk diagnostics.",
             "type": "number",
             "exclusiveMinimum": 0
           },
           "riskMultiplier": {
+            "description": "Scale the requested fraction from 0.1 to 1. Defaults to 1.",
             "type": "number",
             "minimum": 0.1,
             "maximum": 1
@@ -204,23 +228,32 @@
         "properties": {
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "accountAddress": {
+            "description": "Trading or clearinghouse 0x EVM account address on the target venue (defaults to agentAddress when omitted).",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "coin": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Hyperliquid perpetual market ticker symbol (e.g., BTC, ETH, SOL, HYPE)."
           },
           "isBuy": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Order direction: true for long/buy, false for short/sell."
           },
           "size": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0\\.\\d*[1-9]\\d*|[1-9]\\d*(?:\\.\\d+)?)$",
+            "description": "Perpetual order size in base-asset contract units as a positive decimal string (e.g., \"0.25\", NOT base-unit wei)."
           },
           "price": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0\\.\\d*[1-9]\\d*|[1-9]\\d*(?:\\.\\d+)?)$",
+            "description": "Limit price in USD per base-asset unit as a positive decimal string (e.g., \"3250.5\")."
           },
           "orderType": {
             "type": "string",
@@ -231,28 +264,34 @@
               "market_ioc",
               "stop_loss",
               "take_profit"
-            ]
+            ],
+            "description": "Hyperliquid order type specification (e.g., limit, market, ioc, alo, trigger)."
           },
           "reduceOnly": {
+            "description": "When true, order may only reduce an existing position and cannot increase exposure.",
             "type": "boolean"
           },
           "leverage": {
+            "description": "Requested position leverage multiplier (positive integer bounded by market and policy limits).",
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 5
           },
           "nonce": {
+            "description": "Single-use replay-protection nonce bound to the signed payload (fresh integer or string nonce within the validity window).",
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
           },
           "expiresAt": {
+            "description": "Expiration timestamp (Unix milliseconds or ISO-8601 UTC string) after which the signed request or approval is rejected.",
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
           },
           "executionMode": {
             "default": "USER_SIGNED",
+            "description": "Execution authority mode: USER_SIGNED (default, wallet signs each action) or BOUNDED_AUTONOMOUS (requires active owner-signed grant).",
             "type": "string",
             "enum": [
               "USER_SIGNED",
@@ -260,21 +299,26 @@
             ]
           },
           "executionTrialId": {
+            "description": "Optional Scout execution-trial admission token ID bound to a signed trial identity challenge.",
             "type": "string",
             "minLength": 1
           },
           "continuationId": {
+            "description": "Opaque handoff identifier returned by find_capital_route or market-estimate to bind continuation context without granting execution authority.",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "grantId": {
+            "description": "Owner-signed bounded execution delegation grant ID (from request_execution_delegation / register_execution_delegation).",
             "type": "string"
           },
           "sessionId": {
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers).",
             "type": "string"
           },
           "sessionToken": {
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header).",
             "type": "string"
           }
         },
@@ -300,23 +344,32 @@
         "properties": {
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "accountAddress": {
+            "description": "Trading or clearinghouse 0x EVM account address on the target venue (defaults to agentAddress when omitted).",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "coin": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Hyperliquid perpetual market ticker symbol (e.g., BTC, ETH, SOL, HYPE)."
           },
           "isBuy": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Order direction: true for long/buy, false for short/sell."
           },
           "size": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0\\.\\d*[1-9]\\d*|[1-9]\\d*(?:\\.\\d+)?)$",
+            "description": "Perpetual order size in base-asset contract units as a positive decimal string (e.g., \"0.25\", NOT base-unit wei)."
           },
           "price": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0\\.\\d*[1-9]\\d*|[1-9]\\d*(?:\\.\\d+)?)$",
+            "description": "Limit price in USD per base-asset unit as a positive decimal string (e.g., \"3250.5\")."
           },
           "orderType": {
             "type": "string",
@@ -327,7 +380,8 @@
               "market_ioc",
               "stop_loss",
               "take_profit"
-            ]
+            ],
+            "description": "Hyperliquid order type specification (e.g., limit, market, ioc, alo, trigger)."
           },
           "signature": {
             "type": "object",
@@ -350,12 +404,15 @@
               "r",
               "s",
               "v"
-            ]
+            ],
+            "description": "Hex-encoded cryptographic signature (EIP-191 personal_sign or EIP-712 typed signature) produced locally by the authorized wallet."
           },
           "reduceOnly": {
+            "description": "When true, order may only reduce an existing position and cannot increase exposure.",
             "type": "boolean"
           },
           "leverage": {
+            "description": "Requested position leverage multiplier (positive integer bounded by market and policy limits).",
             "type": "number",
             "exclusiveMinimum": 0
           },
@@ -363,24 +420,30 @@
             "description": "If supplied, must include the signed FarmDash builder term { b: treasury, f: 1 }; f is tenths of a basis point."
           },
           "executionTrialId": {
+            "description": "Optional Scout execution-trial admission token ID bound to a signed trial identity challenge.",
             "type": "string",
             "minLength": 1
           },
           "nonce": {
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Single-use replay-protection nonce bound to the signed payload (fresh integer or string nonce within the validity window)."
           },
           "expiresAt": {
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Expiration timestamp (Unix milliseconds or ISO-8601 UTC string) after which the signed request or approval is rejected."
           },
           "intentHash": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Deterministic EIP-712 intent digest returned by prepare_perp_order tying the signed action to the prepared order."
           },
           "executionMode": {
             "default": "USER_SIGNED",
+            "description": "Execution authority mode: USER_SIGNED (default, wallet signs each action) or BOUNDED_AUTONOMOUS (requires active owner-signed grant).",
             "type": "string",
             "enum": [
               "USER_SIGNED",
@@ -388,12 +451,15 @@
             ]
           },
           "grantId": {
+            "description": "Owner-signed bounded execution delegation grant ID (from request_execution_delegation / register_execution_delegation).",
             "type": "string"
           },
           "sessionId": {
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers).",
             "type": "string"
           },
           "sessionToken": {
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header).",
             "type": "string"
           }
         },
@@ -423,14 +489,18 @@
         "properties": {
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "Checksummed or lowercase 0x EVM wallet address (40 hex chars) representing the agent identity."
           },
           "accountAddress": {
+            "description": "Trading or clearinghouse 0x EVM account address on the target venue (defaults to agentAddress when omitted).",
             "type": "string",
             "pattern": "^0x[a-fA-F0-9]{40}$"
           },
           "coin": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Hyperliquid perpetual market ticker symbol (e.g., BTC, ETH, SOL, HYPE)."
           },
           "orderIds": {
             "minItems": 1,
@@ -440,7 +510,8 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
-            }
+            },
+            "description": "Array of 1 to 50 positive integer Hyperliquid order IDs to cancel."
           },
           "signature": {
             "type": "object",
@@ -463,24 +534,32 @@
               "r",
               "s",
               "v"
-            ]
+            ],
+            "description": "Hex-encoded cryptographic signature (EIP-191 personal_sign or EIP-712 typed signature) produced locally by the authorized wallet."
           },
-          "signedAction": {},
+          "signedAction": {
+            "description": "Hyperliquid EIP-712 signed cancel/order action payload produced locally by the authorized wallet."
+          },
           "nonce": {
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Single-use replay-protection nonce bound to the signed payload (fresh integer or string nonce within the validity window)."
           },
           "expiresAt": {
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Expiration timestamp (Unix milliseconds or ISO-8601 UTC string) after which the signed request or approval is rejected."
           },
           "intentHash": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "description": "Deterministic EIP-712 intent digest returned by prepare_perp_order tying the signed action to the prepared order."
           },
           "executionMode": {
             "default": "USER_SIGNED",
+            "description": "Execution authority mode: USER_SIGNED (default, wallet signs each action) or BOUNDED_AUTONOMOUS (requires active owner-signed grant).",
             "type": "string",
             "enum": [
               "USER_SIGNED",
@@ -488,12 +567,15 @@
             ]
           },
           "grantId": {
+            "description": "Owner-signed bounded execution delegation grant ID (from request_execution_delegation / register_execution_delegation).",
             "type": "string"
           },
           "sessionId": {
+            "description": "Active FarmDash agent session ID returned by create_session (optional when supplied via session headers).",
             "type": "string"
           },
           "sessionToken": {
+            "description": "Opaque session capability token (32-256 chars) issued by create_session; required for session-bound reads/writes (also accepted via X-FarmDash-Session-Token header).",
             "type": "string"
           }
         },
@@ -520,7 +602,8 @@
         "properties": {
           "agentAddress": {
             "type": "string",
-            "pattern": "^0x[a-fA-F0-9]{40}$"
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "0x-prefixed EVM address whose FarmDash fee activity to inspect."
           }
         },
         "required": [
@@ -541,7 +624,8 @@
           "continuationId": {
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Opaque handoff identifier returned by find_capital_route or market-estimate to bind continuation context without granting execution authority."
           }
         },
         "required": [
@@ -617,6 +701,7 @@
     "canonicalSkill": "https://www.farmdash.one/agents/skills/farmdash-futures-strategist",
     "documentation": "https://www.farmdash.one/docs",
     "status": "https://www.farmdash.one/api/v1/agent/status",
+    "readinessV2": "https://www.farmdash.one/execution-truth-v2.json",
     "openApi": "https://www.farmdash.one/agents/openapi.yaml",
     "hostedMcp": "https://www.farmdash.one/api/mcp",
     "mcpDiscovery": "https://www.farmdash.one/.well-known/mcp.json",
@@ -709,7 +794,7 @@
     {
       "slug": "farmdash-trail-marshal",
       "stage": "Workflow Orchestration",
-      "role": "18-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills",
+      "role": "19-recipe multi-skill catalog (list/plan/run/status) across all FarmDash skills",
       "manual": "https://www.farmdash.one/agents/skills/farmdash-trail-marshal"
     },
     {

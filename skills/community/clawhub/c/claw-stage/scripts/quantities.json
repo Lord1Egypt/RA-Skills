@@ -1,0 +1,11 @@
+{
+  "_meta": {
+    "source": "/nope_不存在.xlsx",
+    "final_quantity": false,
+    "note": "计划口径候选量，不得用于结算/对量/报价；来源于识图契约或手工清单，需回图核对",
+    "candidates_total": 1,
+    "review_required": 1,
+    "qty_missing": 1,
+    "unmapped": 1
+  }
+}

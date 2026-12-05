@@ -2,7 +2,7 @@
 
 # Linear API: agent-session
 
-## `linear api agent-session [options]`
+## `lnr api agent-session [options]`
 
 - What: Retrieves an unarchived agent session by UUID or URL slug.
 - Call: `query agentSession`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-session-create-on-comment [options]`
+## `lnr api agent-session-create-on-comment [options]`
 
 - What: Starts an active session for your authenticated agent app on an existing issue comment thread. Supply the UUID of an unarchived root comment; replies and threads that already have a session are rejected. The caller must have access to the issue. Use the returned session ID when publishing activities.
 - Call: `mutation agentSessionCreateOnComment`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-session-create-on-issue [options]`
+## `lnr api agent-session-create-on-issue [options]`
 
 - What: Starts an active session for your authenticated agent app and creates its comment thread on the issue. The issue must be accessible and writable. Supply its UUID or identifier, then use the returned session ID to publish progress and results with agentActivityCreate.
 - Call: `mutation agentSessionCreateOnIssue`, effect: write
@@ -38,7 +38,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-session-update [options]`
+## `lnr api agent-session-update [options]`
 
 - What: Updates your agent’s session title, external links, or plan. Only the app user that owns the session can change these fields. Omitted fields remain unchanged, while each supplied plan or externalUrls list replaces that value. Updates other than a title-only change acknowledge a pending or stale session by making it active; publishing an activity still determines the next turn status.
 - Call: `mutation agentSessionUpdate`, effect: write
@@ -51,7 +51,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-session-update-external-url [options]`
+## `lnr api agent-session-update-external-url [options]`
 
 - What: Updates external links on a session owned by the authenticated agent app. A pending or stale session becomes active.
 - Call: `mutation agentSessionUpdateExternalUrl`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api agent-sessions [options]`
+## `lnr api agent-sessions [options]`
 
 - What: Accessible agent sessions, with cursor-based pagination.
 - Call: `query agentSessions`, effect: read

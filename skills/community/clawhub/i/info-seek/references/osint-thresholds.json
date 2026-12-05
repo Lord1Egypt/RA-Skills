@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "schema": "osint-thresholds/v1",
+    "updated": "2026-12-01",
+    "note": "P1#2 OSINT 阈值/别名可配置入口。默认值 == 硬编码现状（零回归）；真实样本标定（CN/IN/global FPR、平台别名、长尾 rank）后覆写本文件。缺失/损坏/字段缺失自动回退硬编码默认。",
+    "calibration_status": "default (未真实样本标定)"
+  },
+  "cross_source_boost": 0.10,
+  "single_source_weak_rank": 5000000,
+  "single_source_weak_conf": 0.55,
+  "platform_alias": {
+    "github": "GitHub",
+    "twitter": "X",
+    "x": "X",
+    "wordpressorg": "WordPress",
+    "wordpress": "WordPress",
+    "reddit": "Reddit",
+    "instagram": "Instagram",
+    "youtube": "YouTube",
+    "telegram": "Telegram",
+    "tiktok": "TikTok",
+    "facebook": "Facebook",
+    "linkedin": "LinkedIn"
+  },
+  "high_false_positive": [
+    "droners"
+  ],
+  "partition": {
+    "cn": {},
+    "in": {},
+    "global": {}
+  }
+}

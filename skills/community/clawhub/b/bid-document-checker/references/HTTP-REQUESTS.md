@@ -1,6 +1,6 @@
 # HTTP 请求、计费与续查
 
-产品 API 路径 `https://ai-skills.open-idea.net/api/v1/bid-document-checker`（站点根变量不含 `/api/v1`）；每次请求发送 `Authorization: Bearer ${BID_DOCUMENT_CHECKER_API_KEY:-$AI_SKILLS_API_KEY}`。所有 POST 必须提供 `Idempotency-Key`（1–191字符）；同一请求和 Key 重放不会重复创建或扣费，同键不同请求409。密钥切换不构成安全重试。
+产品 API 路径 `https://ai-skills.open-idea.net/api/v1/bid-document-checker`（站点根变量不含 `/api/v1`）；每次请求发送 `Authorization: Bearer ${AI_SKILLS_API_KEY:-$BID_DOCUMENT_CHECKER_API_KEY}`。所有 POST 必须提供 `Idempotency-Key`（1–191字符）；同一请求和 Key 重放不会重复创建或扣费，同键不同请求409。密钥切换不构成安全重试。
 
 管理和上传免费，响应200及 `status: succeeded`、`data`，携带三个 CNY 计费头。版本更新提交 `expected_version`，不一致409。字段错误422、未知字段拒绝、越权不暴露其他用户资料。
 
@@ -46,11 +46,11 @@ JSON阶段请求发送 `Content-Type: application/json`，上传改用 multipart
 先由宿主生成并保存稳定UUID `REQUEST_KEY`、当前请求JSON文件 `REQUEST_JSON` 和 operation `OPERATION`；例中变量来自前述步骤，内容未确认时不执行收费请求。curl可用不代表宿主具有Excel、PDF或图片读取能力；缺少所需解析/交互能力时说明限制，不静默安装工具或捏造识别结果。
 
 ```sh
-: "${BID_DOCUMENT_CHECKER_API_KEY:=${AI_SKILLS_API_KEY:?请先配置平台密钥}}"
+: "${AI_SKILLS_API_KEY:-${BID_DOCUMENT_CHECKER_API_KEY:?请先配置平台密钥}}"
 SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
 SITE="${SITE%/}"
 curl --fail-with-body --silent --show-error \
-  -H "Authorization: Bearer ${BID_DOCUMENT_CHECKER_API_KEY:-$AI_SKILLS_API_KEY}" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:-$BID_DOCUMENT_CHECKER_API_KEY}" \
   -H 'Content-Type: application/json' -H "Idempotency-Key: $REQUEST_KEY" \
   --data-binary "@$REQUEST_JSON" "$SITE/api/v1/bid-document-checker/$OPERATION"
 ```

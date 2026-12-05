@@ -1,7 +1,7 @@
 ---
 name: garmin-health-analysis
-description: Actively maintained fork of eversonl's original, which stopped at 1.2.2. Adds the Garmin calendar (races, events, naps, weigh-ins), Jet Lag Adviser trips (create, replace, delete, confirmation-gated), and ten extra metric tables (training status, fitness age, intensity minutes, morning readiness, hydration, hill score, calories, lactate threshold, training load balance). Talk to your Garmin data naturally, about sleep, HRV, Body Battery, or your heart rate at any time. Downloads FIT/GPX, generates interactive dashboards.
-version: 1.6.1
+description: Actively maintained fork of eversonl's original, which stopped at 1.2.2. Adds the Garmin calendar (races, events, naps, weigh-ins), Jet Lag Adviser trips (create, replace, delete, confirmation-gated), and ten extra metric tables (training status, fitness age, intensity minutes, morning readiness, hydration, hill score, calories, lactate threshold, training load balance). Talk to your Garmin data naturally, about sleep, HRV, Body Battery, or your heart rate at any time. Downloads FIT/GPX, generates interactive dashboards. Optional unattended re-login can read a Garmin passcode from your mailbox over IMAP and then remove the Garmin passcode messages that arrived since the login began, and only those; this is off unless you configure it, and GARMIN_MFA_MODE=off disables all mailbox access.
+version: 2.0.8
 author: EversonL, bolinches
 homepage: https://github.com/bolinches/garmin-health-analysis
 metadata: {"clawdbot":{"emoji":"⌚","requires":{"env":["GARMIN_EMAIL","GARMIN_PASSWORD"]},"install":[{"id":"garminconnect","kind":"python","package":"garminconnect>=0.3.18","label":"Install garminconnect (pip)"},{"id":"fitparse","kind":"python","package":"fitparse","label":"Install fitparse (pip)"},{"id":"gpxpy","kind":"python","package":"gpxpy","label":"Install gpxpy (pip)"}]}}
@@ -43,14 +43,16 @@ scripts/
 └── garmin_chart.py             # HTML dashboard generation
 ```
 
-## Two Installation Paths
+## Installation
 
-This skill supports **two different setups**:
+This is an OpenClaw skill: it runs inside OpenClaw for automation and proactive health
+monitoring, and it is set up by the sections below.
 
-1. **OpenClaw Skill** (this guide) - Use with OpenClaw for automation and proactive health monitoring
-2. **MCP Server** ([see MCP setup guide](references/mcp_setup.md)) - Use with standard Claude Desktop as an MCP server
-
-Choose the path that matches your use case. You can also use both simultaneously!
+The upstream project maintains a separate Node.js MCP server for standard Claude
+Desktop at `github.com/eversonl/garmin-health-mcp-server`. It is a different codebase
+with its own setup, and nothing in this skill requires it. It used to have a page here,
+which was removed because it documented another repository's install steps, including a
+credential-setup pattern that does not belong in this skill's docs.
 
 ---
 
@@ -88,27 +90,7 @@ Add credentials to `~/.openclaw/openclaw.json`:
 
 **Tip**: You can also set these through the OpenClaw UI in the Skills settings panel.
 
-#### Option B: Local Config File
-
-Create a config file in the skill directory:
-
-```bash
-cd ~/.openclaw/workspace/skills/garmin-health-analysis
-cp config.example.json config.json
-# Edit config.json and add your email and password
-```
-
-**config.json:**
-```json
-{
-  "email": "your-email@example.com",
-  "password": "your-password"
-}
-```
-
-**Note**: `config.json` is gitignored to keep your credentials secure.
-
-#### Option C: Command Line
+### Option C: Command Line
 
 Pass credentials directly when authenticating:
 ```bash
@@ -127,9 +109,13 @@ python3 scripts/garmin_auth.py login
 
 This uses credentials from (in priority order):
 1. Command line arguments (`--email`, `--password`)
-2. Local config file (`config.json`)
-3. Environment variables (`GARMIN_EMAIL`, `GARMIN_PASSWORD`)
-4. OpenClaw config (`skills.entries.garmin-health-analysis.env`)
+2. Environment variables (`GARMIN_EMAIL`, `GARMIN_PASSWORD`), typically from a
+   gitignored `.env.garmin`, or OpenClaw config
+   (`skills.entries.garmin-health-analysis.env`)
+
+A `config.json` in the skill directory is **deliberately not read**. Credentials
+never belong in the repository tree: one was committed by mistake in 2026 and the
+loader was removed in 2.0.3 so it cannot happen again.
 
 Session tokens are stored in `~/.openclaw/garmin/` and auto-refresh on subsequent calls.
 
@@ -169,13 +155,36 @@ python3 scripts/garmin_data.py summary --days 7
 # Custom date range
 python3 scripts/garmin_data.py sleep --start 2026-01-01 --end 2026-01-15
 
+# Health Snapshots (on-demand 2-minute resting recordings)
+python3 scripts/garmin_data.py snapshot --days 7
+
 # User profile
 python3 scripts/garmin_data.py profile
 ```
 
+### Health Snapshot
+
+A Health Snapshot is a short, on-demand recording taken from the watch, usually two
+minutes, capturing several metrics at once from a resting state. It is not the same
+object as the overnight metrics: it answers "what was my body doing at this moment",
+where sleep and HRV answer "what happened overnight".
+
+```bash
+python3 scripts/garmin_data.py snapshot --start 2026-11-01 --end 2026-11-30
+```
+
+Returns one entry per snapshot with `date`, `name`, `uuid`, `start_local`, `end_local`,
+and a `metrics` object keyed by metric: `heart_rate`, `respiration`, `stress`, `spo2`,
+`rmssd_hrv`, `sdrr_hrv`. Each carries `min`, `max`, `avg`.
+
+Snapshots only exist when taken by hand on the watch. An empty array means none were
+recorded in the range, not that the query failed. HRV in a snapshot is a point-in-time
+RMSSD and SDRR and is not comparable to the overnight `hrv` metric, which is a full-night
+average.
+
 ### Activity Splits (per-lap data)
 
-Get lap-by-lap data for a specific activity — average/max HR, speed, distance, power, cadence per lap:
+Get lap-by-lap data for a specific activity, average/max HR, speed, distance, power, cadence per lap:
 
 ```bash
 # Get lap splits for an activity (use activities to find activity_id)
@@ -186,7 +195,7 @@ Returns per-lap: `lap_index`, `distance_meters`, `duration_seconds`, `average_sp
 
 ### Activity Detail (per-second time-series)
 
-Get second-by-second data for a specific activity — heart rate, speed, distance, elevation, power, cadence, and more:
+Get second-by-second data for a specific activity, heart rate, speed, distance, elevation, power, cadence, and more:
 
 ```bash
 # All metrics, every second (full resolution)
@@ -225,19 +234,21 @@ Output is JSON to stdout. Parse it to answer user questions.
 Use `scripts/garmin_calendar.py` for anything about travel, races or calendar entries.
 Trips and races are added in the Garmin app; this reads them back.
 
+Six subcommands, all sharing `--months-back` (default 12) and `--months-fwd`
+(default 6): **`trips`**, **`races`**, **`calendar`**, **`summary`**, plus the trip
+writers documented below.
+
+| Subcommand | Returns |
+|---|---|
+| `trips` | Jet Lag Adviser trips grouped into windows; past and future |
+| `races` | Races and events, with title and URL |
+| `calendar` | Everything in the range |
+| `summary` | Counts by item type |
+
+Add `--with-names` to `trips` to label past trip days with their Garmin trip name.
+
 ```bash
-# Trips (past and FUTURE), grouped into windows
 python3 scripts/garmin_calendar.py trips --months-back 14 --months-fwd 6
-
-# Past trip days labelled with their Garmin trip name
-python3 scripts/garmin_calendar.py trips --months-back 2 --with-names
-
-# Races / events (title + URL)
-python3 scripts/garmin_calendar.py races --months-back 24
-
-# Everything, or a quick overview
-python3 scripts/garmin_calendar.py calendar --months-back 12
-python3 scripts/garmin_calendar.py summary --months-back 14 --months-fwd 4
 ```
 
 Item types: `jetLagTrip` (trips), `event` (races, with title + URL), `nap`,
@@ -246,14 +257,31 @@ Item types: `jetLagTrip` (trips), `event` (races, with title + URL), `nap`,
 
 ### Writing trips (Jet Lag Adviser)
 
-Trips have their own API, separate from the calendar. It can **create, replace and
-delete** them, so a trip can be added without the phone app:
+Trips have their own API, separate from the calendar. It can create, replace and
+delete them, so a trip can be added without the phone app.
+
+Four subcommands: **`trip-list`**, **`trip-add`**, **`trip-update`**,
+**`trip-delete`**. They all live in the same script documented above and take the
+same `--start`, `--end`, `--flights`, `--flights-file` and `--trip-id` arguments.
+
+**Confirmation gate on all three mutations.** `trip-add`, `trip-update` and
+`trip-delete` change the Garmin account; the Jet Lag Adviser picks the change up
+immediately and the CLI cannot undo it. Without the matching `--confirm-add`,
+`--confirm-update` or `--confirm-delete` flag they are read-only: they resolve the
+target, print exactly what would change, and exit **2** having touched nothing.
+
+Agent rule: run without the flag first, show the user the exact trip (id, dates,
+flights), and only re-run with the flag after an explicit yes. Exit 2 means
+"confirmation required, nothing happened", not success.
+
+**Reading.** `trip-list` takes no extra arguments and returns each trip with its
+flights. The other subcommands accept `--months-back` / `--months-fwd` for the
+calendar views in the section above.
+
+**Writing.** One full example, `trip-add`, with the flight payload inline. The
+other two take the same payload plus `--trip-id`:
 
 ```bash
-# List trips (with their flights)
-python3 scripts/garmin_calendar.py trip-list
-
-# Add a trip
 python3 scripts/garmin_calendar.py trip-add --start 2026-11-05 --end 2026-11-09 \
   --flights '[
     {"originLocation":"Helsinki, South Finland, Finland","originTimezone":"+02:00",
@@ -265,37 +293,11 @@ python3 scripts/garmin_calendar.py trip-add --start 2026-11-05 --end 2026-11-09 
      "destinationLocation":"Helsinki, South Finland, Finland","destinationTimezone":"+02:00",
      "destinationTimestamp":"2026-11-09T13:55:00"}
   ]'
-
-# Replace / remove
-python3 scripts/garmin_calendar.py trip-update --trip-id ID --start ... --end ... --flights ...
-python3 scripts/garmin_calendar.py trip-delete --trip-id ID
 ```
-
-**Confirmation gate (destructive operations).** `trip-delete` and `trip-update`
-change the Garmin account and cannot be undone from here, so both are
-**read-only by default**. Without the flag they resolve the target, report
-exactly what would change, and exit **2** having touched nothing:
-
-```bash
-# Previews only: prints the trip that would be deleted, changes nothing
-python3 scripts/garmin_calendar.py trip-delete --trip-id ID
-
-# Actually deletes
-python3 scripts/garmin_calendar.py trip-delete --trip-id ID --confirm-delete
-
-# Previews: shows the current trip beside the payload that would REPLACE it
-python3 scripts/garmin_calendar.py trip-update --trip-id ID --start ... --end ... --flights ...
-python3 scripts/garmin_calendar.py trip-update --trip-id ID --start ... --end ... --flights ... --confirm-update
-```
-
-Agent rule: run the preview first, show the user the exact trip (id, dates,
-flights), and only re-run with `--confirm-*` after an explicit yes. Exit 2 means
-"confirmation required, nothing happened", not success. `trip-add` creates a new
-trip and is not gated.
 
 **Flight fields** (all six required, one entry per leg, so a connection is two):
 `originLocation`, `originTimezone`, `originTimestamp`, `destinationLocation`,
-`destinationTimezone`, `destinationTimestamp`. Garmin does **not** geocode —
+`destinationTimezone`, `destinationTimestamp`. Garmin does **not** geocode -
 give the location as free text and the UTC offset (`+02:00`, `-07:00`) for that
 date. Timestamps are **local time at that place, with no offset**.
 
@@ -341,6 +343,12 @@ python3 scripts/garmin_chart.py activities --days 30
 python3 scripts/garmin_chart.py dashboard --days 30
 
 # Save to specific file
+#
+# This writes a durable copy of your health data to disk: sleep, heart rate, HRV,
+# stress, Body Battery and activity records, in a file that outlives the query and
+# is picked up by anything that backs up that directory. Choose the path
+# deliberately, and treat the result as personal health information rather than as
+# a temporary artifact.
 python3 scripts/garmin_chart.py dashboard --days 90 --output ~/Desktop/garmin-health.html
 ```
 
@@ -359,6 +367,7 @@ Charts open automatically in the default browser. They use Chart.js with a moder
 | "Show me my heart rate during my run" | `garmin_data.py activity_detail --activity-id ID --metrics directHeartRate,directSpeed --sample-interval 30` |
 | "What were my lap splits?" | `garmin_data.py activity_splits --activity-id ID`, report per-lap HR + pace |
 | "How did my pace change over the run?" | `garmin_data.py activity_detail --activity-id ID --metrics directSpeed,sumDistance --sample-interval 60` |
+| "Show my health snapshots" | `garmin_data.py snapshot --days 30` |
 | "What trips do I have coming up?" | `garmin_calendar.py trips --months-fwd 6`, report future windows |
 | "What races have I run?" | `garmin_calendar.py races --months-back 24`, list titles + dates |
 | "When was I last away?" | `garmin_calendar.py trips --months-back 6 --with-names`, name the windows |
@@ -435,11 +444,26 @@ When users ask for insights or want to understand their trends, use `references/
 ## Privacy Note
 
 - Credentials are stored locally in `~/.openclaw/garmin/` (tokenstore directory)
-- Session tokens auto-refresh; if they expire, the module falls back to credentials from config/env
+- Session tokens auto-refresh; if they expire, the module falls back to credentials from env
 - Legacy tokens from `~/.garminconnect/` are automatically migrated on first use
 - Rate-limited? The auth module retries once after 30s and tells you what to do
 - No data is sent anywhere except to Garmin's official servers
 - You can revoke access anytime by deleting the `~/.openclaw/garmin/` directory
+
+**Health data persists on disk once you fetch it.** This skill's output is written to
+your database, your shell scrollback, or whatever file you redirect it into, and none
+of that is temporary. Sleep, heart-rate, HRV, stress, Body Battery and activity records
+are personal health information. A cached copy is not a copy you can forget about:
+
+- Redirect output deliberately. Prefer a path you can find again over an ad-hoc file.
+- Treat the tokenstore and any exported health data as sensitive: file permissions
+  matter, and backups inherit whatever they contain.
+- Deleting the record in Garmin Connect does not delete the local copy.
+- If the machine is shared, or if its backups go somewhere you do not control, that is
+  where this data ends up too.
+
+There is no privacy-preserving mode here. The point of the skill is durable health
+data; the trade is that the data is durable.
 
 ## Comparison: Garmin vs Whoop
 
@@ -455,18 +479,18 @@ When users ask for insights or want to understand their trends, use `references/
 
 ## References
 
-- `README.md` — fork overview, feature diff and install summary
-- `references/api.md` — Garmin Connect API details (unofficial)
-- `references/health_analysis.md` — Science-backed health data interpretation
-- [garminconnect library](https://github.com/cyberjunky/python-garminconnect) — Python API wrapper
-- [Garmin Connect](https://connect.garmin.com) — Official web interface
-- [This fork](https://github.com/bolinches/garmin-health-analysis) — source, issues
+- `README.md`, fork overview, feature diff and install summary
+- `references/api.md`, Garmin Connect API details (unofficial)
+- `references/health_analysis.md`, Science-backed health data interpretation
+- [garminconnect library](https://github.com/cyberjunky/python-garminconnect), Python API wrapper
+- [Garmin Connect](https://connect.garmin.com), Official web interface
+- [This fork](https://github.com/bolinches/garmin-health-analysis), source, issues
 
 ## Version Info
 
 - **Created**: 2026-01-25
 - **Authors**: EversonL (original), bolinches (fork and extensions)
-- **Version**: 1.6.1
+- **Version**: 1.7.2
 - **Dependencies**: garminconnect (>=0.3.18), curl_cffi, fitparse, gpxpy
 - **License**: Apache 2.0
 - **Trip API**: requires `garminconnect >= 0.3.18` (Jet Lag Adviser trips; that

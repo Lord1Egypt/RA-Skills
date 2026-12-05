@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html data-page-node-id="O3OONmPoczeTIS6Tr22LPc" lang="zh-CN">
-<head data-page-node-id="oMmW6kwoJ4XhDsPcZn4BQj">
-<script data-page-node-id="N71WbPXlmrYmIhtajuhHHl" src="/page/page_comm/inject.js"></script>
-<meta data-page-node-id="dW0VBYi9IV1vjWngHwToZr" charset="UTF-8">
-<link data-page-node-id="k2sbxdyoMrz6XnNj3X7BfA" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-<style data-page-node-id="mMY1B30fuNASAEDpfvzoyl" data-pnid-children="4LQ5wvrRE33FGsjmEM0oom">
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
 /* === html-base.css 底座（按本卡覆盖变量） === */
 :root {
     --card-width: 1170px; --card-height: 660px;
@@ -89,39 +88,39 @@ html, body { width:var(--card-width); height:var(--card-height); overflow:hidden
 }
 </style>
 </head>
-<body data-page-node-id="lzNSG6GP2ZLLujpjLD0ED4">
-<div data-page-node-id="WTgfaS7E6r3zsgDWXCMfe1" class="card">
+<body>
+<div class="card">
 
-  <!--pnid:PqWmOej9WyQdkUrKFvmCAr--><!-- === 标题 === -->
-  <div data-page-node-id="HGhj38cexugaINUIwONyR6" class="title"><!--pnid:CpJsXyFxa4KH7flHeDQDrq-->RAG：一次提问的旅程<span data-page-node-id="VSkhqiJPk41cgBc2uF9Wq7" class="sub"><!--pnid:rlznYeHTAdE6E5LHKZP4jy-->检索增强生成 · 把"开卷考试"讲清楚</span></div>
+  <!-- === 标题 === -->
+  <div class="title">RAG：一次提问的旅程<span class="sub">检索增强生成 · 把"开卷考试"讲清楚</span></div>
 
-  <!--pnid:oauKZoaK1vISbRi3hKGKU5--><!-- === 节点流程链 === -->
-  <div data-page-node-id="k61thut9W9Jnji9MH2YGss" class="node n1"><span data-page-node-id="lglfZgypJbshUI7W6L9Gg7" class="n-name"><!--pnid:P714gvWU0MO67GdEQbTlYT-->用户</span><span data-page-node-id="YR0IZKGkMuFfWhaOb9URCM" class="n-sub"><!--pnid:sMupaNNH1fao1sNf9cNcwY-->提出问题</span></div>
-  <div data-page-node-id="1MXQJXLnDS8vlMMPn0RdXp" class="node n2"><span data-page-node-id="50Q0pG8S8dlEWdwQnzYtR8" class="n-name"><!--pnid:gXUhJH78TFnzwWvtTsf9PF-->Embedding</span><span data-page-node-id="iTI19VVZliJbz0JFreYnYb" class="n-sub"><!--pnid:2MhlXNiEB6RGbF8ZTdSRx2-->问题变向量</span></div>
-  <div data-page-node-id="5gb7P6lyBhyBf46s1jTtQ8" class="node n3"><span data-page-node-id="rmmYJIxcUdtW7SwwHMQuVq" class="n-name"><!--pnid:cdWoeJkmDXGvwTAK9o9nsQ-->向量检索</span><span data-page-node-id="PhiMsa9655UCpxEgutlNBj" class="n-sub"><!--pnid:C1RwWnD9g7Prc6a8IFXIL4-->相似度匹配</span></div>
-  <div data-page-node-id="9I9df1OMYVMQiZvoPPrhpj" class="node n4"><span data-page-node-id="rFGrvLBLp3yQH3zMfK7AY3" class="n-name"><!--pnid:qH6QqoL8RsrOzyp7luRd8i-->LLM</span><span data-page-node-id="bUZ4J7WlFi11lWFjF748de" class="n-sub"><!--pnid:ZgXuUj7EnlHgWuGOtLuTYU-->拼接上下文生成</span></div>
-  <div data-page-node-id="L73owyKuGWZ2mqUFliORHr" class="node n5"><span data-page-node-id="AsfqnYoZO0qk7n2ilMLBKi" class="n-name"><!--pnid:wTJwBMzshfaw5Iw4MrSczr-->回答</span><span data-page-node-id="D2wHc0NHU7gxoXjIGSpJaV" class="n-sub"><!--pnid:dO85LlOgrS2vDdJ9vAGx4Q-->带出处可溯源</span></div>
-  <div data-page-node-id="Au2Tvk1mrD2G4eJJt5oBUQ" class="kb"><span data-page-node-id="HfxuVODjPGejmqtTD4W9z7" class="n-name"><!--pnid:c1TXVj8mlSc6IylFYLp6Tc-->知识库</span><span data-page-node-id="x6kjg9v1Zqj5fxexT2faty" class="n-sub"><!--pnid:Y6HXzWQh1uxj69CBdIrTV3-->你的资料切片</span></div>
+  <!-- === 节点流程链 === -->
+  <div class="node n1"><span class="n-name">用户</span><span class="n-sub">提出问题</span></div>
+  <div class="node n2"><span class="n-name">Embedding</span><span class="n-sub">问题变向量</span></div>
+  <div class="node n3"><span class="n-name">向量检索</span><span class="n-sub">相似度匹配</span></div>
+  <div class="node n4"><span class="n-name">LLM</span><span class="n-sub">拼接上下文生成</span></div>
+  <div class="node n5"><span class="n-name">回答</span><span class="n-sub">带出处可溯源</span></div>
+  <div class="kb"><span class="n-name">知识库</span><span class="n-sub">你的资料切片</span></div>
 
-  <!--pnid:ZSFclS6HLgERjwFxpKBnvr--><!-- === 箭头 === -->
-  <div data-page-node-id="nVFRI5Qqodb3HdQPsgHCwT" class="arrow a1"></div><div data-page-node-id="WQJ4aJo6aX2F4XTJa7tFPy" class="arrow a2"></div><div data-page-node-id="QZi9NHO0EZNUMDemsfMpKy" class="arrow a3"></div><div data-page-node-id="IMDF0vUraqpAlvefaU7QDd" class="arrow a4"></div>
-  <div data-page-node-id="AMyDhMhcrpHmgSlToALPT4" class="vline"></div>
+  <!-- === 箭头 === -->
+  <div class="arrow a1"></div><div class="arrow a2"></div><div class="arrow a3"></div><div class="arrow a4"></div>
+  <div class="vline"></div>
 
-  <!--pnid:ZuuLq2Tp48W1vh6GE75gn7--><!-- === 流动的 token === -->
-  <div data-page-node-id="ZmvyZFhZrdJllQG8QpaInM" class="token"><!--pnid:eBgpperdasVNKuTSqldNIq-->◆</div>
+  <!-- === 流动的 token === -->
+  <div class="token">◆</div>
 
-  <!--pnid:hkX9IE9ipbDtJ4ccTe0WKL--><!-- === 底部步骤条 === -->
-  <div data-page-node-id="d4vnN2c1tu1oNnTCsygkE1" class="stepbar">
-    <div data-page-node-id="dVOKUwMQ5Ashau1jJgOLDV" class="stepno s1"><!--pnid:FutfaluEqVg3uhaL8TJCC5-->STEP 1 / 5</div>
-    <div data-page-node-id="gpM4sCY7AtI5fPZ3D5rqnU" class="stepno s2"><!--pnid:OG9ORQx4Ng0XOzpxiV39kk-->STEP 2 / 5</div>
-    <div data-page-node-id="ZP2Tgc4uVve7HoWxi781mu" class="stepno s3"><!--pnid:fNTPhaz7zizksXFr7JPjUl-->STEP 3 / 5</div>
-    <div data-page-node-id="5gp3kFD6QCwZk7cVfrLiol" class="stepno s4"><!--pnid:j5XGbV8LWYtxKu41iN8xZF-->STEP 4 / 5</div>
-    <div data-page-node-id="8BM6oMIjUAgt2hZ7aPVHGS" class="stepno s5"><!--pnid:j3z5awsGhSnqLlELC43TC1-->STEP 5 / 5</div>
-    <div data-page-node-id="4NgQRzLeuSysPd9dOKfIoM" class="cap c1"><!--pnid:yNOZGw069o5cCxWWbjLX5R-->用户发出问题</div>
-    <div data-page-node-id="E31BPYWvLHk7FpefBzpkcH" class="cap c2"><!--pnid:y3ZCzkxovcopEd9hfCXuLk-->Embedding 把问题变成向量</div>
-    <div data-page-node-id="oNj4uRgX6zeyElJvcZ0zFI" class="cap c3"><!--pnid:uFKAnwtpTo5iJmUDwy7DJE-->去知识库检索最相关的片段</div>
-    <div data-page-node-id="3SO7dOaEeR41aST8SrqOdS" class="cap c4"><!--pnid:WsBBg8FySZG6hYjW3QrPXZ-->资料拼进上下文，交给 LLM 生成</div>
-    <div data-page-node-id="MdVuj0v1IHxmGifaPMa140" class="cap c5"><!--pnid:b8if2umREEHFOvVDoirniH-->答案带出处，可溯源可验证</div>
+  <!-- === 底部步骤条 === -->
+  <div class="stepbar">
+    <div class="stepno s1">STEP 1 / 5</div>
+    <div class="stepno s2">STEP 2 / 5</div>
+    <div class="stepno s3">STEP 3 / 5</div>
+    <div class="stepno s4">STEP 4 / 5</div>
+    <div class="stepno s5">STEP 5 / 5</div>
+    <div class="cap c1">用户发出问题</div>
+    <div class="cap c2">Embedding 把问题变成向量</div>
+    <div class="cap c3">去知识库检索最相关的片段</div>
+    <div class="cap c4">资料拼进上下文，交给 LLM 生成</div>
+    <div class="cap c5">答案带出处，可溯源可验证</div>
   </div>
 
 </div>

@@ -1,0 +1,33 @@
+{
+  "id": "wechat-science-writing",
+  "slug": "wechat-science-writing",
+  "name": "微信公众号科学写作",
+  "version": "1.0.0",
+  "description": "Evidence-led science and ideas writing, editing, formatting, and WeChat draft preparation.",
+  "author": {
+    "name": "StevePan-912"
+  },
+  "tags": [
+    "wechat",
+    "science-writing",
+    "research",
+    "content-creation",
+    "agent-skill"
+  ],
+  "categories": [
+    "content-creation",
+    "writing",
+    "research"
+  ],
+  "language": "zh-CN",
+  "license": "MIT",
+  "requirements": {
+    "python": ">=3.10",
+    "dependencies": [
+      "Pillow"
+    ]
+  },
+  "homepage": "https://github.com/StevePan-912/wechat-science-writing",
+  "repository": "https://github.com/StevePan-912/wechat-science-writing",
+  "documentation": "README.md"
+}

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[TITLE]</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<style>
+  :root { --bg:#1e1e28; --bg-card:#282832; --bg-hover:#343541; --border:#505050;
+          --text:#e0e0e0; --muted:#808080; --accent:#8abeb7; --accent-hover:#a8d4cc;
+          --ok:#b5bd68; --bad:#cc6666; --radius:6px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text);
+         min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:0 0 24px; }
+  header { width:100%; }
+   header h1 { font-size:1.4rem; color:var(--text); }
+  .sub { color:var(--muted); font-size:.9rem; margin-bottom:20px; }
+  .progress { width:100%; max-width:560px; height:8px; background:var(--bg-card); border-radius:4px; overflow:hidden; margin-bottom:12px; }
+  .progress > div { height:100%; background:var(--accent); width:0%; transition:width .3s; }
+  .counter { color:var(--muted); font-size:.85rem; margin-bottom:16px; }
+  .scene { width:100%; max-width:560px; perspective:1200px; height:300px; max-height:60vh; }
+  .fc-card { position:relative; width:100%; height:100%; transition:transform .5s; transform-style:preserve-3d; cursor:pointer; }
+  .fc-card.flipped { transform:rotateY(180deg); }
+  .face { position:absolute; inset:0; backface-visibility:hidden; background:var(--bg-card);
+          border:1px solid var(--border); border-radius:var(--radius); display:flex;
+          align-items:flex-start; justify-content:center; padding:24px; text-align:center; font-size:1.1rem; line-height:1.45; overflow-y:auto; }
+  .face.back { transform:rotateY(180deg); background:var(--bg-hover); }
+  .label { position:absolute; top:10px; left:14px; font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .actions { display:flex; gap:12px; margin-top:20px; min-height:48px; }
+  button { font:inherit; padding:10px 18px; border-radius:var(--radius); border:1px solid var(--border);
+           background:var(--bg-card); color:var(--text); cursor:pointer; }
+  button:hover { background:var(--bg-hover); }
+  button.ok { border-color:var(--ok); color:var(--ok); }
+  button.bad { border-color:var(--bad); color:var(--bad); }
+  button.primary { border-color:var(--accent); color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  .hint { color:var(--muted); font-size:.85rem; margin-top:12px; }
+  .done { max-width:560px; width:100%; background:var(--bg-card); border:1px solid var(--border);
+          border-radius:var(--radius); padding:24px; text-align:center; display:none; }
+  .done .score { font-size:2rem; color:var(--accent); margin:8px 0; }
+</style>
+</head>
+<body>
+  <header>
+    <a href="/">← Übersicht</a>
+    <h1>[TITLE]</h1>
+  </header>
+  <div class="sub">Karte antippen zum Umdrehen, dann selbst bewerten.</div>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="counter" id="counter"></div>
+
+  <div class="scene" id="scene">
+    <div class="fc-card" id="card" data-no-comment>
+      <div class="face front"><span class="label">Frage</span><span id="front"></span></div>
+      <div class="face back"><span class="label">Antwort</span><span id="back"></span></div>
+    </div>
+  </div>
+
+  <div class="actions" id="actions">
+    <button class="bad" id="btnBad" disabled>✗ Falsch</button>
+    <button class="ok" id="btnOk" disabled>✓ Richtig</button>
+  </div>
+  <div class="hint" id="hint">Tippe auf die Karte, um die Antwort zu sehen.</div>
+
+  <div class="done" id="done">
+    <div>Fertig!</div>
+    <div class="score" id="score"></div>
+    <button class="primary" id="restart">Nochmal</button>
+  </div>
+
+<script>
+const CARDS = [
+  { q: "[QUESTION 1]", a: "[ANSWER 1]" },
+  { q: "[QUESTION 2]", a: "[ANSWER 2]" }
+  /* 5 to 15 cards, see flashcard-spec */
+];
+
+let order = [], idx = 0, ok = 0, bad = 0, flipped = false;
+const $ = id => document.getElementById(id);
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function show(){
+  const c = CARDS[order[idx]];
+  $("front").textContent = c.q;
+  $("back").textContent = c.a;
+  $("card").classList.remove("flipped");
+  flipped = false;
+  markActiveCard();
+  document.dispatchEvent(new CustomEvent("fc:cardchanged"));
+  $("counter").textContent = `Karte ${idx+1} von ${CARDS.length}`;
+  $("bar").style.width = (idx/CARDS.length*100) + "%";
+  $("btnOk").disabled = true; $("btnBad").disabled = true;
+  $("hint").textContent = "Tippe auf die Karte, um die Antwort zu sehen.";
+}
+
+function flip(){
+  if(flipped) return;
+  flipped = true;
+  $("card").classList.add("flipped");
+  $("btnOk").disabled = false; $("btnBad").disabled = false;
+  $("hint").textContent = "Wie gut hast du es gewusst?";
+}
+
+function rate(correct){
+  if(!flipped) return;
+  if(correct) ok++; else bad++;
+  idx++;
+  if(idx >= CARDS.length){ finish(); return; }
+  show();
+}
+
+function finish(){
+  $("scene").style.display = "none";
+  $("actions").style.display = "none";
+  $("hint").style.display = "none";
+  $("counter").textContent = "";
+  $("bar").style.width = "100%";
+  $("done").style.display = "block";
+  const pct = Math.round(ok/CARDS.length*100);
+  $("score").textContent = `${ok} / ${CARDS.length} richtig (${pct}%)`;
+  saveResult();
+}
+
+function saveResult(){
+  const payload = {
+    filename: window.__REPORT_FILENAME__ || "",
+    type: "flashcard",
+    quiz_id: window.__QUIZ_ID__ || "",
+    score: ok,
+    total: CARDS.length,
+    cards: Array.from({ length: CARDS.length }, (_, i) => i)
+  };
+  fetch("/api/quiz/result", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      $("score").textContent += d
+        ? " · ✓ gespeichert"
+        : " · ⚠ nicht gespeichert";
+    })
+    .catch(function () { $("score").textContent += " · ⚠ nicht gespeichert"; });
+}
+
+function restart(){
+  order = shuffle([...CARDS.keys()]);
+  idx = 0; ok = 0; bad = 0;
+  $("scene").style.display = ""; $("actions").style.display = "";
+  $("hint").style.display = ""; $("done").style.display = "none";
+  show();
+}
+
+$("card").addEventListener("click", flip);
+$("btnOk").addEventListener("click", () => rate(true));
+$("btnBad").addEventListener("click", () => rate(false));
+$("restart").addEventListener("click", restart);
+
+/* Aktive Karte für die Kommentar-Anker (comments.js liest document.body.dataset.fcCard) */
+function markActiveCard(){
+  document.body.dataset.fcCard = order[idx];
+}
+restart();
+</script>
+</body>
+</html>

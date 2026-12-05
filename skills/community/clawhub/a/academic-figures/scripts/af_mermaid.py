@@ -63,51 +63,152 @@ def _apply_link_style(m, edges):
             if thick:
                 edges[i]["thick"] = True
 
-# 边操作符（长前缀优先）
+# 边操作符（长前缀优先）与内联标签正则（v8.1.8 补全 -- text --> / -. text .-> / == text ==>）
 _EDGE_OPS = ["<==>", "o==o", "x==x", "<-->", "o--o", "x--x", "-.->", "==>",
              "-->", "---", "--o", "--x", "-.-", "==="]
-_OP_SPLIT_RE = re.compile(
-    r"(" + "|".join(re.escape(o) for o in sorted(
-        _EDGE_OPS, key=len, reverse=True)) + r")")
-_LABEL_PIPE_RE = re.compile(r"[|]([^|]*)[|]")
+_INLINE_EDGE_RE = re.compile(
+    r"(?:"
+    r"(?P<op_t>==)\s+(?P<lbl_t>[^=]+?)\s+==>"
+    r"|(?P<op_d>-\.)\s+(?P<lbl_d>.+?)\s+\.->"
+    r"|(?P<op_s>--)\s+(?P<lbl_s>(?:(?!-->|---).)+?)\s+(?P<end_s>-->|---)"
+    r"|(?P<bare>" + "|".join(re.escape(o) for o in sorted(_EDGE_OPS, key=len, reverse=True)) + r")"
+    r"(?:\s*[|](?P<plbl>[^|]*)[|])?"
+    r")"
+)
 
-_NODE_TOKEN_RE = re.compile(
-    r"^([A-Za-z0-9_\-]+)\s*"
-    r"(?:\[\[([^\[\]]*)\]\]|\[\(([^\[\]()]*)\)\]|\(\(([^\(\)]*)\)\)|"
-    r"\{([^{}]*)\}|>([^\]]*)\]|\[([^\[\]]*)\]|\(([^()]*)\))?\s*$")
+
+def _match_node_token(token):
+    """节点 token → (id, label, shape)。支持双引号内括号/空格、{{hexagon}}、(((terminal)))、([stadium]) 等。"""
+    token = token.strip()
+    m_id = re.match(r"^([A-Za-z0-9_\-]+)\s*(.*)$", token)
+    if not m_id:
+        raise ValueError(f"mermaid: 无法解析节点 {token[:40]!r}")
+    nid, rest = m_id.group(1), m_id.group(2).strip()
+    if not rest:
+        return nid, nid, "rect"
+    # 长定界符优先，避免 (( 吞掉 (((、{ 吞掉 {{
+    delims = [
+        ("[[", "]]", "predefined"),
+        ("[(", ")]", "cylinder"),
+        ("(((", ")))", "terminal"),
+        ("((", "))", "terminal"),
+        ("([", "])", "round"),
+        ("{{", "}}", "hexagon"),
+        ("[/", "\\]", "manual-op"),
+        ("[\\", "/]", "manual-input"),
+        ("[/", "/]", "io"),
+        ("[\\", "\\]", "io"),
+        (">", "]", "rect"),
+        ("{", "}", "diamond"),
+        ("[", "]", "rect"),
+        ("(", ")", "round"),
+    ]
+    for ld, rd, shp in delims:
+        if rest.startswith(ld) and rest.endswith(rd) and len(rest) >= len(ld) + len(rd):
+            inner = rest[len(ld):len(rest) - len(rd)].strip()
+            # 防止把 [x] ... [y] 两段误匹配成一个括号
+            if not (inner.startswith('"') and inner.endswith('"')):
+                if ld in ("[", "(", "{") and (ld in inner and rd in inner) and not (
+                        inner.startswith('"') or "(" in inner and ld != "("):
+                    pass
+            if inner.startswith('"') and inner.endswith('"') and len(inner) >= 2:
+                inner = inner[1:-1]
+            inner = inner.replace("#quot;", '"').replace("fa:fa-", "").strip()
+            return nid, inner, shp
+    raise ValueError(f"mermaid: 无法解析节点 {token[:40]!r}")
 
 
 def _shape_from_token(token):
     """节点 token → (id, label, shape)。纯 id→(id, id, rect)。"""
-    token = token.strip()
-    m = _NODE_TOKEN_RE.match(token)
-    if not m:
-        raise ValueError(f"mermaid: 无法解析节点 {token[:40]!r}")
-    nid = m.group(1)
-    forms = {2: "predefined", 3: "cylinder", 4: "terminal", 5: "diamond",
-             6: "asym", 7: "raw-sq", 8: "round"}
-    form = next((forms[i] for i in range(2, 9) if m.group(i) is not None),
-                None)
-    if form is None:
-        return nid, nid, "rect"
-    label = m.group(next(i for i in range(2, 9) if m.group(i) is not None))
-    if form == "asym":
-        return nid, label.strip(), "rect"   # mermaid asymmetric（bookmark）→rect
-    label = label.strip()
-    if form == "raw-sq":
-        if label.startswith("/") and label.endswith("\\"):
-            return nid, label[1:-1].strip(), "manual-op"
-        if label.startswith("\\") and label.endswith("/"):
-            return nid, label[1:-1].strip(), "manual-input"
-        if label.startswith(("/", "\\")) and label.endswith(("/", "\\")):
-            return nid, label[1:-1].strip(), "io"
-        return nid, label, "rect"
-    if form == "round" and label.startswith("[") and label.endswith("]"):
-        label = label[1:-1].strip()   # stadium ([x])
-    if label.startswith('"') and label.endswith('"'):
-        label = label[1:-1]
-    label = label.replace("#quot;", '"').replace("fa:fa-", "").strip()
-    return nid, label, form
+    return _match_node_token(token)
+
+
+def _split_amp_nodes(chunk):
+    """按顶层 `&` 拆分并联节点（跳过双引号与节点定界符内部的 &）。"""
+    out, buf = [], []
+    in_q = False
+    depth = 0
+    for ch in chunk:
+        if ch == '"':
+            in_q = not in_q
+            buf.append(ch)
+        elif not in_q and ch in "[({":
+            depth += 1
+            buf.append(ch)
+        elif not in_q and ch in "])}":
+            depth = max(0, depth - 1)
+            buf.append(ch)
+        elif not in_q and depth == 0 and ch == "&":
+            part = "".join(buf).strip()
+            if part:
+                out.append(part)
+            buf = []
+        else:
+            buf.append(ch)
+    tail = "".join(buf).strip()
+    if tail:
+        out.append(tail)
+    return out
+
+
+def _parse_edge_line(s):
+    """把一条含边操作符的行拆成 [(left_chunk, op_kind, label, right_chunk), ...]。
+    跳过引号与节点括号内部的操作符字符，逐边独立绑定 |label| 或内联标签。"""
+    # 找出所有不在双引号或节点括号内部的边操作符匹配
+    spans = []
+    in_q = False
+    depth = 0
+    i, n = 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch == '"':
+            in_q = not in_q
+            i += 1
+            continue
+        if not in_q:
+            if ch in "[({":
+                depth += 1
+                i += 1
+                continue
+            if ch in "])}":
+                depth = max(0, depth - 1)
+                i += 1
+                continue
+            if depth == 0:
+                m = _INLINE_EDGE_RE.match(s, i)
+                if m:
+                    # 内联/裸操作符前后不能粘在标识符中间（如 node-name 中的 -）
+                    prev_ok = (i == 0 or s[i - 1].isspace() or s[i - 1] in "])}\"")
+                    if prev_ok:
+                        if m.group("op_t"):
+                            op_str, lbl = "==>", m.group("lbl_t").strip()
+                        elif m.group("op_d"):
+                            op_str, lbl = "-.->", m.group("lbl_d").strip()
+                        elif m.group("op_s"):
+                            op_str, lbl = m.group("end_s"), m.group("lbl_s").strip()
+                        else:
+                            op_str = m.group("bare")
+                            lbl = (m.group("plbl") or "").strip() or None
+                        if lbl and lbl.startswith('"') and lbl.endswith('"') and len(lbl) >= 2:
+                            lbl = lbl[1:-1]
+                        spans.append((m.start(), m.end(), _classify_op(op_str), lbl))
+                        i = m.end()
+                        continue
+        i += 1
+    if not spans:
+        return None
+    chunks = []
+    pos = 0
+    for st, ed, kind, lbl in spans:
+        chunks.append(s[pos:st].strip())
+        pos = ed
+    chunks.append(s[pos:].strip())
+    if any(not c for c in chunks):
+        raise ValueError(f"mermaid: 边语句解析失败——{s[:60]!r}")
+    out = []
+    for k, (_st, _ed, kind, lbl) in enumerate(spans):
+        out.append((chunks[k], kind, lbl, chunks[k + 1]))
+    return out
 
 
 def _classify_op(op):
@@ -139,6 +240,11 @@ def parse_mermaid(text):
         line = raw.rstrip()
         s = line.strip()
         if not s or _IGNORE_RE.match(s):
+            continue
+        # 剥离语句尾分号（mermaid 常见写法 A --> B;）
+        if s.endswith(";"):
+            s = s[:-1].rstrip()
+        if not s:
             continue
         ms_ = _STYLE_LINK_RE.match(s)
         if ms_:
@@ -173,73 +279,50 @@ def parse_mermaid(text):
         ms = _SUBGRAPH_RE.match(s)
         if ms:
             title = ms.group(1).strip()
-            mtitle = re.match(r"^[A-Za-z0-9_]+\s+\[(.+)\]\s*$", title)
+            # 兼容 subgraph id["标题"] / subgraph id [标题] / subgraph "标题"
+            mtitle = re.match(r"^[A-Za-z0-9_\-]+\s*\[(.+)\]\s*$", title)
             if mtitle:
-                title = mtitle.group(1).strip("'")   # subgraph id [title] 形态
-            title = title.strip('"').strip()
+                title = mtitle.group(1).strip().strip('"').strip("'")
+            else:
+                title = title.strip('"').strip("'").strip()
             if title not in lanes:
                 lanes.append(title)
             cur_lane = title
             continue
-        # 边行：提取 |label|（挂在第一个含它的 op 上）
-        pipe_lbl = None
-        mp = _LABEL_PIPE_RE.search(s)
-        if mp:
-            pipe_lbl = mp.group(1).strip()
-        parts = [p for p in _OP_SPLIT_RE.split(s) if p and p.strip()]
-        if len(parts) >= 3 and any(p in _EDGE_OPS for p in parts[1::2]):
-            # 交替 [tok, op, tok, op, tok...]
-            pending_op = None
-            chunk_lbl = pipe_lbl
-            toks = []
-            for seg in parts:
-                if seg in _EDGE_OPS:
-                    toks.append(("op", seg))
-                else:
-                    # op 后紧跟的 |label| 粘在下一 token 头部——剥出归属前 op
-                    mlbl = re.match(r"^\s*[|]([^|]*)[|]\s*(.*)$", seg.strip())
-                    if mlbl and toks and toks[-1][0] == "op":
-                        toks.append(("tok", mlbl.group(2)))
-                        if not chunk_lbl:
-                            chunk_lbl = mlbl.group(1).strip()
-                    else:
-                        toks.append(("tok", seg))
-            # 归一：确保交替（tok 开头）
-            for k in range(0, len(toks) - 2, 2):
-                ta, op, tb = toks[k], toks[k + 1], toks[k + 2]
-                if ta[0] != "tok" or op[0] != "op" or tb[0] != "tok":
-                    raise ValueError(
-                        f"mermaid: 边语句解析失败——{s[:60]!r}")
-                kind = _classify_op(op[1])
-                # op 内嵌 |label|（A -->|text| B → op 段含 |）——pipe 已在行级提取
-                lbl = chunk_lbl
-                a_id, a_lbl, a_shape = _shape_from_token(ta[1])
-                b_id, b_lbl, b_shape = _shape_from_token(tb[1])
-                for nid, lbl_, shp in ((a_id, a_lbl, a_shape),
-                                       (b_id, b_lbl, b_shape)):
+        # 边行（v8.1.8：支持内联标签 -- text --> / -. text .-> / == text ==>、
+        # 链式多标签逐边归属、& 多对多并联）
+        edge_segs = _parse_edge_line(s)
+        if edge_segs is not None:
+            for left_chunk, kind, lbl, right_chunk in edge_segs:
+                left_nodes = [_shape_from_token(t) for t in _split_amp_nodes(left_chunk)]
+                right_nodes = [_shape_from_token(t) for t in _split_amp_nodes(right_chunk)]
+                for nid, lbl_, shp in left_nodes + right_nodes:
                     if nid not in nodes_by_id:
-                        nodes_by_id[nid] = {"id": nid, "label": lbl_,
-                                            "shape": shp}
+                        nodes_by_id[nid] = {"id": nid, "label": lbl_, "shape": shp}
                         order.append(nid)
                         if cur_lane is not None:
                             node_lane[nid] = cur_lane
-                    elif lbl_ != nid:   # 首个形状声明生效
-                        nodes_by_id[nid]["label"] = lbl_
-                        nodes_by_id[nid]["shape"] = shp
+                    elif lbl_ != nid or shp != "rect":   # 显式形状/标签声明生效
+                        if lbl_ != nid:
+                            nodes_by_id[nid]["label"] = lbl_
+                        if shp != "rect":
+                            nodes_by_id[nid]["shape"] = shp
                         if cur_lane is not None and nid not in node_lane:
                             node_lane[nid] = cur_lane
-                e = {"from": a_id, "to": b_id}
-                if kind == "dashed":
-                    e["dashed"] = True
-                if kind == "thick":
-                    e["thick"] = True
-                if kind == "open":
-                    e["open"] = True
-                if kind == "bidirectional":
-                    e["bidirectional"] = True
-                if lbl:
-                    e["label"] = lbl
-                edges.append(e)
+                for a_id, _, _ in left_nodes:
+                    for b_id, _, _ in right_nodes:
+                        e = {"from": a_id, "to": b_id}
+                        if kind == "dashed":
+                            e["dashed"] = True
+                        if kind == "thick":
+                            e["thick"] = True
+                        if kind == "open":
+                            e["open"] = True
+                        if kind == "bidirectional":
+                            e["bidirectional"] = True
+                        if lbl:
+                            e["label"] = lbl
+                        edges.append(e)
             continue
         # 纯节点声明行
         nid, lbl_, shp = _shape_from_token(s)
@@ -280,3 +363,122 @@ def parse_mermaid(text):
             if _groups:
                 out["groups"] = _groups
     return out
+
+
+# ── v8.1.9：flow 语义 JSON → 标准 Mermaid flowchart 双向导出 ──────────────────
+_SHAPE_TO_MMD = {
+    "rect": ('["', '"]'),
+    "round": ('(["', '"])'),
+    "diamond": ('{"', '"}'),
+    "hexagon": ('{{"', '"}}'),
+    "cylinder": ('[("', '")]'),
+    "terminal": ('((("', '")))'),
+    "predefined": ('[["', '"]]'),
+    "io": ('[/"', '"/]'),
+    "manual-op": ('[/"', '"\\]'),
+    "manual-input": ('[\\"', '"/]'),
+}
+
+
+def _mmd_clean_text(s):
+    """转义 Mermaid 节点标签内双引号与换行（保证 parse_mermaid 往返无损）。"""
+    return " ".join(str(s).splitlines()).replace('"', "#quot;").strip()
+
+
+def _format_node_decl(n, resolve_fn):
+    """单个 flow 节点 dict → Mermaid 节点声明行。"""
+    nid = str(n["id"]).strip()
+    lbl = _mmd_clean_text(n.get("label", nid))
+    sub = _mmd_clean_text(n.get("sublabel", "")) if n.get("sublabel") else ""
+    text = f"{lbl} ({sub})" if sub else lbl
+    raw_shp = n.get("shape", "round")
+    canon = resolve_fn(raw_shp)
+    if canon in _SHAPE_TO_MMD:
+        ld, rd = _SHAPE_TO_MMD[canon]
+        return f"{nid}{ld}{text}{rd}"
+    return f'{nid}["{text}"]'
+
+
+def export_mermaid(data):
+    """把合法 flow 语义 JSON 导出为标准 Mermaid flowchart 文本（v8.1.9）。
+
+    保留：direction、全部 10 种 Mermaid 原生形状（扩展形状回落 rect）、5 类边型与边标签、
+    layout=swimlane 的 subgraph 泳道分组、节点 fill 与边 stroke 颜色。
+    与 parse_mermaid() 往返闭环：节点/边/边型/泳道归属无损。"""
+    from af_flow import validate_flow_data, resolve_shape
+    fatal = validate_flow_data(data)
+    if fatal:
+        raise ValueError("to-mermaid: " + "；".join(fatal))
+    direction = str(data.get("direction") or "TB").strip().upper()
+    if direction == "TD":
+        direction = "TB"
+    lines = [f"flowchart {direction}"]
+    nodes = data.get("nodes") or []
+    edges = data.get("edges") or []
+    lanes = data.get("lanes") or []
+    if data.get("layout") == "swimlane" and lanes:
+        lane_names = [str(x) for x in lanes]
+        buckets = {i: [] for i in range(len(lane_names))}
+        for n in nodes:
+            lv = n.get("lane", 0)
+            li = lane_names.index(lv) if isinstance(lv, str) else int(lv)
+            buckets[li].append(n)
+        for idx, lname in enumerate(lane_names):
+            clean_ln = _mmd_clean_text(lname)
+            lines.append(f'  subgraph L{idx}["{clean_ln}"]')
+            for n in buckets[idx]:
+                lines.append("    " + _format_node_decl(n, resolve_shape))
+            lines.append("  end")
+    else:
+        for n in nodes:
+            lines.append("  " + _format_node_decl(n, resolve_shape))
+    for e in edges:
+        a, b = str(e["from"]).strip(), str(e["to"]).strip()
+        if e.get("bidirectional"):
+            op = "<==>" if e.get("thick") else "<-->"
+        elif e.get("dashed"):
+            op = "-.->"
+        elif e.get("thick"):
+            op = "==>"
+        elif e.get("open"):
+            op = "---"
+        else:
+            op = "-->"
+        lbl = e.get("label")
+        if lbl is not None and str(lbl).strip():
+            cl = " ".join(str(lbl).splitlines()).replace("|", "/").strip()
+            lines.append(f"  {a} {op}|{cl}| {b}")
+        else:
+            lines.append(f"  {a} {op} {b}")
+    for n in nodes:
+        if n.get("color"):
+            lines.append(f"  style {str(n['id']).strip()} fill:{str(n['color']).strip()}")
+    for idx, e in enumerate(edges):
+        if e.get("color"):
+            lines.append(f"  linkStyle {idx} stroke:{str(e['color']).strip()}")
+    return "\n".join(lines) + "\n"
+
+
+def handle_to_mermaid_cli(args, load_data_fn, parser):
+    """CLI --to-mermaid 入口封装（守 gen_figure 行预算；成功无 -o 时返回 True 由主流程 exit 0）。"""
+    import sys
+    if args.type != "flow":
+        print("ERROR: --to-mermaid 仅与 -t flow 联用", file=sys.stderr)
+        sys.exit(1)
+    if not (args.data or getattr(args, "from_mermaid", None)):
+        parser.error("--to-mermaid 需要 -d/--data（或 --from-mermaid）")
+    if getattr(args, "from_mermaid", None):
+        with open(args.from_mermaid, encoding="utf-8") as f:
+            data = parse_mermaid(f.read())
+    else:
+        data = load_data_fn(args.data, chart_type="flow", sheet=args.sheet)
+    mmd_txt = export_mermaid(data)
+    if args.to_mermaid == "-":
+        sys.stdout.write(mmd_txt)
+    else:
+        with open(args.to_mermaid, "w", encoding="utf-8") as mf:
+            mf.write(mmd_txt)
+        print(f"[to-mermaid] 已导出: {args.to_mermaid}（{len(mmd_txt.splitlines())} 行）", file=sys.stderr)
+    return not args.out
+
+

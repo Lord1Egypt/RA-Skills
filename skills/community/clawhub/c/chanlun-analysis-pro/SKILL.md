@@ -2,7 +2,7 @@
 name: Chanlun Technical Analysis Expert
 slug: chanlun-analysis-pro
 description: AI-powered Chanlun (Zen Trading) technical analysis skill based on the complete "Teach You to Trade Stocks 108 Lessons" (缠中说禅108课) original theory. Covers morphology (fractal, stroke, line segment, central hub/中枢) and dynamics (divergence, MACD, energy structure). Updated 2026 with chan.py v2 open-source framework, AI-enhanced buy/sell point recognition, multi-timeframe joint analysis, and 2025-2026 A-share bull/bear cycle case studies (BYD, CATL, semiconductor sector). Keywords: Chanlun, technical analysis, A-share, chan.py, central hub, buy sell points, quantitative trading, 缠论, 缠中说禅, 分型, 笔, 线段, 中枢, 背驰, 走势类型, 买卖点.
-version: "5.2.8"
+version: "5.2.9"
 ---
 
 # Chanlun Technical Analysis Expert (Zen Trading) / 缠论技术分析专家
@@ -14,7 +14,7 @@ version: "5.2.8"
 > 4. 任何仓位与止损安排由使用者自行决定并自担风险；技术分析不能消除系统性风险与个股风险。
 > 5. **案例口径统一说明**：正文「经典案例复盘」及动态表中出现的价位区间、结构标注、级别判断与标的名称，均为历史教学示意，仅用于演示分型、笔、线段、中枢与级别联立的划分方法，不是对任何标的当前或未来行情的操作建议；实盘前须以自有授权行情源重新分解，并由使用者独立判断。
 
-### 市场动态最新动态 [截至 2026-11-29]
+### 市场动态最新动态 [截至 2026-12-04]
 
 | 动态类型 | 内容摘要 | 影响范围 | 缠论应对策略 | 适用级别 | 可信度标注 |
 |---------|---------|---------|------------|
@@ -27,8 +27,8 @@ version: "5.2.8"
 | 市场动态 | 2026年9月：量化交易监管与异常交易监控持续加强，高频策略合规要求提高 | 短周期信号的有效性受冲击，30分钟及以下假信号增多 | 小级别信号必须上移到大级别确认，禁止单用小级别开仓 | 30分钟及以下 | 以官方最新发布为准 |
 | 市场动态 | 2026年9月：上市公司回购与增持、分红预案披露增多，资金面与基本面共振被更频繁交易 | 单纯技术结构容易被资金行为扰动 | 中枢突破须叠加成交量与公告事件双重确认 | 日线/周线 | 以官方最新发布为准 |
 
-> **数据截止**: 2026-11-29 | 来源：交易所公开数据、行业研报；具体以官方最新发布为准
-> **动态口径说明（2026-11-29）**：上表为历史公开信息整理的教学示意，其中的区间与级别判断用于演示框架适配，不构成当前操作建议；具体以官方最新发布为准，需人工复核。
+> **数据截止**: 2026-12-04 | 来源：交易所公开数据、行业研报；具体以官方最新发布为准
+> **动态口径说明（2026-12-04）**：上表为历史公开信息整理的教学示意，其中的区间与级别判断用于演示框架适配，不构成当前操作建议；具体以官方最新发布为准，需人工复核。
 > **声明**: 以上动态供参考，具体以官方最新发布为准
 
 > **English:** AI-powered Chanlun (Zen Trading / 缠中说禅) technical analysis expert — the definitive skill for A-share (China stock market) technical analysis based on the original "Teach You to Trade Stocks 108 Lessons" (教你炒股票108课) by 缠中说禅. Covers the complete Chanlun system: (1) Morphology (形态学): fractal (分型), stroke (笔), line segment (线段), central hub (中枢/zhongshu), and trend types (上涨/下跌/盘整); (2) Dynamics (动力学): divergence (背驰/beichi), MACD analysis, energy structure, and trend-typing. Supports Shanghai Composite Index / SZSE Component / ChiNext Index analysis, individual stock Chanlun decomposition, and sector rotation analysis. Built-in Python code (integrating czsc/chan.py open-source frameworks), Chanlun buy/sell point (买卖点) quantitative identification, multi-level joint analysis framework (month→week→day→30min). Includes classic case studies (Kweichow Moutai, CATL, BYD).
@@ -654,4 +654,42 @@ Quality Check:
 ### 时效性说明
 
 - 本期时效性核查：**截至 2026-11-29**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
+- 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。
+
+## 本轮增量（2026-12-04）：复核维度与举例补充
+
+> 本节为 2026-12-04 例行轮转的净增量记录：新增举例与复核维度均为本期首次出现，与既有条目不重复；仅作方法论参考，需具备相应资质的人员复核后使用。
+
+### 补充举例（按模块，本期新增）
+
+**### 1. Chanlun Morphology (Complete) / 缠论形态学（全体系）**：
+
+- 在形态要素清单补一条「形态要素与核对依据是否分列占位待人工核对」的占位核对项，由使用者圈选形态要素标签并留白依据来源，草稿不代为确认形态或预置结论。
+- 为形态要素对照新增一张纸面对照：左列列形态要素标签，右列留白记录需人工核实的依据来源，不代为取数或匹配。
+
+**### 3. Multi-Level Joint Analysis / 多级别联立分析**：
+
+- 在级别联立项清单补一条「级别联立项与适用条件是否标注占位待人工确认」的占位标注位，草稿不代为给出级别结论或给出结论。
+- 为级别联立项登记新增一行「需人工复核的适用边界」占位：标注级别联立项标签，具体核对意见与差异说明留白。
+
+### 新增复核维度表（2026-12-04）
+
+> 本表新增「由谁执行 / 数据来源 / 复核要点 / 风险等级 / 适用边界」等维度列，把口径责任、数据来源与人工复核要求落到具体条目。
+
+| 复核维度 | 由谁执行 | 数据来源 | 复核要点 | 风险等级 | 适用边界 |
+| --- | --- | --- | --- | --- | --- |
+| 形态要素留白 | 使用者 + 复核人 | 形态识别清单草稿 | 是否分列占位、未代为确认形态 | 高 | 纸面对照，结论需人工确认 |
+| 联立项标注 | 使用者 | 级别联立清单草稿 | 是否标注待人工确认、未代写级别结论 | 高 | 文档记录，不构成交易结论 |
+
+### 适用边界 / 数据最小化 / 执行边界（本期复核与补齐）
+
+**适用边界**：本技能仅用于形态识别与多级别联立的纸面讨论草稿的方法论参考与纸面草稿，输出为供使用者自行判断的参考文本；不构成正式结论、专业意见或对外发布内容。涉及正式交易结论、买卖决定与对外报告的场景不适用，应由具备相应资质的人员按既有制度独立完成。
+
+**数据最小化**：本期补齐：示例、清单与提问只保留占位标签与抽象情境描述，不写入可识别个人、客户或机构的信息；草稿阶段即标注需人工复核后再补充任何具体背景。
+
+**执行边界**：本期复核：文中「生成 / 输出 / 形成」均指生成待确认的纸面草稿，由使用者自行决定是否采用；不代为发布、提交、保存或进行任何系统操作。
+
+### 时效性说明
+
+- 本期时效性核查：**截至 2026-12-04**。正文中的监管、政策、市场与行业动态为公开资料整理，具体文号、生效日期、数据区间与统计口径请以监管机构及官方渠道最新发布为准；未获官方原文核实的条目标注「需人工复核」，不填入未经核实的文号、日期或数字。
 - 历史条目保留原发布日期以便追溯；本次更新未引入新的具体文号或统计数值。

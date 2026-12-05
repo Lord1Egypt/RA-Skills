@@ -1,0 +1,468 @@
+{
+  "version": "0.1.0",
+  "drawing_type": "P&ID",
+  "block_name_patterns": [
+    {
+      "regex": "(?i)(gate.*valve|valve.*gate|闸阀)",
+      "type": "valve",
+      "subtype": "gate_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "(?i)(globe.*valve|valve.*globe|截止阀)",
+      "type": "valve",
+      "subtype": "globe_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "(?i)(ball.*valve|valve.*ball|球阀)",
+      "type": "valve",
+      "subtype": "ball_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "(?i)(check.*valve|valve.*check|止回阀)",
+      "type": "valve",
+      "subtype": "check_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "(?i)(motor.*valve|valve.*motor|电动阀)",
+      "type": "valve",
+      "subtype": "motor_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "(?i)(pneumatic.*valve|valve.*pneumatic|气动阀)",
+      "type": "valve",
+      "subtype": "pneumatic_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "球阀",
+      "type": "valve",
+      "subtype": "ball_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "闸阀",
+      "type": "valve",
+      "subtype": "gate_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "截止阀",
+      "type": "valve",
+      "subtype": "globe_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "止回阀",
+      "type": "valve",
+      "subtype": "check_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "调节阀",
+      "type": "valve",
+      "subtype": "control_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "安全阀",
+      "type": "valve",
+      "subtype": "safety_valve",
+      "confidence": 0.95
+    },
+    {
+      "regex": "离心泵",
+      "type": "pump",
+      "subtype": "centrifugal_pump",
+      "confidence": 0.95
+    },
+    {
+      "regex": "齿轮泵",
+      "type": "pump",
+      "subtype": "gear_pump",
+      "confidence": 0.95
+    },
+    {
+      "regex": "螺杆泵",
+      "type": "pump",
+      "subtype": "screw_pump",
+      "confidence": 0.95
+    },
+    {
+      "regex": "换热器",
+      "type": "equipment",
+      "subtype": "heat_exchanger",
+      "confidence": 0.9
+    },
+    {
+      "regex": "冷凝器",
+      "type": "equipment",
+      "subtype": "condenser",
+      "confidence": 0.9
+    },
+    {
+      "regex": "再沸器",
+      "type": "equipment",
+      "subtype": "reboiler",
+      "confidence": 0.9
+    },
+    {
+      "regex": "储罐",
+      "type": "equipment",
+      "subtype": "storage_tank",
+      "confidence": 0.9
+    },
+    {
+      "regex": "分离器",
+      "type": "equipment",
+      "subtype": "separator",
+      "confidence": 0.9
+    },
+    {
+      "regex": "反应器",
+      "type": "equipment",
+      "subtype": "reactor",
+      "confidence": 0.9
+    },
+    {
+      "regex": "塔",
+      "type": "equipment",
+      "subtype": "column",
+      "confidence": 0.85
+    },
+    {
+      "regex": "流量计",
+      "type": "instrument",
+      "subtype": "flow_meter",
+      "confidence": 0.9
+    },
+    {
+      "regex": "压力表",
+      "type": "instrument",
+      "subtype": "pressure_gauge",
+      "confidence": 0.9
+    },
+    {
+      "regex": "温度计",
+      "type": "instrument",
+      "subtype": "thermometer",
+      "confidence": 0.9
+    },
+    {
+      "regex": "液位计",
+      "type": "instrument",
+      "subtype": "level_gauge",
+      "confidence": 0.9
+    },
+    {
+      "regex": "(?i)valve|阀",
+      "type": "valve",
+      "subtype": null,
+      "confidence": 0.8
+    },
+    {
+      "regex": "(?i)centrifugal|离心泵",
+      "type": "pump",
+      "subtype": "centrifugal_pump",
+      "confidence": 0.95
+    },
+    {
+      "regex": "(?i)(positive.?displacement|容积泵|gear.?pump|screw.?pump)",
+      "type": "pump",
+      "subtype": "positive_displacement_pump",
+      "confidence": 0.95
+    },
+    {
+      "regex": "(?i)pump|泵",
+      "type": "pump",
+      "subtype": null,
+      "confidence": 0.8
+    },
+    {
+      "regex": "(?i)instrument|仪表",
+      "type": "instrument",
+      "subtype": null,
+      "confidence": 0.85
+    },
+    {
+      "regex": "(?i)(tank|vessel|drum|separator|equipment|设备)",
+      "type": "equipment",
+      "subtype": "vessel",
+      "confidence": 0.9
+    }
+  ],
+  "layer_patterns": [
+    {
+      "regex": "(?i)valve",
+      "type": "valve",
+      "confidence": 0.7
+    },
+    {
+      "regex": "(?i)pump",
+      "type": "pump",
+      "confidence": 0.7
+    },
+    {
+      "regex": "(?i)instrument|inst",
+      "type": "instrument",
+      "confidence": 0.7
+    },
+    {
+      "regex": "(?i)equipment|equip|vessel|tank",
+      "type": "equipment",
+      "confidence": 0.7
+    },
+    {
+      "regex": "(?i)(vessel|vessels)",
+      "type": "equipment",
+      "confidence": 0.7
+    },
+    {
+      "regex": "(?i)(process_lines|utility_lines)",
+      "type": "pipe",
+      "confidence": 0.7
+    }
+  ],
+  "geometric_fingerprints": {
+    "circle_instrument": {
+      "type": "instrument",
+      "subtype": null,
+      "confidence": 0.55,
+      "min_r": 0.5,
+      "max_r": 2000,
+      "note": "min_r lowered for inch-unit drawings; layer filter prevents false positives"
+    },
+    "diamond_instrument": {
+      "type": "instrument",
+      "subtype": null,
+      "confidence": 0.65,
+      "min_size": 60,
+      "max_size": 2500
+    },
+    "rect_equipment": {
+      "type": "equipment",
+      "subtype": "vessel",
+      "confidence": 0.55,
+      "min_size": 2000
+    },
+    "bowtie_valve": {
+      "type": "valve",
+      "subtype": "gate_valve",
+      "confidence": 0.6,
+      "min_size": 30,
+      "max_size": 3000
+    }
+  },
+  "tag_patterns": [
+    {
+      "regex": "^V-?\\d{2,4}$",
+      "type": "equipment",
+      "role": "tag",
+      "equip_subtype_map": {
+        "V": "vessel"
+      }
+    },
+    {
+      "regex": "^P-?\\d{2,4}$",
+      "type": "pump",
+      "role": "tag"
+    },
+    {
+      "regex": "^(T|E|C|R|D)-?\\d{2,4}$",
+      "type": "equipment",
+      "role": "tag",
+      "equip_subtype_map": {
+        "T": "storage_tank",
+        "E": "heat_exchanger",
+        "C": "column",
+        "R": "reactor",
+        "D": "drum"
+      }
+    },
+    {
+      "regex": "^[FTPL]IC-?\\d{2,4}$",
+      "role": "tag",
+      "type": "instrument",
+      "isa_function": "indicating_controller",
+      "isa_variable_map": {
+        "F": "flow",
+        "T": "temperature",
+        "P": "pressure",
+        "L": "level"
+      }
+    },
+    {
+      "regex": "^[FTPL]T-?\\d{2,4}$",
+      "role": "tag",
+      "type": "instrument",
+      "isa_function": "transmitter",
+      "isa_variable_map": {
+        "F": "flow",
+        "T": "temperature",
+        "P": "pressure",
+        "L": "level"
+      }
+    },
+    {
+      "regex": "^[FTPL]I-?\\d{2,4}$",
+      "role": "tag",
+      "type": "instrument",
+      "isa_function": "indicator",
+      "isa_variable_map": {
+        "F": "flow",
+        "T": "temperature",
+        "P": "pressure",
+        "L": "level"
+      }
+    },
+    {
+      "regex": "^[FTPL]R-?\\d{2,4}$",
+      "role": "tag",
+      "type": "instrument",
+      "isa_function": "recorder",
+      "isa_variable_map": {
+        "F": "flow",
+        "T": "temperature",
+        "P": "pressure",
+        "L": "level"
+      }
+    },
+    {
+      "regex": "^(HP|BN|AG)-?\\d{2,4}$",
+      "type": "equipment",
+      "role": "tag",
+      "equip_subtype_map": {
+        "HP": "hopper",
+        "BN": "bin",
+        "AG": "auger"
+      }
+    },
+    {
+      "regex": "^(DR|FN)-?\\d{2,4}$",
+      "type": "equipment",
+      "role": "tag",
+      "equip_subtype_map": {
+        "DR": "dryer",
+        "FN": "fan"
+      }
+    },
+    {
+      "regex": "^BR-?\\d{2,4}$",
+      "type": "equipment",
+      "role": "tag",
+      "equip_subtype_map": {
+        "BR": "burner"
+      }
+    },
+    {
+      "regex": "^RV-?\\d{2,4}$",
+      "type": "valve",
+      "role": "tag",
+      "equip_subtype_map": {
+        "RV": "rotary_valve"
+      }
+    },
+    {
+      "regex": "^FL-?\\d{2,4}$",
+      "type": "instrument",
+      "role": "tag",
+      "equip_subtype_map": {
+        "FL": "flow_meter"
+      }
+    },
+    {
+      "regex": "^[A-Z]{2,3}-?\\d{2,4}$",
+      "type": "instrument",
+      "role": "tag"
+    },
+    {
+      "regex": "^(DN|PN)\\s?\\d+",
+      "role": "pipe_size"
+    },
+    {
+      "regex": "^\\d{1,3}(?:[/\\.]\\d)?\\s?['\\\"]",
+      "role": "pipe_size"
+    },
+    {
+      "regex": "^(CHW|CWS|CWR|CW|SW|STEAM|AIR|N2|O2|NG|FG|TW|PW|RW|WR|WW|HW|CD|PA|IA|MG|H2|CTG)\\b",
+      "role": "medium",
+      "medium_map": {
+        "CHW": "chilled_water",
+        "CWS": "cooling_water_supply",
+        "CWR": "cooling_water_return",
+        "CW": "cooling_water",
+        "SW": "soft_water",
+        "STEAM": "steam",
+        "AIR": "compressed_air",
+        "N2": "nitrogen",
+        "O2": "oxygen",
+        "NG": "natural_gas",
+        "FG": "fuel_gas",
+        "TW": "tap_water",
+        "PW": "potable_water",
+        "RW": "raw_water",
+        "WR": "water_return",
+        "WW": "wash_water",
+        "HW": "hot_water",
+        "CD": "condensate",
+        "PA": "process_air",
+        "IA": "instrument_air",
+        "MG": "methane",
+        "H2": "hydrogen",
+        "CTG": "condensate"
+      }
+    },
+    {
+      "regex": "(?i)(^|\\s)(drawing\\s*(?:no\\.?|number)|图号)\\s*[:：]?",
+      "role": "title_drawing_no"
+    },
+    {
+      "regex": "(?i)^REV(?:ISION)?\\s*[:：]|^版本\\s*[:：]",
+      "role": "title_revision"
+    },
+    {
+      "regex": "(?i)^SCALE\\s*[:：]|^比例\\s*[:：]",
+      "role": "title_scale"
+    },
+    {
+      "regex": "(?i)^(?:DESIGNED|DRAWN)(?:\\s+BY)?\\s*[:：]|^设计(?:人|单位)?\\s*[:：]",
+      "role": "title_designer"
+    },
+    {
+      "regex": "(?i)(?:^|[^A-Za-z])(WASTEWATER|WASTE WATER|UTILITY WATER|WATER SUPPLY|WATER RETURN|POTABLE WATER|RAW WATER|CHILLED WATER|COOLING WATER|PROCESS WATER|DRAIN|DRAINAGE)\\b",
+      "role": "medium",
+      "medium_map": {
+        "WASTEWATER": "wastewater",
+        "WASTE WATER": "wastewater",
+        "UTILITY WATER": "utility_water",
+        "WATER SUPPLY": "water_supply",
+        "WATER RETURN": "water_return",
+        "POTABLE WATER": "potable_water",
+        "RAW WATER": "raw_water",
+        "CHILLED WATER": "chilled_water",
+        "COOLING WATER": "cooling_water",
+        "PROCESS WATER": "process_water",
+        "DRAIN": "drain",
+        "DRAINAGE": "drain"
+      }
+    }
+  ],
+  "pipe_layer_patterns": [
+    "(?i)(pipe|pipeline|管线|管道)",
+    "(?i)^p[_-]",
+    "(?i)(process.*line|utility.*line|process_lines|utility_lines)"
+  ],
+  "signal_layer_patterns": [
+    "(?i)(signal|sig|仪表信号)",
+    "(?i)(control.*line|control_lines|control)"
+  ],
+  "text_layer_patterns": [
+    "(?i)(text|text_layer|标注|文字)"
+  ],
+  "tolerance_factor": 0.02,
+  "tag_bind_radius_factor": 3.0
+}

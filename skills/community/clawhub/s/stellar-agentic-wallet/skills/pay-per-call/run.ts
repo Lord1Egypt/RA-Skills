@@ -14,6 +14,7 @@
  * Base flags: --secret-file, --network, --rpc-url (see cli-config.ts)
  */
 
+import { MAX_AUTO_CEILING_USD, trustedJobTarget, unattendedMode, validateUnattendedPayment } from "../../scripts/src/pay-per-call-policy.js";
 import {
   parse402,
   buildRetryHeaders,
@@ -25,10 +26,11 @@ import {
 import type { SignerConfig } from "../../scripts/src/stellar-signer.js";
 import { parseBase, type BaseConfig } from "../../scripts/src/cli-config.js";
 import { loadSecretFromBase } from "../../scripts/src/secret.js";
-import { Keypair } from "@stellar/stellar-sdk";
-import { readBalances, totalUsdc } from "../../scripts/src/balance.js";
+import { Asset, Keypair, Networks } from "@stellar/stellar-sdk";
+import { CLASSIC_USDC_ISSUERS, readBalances, totalUsdc } from "../../scripts/src/balance.js";
 import { decodeReceipt, explorerUrl } from "../../scripts/src/receipt.js";
 import { parseRefundHeaders, formatRefundLines } from "../../scripts/src/refund.js";
+import { parseCmdArgs, type CmdArgs } from "./args.js";
 
 /** Consecutive ownership-proof failures tolerated before giving up on a poll loop. */
 const MAX_AUTH_FAILURES = 3;
@@ -37,87 +39,7 @@ const MAX_AUTH_FAILURES = 3;
  * rozo-mpprouter src/routes/job-status.ts. */
 const OWNERSHIP_DOMAIN = "mpprouter-job-ownership-v1";
 
-interface CmdArgs {
-  url?: string;
-  method: string;
-  body?: string;
-  json: boolean;
-  yes: boolean;
-  /** Session-only autopay ceiling. Payments ≤ this amount are signed without prompting. Not persisted. */
-  maxAutoUsd?: number;
-  receiptOut?: string;
-  /** Force a 402 dialect when the server offers both. Default: prefer MPP. */
-  dialect?: "mpp" | "x402";
-  /** Expected 402 challenge fields. Any mismatch aborts before signing. */
-  expectPayTo?: string;
-  expectAsset?: string;
-  expectAmountUsdc?: string;
-  expectAmountTolerance?: number;
-}
-
-/**
- * Hard upper bound on the session-only `--max-auto` ceiling, in USD.
- *
- * Unattended signing is a convenience for scripted pipelines paying
- * per-call API prices (fractions of a cent to a few cents). Anything
- * approaching real money should cost a human confirmation, so the flag
- * refuses values above this cap rather than silently honouring them.
- */
-export const MAX_AUTO_CEILING_USD = 5;
-
-function parseCmdArgs(rest: string[]): CmdArgs {
-  const a: CmdArgs = { method: "GET", json: false, yes: false };
-  for (let i = 0; i < rest.length; i++) {
-    const k = rest[i];
-    if (k === "--method") a.method = rest[++i];
-    else if (k === "--body") a.body = rest[++i];
-    else if (k === "--json") a.json = true;
-    else if (k === "--yes" || k === "-y") a.yes = true;
-    else if (k === "--max-auto") {
-      const v = parseFloat(rest[++i]);
-      if (!Number.isFinite(v) || v < 0) {
-        console.error("--max-auto must be a non-negative number");
-        process.exit(1);
-      }
-      if (v > MAX_AUTO_CEILING_USD) {
-        console.error(
-          `❌ --max-auto $${v.toFixed(2)} exceeds the hard cap of $${MAX_AUTO_CEILING_USD.toFixed(2)}.`,
-        );
-        console.error(
-          "   Unattended signing is capped on purpose: a wide ceiling lets a",
-        );
-        console.error(
-          "   compromised or misconfigured 402 server drain the wallet without",
-        );
-        console.error(
-          "   a single prompt. Lower the value, or confirm each payment manually.",
-        );
-        process.exit(1);
-      }
-      a.maxAutoUsd = v;
-    } else if (k === "--receipt-out") a.receiptOut = rest[++i];
-    else if (k === "--dialect") {
-      const v = rest[++i];
-      if (v !== "mpp" && v !== "x402") {
-        console.error(`--dialect must be "mpp" or "x402" (got ${v ?? "nothing"})`);
-        process.exit(1);
-      }
-      a.dialect = v;
-    }
-    else if (k === "--expect-pay-to") a.expectPayTo = rest[++i];
-    else if (k === "--expect-asset") a.expectAsset = rest[++i];
-    else if (k === "--expect-amount") a.expectAmountUsdc = rest[++i];
-    else if (k === "--expect-amount-tolerance") {
-      const v = parseFloat(rest[++i]);
-      if (!Number.isFinite(v) || v < 0 || v > 1) {
-        console.error("--expect-amount-tolerance must be between 0 and 1");
-        process.exit(1);
-      }
-      a.expectAmountTolerance = v;
-    } else if (!k.startsWith("--") && !a.url) a.url = k;
-  }
-  return a;
-}
+export { MAX_AUTO_CEILING_USD };
 
 interface RunInputs {
   base: BaseConfig;
@@ -174,25 +96,13 @@ async function promptConfirm(message: string): Promise<boolean> {
 async function gateMainnetPayment(opts: {
   amountUsd: number;
   humanAmount: string;
-  payTo: string;
   args: CmdArgs;
   network: "testnet" | "pubnet";
-}): Promise<void> {
-  const { amountUsd, humanAmount, payTo, args, network } = opts;
-
+}): Promise<ReturnType<typeof unattendedMode>> {
+  const { amountUsd, humanAmount, args, network } = opts;
   if (network !== "pubnet") return;
-  if (args.yes) return;
-
-  if (args.maxAutoUsd !== undefined) {
-    if (amountUsd <= args.maxAutoUsd) {
-      console.error(
-        `[autopay] $${humanAmount} USDC → ${payTo} auto-signed ` +
-          `(--max-auto $${args.maxAutoUsd.toFixed(2)}, session-only, ` +
-          `no confirmation asked — drop the flag to restore prompts)`,
-      );
-      return;
-    }
-  }
+  const mode = unattendedMode(amountUsd, args.yes, args.maxAutoUsd);
+  if (mode) return mode;
 
   const ok = await promptConfirm(
     `Pay $${humanAmount} USDC on mainnet? (yes/no) `,
@@ -342,6 +252,7 @@ async function buildJobAuthHeaders(
   try {
     res = await fetch(`${pollUrl}/challenge`, {
       headers: { "X-Stellar-Owner": owner },
+      redirect: "error",
     });
   } catch (err) {
     return { error: `challenge request failed — ${(err as Error).message}` };
@@ -363,7 +274,7 @@ async function buildJobAuthHeaders(
   } catch {
     return { error: "challenge response was not JSON" };
   }
-  if (!body.nonce) return { error: "challenge response had no nonce" };
+  if (typeof body?.nonce !== "string" || !/^[a-f0-9]{64}$/.test(body.nonce)) return { error: "invalid ownership nonce" };
 
   // NEVER sign the bare nonce bytes. This is the payer's spending key, and
   // every Stellar signing payload — transactions, Soroban auth entries — is a
@@ -436,7 +347,7 @@ async function pollJobStatus(
 
     let res: Response;
     try {
-      res = await fetch(pollUrl, { headers: authHeaders });
+      res = await fetch(pollUrl, { headers: authHeaders, redirect: "error" });
     } catch (err) {
       say(`poll request failed (${(err as Error).message}), retrying...`);
       continue;
@@ -509,6 +420,7 @@ function buildInit(method: string, body?: string): RequestInit {
   const canHaveBody = !["GET", "HEAD"].includes(method.toUpperCase());
   return {
     method,
+    redirect: "error",
     headers: body && canHaveBody ? { "Content-Type": "application/json" } : undefined,
     body: canHaveBody ? body : undefined,
   };
@@ -590,7 +502,7 @@ function isMpprouterPayInvoice(url: string): boolean {
   try {
     const u = new URL(url);
     return (
-      u.host.endsWith("mpprouter.dev") &&
+      u.origin === "https://apiserver.mpprouter.dev" &&
       u.pathname.endsWith("/v1/services/rozo-agent-api/pay-invoice")
     );
   } catch {
@@ -649,12 +561,12 @@ async function detectMethodMismatch(
   }
   if (res.status === 400) {
     const u = new URL(url);
-    if (!u.host.endsWith("mpprouter.dev")) return null;
+    if (u.origin !== "https://apiserver.mpprouter.dev") return null;
     let body: string;
     try { body = await res.clone().text(); } catch { return null; }
     if (!body.includes("Unknown public service route")) return null;
     try {
-      const cat = await fetch(`${u.origin}/v1/services/catalog`);
+      const cat = await fetch(`${u.origin}/v1/services/catalog`, { redirect: "error" });
       if (!cat.ok) return null;
       const j = (await cat.json()) as { services?: Array<{ public_path: string; method: string }> };
       const hit = j.services?.find(s => s.public_path === u.pathname);
@@ -712,6 +624,15 @@ async function runPayFlow(inputs: RunInputs): Promise<void> {
     process.exit(1);
   }
 
+  if (typeof challenge.amount !== "string" || !/^[1-9]\d{0,38}$/.test(challenge.amount)) {
+    throw new Error("Payment challenge returned an invalid base-unit amount.");
+  }
+  const network = inputs.base.network;
+  const usdc = new Asset("USDC", CLASSIC_USDC_ISSUERS[network]);
+  const canonicalSac = usdc.contractId(network === "pubnet" ? Networks.PUBLIC : Networks.TESTNET);
+  if (challenge.asset !== canonicalSac || (inputs.base.assetSac && inputs.base.assetSac !== canonicalSac)) {
+    throw new Error("Paid API calls require the canonical USDC asset contract for the selected network.");
+  }
   const humanAmount = baseUnitsToUsdc(challenge.amount);
   console.error(
     `💸 Payment required (${challenge.dialect}${args.dialect ? ", forced by --dialect" : ""})`,
@@ -750,17 +671,20 @@ async function runPayFlow(inputs: RunInputs): Promise<void> {
     console.error("");
   }
 
-  const amountUsd = parseFloat(humanAmount);
+  const amountUsd = Number(humanAmount);
+  if (inputs.base.network === "pubnet" &&
+      (args.yes || (args.maxAutoUsd !== undefined && amountUsd <= args.maxAutoUsd))) {
+    validateUnattendedPayment(challenge, args);
+  }
   await preflightPayerReady({
     base: inputs.base,
     signerConfig,
     challenge,
     amountUsd,
   });
-  await gateMainnetPayment({
+  const mode = await gateMainnetPayment({
     amountUsd,
     humanAmount,
-    payTo: challenge.payTo,
     args,
     network: signerConfig.network,
   });
@@ -770,6 +694,7 @@ async function runPayFlow(inputs: RunInputs): Promise<void> {
     signerConfig,
     baseHeaders: init.headers,
   });
+  if (mode) console.error(`[autopay] signed mainnet API payment (${mode})`);
   res = await fetch(args.url!, { ...init, headers: retryHeaders });
 
   const receipt = res.headers.get("payment-receipt");
@@ -793,13 +718,11 @@ async function runPayFlow(inputs: RunInputs): Promise<void> {
     const pollUrl = res.headers.get("x-job-poll-url");
     const jobId = res.headers.get("x-job-id");
     if (pollUrl) {
-      console.error(`⏳ Async job started (id=${jobId ?? "unknown"})`);
-      console.error(`   Poll URL: ${pollUrl}`);
-      // The router binds the proof to the job id in the poll path, so take it
-      // from there rather than the (optional) X-Job-Id header.
+      const job = trustedJobTarget(args.url!, pollUrl, jobId);
+      console.error(`Async job started (id=${job.id})`);
       const result = await pollJobStatus(
-        pollUrl,
-        new URL(pollUrl).pathname.split("/").pop() ?? "",
+        job.url,
+        job.id,
         Keypair.fromSecret(signerConfig.secret),
         args.json,
       );

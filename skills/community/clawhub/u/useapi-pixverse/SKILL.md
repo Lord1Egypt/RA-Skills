@@ -1,7 +1,9 @@
 ---
 name: useapi-pixverse
 description: Make AI video with Seedance 2.5, Kling 4.0, Veo 3.1, MiniMax H3 (Hailuo 3.0), Wan 3.0, Grok Imagine and PixVerse V6 on your own PixVerse subscription, through the useapi.net PixVerse API, a third-party paid API not affiliated with PixVerse. Text-to-video and image-to-video with one command and one model parameter, 480p to 1080p, 9:16 and 16:9, with sound on most models. Saves the .mp4. Use when the user asks for a Seedance, Kling, Veo, Hailuo, MiniMax H3, Wan, Grok Imagine or PixVerse video, clip, ad or short. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.0
+version: 1.0.1
+permissions:
+  - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-pixverse-v2?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-pixverse
 metadata:
   author: useapi.net

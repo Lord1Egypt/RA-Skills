@@ -11,7 +11,7 @@
 const path = require('path');
 const fs = require('fs');
 
-const TEST_DIR = fs.mkdtempSync('/tmp/secrets-test-');
+const TEST_DIR = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'secrets-test-'));
 process.env.SECRETS_DIR = TEST_DIR;
 
 const SM = require(path.resolve(__dirname, '..', 'secrets-manager.js'));
@@ -71,9 +71,8 @@ group('Encrypt at rest — 3 cases', () => {
   const mk = SM.getMasterKey();
   assert(mk instanceof Buffer && mk.length === 32, 'Master key is 32 bytes (256-bit)');
 
-  const memoryDir = path.join(TEST_DIR, 'memory');
-  const files = fs.existsSync(memoryDir) ? fs.readdirSync(memoryDir) : [];
-  assert(files.length > 0, 'Memory directory has storage files');
+  const ciphertext = fs.readFileSync(path.join(TEST_DIR, 'secrets.json'), 'utf8');
+  assert(!ciphertext.includes('sensitive-data'), 'Secret store contains ciphertext instead of plaintext');
 });
 
 // ─── 3. Encryption Integrity Tests ─────────────────────────────
@@ -85,7 +84,9 @@ group('Encryption integrity — 4 cases', () => {
   assert(dec === 'secret-test-value', 'encrypt→decrypt round-trip succeeds');
 
   // Tampered data should fail
-  const tampered = { ...enc, ct: enc.ct.slice(0, -1) + 'X' };
+  const corrupted = Buffer.from(enc.ct, 'base64');
+  corrupted[0] ^= 1;
+  const tampered = { ...enc, ct: corrupted.toString('base64') };
   const decTampered = SM.decrypt(tampered);
   assert(decTampered === null, 'Tampered ciphertext fails decryption');
 
@@ -115,10 +116,13 @@ group('Delete — 3 cases', () => {
   SM.storeSecret('temp-key', 'temp-value');
   assert(SM.getSecret('temp-key', false) === 'temp-value', 'Temp key exists before delete');
 
-  SM.deleteSecret('temp-key');
+  const assertThrows = require('node:assert/strict').throws;
+  assertThrows(() => SM.deleteSecret('temp-key'), /confirm/);
+  assert(SM.getSecret('temp-key') === 'temp-value', 'Unconfirmed deletion leaves the value unchanged');
+  SM.deleteSecret('temp-key', { confirm: true });
   assert(SM.getSecret('temp-key') === null, 'Temp key gone after delete');
 
-  SM.deleteSecret('never-existed');
+  SM.deleteSecret('never-existed', { confirm: true });
   assert(true, 'Deleting non-existent key does not throw');
 });
 
@@ -132,42 +136,30 @@ group('Update / Overwrite — 2 cases', () => {
   assert(SM.getSecret('update-key', false) === 'updated', 'Overwrite with new value succeeds');
 });
 
-// ─── 7. Inject Tests ───────────────────────────────────────────
-
-group('Inject — 4 cases', () => {
-  // Default: writes to temp file (returns path, not resolved string)
-  const storedFormat = {
-    'cmd-password': SM.encrypt('p@ssw0rd!')
-  };
-  const tmpPath = SM.injectSecrets('echo {{cmd-password}}', storedFormat);
-  assert(typeof tmpPath === 'string' && tmpPath.includes('secrets-inject-'), 'Default inject returns temp file path');
-  assert(fs.existsSync(tmpPath), 'Temp file was created');
-  const tmpContent = fs.readFileSync(tmpPath, 'utf8');
-  assert(tmpContent.includes('p@ssw0rd!'), 'Temp file contains resolved secret');
-  fs.unlinkSync(tmpPath);
-
-  // No placeholders
-  const noChange = SM.injectSecrets('echo hello', {});
-  assert(typeof noChange === 'string' && noChange.includes('secrets-inject-'), 'No-placeholder still writes temp file');
-  fs.unlinkSync(noChange);
-
-  // Multiple placeholders
-  const multi = SM.injectSecrets('{{a}} and {{b}}', {
-    'a': SM.encrypt('X'),
-    'b': SM.encrypt('Y')
-  });
-  assert(multi.includes('secrets-inject-'), 'Multi-placeholder writes temp file');
-  const multiContent = fs.readFileSync(multi, 'utf8');
-  assert(multiContent.includes('X') && multiContent.includes('Y'), 'Multiple placeholders replaced in temp file');
-  fs.unlinkSync(multi);
-
-  // stdout mode requires --confirm-expose
-  const partial = SM.injectSecrets('{{exists}}', { 'exists': SM.encrypt('here') }, { stdoutMode: true, confirmExpose: false });
-  assert(partial === null, 'Refuses stdout without --confirm-expose');
-
-  // stdout mode with --confirm-expose
-  const stdoutResult = SM.injectSecrets('{{exists}}', { 'exists': SM.encrypt('here') }, { stdoutMode: true, confirmExpose: true });
-  assert(stdoutResult === 'here', 'Allows stdout with --confirm-expose');
+group('CLI secret I/O', () => {
+  const { spawnSync } = require('node:child_process');
+  const skill = path.resolve(__dirname, '..', 'secrets-manager.js');
+  const dir = path.join(TEST_DIR, 'other');
+  const run = (args, input) => spawnSync(process.execPath, [skill, '--dir', dir, ...args], { input, encoding: 'utf8' });
+  const fixture = 'dummy-fixture-for-stdin';
+  assert(run(['--store', 'sample', fixture]).status === 1, 'Rejects positional credentials');
+  const saved = run(['--store', 'sample', '--stdin'], fixture);
+  assert(saved.status === 0 && !saved.stdout.includes(fixture), 'Stdin preserves the secret without logging it');
+  assert(fs.existsSync(path.join(dir, 'secrets.json')), 'Writes to the selected directory');
+  assert(run(['--audit']).stdout.includes('No issues'), 'Audit succeeds without reading a value');
+  assert(run(['--get', 'sample', '--raw']).status === 1, 'Plaintext output requires approval');
+  const output = run(['--get', 'sample', '--raw', '--confirm-expose']);
+  assert(output.status === 0 && output.stdout === fixture, 'Approved pipe receives the exact value');
+  assert(run(['--inject']).status === 1, 'Legacy shell injection is disabled');
+  assert(run(['--delete', 'sample']).status === 1, 'CLI deletion requires confirmation');
+  assert(run(['--rotate', 'sample']).status === 1, 'CLI single rotation requires confirmation');
+  assert(run(['--rotate', '--all']).status === 1, 'CLI bulk rotation requires confirmation');
+  assert(run(['--rotate', '--all', '--delete', 'sample', '--confirm']).status === 1, 'Mixed mutation commands are rejected');
+  assert(run(['--get', 'sample', '--raw', '--confirm-expose']).stdout === fixture, 'Rejected mutations leave the value intact');
+  assert(run(['--rotate', '--all', '--confirm']).status === 0, 'Confirmed bulk rotation succeeds');
+  assert(run(['--get', 'sample', '--raw', '--confirm-expose']).stdout !== fixture, 'Bulk rotation replaces the value');
+  assert(run(['--delete', 'sample', '--confirm']).status === 0, 'Confirmed deletion succeeds');
+  assert(run(['--get', 'sample']).status === 1, 'Deleted secret is unavailable');
 });
 
 // ─── 8. Audit Tests ────────────────────────────────────────────
@@ -239,12 +231,14 @@ group('Rotation — 3 cases', () => {
   SM.storeSecret('rotate-test', 'original-rotate-value');
   assert(SM.getSecret('rotate-test', false) === 'original-rotate-value', 'Pre-rotation value is correct');
 
-  SM.rotateSecret('rotate-test');
-  const newVal = SM.getSecret('rotate-test', true);
+  require('node:assert/strict').throws(() => SM.rotateSecret('rotate-test'), /confirm/);
+  require('node:assert/strict').throws(() => SM.rotateAllSecrets(), /confirm/);
+  SM.rotateSecret('rotate-test', { confirm: true });
+  const newVal = SM.getSecret('rotate-test');
   assert(newVal !== 'original-rotate-value', 'Rotated value differs from original');
   assert(newVal !== null, 'Rotated value is retrievable');
 
-  SM.rotateSecret('nonexistent-rotate');
+  SM.rotateSecret('nonexistent-rotate', { confirm: true });
   assert(true, 'Rotating nonexistent key does not throw');
 });
 

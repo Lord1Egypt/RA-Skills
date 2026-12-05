@@ -13,7 +13,7 @@ info:
 
     ## Authentication
     - **Primary optional credential**: `Authorization: Bearer <FARMDASH_API_KEY>`.
-    - **Scout (Free)**: Omit the bearer token. Shared limit is 30 requests / 24h. Funding preview, market conditions, and signed order/cancel capacity are available inside that quota; account state, strategy analysis, and sizing use Pioneer or eligible x402 one-offs.
+    - **Scout (Free)**: Omit the bearer token. Shared discovery/research limit is 100 requests / 24h; full funding scan, market conditions, account state, strategy analysis, position sizing, and signed order/cancel/reconcile capacity are available to Scout without tier lockouts (burst rate limits, research gates, bounded policy checks, and EIP-712 local signatures still apply).
     - **Pioneer**: Use a Pioneer-tier `FARMDASH_API_KEY`. Full eligible analysis/sizing and signed execution capacity up to 1,500 requests / day.
     - **Syndicate**: Use a Syndicate-tier `FARMDASH_API_KEY`. Full eligible analysis/sizing and signed execution capacity up to 50,000 requests / day.
     - **Execution auth**: `execute-order` and `cancel-order` require a fresh EIP-712 signature from the user's Hyperliquid API wallet on every request.
@@ -39,6 +39,7 @@ info:
   contact:
     name: FarmDash Engineering
     url: https://www.farmdash.one/agents
+    email: michael@farmdash.one
   license:
     name: MIT
 servers:
@@ -137,7 +138,7 @@ paths:
         Returns current and predicted funding rates across all Hyperliquid perp
         markets. Cross-references with Binance and Bybit to identify arbitrage
         opportunities where HL funding diverges from other venues.
-        Scout receives the top 3 opportunities with ordinary numeric fields. After the Scout quota, the `default_overage` x402 one-off ($0.01 USDC by default) returns Pioneer-depth data for that request.
+        Scout, Pioneer, and Syndicate receive the full default-DEX funding dataset inside their rate limits without truncation.
         Only default-DEX Hyperliquid markets are returned. Namespaced HIP-3 perp-DEX markets (for example `HYNA:ETH`) are unsupported end-to-end, so they are filtered out here rather than ranked and then refused at execution.
       tags:
         - Research
@@ -543,7 +544,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -552,6 +553,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -712,7 +714,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -721,6 +723,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -895,7 +898,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -904,6 +907,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -947,7 +951,7 @@ paths:
         analyzed leverage metadata, stop-derived risk, and the account whose
         equity funded the sizing decision. `funding_arb` remains
         analysis-only because this endpoint cannot atomically bind both legs.
-        Scout capacity is available inside the shared 30 requests / 24h quota; Pioneer is capped at 1,500/day and Syndicate at 50,000/day. After the Scout quota, the default x402 overage is $0.01 USDC for one additional API call. Commercial capacity never supplies venue authority: every request
+        Scout capacity is commercially unrestricted for supported Hyperliquid trading (burst rate limits, research gate, bounded policies, and EIP-712 signatures remain strictly enforced); Pioneer is capped at 1,500/day and Syndicate at 50,000/day. Commercial capacity never supplies venue authority: every request
         must also include a fresh EIP-712 signature from the user's
         Hyperliquid API wallet. All risk
         guardrails enforced server-side before forwarding. `nonce`, `expiresAt`,
@@ -1181,7 +1185,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -1190,6 +1194,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1221,7 +1226,7 @@ paths:
       description: |
         Cancels one or more open Hyperliquid orders using a pre-signed EIP-712
         cancellation payload. Supports batch cancellation of up to 50 order IDs.
-        Scout capacity is available inside the shared 30 requests / 24h quota; Pioneer is capped at 1,500/day and Syndicate at 50,000/day. After the Scout quota, the default x402 overage is $0.01 USDC for one additional API call. Commercial capacity never supplies venue authority: every
+        Scout capacity is commercially unrestricted for supported Hyperliquid cancellations (burst rate limits and EIP-712 signatures remain strictly enforced); Pioneer is capped at 1,500/day and Syndicate at 50,000/day. Commercial capacity never supplies venue authority: every
         cancellation request must include a fresh EIP-712 signature from the
         user's Hyperliquid API wallet. For delegated signing, `accountAddress`
         identifies the venue-verified equity owner. A subaccount/vault owner is
@@ -1439,7 +1444,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -1448,6 +1453,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1681,7 +1687,7 @@ paths:
                     ok: false
                     error: payment_required
                     code: free_quota_exhausted
-                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid operations serve code payment_required with retryable true. Live 402 is authoritative for route-specific price and policy.
+                    message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
                     instruction: STOP_RETRYING
                     retry_same_request: false
                     next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
@@ -1690,6 +1696,7 @@ paths:
                       remaining: 0
                       reset_at: '2026-10-30T12:00:00Z'
                     retryable: false
+                    request_id: 11111111-1111-4111-8111-111111111111
                     payment_required:
                       amount: 0.01 USDC
                       chain: Base
@@ -1802,7 +1809,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: FARMDASH_API_KEY
-      description: Optional `FARMDASH_API_KEY` bearer token. Omit for Scout-tier endpoints. Shared quotas are Scout 30 requests / 24h, Pioneer 1,500/day, and Syndicate 50,000/day. Eligible x402 one-offs can buy API capacity for specific routes. A bearer token or payment never replaces the required EIP-712 execution signature.
+      description: Optional `FARMDASH_API_KEY` bearer token. Omit for Scout-tier endpoints. Shared discovery quotas are Scout 100 requests / 24h (with supported Hyperliquid trading commercially unrestricted), Pioneer 1,500/day, and Syndicate 50,000/day. Eligible x402 one-offs can buy API capacity for gated discovery routes. A bearer token or payment never replaces the required EIP-712 execution signature.
   schemas:
     ReconcileOrderRequest:
       type: object
@@ -2466,6 +2473,7 @@ components:
           type: boolean
         arbDirection:
           type: string
+          nullable: true
           enum:
             - long_spot_short_perp
             - short_spot_long_perp
@@ -3090,7 +3098,14 @@ components:
         accountAddress:
           type: string
           description: Hyperliquid master/subaccount that owns the reported equity.
+        marginModel:
+          type: string
+          enum:
+            - venue_observed
+          description: Explicitly distinguishes venue-observed margin metrics from modeled strategy-engine calculations.
         equity:
+          type: string
+        totalAccountEquity:
           type: string
         totalNotionalPosition:
           type: string
@@ -3100,6 +3115,15 @@ components:
           type: string
         aggregateLeverage:
           type: string
+        crossMaintenanceMarginUsed:
+          type: string
+          nullable: true
+        maintenanceMarginRatioPct:
+          type: number
+          nullable: true
+        maintenanceMarginHeadroomUsd:
+          type: number
+          nullable: true
     Position:
       type: object
       properties:
@@ -3132,6 +3156,13 @@ components:
           nullable: true
         marginUsed:
           type: number
+        liquidationState:
+          type: string
+          description: Six-state venue liquidation classification (safe, approaching_liquidation, at_or_past_liquidation, unavailable_not_reported, isolated_zero_equity, cross_margin_shared_equity).
+        marginTruth:
+          type: object
+          additionalProperties: true
+          description: Venue-observed per-position margin, tiered MMR, and liquidation buffer truth (strictly separated from modeled strategy scenarios).
     RiskState:
       type: object
       properties:
@@ -3272,6 +3303,78 @@ components:
               pattern: ^[0-9]+$
               description: Numeric string from X402PaymentPolicy; transaction chain IDs retain their own integer contracts.
               example: '8453'
+  headers:
+    X-Request-ID:
+      description: Unique request trace ID for debugging and support
+      schema:
+        type: string
+        format: uuid
+  responses:
+    PaymentRequired:
+      description: Free-tier limit exceeded or paid route — x402 payment required
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        PAYMENT-REQUIRED:
+          description: Base64-encoded x402 v2 PaymentRequired. Illustrative only; parse the live header.
+          schema:
+            type: string
+          example: <base64-encoded-x402-v2-payment-required-header>
+        X-Payment-Required:
+          description: Compatibility signal for x402.
+          schema:
+            type: string
+            enum:
+              - 'true'
+          example: 'true'
+        X-Payment-Amount:
+          description: Illustrative Base USDC base units; live 402 is authoritative.
+          schema:
+            type: string
+          example: '10000'
+        X-Payment-Chain-Id:
+          description: Illustrative payment chain.
+          schema:
+            type: string
+          example: '8453'
+        X-Payment-Address:
+          description: Illustrative destination; verify live 402.
+          schema:
+            type: string
+          example: '0xb0Ed0d7bca24BBaD635B977C2efbE06742e33377'
+        X-Payment-Token:
+          description: Illustrative Base USDC address; verify live 402.
+          schema:
+            type: string
+          example: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PaymentRequiredError'
+          examples:
+            x402_payment_required:
+              summary: Illustrative x402 payment challenge
+              description: Live 402 and PAYMENT-REQUIRED are authoritative. Payment grants API capacity only, never execution authority.
+              value:
+                ok: false
+                error: payment_required
+                code: free_quota_exhausted
+                message: Illustrative x402 challenge for a Scout quota-exhausted route; paid routes require valid x402 payment evidence before retrying. Live 402 is authoritative for route-specific price and policy.
+                instruction: STOP_RETRYING
+                retry_same_request: false
+                next_action: Wait for quota reset, upgrade, or attach valid x402 payment evidence and retry once.
+                quota:
+                  tier: scout
+                  remaining: 0
+                  reset_at: '2026-10-30T12:00:00Z'
+                retryable: false
+                request_id: 11111111-1111-4111-8111-111111111111
+                payment_required:
+                  amount: 0.01 USDC
+                  chain: Base
+                  destination: '0xb0Ed0d7bca24BBaD635B977C2efbE06742e33377'
+                  token: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+                  chainId: '8453'
 x-farmdash-capability-truth: {"spot.USER_SIGNED":{"status":"operational","prerequisite":"Healthy execution governor, quote provider, RPC and durable receipt store; customer signs and submits."},"spot.BOUNDED_AUTONOMOUS":{"status":"operational","prerequisite":"Owner-signed EVM grant, exact simulation/calldata binding, durable budget and customer-local signer authority."},"futures.USER_SIGNED":{"status":"operational","prerequisite":"Venue account ownership, local action signature, builder approval, risk/research gates and durable order control."},"futures.BOUNDED_AUTONOMOUS":{"status":"operational","prerequisite":"Authenticated owner-bound futures policy, authorized local API-wallet signature, durable nonce/budget/order controls."},"solana.USER_SIGNED":{"status":"operational","prerequisite":"Native Jupiter/RPC route, durable preparation and finality store; customer signs and broadcasts."},"solana.BOUNDED_AUTONOMOUS":{"status":"operational","prerequisite":"Native owner-signed Solana policy; local key must be an actual required transaction signer. Policy creates no on-chain authority."},"ERC4337_SERVER_SUBMISSION":{"status":"operational","prerequisite":"Authenticated session, tenant-bound active ERC-4337 session-key grant, ABI-verified execute/executeBatch calldata within allowedProtocols/budget/gas bounds, and configured bundler RPC (BUNDLER_RPC_URL/PIMLICO_API_KEY/ALCHEMY_4337_RPC_URL)."},"GENERIC_SERVER_INTENT_EXECUTION":{"status":"operational","prerequisite":"Curated executable adapter prepared_payload + payload_digest, policy/simulation/approval gates, exact cryptographic signed-transaction binding, and canonical on-chain receipt verification."},"MEE":{"status":"operational","prerequisite":"Owner EIP-712 MEE signature, configured HTTPS MEE_COORDINATOR_URL, and authoritative dual-chain on-chain receipt verification."},"ACP":{"status":"deployment_prerequisite","prerequisite":"AcpReadinessService paidWorkflowReady, evaluator/client identities, migrations, funding/finality workers and Base RPC."}}
 x-farmdash-example-contract:
   version: 1

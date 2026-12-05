@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { StoreAdapter } from "../../adapters/StoreAdapter.mjs";
 
 test("base StoreAdapter.search() throws (required, unimplemented)", async () => {
@@ -34,9 +34,15 @@ test("optional classifyResponse() defaults to OK", () => {
 
 test("a subclass that overrides required methods does NOT throw", async () => {
   class Sub extends StoreAdapter {
-    get name() { return "sub"; }
-    async search() { return [{ asin: "X", position: 1, title: "t", url: "u" }]; }
-    extract() { return []; }
+    get name() {
+      return "sub";
+    }
+    async search() {
+      return [{ asin: "X", position: 1, title: "t", url: "u" }];
+    }
+    extract() {
+      return [];
+    }
   }
   const s = new Sub();
   assert.equal(s.name, "sub");

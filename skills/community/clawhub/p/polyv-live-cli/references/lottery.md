@@ -22,6 +22,18 @@
 # 创建答题抽奖（回答问题后可参与）
 <CLI> lottery create -c <频道ID> --name "答题抽奖" --type question --amount 1 --prize-name "大奖" --duration 30 --force
 
+# 只让带指定标签的观众参与（标签ID最多10个）
+<CLI> lottery create -c <频道ID> --name "标签抽奖" --type none --amount 3 --prize-name "礼品" --lottery-range userLabel --user-labels 1049,1408 --force
+
+# 按自定义分组抽奖，每个分组各抽指定人数
+<CLI> lottery create -c <频道ID> --name "分组抽奖" --type none --amount 30 --prize-name "礼品" --lottery-range customGroup --custom-group-ids 10001,10002 --custom-group-lottery-type specified --custom-group-lottery-specified '[{"customGroupId":10001,"amount":10},{"customGroupId":10002,"amount":20}]' --force
+
+# 有条件的抽奖默认让中奖者填表单领奖；改成不需要领取
+<CLI> lottery create -c <频道ID> --name "评论抽奖" --type comment --amount 3 --prize-name "积分" --duration 60 --comment "参与抽奖" --accept-type none --force
+
+# 中奖者通过外链领奖
+<CLI> lottery create -c <频道ID> --name "评论抽奖" --type comment --amount 3 --prize-name "积分" --duration 60 --comment "参与抽奖" --accept-type link --prize-url https://example.com/prize --force
+
 # JSON输出
 <CLI> lottery create -c <频道ID> --name "测试抽奖" --type none --amount 3 --prize-name "奖品" --force -o json
 ```
@@ -54,6 +66,9 @@
 ```bash
 # 更新抽奖活动配置
 <CLI> lottery update -c <频道ID> --id 20521 --name "更新后的抽奖" --amount 5 --prize-name "新奖品" --force
+
+# 改为所有人可参与（范围整体替换，原来的标签或分组不再带入）
+<CLI> lottery update -c <频道ID> --id 20521 --lottery-range all --force
 
 # JSON输出
 <CLI> lottery update -c <频道ID> --id 20521 --amount 10 --force -o json
@@ -121,7 +136,7 @@
 | 选项 | 说明 | 格式 |
 |------|------|------|
 | `-c, --channel-id` | 频道ID（必填） | - |
-| `--name` | 抽奖活动名称（必填） | - |
+| `--name` | 抽奖活动名称（必填）。接口限制最长 20 个字符，超长返回 `活动名称最长20个字符`，文档里没有写 | - |
 | `--type` | 抽奖条件类型（必填） | none/invite/duration/comment/question |
 | `--amount` | 中奖人数（必填） | 数字 |
 | `--prize-name` | 奖品名称（必填） | - |
@@ -129,6 +144,16 @@
 | `--invite-num` | 邀请人数（仅invite类型） | 数字 |
 | `--comment` | 评论内容（仅comment类型必填） | 字符串 |
 | `--receive-info` | 中奖者信息收集配置 | JSON字符串 |
+| `--lottery-range` | 参与抽奖的观众：all（全部）、notWinning（未中奖用户）、customGroup（自定义分组）、userLabel（用户标签） | - |
+| `--user-labels` | 用户标签ID（`platform label list` 列出的数字ID，不是频道观众标签），最多10个；需要 `--lottery-range userLabel` | 逗号分隔的数字ID |
+| `--custom-group-ids` | 自定义分组ID，最多10个；需要 `--lottery-range customGroup` | 逗号分隔的ID |
+| `--custom-group-lottery-type` | 分组抽取方式：average（等额）、random（随机）、specified（每组指定人数） | - |
+| `--custom-group-lottery-amount` | 每组抽取数量；需要 `--custom-group-lottery-type average` | 数字 |
+| `--custom-group-lottery-specified` | 每组抽取数量；需要 `--custom-group-lottery-type specified`，且每个分组都要出现一次 | JSON数组 |
+| `--accept-type` | 领奖方式：none（不需要领取）、form（表单，默认）、link（外链）、qrCode（识别二维码）；只对 `--type` 不是 none 的抽奖有效 | - |
+| `--prize-url` | 领奖外链；需要 `--accept-type link` | URL |
+| `--qr-code` | 领奖二维码图片地址；需要 `--accept-type qrCode`。图片要在保利威允许的图片域名上（如 `s2.videocc.net`），否则接口返回 `非法图片域名` | URL |
+| `--qr-code-tips` | 二维码旁的提示文字；需要 `--accept-type qrCode` | 字符串 |
 | `-f, --force` | 跳过确认提示 | - |
 | `-o, --output` | 输出格式 | table（默认）/ json |
 
@@ -158,6 +183,16 @@
 | `--name` | 新的抽奖活动名称 | - |
 | `--amount` | 新的中奖人数 | 数字 |
 | `--prize-name` | 新的奖品名称 | - |
+| `--lottery-range` | 新的参与范围：all / notWinning / customGroup / userLabel；整体替换原范围，同 `lottery create` | - |
+| `--user-labels` | 用户标签ID；需要 `--lottery-range userLabel` | 逗号分隔的数字ID |
+| `--custom-group-ids` | 自定义分组ID；需要 `--lottery-range customGroup` | 逗号分隔的ID |
+| `--custom-group-lottery-type` | 分组抽取方式；需要 `--lottery-range customGroup` | average / random / specified |
+| `--custom-group-lottery-amount` | 每组抽取数量；需要 `--custom-group-lottery-type average` | 数字 |
+| `--custom-group-lottery-specified` | 每组抽取数量；需要 `--custom-group-lottery-type specified` | JSON数组 |
+| `--accept-type` | 新的领奖方式，同 `lottery create`；整体替换原领奖设置，不传时保留原来的 | - |
+| `--prize-url` | 领奖外链；需要 `--accept-type link` | URL |
+| `--qr-code` | 领奖二维码图片地址；需要 `--accept-type qrCode`。图片要在保利威允许的图片域名上（如 `s2.videocc.net`），否则接口返回 `非法图片域名` | URL |
+| `--qr-code-tips` | 二维码旁的提示文字；需要 `--accept-type qrCode` | 字符串 |
 | `-f, --force` | 跳过确认提示 | - |
 | `-o, --output` | 输出格式 | table（默认）/ json |
 

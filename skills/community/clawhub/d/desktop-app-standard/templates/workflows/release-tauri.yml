@@ -3,15 +3,13 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      tag: { description: 'Existing tag to rebuild. Dispatch on that tag ref, e.g. v1.2.3', required: true }
 permissions:
   contents: read
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ github.ref_name }}
 
 jobs:
   validate:
@@ -20,38 +18,25 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       commit: ${{ steps.version.outputs.commit }}
     steps:
+      - name: Require a tag ref
+        if: github.ref_type != 'tag'
+        run: echo "::error::Dispatch on the target tag ref" && exit 1
       - uses: actions/checkout@v7
-        with: { ref: 'refs/tags/${{ env.TAG }}' }
-      - id: version
-        name: Tag is the single version source
-        shell: bash
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::$TAG is not vX.Y.Z"; exit 1; }
-          v="${TAG#v}"
-          pkg=$(node -p "require('./package.json').version")
-          conf=$(node -p "require('./src-tauri/tauri.conf.json').version ?? ''")
-          [ "$pkg" = "$v" ] || { echo "::error::version mismatch: package.json $pkg != tag $v"; exit 1; }
-          [ "$conf" = "../package.json" ] || [ "$conf" = "$v" ] || { echo "::error::version mismatch: tauri.conf.json $conf"; exit 1; }
-          commit=$(git rev-parse HEAD)
-          event_commit=$(git rev-parse --verify "$GITHUB_SHA^{commit}") || { echo "::error::Dispatch this workflow on the target tag ref"; exit 1; }
-          [[ "$commit" == "$event_commit" ]] || { echo "::error::Tag and workflow event point to different commits"; exit 1; }
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          echo "version=$v" >> "$GITHUB_OUTPUT"
+        with: { ref: '${{ github.sha }}' }
       - uses: actions/setup-node@v7
         with: { node-version: 26, cache: npm }
-      - name: Refuse to overwrite an already published release
+      - id: version
+        run: node .github/scripts/release-version.mjs resolve tauri
+      - name: Check remote tag and release before testing
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ steps.version.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
+      - name: Apply the release version
         shell: bash
-        run: |
-          set -euo pipefail
-          gh api --paginate --slurp "repos/${{ github.repository }}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          node <<'NODE'
-          const releases = require(process.env.RUNNER_TEMP + '/releases.json').flat();
-          if (releases.some(r => r.tag_name === process.env.TAG && !r.draft)) {
-            throw new Error('Release already public; publish corrections under a new version');
-          }
-          NODE
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply tauri
       - run: npm ci                     # Yarn 1: yarn install --frozen-lockfile · Yarn 4: corepack enable + yarn install --immutable
       - run: |
           sudo apt-get update
@@ -92,9 +77,10 @@ jobs:
 
   build:
     needs: validate
-    if: github.ref_type == 'tag'
     permissions:
       contents: write                    # tauri-action creates/uploads to the draft
+    outputs:
+      release_id: ${{ steps.tauri.outputs.releaseId }}
     strategy:
       fail-fast: false
       max-parallel: 1    # The official Action merges the shared latest.json; serialize its writers.
@@ -120,7 +106,17 @@ jobs:
         with: { targets: '${{ matrix.target }}' }
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: './src-tauri -> target', key: '${{ matrix.target }}' }
+      - name: Apply the release version
+        shell: bash
+        env:
+          APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply tauri
       - run: npm ci
+      - name: Check remote tag and release before staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
       - uses: tauri-apps/tauri-action@v1
         id: tauri
         env:
@@ -140,6 +136,7 @@ jobs:
           tagName: ${{ env.TAG }}
           releaseName: ${{ env.TAG }}
           releaseDraft: true
+          uploadUpdaterJson: true
           prerelease: ${{ contains(env.TAG, '-') }}
           generateReleaseNotes: true
           releaseBody: |
@@ -149,15 +146,25 @@ jobs:
             Code-signing status is recorded in each platform build log.
           updaterJsonPreferNsis: true      # latest.json → NSIS (default would prefer MSI)
           args: ${{ matrix.args }} -- --locked
-
+      - name: Verify the packaged application version
+        shell: bash
+        env:
+          PACKAGED_VERSION: ${{ steps.tauri.outputs.appVersion }}
+          EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
+        run: test "$PACKAGED_VERSION" = "$EXPECTED_VERSION"
 
   verify:
+    concurrency:
+      group: desktop-release-publication
+      queue: max
     needs: [validate, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      RELEASE_ID: ${{ needs.build.outputs.release_id }}
+      SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
       GH_REPO: ${{ github.repository }}
       APP_VERSION: ${{ needs.validate.outputs.version }}
       REPO: ${{ github.repository }}
@@ -165,28 +172,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { ref: '${{ needs.validate.outputs.commit }}' }
+      - run: node .github/scripts/release-state.mjs guard
       - name: Verify the unpublished release and attach checksums
         shell: bash
         run: |
           set -euo pipefail
           gh release download "$TAG" --dir dist
-          gh api "repos/$GH_REPO/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > "$RUNNER_TEMP/release.json"
           node .github/scripts/release-assets.mjs verify-draft
           (cd dist && sha256sum --strict -c SHA256SUMS)
           cd dist
           gh release upload "$TAG" SHA256SUMS --clobber
-      - name: Publish only after all platform assets pass verification
-        shell: bash
-        env:
-          SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
-        run: |
-          set -euo pipefail
-          current=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
-          [[ "$current" == "$SOURCE_COMMIT" ]] || { echo "::error::Tag moved after validation"; exit 1; }
-          if [[ "$TAG" == *-* ]]; then
-            gh release edit "$TAG" --draft=false --latest=false
-          else
-            gh release edit "$TAG" --draft=false --latest
-            latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
-            [[ "$latest" == "$TAG" ]] || { echo "::error::Latest release did not advance"; exit 1; }
-          fi
+      - name: Publish the verified draft
+        run: node .github/scripts/release-state.mjs publish

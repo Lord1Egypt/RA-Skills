@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "registryVersion": "2.1.0",
+  "methods": [
+    {
+      "id": "late-shipment",
+      "version": "1.1.0",
+      "name": "晚发/晚回传申诉",
+      "reasonCodes": [
+        "Late Shipment",
+        "LateShipment",
+        "Marked As Shipped Late",
+        "晚发",
+        "延迟发货"
+      ],
+      "scopeNote": "按时首扫不免除晚回传；区分自发货停用、整店暂停与终止；核查承运商/handling/transit/工作日vs cutoff/WFS五维。"
+    },
+    {
+      "id": "on-time-delivery",
+      "version": "1.0.0",
+      "name": "准时交付（OTD）申诉",
+      "reasonCodes": [
+        "On-Time Delivery",
+        "On Time Delivery Rate",
+        "OTD",
+        "准时交付"
+      ],
+      "scopeNote": "严格区分 overallRate 与 sellerAccountableRate；拆解晚发、无首扫、承诺窗口不足与末端承运商延误。"
+    },
+    {
+      "id": "item-not-received",
+      "version": "1.0.0",
+      "name": "未收到商品（INR）申诉",
+      "reasonCodes": [
+        "Item Not Received",
+        "Items Not Received",
+        "Item Not Received Rate",
+        "INR",
+        "未收到商品"
+      ],
+      "scopeNote": "按 Lost After Delivery / Lost in Transit / Item missing from box 逐 PO 取证，排除工作簿无 PO 小计行防重复加总。"
+    },
+    {
+      "id": "cancellations",
+      "version": "1.0.0",
+      "name": "取消率申诉",
+      "reasonCodes": [
+        "Cancellation Rate",
+        "High Cancellation Rate",
+        "Seller Cancellation Rate",
+        "Cancellations",
+        "取消率"
+      ],
+      "scopeNote": "聚焦可售库存、供应链断货、采购延误与同步回执，不以更换承运商替代库存控制。"
+    },
+    {
+      "id": "intellectual-property",
+      "version": "1.0.0",
+      "name": "知识产权侵权申诉",
+      "reasonCodes": [
+        "Intellectual Property",
+        "IP Infringement",
+        "Intellectual Property Infringement",
+        "知识产权侵权"
+      ],
+      "scopeNote": "逐 SKU/Item ID 建证据卡，区分商标/版权/专利/品牌限制；使用 Retire 并核官方回执。"
+    },
+    {
+      "id": "prohibited-products",
+      "version": "1.0.0",
+      "name": "禁售或产品政策申诉",
+      "reasonCodes": [
+        "Prohibited Products",
+        "Prohibited Product Policy",
+        "Prohibited Products Policy",
+        "禁售产品"
+      ],
+      "scopeNote": "目录 prohibited 标签不直接等于侵权；先核官方政策原文与申诉资格。"
+    },
+    {
+      "id": "return-center-verification",
+      "version": "1.0.0",
+      "name": "退货中心地址验证申诉",
+      "reasonCodes": [
+        "Invalid Partner Information",
+        "InvalidPartnerInformation",
+        "Return Center Verification",
+        "退货中心验证失败"
+      ],
+      "scopeNote": "顶层 Invalid Partner Information 须结合官方验证页/驳回原文确认指向 Return Center 子类型后启用。"
+    }
+  ]
+}

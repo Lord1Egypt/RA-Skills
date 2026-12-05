@@ -21,6 +21,18 @@ section reads standalone):
 Complete version history. The SKILL.md "Recent releases" section keeps
 the recent highlights; everything older lives here verbatim.
 
+## v7.3.0 — readiness no longer dresses unresolved work as clean
+
+Marathon-testing fix (rc-semantics family): a scanned reference whose
+DOI 404'd both registries graded `unknown` while the report still led
+with SUBMISSION READY and exit 0 — "nothing was decided" read as "all
+clear". Now: unresolved suspects get their own counter and keep the
+report at NOT SUBMISSION-READY; partial entries (needing human review)
+count as problems the same way; and a batch where nothing reached a
+verdict exits 2 (could-not-verify). Existence-only scans (PMIDs without
+claims) keep their disclosed-READY semantics — no false accusation of
+by-design unverified input.
+
 ## v7.2.1 — privacy hotfix: no phone field in the package metadata
 
 An external audit flagged that `skillhub-meta.json` shipped with the

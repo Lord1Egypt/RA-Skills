@@ -2,7 +2,7 @@
 
 # Linear API: favorite
 
-## `linear api favorite [options]`
+## `lnr api favorite [options]`
 
 - What: A specific favorite by ID.
 - Call: `query favorite`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api favorite-create [options]`
+## `lnr api favorite-create [options]`
 
 - What: Creates a sidebar favorite for the authenticated user. If it already exists, updates its position and supplied folder instead.
 - Call: `mutation favoriteCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api favorite-delete [options]`
+## `lnr api favorite-delete [options]`
 
 - What: Removes a favorite from your sidebar. Deleting a custom folder also removes the favorites inside it; the bookmarked entities are unaffected. The mutation succeeds if the favorite no longer exists.
 - Call: `mutation favoriteDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api favorite-update [options]`
+## `lnr api favorite-update [options]`
 
 - What: Changes the position, parent folder, or name of one of your favorites. Omitted fields stay unchanged. The target entity cannot be changed, and predefined live folders cannot be renamed.
 - Call: `mutation favoriteUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api favorites [options]`
+## `lnr api favorites [options]`
 
 - What: The authenticated user's favorites. Returns all bookmarked items that appear in the user's sidebar.
 - Call: `query favorites`, effect: read

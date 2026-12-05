@@ -1,4 +1,4 @@
-# 微信搜一搜实时搜索 完整选项参数说明
+# 微信搜一搜完整选项参数说明
 
 > 与 `scripts/wechat/*-cli.js`、`assets/*_cli_req.schema.json` 保持一致。非法枚举会直接失败，不会静默改成默认值。
 

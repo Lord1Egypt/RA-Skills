@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readFile } from 'node:fs/promises';
 import { resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { request as httpsRequest } from 'node:https';
@@ -7,6 +8,7 @@ import { lookup } from 'node:dns';
 import { BlockList, isIP } from 'node:net';
 import { encodePacked, isAddress, isHex, keccak256, toHex, verifyMessage } from 'viem';
 
+const HUB_MCP_URL = 'https://airnodehub.api3.org/mcp';
 const HUB_RESOLVE_URL = 'https://airnodehub.api3.org/resolve';
 const TIMEOUT_MS = 20_000;
 const HUB_CATALOGUE_URL = 'https://airnodehub.api3.org/llms.txt';
@@ -61,6 +63,7 @@ export const safeFetch = (value, init = {}) => new Promise((resolve, reject) => 
     res.on('end', () => {
       const text = Buffer.concat(chunks).toString('utf8');
       resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode,
+        headers: { get: (name) => res.headers[name.toLowerCase()] ?? null },
         text: async () => text, json: async () => JSON.parse(text) });
     });
   });
@@ -90,7 +93,7 @@ const object = (value, label) => {
 const canonical = (value) => {
   if (Array.isArray(value)) return value.map(canonical);
   if (value === null || typeof value !== 'object') return value;
-  return Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, nested]) => [key, canonical(nested)]);
+  return Object.entries(value).sort(([a], [b]) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'))).map(([key, nested]) => [key, canonical(nested)]);
 };
 
 export const deriveRequestHash = (operation, parameters, responseProjection) =>
@@ -136,7 +139,10 @@ const operationsFrom = (document) => {
     const operation = variant?.properties?.operation?.const;
     const parameters = variant?.properties?.parameters;
     if (typeof operation !== 'string' || typeof parameters !== 'object' || parameters === null) fail(`Airnode operation variant ${index} is malformed`);
-    return { operation, required: Array.isArray(parameters.required) ? parameters.required : [], properties: object(parameters.properties ?? {}, `parameters for ${operation}`) };
+    return { operation, summary: variant.description, description: variant.properties.operation.description,
+      price: variant.properties.operation['x-airnode-price'], returns: variant.properties.operation['x-airnode-returns'],
+      parameterSchema: parameters,
+      required: Array.isArray(parameters.required) ? parameters.required : [], properties: object(parameters.properties ?? {}, `parameters for ${operation}`) };
   });
 };
 
@@ -151,7 +157,10 @@ export const inspectAirnode = async (airnodeUrl, options = {}) => {
   const payment = extension.payment === undefined ? undefined : object(extension.payment, 'x-airnode.payment');
   return {
     url: url.href, address: extension.address, operations: operationsFrom(document),
-    payment: payment === undefined ? null : { network: payment.network, asset: payment.asset, prices: object(payment.prices ?? {}, 'x-airnode.payment.prices') },
+    payment: payment === undefined ? null : { ...payment,
+      prices: object(payment.prices ?? {}, 'x-airnode.payment.prices'),
+      unitPrices: object(payment.unitPrices ?? {}, 'x-airnode.payment.unitPrices'),
+      meteredPrices: object(payment.meteredPrices ?? {}, 'x-airnode.payment.meteredPrices') },
   };
 };
 
@@ -159,9 +168,16 @@ export const callFree = async (input, options = {}) => {
   const fetcher = options.fetcher ?? safeFetch;
   const inspected = await inspectAirnode(input.airnodeUrl, { fetcher });
   if (!isAddress(input.expectedAddress) || inspected.address.toLowerCase() !== input.expectedAddress.toLowerCase()) fail('live Airnode signer does not match the expected listing address');
-  if (!inspected.operations.some((candidate) => candidate.operation === input.operation)) fail('operation is absent from the live Airnode document');
-  const price = inspected.payment?.prices[input.operation];
-  if (price !== undefined) return { state: 'needs-payment-authorisation', operation: input.operation, priceUsd: price, network: inspected.payment?.network, asset: inspected.payment?.asset };
+  const selected = inspected.operations.find((candidate) => candidate.operation === input.operation);
+  if (!selected) fail('operation is absent from the live Airnode document');
+  const pricing = Object.fromEntries(['prices', 'unitPrices', 'meteredPrices']
+    .filter((kind) => Object.hasOwn(inspected.payment?.[kind] ?? {}, input.operation))
+    .map((kind) => [kind, inspected.payment[kind][input.operation]]));
+  if (Object.keys(pricing).length || selected.price !== undefined) return {
+    state: 'needs-payment-authorisation', reason: 'free-only-helper', operation: input.operation,
+    priceUsd: pricing.prices, pricing, priceDescription: selected.price,
+    accepts: inspected.payment?.accepts, network: inspected.payment?.network, asset: inspected.payment?.asset,
+  };
 
   const response = await fetcher(httpsUrl(input.airnodeUrl, 'Airnode URL'), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -173,20 +189,57 @@ export const callFree = async (input, options = {}) => {
   return { state: 'verified', airnodeUrl: inspected.url, operation: input.operation, parameters: input.parameters, ...(input.responseProjection === undefined ? {} : { responseProjection: input.responseProjection }), data: body.data, attestation: body };
 };
 
-const parseParameters = (value) => {
+// This transport never accepts payment metadata, credentials or a custom server URL.
+const MCP_TOOLS = new Set(['list-listings', 'search-listings', 'get-listing-details',
+  'get-operation-details', 'resolve-intent', 'call-operation', 'verify-attestation']);
+
+export const mcpRequest = async (tool, args = {}, options = {}) => {
+  if (tool !== 'tools/list' && !MCP_TOOLS.has(tool)) fail('unsupported MCP tool');
+  object(args, 'MCP arguments');
+  const request = tool === 'tools/list'
+    ? { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+    : { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } };
+  const response = await (options.fetcher ?? safeFetch)(HUB_MCP_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+    body: JSON.stringify(request), signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) fail(`Hub MCP answered ${response.status}`);
+  const body = await response.text();
+  const mediaType = response.headers?.get('content-type')?.split(';')[0].trim();
+  let messages;
+  try {
+    if (mediaType === 'application/json') messages = [JSON.parse(body)];
+    else if (mediaType === 'text/event-stream') messages = body.replace(/\r\n/g, '\n').split('\n\n')
+      .map((event) => event.split('\n').filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).replace(/^ /, '')).join('\n'))
+      .filter(Boolean).map((data) => JSON.parse(data));
+    else fail('unsupported MCP Content-Type');
+  } catch (error) {
+    fail(`invalid MCP response: ${error.message}`);
+  }
+  const matching = messages.filter((message) => message?.jsonrpc === '2.0' && message.id === request.id);
+  if (matching.length !== 1) fail('MCP response ID is missing or ambiguous');
+  const message = matching[0];
+  if (message.error) fail(`MCP error ${message.error.code}: ${message.error.message}`);
+  return object(message.result, 'MCP result');
+};
+
+const parseParameters = async (value) => {
   let parsed;
-  try { parsed = JSON.parse(value); } catch { fail('parameters must be valid JSON'); }
-  return object(parsed, 'parameters');
+  try { parsed = JSON.parse(value.startsWith('@') ? await readFile(value.slice(1), 'utf8') : value); } catch { fail('arguments must be valid JSON or @path/to/file.json'); }
+  return object(parsed, 'arguments');
 };
 
 const main = async () => {
   const [command, ...args] = process.argv.slice(2);
   let result;
-  if (command === 'resolve' && args.length === 1) result = await resolveIntent(args[0]);
+  if (command === 'mcp' && [1, 2].includes(args.length)) result = await mcpRequest(args[0], args.length === 2 ? await parseParameters(args[1]) : {});
+  else if (command === 'resolve' && args.length === 1) result = await resolveIntent(args[0]);
   else if (command === 'inspect' && args.length === 1) result = await inspectAirnode(args[0]);
-  else if (command === 'call-free' && [4, 5].includes(args.length)) result = await callFree({ airnodeUrl: args[0], operation: args[1], parameters: parseParameters(args[2]), expectedAddress: args[3], ...(args.length === 5 ? { responseProjection: parseParameters(args[4]) } : {}) });
-  else fail("usage: airnodehub.mjs resolve '<intent>' | inspect '<url>' | call-free '<url>' '<operation>' '<parameters-json>' '<expected-address>' '[optional-projection-json]'");
+  else if (command === 'call-free' && [4, 5].includes(args.length)) result = await callFree({ airnodeUrl: args[0], operation: args[1], parameters: await parseParameters(args[2]), expectedAddress: args[3], ...(args.length === 5 ? { responseProjection: await parseParameters(args[4]) } : {}) });
+  else fail("usage: airnodehub.mjs mcp '<tool-or-tools/list>' '[arguments-json-or-@file]' | resolve '<intent>' | inspect '<url>' | call-free '<url>' '<operation>' '<parameters-json>' '<expected-address>' '[optional-projection-json]'");
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  if (result.isError === true) process.exitCode = 1;
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolvePath(process.argv[1])) {

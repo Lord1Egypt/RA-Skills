@@ -1,7 +1,7 @@
 ---
 name: dao-proposal-drafter
-version: 1.0.0
-description: Draft a DAO governance proposal that can actually pass: problem, options, costs, and the exact on-chain action. Use when preparing a proposal for any Governor/Snapshot-style DAO.
+version: 1.0.1
+description: "Draft a DAO governance proposal that can actually pass: problem, options, costs, and the exact on-chain action. Use when preparing a proposal for any Governor/Snapshot-style DAO."
 ---
 
 # Dao Proposal Drafter

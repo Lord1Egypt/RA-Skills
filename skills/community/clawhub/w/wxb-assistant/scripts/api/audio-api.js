@@ -11,6 +11,17 @@
 
 const https = require('https')
 
+/**
+ * 将毫秒时间戳格式化为 "YYYY-MM-DD HH:mm:ss" 字符串（本地时区）
+ * @param {number} ts - 毫秒时间戳
+ * @returns {string}
+ */
+function formatTimestamp(ts) {
+  const d = new Date(ts)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
 class AudioApi {
   constructor(baseURL, tokenGetter) {
     this.baseURL = baseURL
@@ -88,15 +99,31 @@ class AudioApi {
   /**
    * 获取录音分页列表
    * @param {Object} params - 查询参数
+   * @param {number} [params.page=1] - 页码
+   * @param {number} [params.size=20] - 每页数量
+   * @param {string} [params.fromDate] - 开始时间，格式 "YYYY-MM-DD HH:mm:ss"
+   * @param {string} [params.toDate] - 结束时间，格式 "YYYY-MM-DD HH:mm:ss"
+   *
+   * 注意：录音列表的时间过滤字段为 fromDate/toDate（非 startTime/endTime）。
+   * 为保持调用兼容，传入 startTime/endTime（毫秒时间戳或日期字符串）会自动转换。
    */
   async getAudioPage(params = {}) {
+    const { startTime, endTime, ...rest } = params
+    const converted = {}
+    if (startTime !== undefined) {
+      converted.fromDate = typeof startTime === 'number' ? formatTimestamp(startTime) : startTime
+    }
+    if (endTime !== undefined) {
+      converted.toDate = typeof endTime === 'number' ? formatTimestamp(endTime) : endTime
+    }
     return this.request({
       method: 'POST',
       path: '/ai-voice/app/audio/page',
       params: {
-        page: params.page || 1,
-        size: params.size || 20,
-        ...params
+        page: rest.page || 1,
+        size: rest.size || 20,
+        ...converted,
+        ...rest
       }
     })
   }

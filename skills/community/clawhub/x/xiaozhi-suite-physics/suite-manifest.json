@@ -1,0 +1,13 @@
+{
+  "suiteId": "xiaozhi-suite-physics",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-physics-problem-coach",
+  "subskills": [
+    "subskills/xiaozhi-physics-problem-coach/SKILL.md",
+    "subskills/xiaozhi-physics-error-dna/SKILL.md",
+    "subskills/xiaozhi-physics-concept-intuition/SKILL.md",
+    "subskills/xiaozhi-physics-modeling-coach/SKILL.md",
+    "subskills/xiaozhi-physics-lab-coach/SKILL.md"
+  ]
+}

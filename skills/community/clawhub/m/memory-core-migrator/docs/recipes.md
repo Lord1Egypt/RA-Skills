@@ -22,21 +22,43 @@ node bin/openclaw-memory-migrator.js normalize --dry-run \
 Do not treat a ±1 difference as automatically acceptable. Preserve before and
 after source snapshots and explain any concurrent write explicitly.
 
-## Require a complete approximate audit
+## Read an approximate duplicate audit
 
-For `n` records, the upper bound is `n * (n - 1) / 2` candidate pairs before
-exact-text pairs are removed. Run dry first:
+The audit scores token-Jaccard candidates. It does not run character-level edit
+distance on every pair. For `n` records, `pair_space` is the non-exact pair
+count `n * (n - 1) / 2` minus exact-hash pairs. `total_candidates` is the
+smaller set that could meet `--approximate-threshold`. `coverage` is
+`performed / total_candidates`. A 1,533-record corpus finishes when that
+candidate set is within `--max-comparisons` (default 10000), which is the
+sparse case observed in the published dogfood run.
 
 ```bash
 node bin/openclaw-memory-migrator.js audit --dry-run \
   --adapter canonical-v1 \
   --input canonical/memory-records.jsonl \
-  --max-comparisons 2000000 \
   --require-complete-approximate
 ```
 
-Review `total_candidates`, `performed`, `coverage`, and `warnings`. Increase
-the budget only when local runtime and memory permit.
+Read `coverage_statement`. `approximate_audit_complete: true` means every
+token-Jaccard candidate was scored, not that edit distance was computed.
+Coverage below 1 is incomplete: unscored candidates are not evidence of
+uniqueness. Raise `--max-comparisons` only to score the remaining candidates.
+
+## Manual production cutover (not automated)
+
+This CLI does not change `plugins.slots.memory`, enable or disable plugins,
+restart OpenClaw, or retire a backend. There is no cutover command. After
+dry-run evidence is reviewed, the operator follows this checklist by hand.
+See `SKILL.md` and `references/operations.md`.
+
+1. Record backup SHA, manifest SHA, reconciled counts, reviewed Markdown, and
+   the recall baseline.
+2. Confirm old and new dreaming writers cannot run together.
+3. Outside this CLI, enable memory-core, disable the old writer, change the
+   single memory slot, and restart through the verified service owner.
+4. Confirm Gateway health, slot ownership, channels, and index builds.
+5. Run the baseline. If it fails, follow the rollback checklist. Do not ask
+   this CLI to roll back, promote, or retire plugins.
 
 ## Consume machine-readable output safely
 

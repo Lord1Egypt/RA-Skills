@@ -5,6 +5,7 @@
  "_command": "python3 scripts/gen_figure.py -t violin -d templates/14-cytokine-violin.json -o violin.pdf --theme glm --stats multi --verify",
  "_caption_template": "图X | 三组患者 IL-6 水平分布差异显著（Kruskal-Wallis+Dunn 全两两标注）。",
  "_note": "示例数字仅示意；小提琴展示原始值分布，样本量建议 ≥8/组",
+ "_insight": "多组连续分布形状对比。误用警示：n<10 时 KDE 边缘误导（带宽敏感）；配对设计用 paired 而非独立 violin。要点：内部箱线给中位数/四分位；--stats multi 全两两。",
  "labels": [
   "Healthy",
   "Mild",

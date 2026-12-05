@@ -1,7 +1,7 @@
 # rozo-checkout
 
-> When your agent needs to pay OpenRouter (or any Coinbase invoice) with the crypto you
-> already hold. Pays a Coinbase Payment Link (payments.coinbase.com/payment-links/pl_* or
+> When your agent needs to pay OpenRouter, Venice, Porkbun or another service in the
+> ROZO directory, with the crypto you already hold. Pays a Coinbase Payment Link (payments.coinbase.com/payment-links/pl_* or
 > /payment-sessions/paymentSession_*) with BTC over Lightning, USDT/USDC on Solana,
 > BNB Chain, Ethereum, Polygon or Arbitrum, USDC on Base or Stellar, or a native coin
 > (ETH on Ethereum, Base or Arbitrum, BNB, SOL, POL). No Coinbase account, public HTTP
@@ -19,9 +19,17 @@ full docs): https://github.com/RozoAI/rozo-checkout-skill — see docs/QUICKSTAR
 If you can run commands, skip the raw HTTP below — the CLI performs the same four
 calls with every safety rule already enforced:
 
-  npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
-  npx @rozoai/checkout quote <coinbase-link>
-  npx @rozoai/checkout status <rozoPaymentId | coinbase-link>
+  node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
+  node scripts/dist/cli.js quote <coinbase-link>
+  node scripts/dist/cli.js status <rozoPaymentId | coinbase-link>
+  node scripts/dist/cli.js merchants [--find <name|domain>] [--json]
+
+Which services: the public list is https://checkout.rozo.ai/services.json (human page
+https://checkout.rozo.ai/services; coins per service https://checkout.rozo.ai/pay-with).
+`merchants` reads it live (falls back to a bundled copy and says so) and splits it into
+services this CLI pays (payVia "cli") and those paid on the web checkout (payVia
+"web_checkout"). A service that is not listed may still work if it gives you a crypto
+payment link: paste the link into quote to check.
 
 --with accepts usdt-solana, usdc-solana, usdt-bnb, usdc-bnb, usdt-ethereum,
 usdc-ethereum, usdt-polygon, usdc-polygon, usdt-arbitrum, usdc-arbitrum, usdc-base,
@@ -51,10 +59,10 @@ Also supported: a Bitrefill invoice created with "USDC on Base" (Stripe is not s
 No quote step; mpprouter creates an exactOut order paying exactly that amount to the
 Bitrefill address:
 
-  npx @rozoai/checkout pay --bitrefill-invoice <id> --to <0x…> --amount 7.90 --expires-at <ISO> --with usdc-stellar
+  node scripts/dist/cli.js pay --bitrefill-invoice <id> --to <0x…> --amount 7.90 --expires-at <ISO> --with usdc-stellar
 
 Router call: POST {MPP}/create-invoice {"provider":"bitrefill","bitrefill":{"invoiceId","address",
-"amount","expiresAt" (required, ≤60 min out)},"source":{"chainId","tokenSymbol"}}. Verify the response echoes the same
+"amount" (invoice amount, ≤1050 USDC; over that = 400 AMOUNT_OUT_OF_RANGE),"expiresAt" (required, ≤60 min out)},"source":{"chainId","tokenSymbol"}}. Verify the response echoes the same
 invoiceId/address/amount, and that GET payments/<rozoPaymentId> destination has the same
 chain/token/address/amount (missing = mismatch), before showing the deposit or sending.
 Expiry = the invoice expiry only; refuse to show/send under 2 min. 409 DUPLICATE_INVOICE returns
@@ -104,7 +112,20 @@ chainId "1" Ethereum (USDC, USDT, native ETH) · "56" BNB Chain (USDC, USDT;
 (USDC, USDT, native ETH) · "8453" Base (USDC, native ETH) · "900" Solana (USDC, USDT,
 native SOL) · "1500" Stellar (USDC; deposit memo REQUIRED) · "lightning" (BTC;
 BOLT11 invoice, amounts in integer satoshis via source.amountUnit=="sats").
-USDT is not accepted on Base or Stellar. On-chain BTC and Tron are NOT supported.
+USDT is not accepted on Base or Stellar.
+
+The bundled CLI accepts USDC/USDT on Solana, Ethereum, BNB Chain, Polygon and Arbitrum, USDC on Base and Stellar, BTC Lightning, and native ETH, BNB, SOL or POL when quoted. Shielded ZEC beta also requires an eligible quote and an external Zcash wallet.
+
+Other Checkout routes:
+- BTC on-chain (Beta): https://checkout.rozo.ai/btc-onchain
+- TRON USDT or TRX (Beta): https://checkout.rozo.ai/tron. MCP can create orders when the quote offers TRON.
+- TON USDT: https://checkout.rozo.ai/ton. MCP can create orders when the quote offers TON. Gram (TON/Toncoin) is web-only when offered.
+- Arc USDC: https://checkout.rozo.ai/arc
+- Celo USDC or USDT (Beta): https://checkout.rozo.ai/celo
+- Transparent ZEC: https://checkout.rozo.ai/zec
+- HyperEVM USDC, Stellar USDT0 (Beta), and Base/Stellar EURC are available on specific API routes.
+
+See https://docs.rozo.ai/start/accepted-currencies and https://docs.rozo.ai/products/checkout for product and network availability.
 "9133" Zcash (ZEC, Beta, SHIELDED orders only via --shielded / source.shielded=true on
 create-invoice with ?beta=zec,zec_shielded): the live payment carries source.receiverAddress
 (u1 Unified Address), source.amount (ZEC, 8 decimals, exact-out), source.paymentUri (ZIP-321,
@@ -121,8 +142,8 @@ order is exact-out like Lightning: source.amount is the exact coin amount to sen
 and the price is locked only until quoteExpiresAt (returned by create-invoice and by
 the payments GET; the order's own expiresAt is later). Never send after
 quoteExpiresAt. The coin amount includes an FX spread on top of the service fee, and
-the payer also needs some of the same coin for gas. Native orders are limited to
-$3,500 per invoice (native ETH on Ethereum: $1 minimum; quote-invoice may report
+the payer also needs some of the same coin for gas. Native ETH, BNB and SOL take
+OpenRouter invoices of up to 10,000 credits (about $10,500), POL orders up to $3,500 (native ETH on Ethereum: $1 minimum; quote-invoice may report
 per-coin minimums in nativeMinUsd). The CLI enforces all of this, and --send pays a
 native coin as a plain transfer of the exact amount.
 
@@ -180,12 +201,13 @@ private key (EVM and Solana only); every other path is keyless.
 
 ## x402: pay any x402 API from a prepaid balance
 
+A quote or request to wait authorizes preview only. Ordinary payment requires approval of the exact payee, asset, amount and network. For x402, preview the authorized unpaid request, show plan details, and repeat only after approval with --confirm-plan <plan.confirmPlan> --idempotency-key <plan.idempotencyKey>. A changed plan fails before signing. Only already authorized automation may pass --preauthorized with an explicit --max-usd.
 For endpoints that answer HTTP 402 with x402 payment requirements. Fund a Rozo
 balance once with the coin you hold, then pay many small x402 calls from it.
 
-  npx @rozoai/checkout x402 topup 20 --with usdt-solana     # one-time deposit address
-  npx @rozoai/checkout x402 pay <url> [--method POST] [--body '...'] [--header 'K: V'] [--max-usd 1.00]
-  npx @rozoai/checkout x402 balance
+  node scripts/dist/cli.js x402 topup 20 --with usdt-solana     # one-time deposit address
+  node scripts/dist/cli.js x402 pay <url> --dry-run --json [--method POST] [--body '...'] [--header 'K: V'] [--max-usd 1.00]
+  node scripts/dist/cli.js x402 balance
 
 Payment leg (what the seller receives): USDC on Base (eip155:8453) only,
 scheme "exact". Solana payment leg is coming later. Topup leg: USDT on Solana,

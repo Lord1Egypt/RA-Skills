@@ -5,7 +5,7 @@
 # discovered via taste profile genre matching.
 #
 # Usage:
-#   scripts/new_releases.sh <profile.json> <storefront> [--create-playlist]
+#   scripts/new_releases.sh <profile.json> <storefront> [--create-playlist [--yes]]
 #
 # Output: JSON with new releases, optionally creates a playlist.
 # Designed for cron (daily at 8 AM) or on-demand use.
@@ -16,9 +16,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 API="$SCRIPT_DIR/apple_music_api.sh"
 
-PROFILE="${1:?Usage: new_releases.sh <profile.json> <storefront> [--create-playlist]}"
-SF="${2:?Usage: new_releases.sh <profile.json> <storefront> [--create-playlist]}"
+PROFILE="${1:?Usage: new_releases.sh <profile.json> <storefront> [--create-playlist [--yes]]}"
+SF="${2:?Usage: new_releases.sh <profile.json> <storefront> [--create-playlist [--yes]]}"
 CREATE_PLAYLIST="${3:-}"
+CONFIRM="${4:-}"   # --yes is the user's confirmation; without it --create-playlist only previews
 
 if [[ ! -f "$PROFILE" ]]; then
   echo "ERROR: Profile not found: ${PROFILE}" >&2
@@ -143,7 +144,13 @@ if [[ "$CREATE_PLAYLIST" == "--create-playlist" && "$total" -gt 0 ]]; then
   if [[ "$track_count" -gt 0 ]]; then
     PNAME="New Releases · $(date +"%b %d, %Y")"
     PDESC="Fresh releases from your artists and genre discoveries. ${track_count} tracks."
-    "$SCRIPT_DIR/build_playlist.sh" create "$PNAME" "$PDESC" "$TMPIDS" --yes
+    if [[ "$CONFIRM" == "--yes" ]]; then
+      "$SCRIPT_DIR/build_playlist.sh" create "$PNAME" "$PDESC" "$TMPIDS" --yes
+    else
+      # Preview only (build_playlist.sh exits 3 without --yes); nothing is written.
+      "$SCRIPT_DIR/build_playlist.sh" create "$PNAME" "$PDESC" "$TMPIDS" || true
+      echo "Preview only. Show it to the user, then re-run with: --create-playlist --yes" >&2
+    fi
   fi
   rm -f "$TMPIDS"
 fi

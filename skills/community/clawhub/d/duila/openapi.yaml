@@ -1,0 +1,477 @@
+openapi: 3.1.0
+info:
+  title: Duila
+  version: 2026-11-26.1
+  description: >-
+    Minimal OpenAPI wrapper of the Duila public surface, intended for plugin/action
+    import in agent marketplaces (Coze, Dify, GPT Store and similar). Model IDs are
+    not fixed: read them from GET /v1/skills/models before calling generation
+    endpoints. All amounts are USD and returned as strings.
+  contact:
+    name: Duila
+    url: https://duila.ai
+servers:
+  - url: https://duila.ai
+security:
+  - bearerAuth: []
+paths:
+  /v1/skills:
+    get:
+      operationId: getSkillOverview
+      summary: Capability overview
+      description: Version, base URL, endpoint list, model counts and the SKILL.md download URL.
+      responses:
+        "200":
+          description: Skill index
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object:
+                    type: string
+                    const: skill_index
+                  name:
+                    type: string
+                  version:
+                    type: string
+                  base_url:
+                    type: string
+                  currency:
+                    type: string
+                  skill_md_url:
+                    type: string
+                  model_counts:
+                    type: object
+                    properties:
+                      text:
+                        type: integer
+                      image:
+                        type: integer
+                      video:
+                        type: integer
+                  endpoints:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        method:
+                          type: string
+                        path:
+                          type: string
+                        purpose:
+                          type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/skills/guide:
+    get:
+      operationId: getSkillGuide
+      summary: Authentication and request rules
+      responses:
+        "200":
+          description: Guide object with auth, request formats, polling and errors
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/skills/models:
+    get:
+      operationId: listSkillModels
+      summary: List available models
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [text, image, video]
+      responses:
+        "200":
+          description: Model list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object:
+                    type: string
+                    const: list
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        object:
+                          type: string
+                        type:
+                          type: string
+                        description:
+                          type: string
+                          nullable: true
+                        pricing_path:
+                          type: string
+                        supported_endpoints:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/skills/models/{name}/pricing:
+    get:
+      operationId: getSkillModelPricing
+      summary: Live model pricing
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pricing rules in USD
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/skills/balance:
+    get:
+      operationId: getSkillBalance
+      summary: Wallet balance
+      responses:
+        "200":
+          description: Balance object
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object:
+                    type: string
+                    const: balance
+                  currency:
+                    type: string
+                  balance:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/skills/usage:
+    get:
+      operationId: getSkillUsage
+      summary: Usage summary
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 90
+            default: 7
+      responses:
+        "200":
+          description: Usage summary
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/chat/completions:
+    post:
+      operationId: createChatCompletion
+      summary: Create a chat completion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, messages]
+              properties:
+                model:
+                  type: string
+                  description: Model ID from GET /v1/skills/models?type=text
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role:
+                        type: string
+                        enum: [system, user, assistant]
+                      content:
+                        type: string
+                stream:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: OpenAI-compatible chat completion or SSE stream
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/images/generations:
+    post:
+      operationId: createImage
+      summary: Create an image
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, prompt]
+              properties:
+                model:
+                  type: string
+                  description: Model ID from GET /v1/skills/models?type=image
+                prompt:
+                  type: string
+                n:
+                  type: integer
+                  minimum: 1
+                size:
+                  type: string
+      responses:
+        "200":
+          description: OpenAI-compatible image response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        url:
+                          type: string
+                        b64_json:
+                          type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/videos:
+    post:
+      operationId: createVideo
+      summary: Create an asynchronous video task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model]
+              properties:
+                model:
+                  type: string
+                  description: Model ID from GET /v1/skills/models?type=video
+                prompt:
+                  type: string
+              additionalProperties: true
+      responses:
+        "202":
+          description: Video task accepted; poll GET /v1/videos/{video_id}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Video"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/videos/{video_id}:
+    get:
+      operationId: getVideo
+      summary: Get a video task
+      parameters:
+        - name: video_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Video task state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Video"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/tools/discover:
+    get:
+      operationId: discoverTools
+      summary: Find tool endpoints
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Matching tools and endpoints
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/tools/inspect:
+    get:
+      operationId: inspectTool
+      summary: Read a tool endpoint contract
+      parameters:
+        - name: tool
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endpoint
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Input schema, pricing and limits
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/tools/run:
+    post:
+      operationId: runTool
+      summary: Call a tool endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tool, endpoint]
+              properties:
+                tool:
+                  type: string
+                endpoint:
+                  type: string
+                path_params:
+                  type: object
+                  additionalProperties: true
+                query_params:
+                  type: object
+                  additionalProperties: true
+                body:
+                  type: object
+                  additionalProperties: true
+                wait:
+                  type: integer
+                  minimum: 0
+                  maximum: 120
+                  default: 30
+      responses:
+        "200":
+          description: Run finished; output holds the upstream response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "202":
+          description: Run still in progress; poll GET /v1/tools/runs/detail
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Duila API key from https://duila.ai/console/api-keys
+  schemas:
+    Video:
+      type: object
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+          const: video
+        model:
+          type: string
+        status:
+          type: string
+          enum: [queued, in_progress, completed, failed]
+        progress:
+          type: integer
+        created_at:
+          type: integer
+        result_url:
+          type: string
+          nullable: true
+        error:
+          type: object
+          nullable: true
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+        cost:
+          type: string
+          nullable: true
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+            type:
+              type: string
+            param:
+              type: string
+              nullable: true
+            code:
+              type: string
+              nullable: true
+  responses:
+    Error:
+      description: OpenAI-format error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

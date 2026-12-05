@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 # Rate limiting: seconds between API calls
@@ -29,9 +31,19 @@ STATE_DIR = Path(_STATE_OVERRIDE).expanduser() if _STATE_OVERRIDE else SKILL_ROO
 
 sys.path.insert(0, str(SKILL_ROOT))
 
-from shared import credentials, kaggle_cli, untrusted  # noqa: E402
+from shared import credentials, kaggle_cli, script, untrusted  # noqa: E402
 
-credentials.load_configured_env_file()
+_CONFIRMED = ContextVar("badge_cli_confirmed", default=False)
+
+
+@contextmanager
+def badge_cli_confirmation(confirmed: bool):
+    """Use the orchestrator's confirmation only while a badge phase runs."""
+    token = _CONFIRMED.set(confirmed)
+    try:
+        yield
+    finally:
+        _CONFIRMED.reset(token)
 
 
 def get_username() -> str:
@@ -55,13 +67,14 @@ def run_kaggle_cli(
     that did not succeed.
     """
     print(f"  $ kaggle {' '.join(args)}")
-    result = kaggle_cli.run(args, timeout=timeout)
+    result = kaggle_cli.run(args, timeout=timeout, confirmed=_CONFIRMED.get())
     if check and result.returncode != 0:
         show_cli_output(result)
         raise subprocess.CalledProcessError(
             result.returncode, ["kaggle", *args], result.stdout, result.stderr
         )
-    time.sleep(API_DELAY)
+    if result.returncode != script.EXIT_REFUSED:
+        time.sleep(API_DELAY)
     return result
 
 

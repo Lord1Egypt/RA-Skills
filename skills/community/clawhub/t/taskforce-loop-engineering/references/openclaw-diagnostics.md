@@ -52,9 +52,13 @@ For a configured Telegram account named `personal` (replace all placeholders
 and select its actual profile environment first):
 
 ```bash
-loop-engineering-openclaw-doctor --root /path/to/workspace --queue agent-tasks --worker-agent main --source-channel telegram --source-account personal --source-target 1 --json
-loop-engineering-openclaw-smoke --root /path/to/workspace --queue agent-tasks --worker-agent main --source-channel telegram --source-account personal --source-target 1 --json
+loop-engineering-openclaw-doctor --root /path/to/workspace --source-channel telegram --source-account personal --source-target 1 --json
+loop-engineering-openclaw-smoke --root /path/to/workspace --source-channel telegram --source-account personal --source-target 1 --json
 ```
+
+Both commands check the queue and worker agent recorded by
+`loop-engineering-openclaw-install`; pass `--queue` or `--worker-agent` only to
+check something else.
 
 Targets are synthetic by default. Discovery failure, malformed/empty channel
 inventory or unmatched filters must fail closed; never fall back to Feishu or

@@ -1,0 +1,17 @@
+{
+  "name": "datapocket",
+  "version": "1.0.0",
+  "description": "Read-only web analytics and revenue attribution from DataPocket in Cursor: traffic, sources, goals, funnels, revenue, AI crawlers.",
+  "author": {
+    "name": "DataPocket"
+  },
+  "homepage": "https://datapocket.vo1d.studio/reference/mcp",
+  "keywords": [
+    "analytics",
+    "web-analytics",
+    "revenue-attribution",
+    "mcp"
+  ],
+  "repository": "https://github.com/ythknn/datapocket-mcp",
+  "license": "MIT"
+}

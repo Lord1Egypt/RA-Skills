@@ -1,13 +1,15 @@
 ---
-name: stocktake
-version: 0.1.1
+name: dependency-audit
 license: MIT
-description: Use when auditing, updating, or migrating project dependencies, runtimes, package managers, lockfiles, or toolchains. Requires reading authoritative release and migration notes, changing one compatibility boundary at a time, and verifying the resolved dependency graph.
+metadata:
+  version: "0.2.0"
+  formerly: stocktake
+description: Use when auditing, updating, or migrating project dependencies, runtimes, package managers, lockfiles, or toolchains. Requires reading authoritative release and migration notes, changing one compatibility boundary at a time, and verifying the resolved dependency graph. (formerly stocktake)
 ---
 
-# stocktake
+# dependency-audit
 
-A stocktake records what the project actually uses before changing what it orders. Dependency work starts from manifests, resolved versions, runtime pins, generated clients, and CI configuration. The requested version is only one line in that inventory.
+A dependency audit records what the project actually uses before changing its dependencies. Dependency work starts from manifests, resolved versions, runtime pins, generated clients, and CI configuration. The requested version is only one line in that inventory.
 
 ## Modes
 
@@ -86,12 +88,12 @@ Run, in order:
 
 For security work, confirm the vulnerable resolved version is absent. For runtime or toolchain work, confirm CI and deployment pins match local configuration.
 
-Use [check](../check/SKILL.md) before reporting the update as complete. Include the old and new resolved versions plus the commands that prove them.
+Use `superpowers:verification-before-completion` before reporting the update as complete. Include the old and new resolved versions plus the commands that prove them.
 
 ## Audit report
 
 ```markdown
-# stocktake: <scope> (<date>)
+# dependency-audit: <scope> (<date>)
 Mode: AUDIT | UPDATE | MIGRATE
 
 ## Boundary

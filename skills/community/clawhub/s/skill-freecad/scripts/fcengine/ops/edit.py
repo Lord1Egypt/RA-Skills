@@ -124,14 +124,20 @@ def _set_alias(ctx: Context, obj: Any, key: str, value: Any) -> bool:
         if parts is not None:
             set_sweep(ctx, obj, parts, key, value)
             return True
-    if t in ("PartDesign::Fillet", "PartDesign::Chamfer", "PartDesign::Thickness") and key in (
+    if t in (
+        "PartDesign::Fillet",
+        "PartDesign::Chamfer",
+        "PartDesign::Thickness",
+        "PartDesign::Defeaturing",
+    ) and key in (
         "radius",
         "size",
         "thickness",
         "edges",
         "open_faces",
+        "faces",
     ):
-        if key in ("edges", "open_faces"):
+        if key in ("edges", "open_faces", "faces"):
             selectors.check(value)
             apply_selector(obj, key, value, None)
             if selectors.is_dynamic(value):

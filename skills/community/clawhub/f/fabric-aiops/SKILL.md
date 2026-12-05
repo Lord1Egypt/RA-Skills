@@ -2,7 +2,7 @@
 name: fabric-aiops
 slug: fabric-aiops
 displayName: "Cisco Meraki / Catalyst / ACI & Multi-vendor Controller AIops"
-summary: "Governed Cisco Meraki/Catalyst/ACI, Arista CVP & UniFi ops — 37 MCP tools with audit."
+summary: "Governed Cisco Meraki/Catalyst/ACI, Arista CVP & UniFi ops — 40 MCP tools with audit."
 license: MIT
 homepage: https://github.com/AIops-tools/Fabric-AIops
 tags: [aiops, mcp, governance, cisco, meraki, aci, arista, unifi]
@@ -35,7 +35,7 @@ compatibility: >
 
 > **Disclaimer**: Community-maintained open-source project, **not affiliated with, endorsed by, or sponsored by Cisco, Meraki, Arista, Ubiquiti, or any network-controller vendor.** Product and trademark names belong to their owners. Source at [github.com/AIops-tools/Fabric-AIops](https://github.com/AIops-tools/Fabric-AIops) under the MIT license.
 
-Governed network-fabric controller operations — **37 MCP tools** over **five platforms** (Cisco Meraki Dashboard: full read+write; Cisco Catalyst Center and Arista CloudVision Portal: read subsets; UniFi Network: read subset + device restart; Cisco ACI APIC: read-only endpoint path trace, EPG segment and faults), every one wrapped with the bundled `@governed_tool` harness: a local unified audit log under `~/.fabric-aiops/`, token/runaway budget guard, undo-token recording, and descriptive risk tiers. The controller secret is stored **encrypted** (`~/.fabric-aiops/secrets.enc`, Fernet + scrypt) — never plaintext on disk.
+Governed network-fabric controller operations — **40 MCP tools** over **five platforms** (Cisco Meraki Dashboard: full read+write; Cisco Catalyst Center and Arista CloudVision Portal: read subsets; UniFi Network: read subset + device restart; Cisco ACI APIC: read-only endpoint path trace, EPG segment, faults, inventory and physical ports), every one wrapped with the bundled `@governed_tool` harness: a local unified audit log under `~/.fabric-aiops/`, token/runaway budget guard, undo-token recording, and descriptive risk tiers. The controller secret is stored **encrypted** (`~/.fabric-aiops/secrets.enc`, Fernet + scrypt) — never plaintext on disk.
 
 > **Standalone**: the governance harness is bundled in the package (`fabric_aiops.governance`) — fabric-aiops has no external skill-family dependency. No platform has yet been exercised by this tool against a live controller; the ACI reads are tested against real, anonymized APIC responses from a production fabric (see `docs/VERIFICATION.md`).
 
@@ -46,7 +46,7 @@ Governed network-fabric controller operations — **37 MCP tools** over **five p
 | Cisco Meraki Dashboard | `meraki` | full (all reads + all 8 writes) | API key (Bearer / X-Cisco-Meraki-API-Key) |
 | Cisco Catalyst Center | `catalyst` | read subset: sites (as orgs/networks), device+site+client health, issues→alerts, inventory, interface stats | `username:password` → short-lived X-Auth-Token (auto-refresh on 401) |
 | Arista CloudVision Portal | `cvp` | read subset: containers (as orgs/networks), inventory (+ complianceCode drift signal), events→alerts, users→admins | service-account token (Bearer) |
-| Cisco ACI (APIC) | `aci` | **no canonical op** — three ACI-native reads instead: endpoint path trace (MAC/IP → leaf/interface → EPG → BD → VRF → contracts → filter entries, plus DN-matched fault candidates), EPG segment, fabric faults | `username:password` → `aaaLogin` session cookie (refreshed; one re-login on 401/403) |
+| Cisco ACI (APIC) | `aci` | **no canonical op** — six ACI-native reads instead: endpoint path trace (MAC/IP → leaf/interface → EPG → BD → VRF → contracts → filter entries, plus DN-matched fault candidates), EPG segment, fabric faults, nodes and physical ports | `username:password` → `aaaLogin` session cookie (refreshed; one re-login on 401/403) |
 | UniFi Network | `unifi` | read subset: sites (as orgs/networks), stat/device inventory+statuses, stat/health, alarms→alerts, stat/sta clients, device port_table→switch ports; **plus the device-restart write** (cmd/devmgr) | API key (`X-API-KEY`, stateless); base_url = classic `https://<host>:8443` or UniFi OS console `https://<console>/proxy/network` |
 
 Ops a platform does not map — and **every write on catalyst/cvp (on unifi, every write except reboot)** — return a teaching "not supported on `<platform>` yet — open an issue or PR" error, never a silent no-op. Full matrix in the repo README.
@@ -61,7 +61,7 @@ Ops a platform does not map — and **every write on catalyst/cvp (on unifi, eve
 | **Devices** | inventory (by model), status, uplinks, switch ports, SSIDs | 5 | 5 read |
 | **Clients** | list, detail, usage, connectivity | 4 | 4 read |
 | **Health (flagship)** | uplink loss/latency RCA, network health score, config template drift | 3 | 3 read |
-| **Cisco ACI** (APIC targets) | endpoint path trace, EPG segment, fabric faults | 3 | 3 read |
+| **Cisco ACI** (APIC targets) | endpoint path trace, EPG segment, fabric faults, nodes, interfaces, port details | 6 | 6 read |
 | **Remediation** | reboot, claim, remove, bind, unbind | 5 | 5 write (high) |
 | | update device, update VLAN | 2 | 2 write (medium) |
 | | blink LEDs | 1 | 1 write (low) |
@@ -180,3 +180,13 @@ switch, policy file, or approval gate.
 - `references/capabilities.md` — full tool + field reference
 - `references/cli-reference.md` — CLI command reference
 - `references/setup-guide.md` — onboarding, credentials, and connectivity
+
+### ACI physical-port follow-up (not yet live-verified)
+
+After `aci trace`, use `aci nodes --role leaf`, `aci interfaces POD NODE`, and
+`aci interface POD NODE eth1/10` (MCP: `aci_nodes_list`, `aci_interfaces_list`,
+`aci_interface_get`). Follow `nextPage` with the same limit; use small pages.
+Distinguish admin-down from link-down and unknown. `operSpeed` is operational;
+`configuredSpeed` is configuration. Preserve native counter strings exactly;
+missing or failed counters are unknown, not zero. One sample is not a rate or
+root cause. Do not infer physical members from vPC, port-channel or FEX names.

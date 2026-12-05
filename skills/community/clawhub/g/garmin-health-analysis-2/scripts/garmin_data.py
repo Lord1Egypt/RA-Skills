@@ -449,11 +449,58 @@ def fetch_profile(client):
         return {"error": str(e)}
 
 
+def fetch_snapshot(client, days=7, start=None, end=None):
+    """Fetch Health Snapshot recordings.
+
+    A Health Snapshot is a short (usually 2 minute) on-demand recording taken from the
+    watch, capturing HR, respiration, stress, SpO2 and HRV together. It is a different
+    object from the continuous overnight metrics: it answers "what was my resting state
+    at this moment", which nothing else in this skill exposes.
+
+    The Garmin library returns one entry per snapshot with a summaryTypeDataList of
+    per-metric min/max/avg. Flattened here so a database writer gets one row per
+    snapshot rather than a nested structure.
+    """
+    start_date, end_date = get_date_range(days, start, end)
+
+    try:
+        raw = client.get_health_snapshots_range(start_date, end_date) or []
+    except Exception as e:
+        return {"error": f"health snapshot fetch failed: {e}",
+                "start": start_date, "end": end_date}
+
+    snapshots = []
+    for s in raw:
+        metrics = {}
+        for d in (s.get("summaryTypeDataList") or []):
+            key = (d.get("summaryType") or "").lower()
+            if not key:
+                continue
+            metrics[key] = {
+                "min": d.get("minValue"),
+                "max": d.get("maxValue"),
+                "avg": d.get("avgValue"),
+            }
+        snapshots.append({
+            "date": s.get("calendarDate"),
+            "name": s.get("activityName"),
+            "uuid": (s.get("activityUuid") or {}).get("uuid"),
+            "start_local": s.get("startTimestampLocal"),
+            "end_local": s.get("endTimestampLocal"),
+            "metrics": metrics,
+        })
+
+    return {"snapshot": snapshots, "count": len(snapshots),
+            "start": start_date, "end": end_date}
+
+
+
 def main():
     parser = argparse.ArgumentParser(description="Fetch Garmin health data")
     parser.add_argument("metric", choices=[
         "sleep", "hrv", "body_battery", "heart_rate", "activities",
-        "stress", "summary", "profile", "activity_splits", "activity_detail"
+        "stress", "summary", "profile", "activity_splits", "activity_detail",
+        "snapshot"
     ], help="Type of data to fetch")
     parser.add_argument("--days", type=int, default=7, help="Number of days to fetch (default: 7)")
     parser.add_argument("--start", help="Start date (YYYY-MM-DD)")
@@ -487,6 +534,8 @@ def main():
         result = fetch_stress(client, args.days, args.start, args.end)
     elif args.metric == "summary":
         result = fetch_summary(client, args.days, args.start, args.end)
+    elif args.metric == "snapshot":
+        result = fetch_snapshot(client, args.days, args.start, args.end)
     elif args.metric == "profile":
         result = fetch_profile(client)
     elif args.metric == "activity_splits":

@@ -103,7 +103,7 @@ printf "${b}%s${o}\n" "$(t M_UN_HEAD)"
 head M_UN_S1
 # 取最新一个 install/migrate 留下的备份。优先新目录 backups/，兼容家目录根散落的旧文件。
 # ls 在这里不可靠（可能被 eza 之类接管），用 find。
-hkw_bak_sweep_legacy
+[ "$DRY" = "0" ] && hkw_bak_sweep_legacy
 LATEST_BAK="$(hkw_bak_latest_zshrc)"
 if [ -n "$LATEST_BAK" ]; then
   printf "  %s${d}%s${o}\n" "$(t M_UN_BAK_FOUND)" "$LATEST_BAK"
@@ -133,7 +133,7 @@ head M_UN_S2
   || skip M_UN_NO_DP
 # 卸载前先把安装清单拷出来：下面会删整个 $RUNTIME，第 6 节还要读它
 BREW_MANIFEST_SNAPSHOT=""
-if [ -f "$RUNTIME/installed-brew.txt" ]; then
+if [ "$DRY" = "0" ] && [ -f "$RUNTIME/installed-brew.txt" ]; then
   BREW_MANIFEST_SNAPSHOT="$(mktemp)"
   cp "$RUNTIME/installed-brew.txt" "$BREW_MANIFEST_SNAPSHOT"
 fi
@@ -164,7 +164,7 @@ if [ -n "$GBAK" ]; then
 # ⚠️ 三种标记都认：现行 ASCII `hekouwang-terminal-skill`、旧技术代号
 #    `hekouwang-terminal-kit`、以及 2.1 及更早的中文标题「会勇禾口王」。
 elif [ -f "$HOME/.config/ghostty/config" ] && grep -qE "hekouwang-terminal-skill|hekouwang-terminal-kit|会勇禾口王" "$HOME/.config/ghostty/config" 2>/dev/null; then
-  run M_UN_RM_GHOSTTY_CFG -- rm -f "$HOME/.config/ghostty/config"
+  skip M_UN_KEEP_GHOSTTY_CUSTOM
 fi
 # bat 主题
 if [ -d "$HOME/.config/bat/themes" ]; then
@@ -236,9 +236,8 @@ if [ -f "$HOME/.gitconfig" ] && grep -q "hekouwang-terminal" "$HOME/.gitconfig" 
 import re, sys
 p = sys.argv[1]
 src = open(p, encoding='utf-8').read()
-# 只摘掉 path 指向 hekouwang-terminal 的那一行；[include] 段若因此变空也一并去掉
-src = re.sub(r'(?m)^\s*path\s*=\s*.*hekouwang-terminal.*\n', '', src)
-src = re.sub(r'(?m)^\[include\]\s*\n(?=\s*(\[|$))', '', src)
+# 只摘掉本工具精确的 delta 配置行；其他 include（包括空段）保持原样
+src = re.sub(r'(?m)^\s*path\s*=\s*.*hekouwang-terminal.*/current/delta\.gitconfig\s*\n', '', src)
 open(p, 'w', encoding='utf-8').write(src)
 PY
     act M_UN_GIT_DONE
@@ -254,7 +253,7 @@ if [ -f "$HOME/.tmux.conf" ] && grep -q "hekouwang-terminal" "$HOME/.tmux.conf" 
     skip M_UN_KEEP_ITEM
   else
     cp "$HOME/.tmux.conf" "$HOME/.tmux.conf.bak.$(date +%Y%m%d%H%M%S)"
-    grep -v "hekouwang-terminal" "$HOME/.tmux.conf" > "$HOME/.tmux.conf.tmp" \
+    grep -vE '^[[:space:]]*source-file[[:space:]]+.*hekouwang-terminal.*/current/tmux\.conf[[:space:]]*$' "$HOME/.tmux.conf" > "$HOME/.tmux.conf.tmp" \
       && mv "$HOME/.tmux.conf.tmp" "$HOME/.tmux.conf"
     act M_UN_TMUX_DONE
   fi
@@ -286,41 +285,66 @@ elif ask M_UN_ASK_GUI y; then
       sleep 0.3
     done
   fi
-  # 用 delete 而不是写回我们以为的默认值 —— delete 才是真·恢复默认
-  for k in TabStyleWithAutomaticOption UseBorder HideTab ShowFullScreenTabBar \
-           HideTabNumber HideScrollbar DimInactiveSplitPanes SplitPaneDimmingAmount \
-           DimBackgroundWindows StatusBarPosition ToolbeltTools CommandSelection \
-           CopySelection TripleClickSelectsFullWrappedLines ShowNewOutputIndicator; do
-    run_ok "defaults delete $k" -- defaults delete "$DOMAIN" "$k"
-  done
+  # 只删除仍与安装值完全一致的设置；用户后来改过的值保持原样。
+  if [ "$DRY" = "1" ]; then
+    for k in TabStyleWithAutomaticOption UseBorder HideTab ShowFullScreenTabBar \
+             HideTabNumber HideScrollbar DimInactiveSplitPanes SplitPaneDimmingAmount \
+             DimBackgroundWindows StatusBarPosition ToolbeltTools CommandSelection \
+             CopySelection TripleClickSelectsFullWrappedLines ShowNewOutputIndicator; do
+      run_ok "defaults delete $k (only if unchanged)" -- defaults delete "$DOMAIN" "$k"
+    done
+    printf "  ${d}[dry-run]${o} %s\n" "$(t M_UN_KEYMAP_DRY)"
+  elif python3 - "$DOMAIN" "$SCRIPT_DIR/config/keymap.json" <<'PY' 2>/dev/null; then
+import json, plistlib, subprocess, sys
+dom, keymap_path = sys.argv[1:]
+out = subprocess.run(['defaults', 'export', dom, '-'], capture_output=True)
+if out.returncode != 0 or not out.stdout:
+    sys.exit(1)
+pl = plistlib.loads(out.stdout)
+expected = {
+    'TabStyleWithAutomaticOption': 5,
+    'UseBorder': False,
+    'HideTab': True,
+    'ShowFullScreenTabBar': True,
+    'HideTabNumber': False,
+    'HideScrollbar': True,
+    'DimInactiveSplitPanes': True,
+    'SplitPaneDimmingAmount': 0.4,
+    'DimBackgroundWindows': False,
+    'StatusBarPosition': 1,
+    'ToolbeltTools': ['Captured Output', 'Snippets', 'Command History'],
+    'CommandSelection': True,
+    'CopySelection': True,
+    'TripleClickSelectsFullWrappedLines': True,
+    'ShowNewOutputIndicator': True,
+}
+changed = False
+for key, original in expected.items():
+    if key in pl and pl[key] == original:
+        pl.pop(key)
+        changed = True
+km = pl.get('GlobalKeyMap')
+if isinstance(km, dict):
+    expected_keys = json.load(open(keymap_path, encoding='utf-8')).get('GlobalKeyMap', {})
+    def canonical(value):
+        return ''.join(value.split()) if isinstance(value, str) else value
+    for key, original in expected_keys.items():
+        if key in km and canonical(km[key]) == canonical(original):
+            km.pop(key)
+            changed = True
+if changed:
+    subprocess.run(['defaults', 'import', dom, '-'], input=plistlib.dumps(pl), check=True)
+PY
+    act M_UN_PREFS_DONE
+  else
+    warn M_UN_KEYMAP_KEPT
+  fi
   # 默认 Profile：只有当它还指着我们的 Guid 时才删，别动用户后来自己设的
   CUR_DEF="$(defaults read "$DOMAIN" 'Default Bookmark Guid' 2>/dev/null || echo '')"
   if [ "$CUR_DEF" = "$GUID" ]; then
     run_ok "defaults delete 'Default Bookmark Guid'" -- defaults delete "$DOMAIN" "Default Bookmark Guid"
   else
     skip M_UN_DEFAULT_KEPT
-  fi
-  # Shift+Enter：只摘我们加的两个键，别整个 GlobalKeyMap 删掉（用户可能有自己的映射）
-  if [ "$DRY" = "0" ]; then
-    python3 - "$DOMAIN" <<'PY' 2>/dev/null || true
-import subprocess, sys, plistlib
-dom = sys.argv[1]
-out = subprocess.run(['defaults', 'export', dom, '-'], capture_output=True)
-if out.returncode == 0 and out.stdout:
-    pl = plistlib.loads(out.stdout)
-    km = pl.get('GlobalKeyMap')
-    if isinstance(km, dict):
-        before = len(km)
-        for k in ('0xd-0x20000', '0xd-0x20000-0x24'):
-            km.pop(k, None)
-        if len(km) != before:
-            pl['GlobalKeyMap'] = km
-            subprocess.run(['defaults', 'import', dom, '-'],
-                           input=plistlib.dumps(pl), check=False)
-            print('  · 已摘掉 Shift+Enter 键映射（其余映射保留）')
-PY
-  else
-    printf "  ${d}[dry-run]${o} %s\n" "$(t M_UN_KEYMAP_DRY)"
   fi
   # 长按连续重复：这是系统级、很多人本来就想要，单独问
   if ask M_UN_ASK_PRESSHOLD n; then

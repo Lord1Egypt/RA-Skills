@@ -1,9 +1,9 @@
-// Run with: node --experimental-sqlite --test tests/store.test.mjs
-import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+// Run with: node --experimental-sqlite --test tests/store.test.mjs
+import test from "node:test";
 import { openTaskStore, generateTaskId, STATES } from "../scripts/store.mjs";
 
 function tmpDb(t) {
@@ -92,10 +92,15 @@ test("updateProductDetail sets spec_status + concentration", (t) => {
   const store = openTaskStore(dbPath);
   const id = generateTaskId();
   store.createTask({ id, keywords: "test" });
-  store.insertProducts(id, [{
-    asin: "B000000001", position: 1, title: "Bisulfato 5kg",
-    url: "x", current_price_eur: 25,
-  }]);
+  store.insertProducts(id, [
+    {
+      asin: "B000000001",
+      position: 1,
+      title: "Bisulfato 5kg",
+      url: "x",
+      current_price_eur: 25,
+    },
+  ]);
   store.updateProductDetail("B000000001", {
     active_ingredient: "sodium bisulfate",
     concentration_pct: 100,

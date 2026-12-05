@@ -273,6 +273,7 @@ makedumpfile -d 31 -c vmcore vmcore.small   # 最小化
 临时的，回滚时恢复原来的 enable/active 状态，而不是一律禁用 kdump。
 
 ```bash
+# 仅限运维人员：会改变活系统，须由获授权的人执行，Agent 不得执行
 # === RHEL 系 systemd 系统 ===
 sudo systemctl enable kdump
 sudo systemctl start kdump
@@ -334,7 +335,7 @@ cat /sys/kernel/kexec_crash_loaded # 应为 1
 
 # 5. 确认 vmcore 的事故内核与 vmlinux/module build ID 精确匹配。
 # 重启后 uname -r 可能已经改变；Agent 仅使用离线封套：
-./scripts/agent-crash.sh -k /case/exact-build/vmlinux -c /case/incident/vmcore triage
+bash "$SKILL_DIR/scripts/agent-crash.sh" -k /case/exact-build/vmlinux -c /case/incident/vmcore triage
 ```
 
 ---
@@ -469,6 +470,7 @@ sudo kdumpctl estimate    # Oracle Linux
 ### 8.1 RHEL / CentOS / Rocky / AlmaLinux
 
 ```bash
+# 仅限运维人员：会改变活系统，须由获授权的人执行，Agent 不得执行
 # 安装（按主版本确认包拆分）
 sudo dnf install kexec-tools makedumpfile crash
 # RHEL/CentOS Stream 10 等拆分版本还必须安装 kdump-utils 才提供管理工具：
@@ -498,6 +500,7 @@ runbook 操作。CentOS Stream 应优先参考对应主版本的 RHEL kdump 文�
 ### 8.2 Ubuntu / Debian
 
 ```bash
+# 仅限运维人员：会改变活系统，须由获授权的人执行，Agent 不得执行
 # 安装
 sudo apt install kdump-tools kexec-tools makedumpfile crash
 
@@ -524,6 +527,7 @@ Debian 的 `kdump-config test` 是安全的配置预演，与 RHEL 系的
 ### 8.3 SLES / openSUSE
 
 ```bash
+# 仅限运维人员：会改变活系统，须由获授权的人执行，Agent 不得执行
 # 安装；SLES 首选 YaST 模块，openSUSE 也可手动配置
 sudo zypper install kexec-tools makedumpfile crash yast2-kdump
 

@@ -87,7 +87,7 @@ Flags: **R** = read-only · **W** = write (requires confirmation) · **W!** = de
 | `app_credentials` | R | Get SSH/SFTP credentials for an app. |
 | `app_credentials_create` | W | Create an additional SSH/SFTP credential. |
 | `app_credentials_update` | W! | Rename / change password of a credential — the old username/password stop working immediately. |
-| `app_credentials_delete` | W! | Delete an access credential. |
+| `app_credentials_delete` | W! | Remove an SSH/SFTP user from the application. |
 | `app_purge_cache` | W | Clear all cache layers (app, Varnish, object). |
 | `app_update_label` | W | Rename an application. |
 | `app_vulnerabilities_list` | R | List WordPress vulnerabilities with severity scores. |
@@ -318,7 +318,7 @@ Everything below was added in Cloudways MCP v1.2 and is documented in the [offic
 | `staging_sync_tables` | W! | Sync/refresh database tables between staging and production — overwrites the target's data. |
 | `staging_sync_code` | W! | Sync code and/or DB between staging and deployed production (push to live or pull to staging) — a wrong direction overwrites production. Confirm **direction** explicitly. |
 | `staging_auth_status_update` | W | Enable/disable htaccess (Basic Auth) on a staging app. |
-| `staging_htaccess_update` | W | Update the staging app's htaccess credentials. |
+| `staging_htaccess_update` | W | Change the staging app's Basic Auth login. |
 | `staging_logs_get` | R | Recent staging operation logs (syncs, refreshes, backups). |
 
 ## Team Members (new in v1.2)

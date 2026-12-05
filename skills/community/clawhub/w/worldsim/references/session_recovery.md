@@ -47,7 +47,7 @@
 cat << 'EOF' | python3 {skill_dir}/scripts/worldctl.py <世界> write-raw --batch
 ###FILE: world_state
 ###KEY: 叙事约定
-POV=游客(Guest)单镜头·第二人称有限视角（正文以「你」指称游客角色）；认知边界=只写游客能感知的内容
+POV=Guest(第二人称有限视角)·单镜头；正文以「你」指称游客角色；认知边界=只写游客能感知的内容
 ###KEY: 时间.基准时间
 第1日 08:00
 EOF
@@ -57,7 +57,7 @@ EOF
 
 **加载序列（分层单一路径·按序执行）：** 该加载什么由分层规则+当前焦点场景直接判定，与「首次/恢复」无关，**不存在全量兜底**——加载 = 规则的确定性输出，不是历史记录的复制：
 
-0. **动态文件物化：** `worldctl.py <世界> init-states`（幂等·缺什么补什么·已存在跳过·统一 LF）——conflicts.yaml ← CONFLICTS_SEED.md（**物化前自动净化**：剥离 Markdown 标题/引用块/说明段落/HTML 注释/未填占位，只提取顶层 CT-XX 块——SEED 里的编写说明无需手工删除；净化后无 CT → WARN·仍非法 YAML → exit 1 不落盘） / world_state·world_map·**storylines·direction** ← 模板 / `CHAR_{名}_state.yaml` 骨架（自主性解析自 CHAR_.md「世界法则·循环注册」·外部者角色无该行）；有 regions/ 时自动 map-sync 对账。物化后检查 `world_state.叙事约定`——为空 → LLM 按世界设定填写（POV 视角/叙事人称/认知边界）
+0. **动态文件物化：** `worldctl.py <世界> init-states`（幂等·缺什么补什么·已存在跳过·统一 LF）——随后从 SETTING 登记 2–4 个 `世界进程`（`world_state.世界进程`；火车/巡逻/市场等；无 SETTING 依据 → 留空）；起始场景 `群像态势` 在入场物化时初始化（无则 `[]`）——conflicts.yaml ← CONFLICTS_SEED.md（**物化前自动净化**：剥离 Markdown 标题/引用块/说明段落/HTML 注释/未填占位，只提取顶层 CT-XX 块——SEED 里的编写说明无需手工删除；净化后无 CT → WARN·仍非法 YAML → exit 1 不落盘） / world_state·world_map·**storylines·direction** ← 模板 / `CHAR_{名}_state.yaml` 骨架（自主性解析自 CHAR_.md「世界法则·循环注册」·外部者角色无该行）；有 regions/ 时自动 map-sync 对账。物化后检查 `world_state.叙事约定`——为空 → LLM 按世界设定填写（POV 视角/叙事人称/认知边界）
    **中断恢复协议（六批次）**：阶段落盘顺序固定 conflicts→storylines→direction→CHAR_state→scenes/world_state→narration；恢复时 validate 叙事新鲜度检测半完成轮（narrative 轮次 < world_state 轮次）→ 默认 `snap.py load` 回退轮首快照重驱动（干净·推荐）·无快照续驱动（LLM 判断中间状态一致性——④已落盘、⑥未落时，行动卡与心声原文读本轮账本 `worldctl.py <世界> ledger <轮次>`，勿按缩写轨迹重造动作与台词）；关键节点（场景切换/顶点出线/重置）⑤收尾后建议 snap save
 1. **静态设定：** SETTING.md + **当前焦点场景出场角色**（scene_card/INDEX 出场列）的 CHAR_.md——**无焦点场景（首次启动）→ 只读 POV 角色（Guest/玩家）档案 + 入口区域档案（`regions/` 入口节点 REGION.md）+ 入口常驻 NPC 档案**（入场物化与世界入口描绘所需）；背景角色档案一律不预读，进场或需推导反应时按需 `worldctl.py <世界> grep <角色名>` 补读；**CHAR_.md 缺失 = 禁止推导反应**，先补读
 2. **入场物化（无焦点场景时·幂等·有焦点场景则跳过）：** 世界入口的确定性物化——戏剧决策（CT 节拍/CHAR_state 填充）仍留首轮：
@@ -74,7 +74,7 @@ EOF
    - ③ **走表校准**——既有周期倒计时剩余时间按当前时间校准（轮间未走表的补齐）
    - 此后每轮重置触发由 **write-raw audit 机械拦截**兜底：写 `时间.具体时间` 越过 `到期时刻` 且无当日 `维护名单` → 字段硬性顶回（见 references/keys.md §倒计时协议 / commands.md）
 8. **知情边界核对（有 knowledge_index.yaml 时）：** 独立审计者视角逐条按 `记录` 指针读状态文件 → 比对事实的知情状态与索引是否一致——一致=通过；矛盾=能定位的修复（补写状态文件）/ **循环重置导致的失效条目直接删除**（知情边界已抹平）/ 定位不了标记「存疑」留给用户。检查后顺手清理：已公开/已落定/循环重置失效 → 删，仍隐藏/仍在延续 → 留（不确定就留）。细则见 references/knowledge_index.md §检查流程/清理标准
-9. **临时文件清理：** `worldctl.py <世界> tmp-clean`——清理上次会话遗留的世界 `tmp/` 目录（过程临时文件·用后即删）
+9. **临时文件清理：** `worldctl.py <世界> tmp-clean`——清理上次会话遗留的世界 `tmp/` 目录（落盘成功的草稿已由脚本自动删除，此处清失败残留）
 10. **沉浸描绘（不推进剧情）：**
     - **前情提要**（第一行=世界名+起始时间）：以叙事体回顾至此的剧情走向，讲到「此刻之前」——取材 world_state.时间线 与 `时间.前情描述` 字段，不是照抄该字段
     - **当前场景**（第一行=场景名+时间+轮次）：有 narrative.md → 直接输出最新一轮叙事原文（逐字·不转写不缩写）；无 narrative（首次启动/入场物化后）→ 综合已加载的场景信息，沉浸描绘故事开演前的一幕——现场氛围与人物形象

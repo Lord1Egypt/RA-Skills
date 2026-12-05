@@ -1,7 +1,7 @@
 ---
 name: contract-clause-explainer
-version: 1.0.0
-description: Explain a contract clause in plain language: what it obligates, what it permits, and what to negotiate — without pretending to be a lawyer. Use when reviewing agreements, ToS, or freelance contracts.
+version: 1.0.1
+description: "Explain a contract clause in plain language: what it obligates, what it permits, and what to negotiate — without pretending to be a lawyer. Use when reviewing agreements, ToS, or freelance contracts."
 ---
 
 # Contract Clause Explainer

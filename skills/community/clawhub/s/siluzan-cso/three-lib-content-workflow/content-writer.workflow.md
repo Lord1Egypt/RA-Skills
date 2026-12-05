@@ -11,6 +11,8 @@
 - 给已有文章审稿打分 / 精准改稿
 - 梳理可复用的内容工作流
 
+选题或正文要落到节日、展会、大促时，节点的日期和营销建议以 `references/calendar.md` 的当次查询为准，不要用常识补日期。
+
 ---
 
 ## 执行步骤
@@ -161,7 +163,7 @@ siluzan-cso workflow load-libraries --platform <平台> --out <file_path>
 
 ### 第 4 步：读取并遵循必读文件指导创作文案
 
-**新生成视频脚本的最终阶段附加规则**：仅当宿主原有选题及方案/提纲确认已经完成、即将正式写稿时，完整读取 `video-script-final.workflow.md`，再按其规则处理本次三库并成稿；确认未完成时禁止提前读取。该文件不得改变前述选题、RAG、方案卡或确认流程。非视频任务忽略本段。若宿主已锁定 `script_kind`，按该文件第 1.0 节进入对应类型写稿：**沿用已加载人设风格**，不要重读本文件第 1–3.5 步、`topic-selection.md` 或 `collaboration.md`；`sop.md` 只在还缺「成稿输出规范」时补读该节。成稿块仍按已加载平台规则的「输出格式」，不要只交口播正文。
+**新生成视频脚本的最终阶段附加规则**：仅当宿主原有选题及方案/提纲确认已经完成、即将正式写稿时，完整读取 `video-script-final.workflow.md`，再按其规则处理本次三库并成稿；确认未完成时禁止提前读取。该文件不得改变前述选题、RAG、方案卡或确认流程。非视频任务忽略本段。若宿主已锁定 `script_kind`，按该文件第 1.0 节进入对应类型写稿：**沿用已加载人设风格**，不要重读本文件第 1–3.5 步、`topic-selection.md`、`collaboration.md` 或 `library-catalog.md`；`sop.md` 只在还缺「成稿输出规范」时补读该节。选号以 `--video-script` 合并文件「视频脚本专项章节」组合表为准，按表内编号回源入选条目全文（句式 / 结构块 / content）并写进口播，禁止只套骨架空写。成稿块仍按已加载平台规则的「输出格式」，不要只交口播正文。
 
 **单轨**
 
@@ -187,7 +189,7 @@ siluzan-cso workflow load-libraries --platform <平台> --out <file_path>
 
 - [ ] 第 1 步：人设已就绪（`styleGuide` 已加载或临时人设已明确）；碎片风格 / 平台未命中须走临时人设；平台有人设时须由用户选定（未替选）
 - [ ] 第 1.5 步：若为本期五个平台，已加载当前平台唯一对应的规则文件；结构化字段与 `styleGuide` 冲突时已采用结构化字段并记录冲突；仅规则缺失、为空或不可读时停止生成，且未跨平台兜底
-- [ ] 第 2 步：本次三库已按优先级确认；兜底已 `load-libraries` 落盘，并**完整读取** `library-catalog.md`（无 `head`/`tail`/截断）；本步未把三库条目全文读进上下文
+- [ ] 第 2 步：本次三库已按优先级确认。未锁定 `script_kind` 时：兜底已 `load-libraries` 落盘，并**完整读取** `library-catalog.md`（无 `head`/`tail`/截断），本步未把三库条目全文读进上下文。已锁定 `script_kind` 且进入视频终稿时：已 `load-libraries --video-script`，**未读** `library-catalog.md`，已按组合表回源入选全文并写进口播
 - [ ] 第 3 步：RAG 已执行或已明确判定跳过（涉及品牌/产品事实时不得跳过）
 - [ ] 第 3.5 步：若触发选题生成（热点/资讯/推荐选题且角度未明），已 Read `topic-selection.md`、候选已通过定位对齐与淘汰校验、**用户已确认选题**；未触发则已明确跳过理由
 - [ ] 第 4 步：生成阶段已严格依照 `sop.md` 流程执行且全部要求落实（选定编号后已在合并文件中回源入选全文；**多轨**时另核对：`multi-track-brief.md` 已确认、各轨独立文件、写后轨未读前轨正文、各轨均已 validate）
@@ -205,7 +207,7 @@ siluzan-cso workflow load-libraries --platform <平台> --out <file_path>
   - 口播 / 视频脚本：`{人设名}-{主标题}-口播脚本.md` 或 `{主标题}-口播脚本.md`。禁止 `ubi-video-script.md`、`video-script.md`、`script.md`、`口播.md`。细则见 `video-script-final.workflow.md`。
   - 其他体裁：`{人设名}-{主标题}-成稿.md` 或 `{主标题}-成稿.md`。
   - 多轨在上述格式的扩展名前加 `-tN-策略`（如 `{人设名}-{主标题}-t1-爆款-口播脚本.md`）。
-- **成稿后校验**：每次交付前必须用 `siluzan-cso workflow validate` 校验（含字数、三库泄漏等），不通过须修正重新检测。文案来源按宿主能力选：有文件工具用 `-f <成稿文件>`；**无文件工具**（成稿只在对话里）则用管道 `printf '%s' "<全文>" | siluzan-cso workflow validate …` 或 `--text "<全文>"` 直接传入。详见 `references/validate-content.md`。
+- **成稿后校验**：每次交付前必须用 `siluzan-cso workflow validate` 校验（含字数、三库泄漏等），不通过须修正重新检测。口播成稿的 `--max` 只约束口播正文，不含字幕重点 / 画面建议等成稿块。文案来源按宿主能力选：有文件工具用 `-f <成稿文件>`；**无文件工具**（成稿只在对话里）则用管道 `printf '%s' "<全文>" | siluzan-cso workflow validate …` 或 `--text "<全文>"` 直接传入。详见 `references/validate-content.md`。
 - **独立文件**：每次交付时一个独立的文件；用户要求修改时新建带版本号的文件（如 `<原名>-v2.md`、`-v3.md`），不覆盖原稿。
 - **过程与成稿分开**：成稿只含正文，过程内容如需保存单独成文件，不在对话中展示。
 - **对话只简短说明**：仅报摘要、文件名/路径及后续建议，不贴正文、不含三库相关内容。

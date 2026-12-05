@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unihiker K10 Arduino"
+  short_description: "K10 Arduino/C++ API references, sketch compilation and upload"
+  default_prompt: "Use $unihiker-k10-arduino to build, compile, or upload an Arduino/C++ sketch for the UNIHIKER K10 and look up its screen, sensor, RGB, audio, AI, TTS or ASR APIs."

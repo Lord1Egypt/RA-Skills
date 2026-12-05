@@ -1,6 +1,6 @@
 ---
 name: kling
-description: "Generate and edit video with Kling through RunAPI. Use when the user asks an agent to create, edit, or transform video with Kling. Default to the RunAPI CLI for one-off generation; use SDKs only when the user is integrating RunAPI into an app or backend."
+description: "Generate images and video with Kling through RunAPI. Use when the user asks an agent for Kling standard images, image series, ecommerce or webpage long images, video generation, or video editing. Default to the RunAPI CLI for one-off generation; use SDKs only when the user is integrating RunAPI into an app or backend."
 documentation: https://runapi.ai/models/kling.md
 provider_page: https://runapi.ai/providers/kuaishou.md
 catalog: https://runapi.ai/models.md
@@ -53,6 +53,9 @@ Traverse nested objects and arrays before execution. Close every relationship st
 For a discovered local media input, including file-typed fields and top-level media URL fields, put an agent-readable local file path directly in `request.json`. The CLI consumes file fields as declared and uploads local paths in top-level media URL fields. Use `runapi files create` only when the user needs a reusable URL, provides Base64, or the discovered contract explicitly requires a separate upload.
 
 Semantic invariants:
+- Kling 4.0 image tasks return ordered `images`, including a complete series in one task. 8k output is JPEG. Use `text_to_image` for both `kling-v4-image` and `kling-v4-long-image`.
+- Standard image references use ordered `source_image_urls` as `@image_N` and named `elements` as `@name`. Names are case-insensitively unique, reserve `image_N` and `object_N`, and match the longest supplied name. Letters, digits, or underscores immediately after an English name do not terminate its reference.
+- Long image prompts treat `@` followed by letters, digits, underscores, or Chinese characters as a reference, including emails and handles. Use a full-width `＠` or a space after `@` for literal text. Supply the referenced image before using `@style`, `@subject`, or `@image_N`.
 - For Kling 3.0 multi-shot, use `multi_shots: true`. `shot_type` accepts `custom` or `automatic` and defaults to `custom` only in multi-shot mode. Omit `shot_type` for single-shot requests.
 - Custom storyboards require 1-6 `multi_prompt` shots with integer durations from 1-12 seconds. Their sum must equal the total `duration_seconds` from 3-15, default 5. Each shot prompt allows 500 effective characters, with each named `@element` reference counting as 37.
 - Automatic storyboarding requires `prompt` and omits `multi_prompt`. `enable_sound` is optional for multi-shot requests.
@@ -84,7 +87,7 @@ Only when the user explicitly asks for background execution, polling, or webhook
 
 A success status is not the deliverable. Read and validate the complete response according to the discovered result contract. Preserve the complete non-media result in the exact requested format, including JSON, text, SRT, or VTT.
 
-For every requested media deliverable listed anywhere in the response, download all of them rather than returning only the first URL. Before downloading, derive its expected MIME type or family from response metadata when present, then the selected output format, then an unambiguous result field such as `videos`, `images`, or `audios` in the API Reference. The Catalog-declared fallback families for this skill are `video/*`. Stop only when no single expected type or family can be established from those sources.
+For every requested media deliverable listed anywhere in the response, download all of them rather than returning only the first URL. Before downloading, derive its expected MIME type or family from response metadata when present, then the selected output format, then an unambiguous result field such as `videos`, `images`, or `audios` in the API Reference. The Catalog-declared fallback families for this skill are `image/*` or `video/*`. Stop only when no single expected type or family can be established from those sources.
 
 For every downloaded file, require both a non-empty file and the expected MIME type or family:
 
@@ -135,6 +138,12 @@ Use this route only for application or production-code integration. Open the cur
 - `kling-v3-omni-reference`: https://runapi.ai/models/kling/v3-omni-reference.md
 - `kling-v3-turbo-image-to-video`: https://runapi.ai/models/kling/v3-turbo-image-to-video.md
 - `kling-v3-turbo-text-to-video`: https://runapi.ai/models/kling/v3-turbo-text-to-video.md
+- `kling-v4-flash-keyframe-to-video`: https://runapi.ai/models/kling/v4-flash-keyframe-to-video.md
+- `kling-v4-flash-reference-to-video`: https://runapi.ai/models/kling/v4-flash-reference-to-video.md
+- `kling-v4-image`: https://runapi.ai/models/kling/v4-image.md
+- `kling-v4-keyframe-to-video`: https://runapi.ai/models/kling/v4-keyframe-to-video.md
+- `kling-v4-long-image`: https://runapi.ai/models/kling/v4-long-image.md
+- `kling-v4-reference-to-video`: https://runapi.ai/models/kling/v4-reference-to-video.md
 
 ## Retired references
 - `kling-ai-avatar-v1-pro` (retired 2026-10-14): https://runapi.ai/models/kling/ai-avatar-v1-pro.md

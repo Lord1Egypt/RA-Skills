@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""academic-figures MCP server — 41 种学术图型（随引擎注册表）经 FastMCP 暴露。
+"""academic-figures MCP server — 42 种学术图型（随引擎注册表）经 FastMCP 暴露。
 
 运行（分发形态）:
     uvx --from "git+https://github.com/docsor1212/academic-figures#subdirectory=mcp" academic-figures-mcp
@@ -55,7 +55,7 @@ CHARTS = [
     "bar", "bland_altman", "box", "boxplot", "calibration",
     "cif", "cluster_heatmap", "composite", "dca", "diagram",
     "dual_axis", "dumbbell", "forest", "funnel", "galbraith",
-    "flow", "grouped_bar", "hbar", "heatmap", "horizontal_bar", "km",
+    "lollipop", "flow", "grouped_bar", "hbar", "heatmap", "horizontal_bar", "km",
     "labbe", "line", "nomogram", "paired", "pca",
     "prisma", "raincloud", "rcs", "ridgeline", "rmst",
     "rob", "roc", "scatter", "slope", "stacked_bar",
@@ -165,6 +165,58 @@ def query_capability_impl(chart: str = "") -> dict:
     c2, fl_out, _e2 = _q(["--list-flags", chart])
     return {"ok": True, "chart": chart, "chart_count": len(charts),
             "flags": fl_out.strip() if c2 == 0 else "(--list-flags 不可达)"}
+
+
+def _templates_dir():
+    """案例库目录定位：包内嵌入副本 af_engine/templates（分发形态）→ trunk templates/（开发形态）。"""
+    for _cand in (os.path.join(_HERE, "af_engine", "templates"),
+                  os.path.join(os.path.dirname(_HERE), "templates")):
+        if os.path.isdir(_cand) and os.listdir(_cand):
+            return _cand
+    return None
+
+
+def query_case_impl(chart: str = "", keyword: str = "", limit: int = 8) -> dict:
+    """v8.2.2：科研绘图案例检索（PlotCase 式「参考案例+解读」能力，案例=随包场景模板）。
+
+    chart=图型名过滤（留空=全部）；keyword=在标题/_note/_insight 中做子串匹配（大小写不敏感）；
+    limit=最多返回条数（默认 8）。返回每案例：模板名/图型/标题/解读(_insight)/一句话说明/
+    可运行命令(_command)。案例不足时返回 usage 指引。"""
+    tdir = _templates_dir()
+    if tdir is None:
+        return {"ok": False, "error": "案例库（templates/）不可达——检查安装完整性"}
+    limit = max(1, min(int(limit or 8), 58))
+    chart_key = (chart or "").strip().lower()
+    kw = (keyword or "").strip().lower()
+    cases = []
+    for fn in sorted(os.listdir(tdir)):
+        if not fn.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(tdir, fn), encoding="utf-8") as fh:
+                d = json.load(fh)
+        except (ValueError, OSError):
+            continue
+        ctype = str(d.get("_chart_type", "")).lower()
+        if chart_key and chart_key not in (ctype, fn.lower()):
+            continue
+        blob = " ".join(str(d.get(k, "")) for k in ("title", "_note", "_insight")).lower()
+        if kw and kw not in blob and kw not in fn.lower():
+            continue
+        cases.append({
+            "template": fn[:-5],
+            "chart_type": d.get("_chart_type", ""),
+            "title": d.get("title", ""),
+            "insight": d.get("_insight", ""),
+            "note": d.get("_note", ""),
+            "command": d.get("_command", ""),
+        })
+        if len(cases) >= limit:
+            break
+    return {"ok": True, "count": len(cases), "cases": cases,
+            "usage": ("chart=图型名过滤；keyword=标题/说明/解读关键词；"
+                      "limit=返回上限（默认 8，上限 58）。每案例附 _insight 解读"
+                      "（何时用/误用警示/要点）与可直接运行的 _command。")}
 
 
 def render_chart_impl(chart: str, data: str, options: dict = None,
@@ -285,7 +337,7 @@ if _MCP_OK:
     @mcp.tool
     def render_chart(chart: str, data: str, options: dict = None,
                      dpi: int = 150, fmt: str = "png") -> dict:
-        """渲染一张投稿级学术图表。41 种图型（bar/line/km/forest/roc/slope/composite/prisma…，
+        """渲染一张投稿级学术图表。42 种图型（bar/line/km/forest/roc/slope/composite/prisma…，
         见 capability_matrix 资源）。data=JSON 对象字符串或 CSV 文本；options 可传
         title/subtitle/source/xlabel/ylabel/theme/journal/column/verify/peak_label/summary 等；
         返回 150dpi 内预览 base64 + 成品文件路径（默认 png，fmt=pdf 走矢量+重叠门禁）。"""
@@ -311,6 +363,13 @@ if _MCP_OK:
         指定 chart（如 "km"/"labbe"）=该图型专属旗标+域外旗标（[ignored] 预告）。
         动态真值=引擎 --list-types / --list-flags。"""
         return query_capability_impl(chart)
+
+    @mcp.tool
+    def query_case(chart: str = "", keyword: str = "", limit: int = 8) -> dict:
+        """科研绘图案例检索（省时省 Token：直接参考高质量案例+解读，替代盲试）。
+        chart=图型名过滤（如 "km"/"flow"）；keyword=场景关键词（如 "生存"/"富集"/"CONSORT"，
+        匹配标题/说明/解读）；返回每案例的可运行命令+解读（何时用/误用警示/要点）。"""
+        return query_case_impl(chart, keyword, limit)
 
     @mcp.resource("capability://matrix")
     def capability_matrix() -> dict:

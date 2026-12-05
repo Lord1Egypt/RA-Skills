@@ -104,6 +104,11 @@ Use `--async` only when the user explicitly requests background execution,
 polling, or webhook integration. Preserve the returned task ID and use the exact
 service/action pair from the submitted command for `get` or `wait`.
 
+A wait timeout (exit code 5) stops polling, not the task. Read
+`error.details.task_id` and `error.details.retrieve_command` from the JSON on
+stdout, run that command (or `wait` with the same arguments) to fetch the
+result, and do not resubmit the request.
+
 JSON responses go to stdout; progress lines go to stderr. Pipe to `jq` for downstream parsing.
 
 ## Account
@@ -121,9 +126,9 @@ Account-owned `source_task_id` follows the normal API-key authentication rules.
 
 ```shell
 runapi pricing list --service suno
-runapi pricing quote --service suno --action text_to_music --model suno-v4 \
+runapi pricing quote --service suno --action text_to_music --model suno-v6 \
   --params '{"vocal_mode":"auto_lyrics","prompt":"A chill lo-fi beat"}'
-runapi pricing quote --service suno --action text_to_music --model suno-v4 \
+runapi pricing quote --service suno --action text_to_music --model suno-v6 \
   --params-file pricing-inputs.json
 ```
 
@@ -151,13 +156,13 @@ Discover models and unauthenticated public prices before spending:
 ```shell
 BASE_URL="${RUNAPI_BASE_URL:-https://runapi.ai}"
 curl -fsS "$BASE_URL/api/v1/models"
-curl -fsS "$BASE_URL/api/v1/price_schedules?service=suno&action=text_to_music&model=suno-v4"
+curl -fsS "$BASE_URL/api/v1/price_schedules?service=suno&action=text_to_music&model=suno-v6"
 curl -fsS -X POST "$BASE_URL/api/v1/price_quotes" \
   -H 'Content-Type: application/json' \
   -d '{
   "service":"suno",
   "action":"text_to_music",
-  "model":"suno-v4",
+  "model":"suno-v6",
   "params":{
     "prompt":"A chill lo-fi beat"
   }

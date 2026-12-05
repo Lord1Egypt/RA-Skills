@@ -1,0 +1,574 @@
+[
+  {
+    "id": "cellular-mechanism",
+    "code": "SF-01",
+    "name_zh": "细胞内机制与细胞器过程图",
+    "name_en": "Intracellular Mechanism & Organelle Cutaway",
+    "domain": "Biomedicine / Cell Biology",
+    "composition_family": "single_cell_cutaway_and_stages",
+    "tags": [
+      "cell",
+      "organelle",
+      "phagocytosis",
+      "autophagy",
+      "mitochondria",
+      "lysosome",
+      "intracellular"
+    ],
+    "when_to_use": "以单个大细胞或细胞器剖面为主场，需同时交代胞外信号识别、膜内陷/跨膜、胞内囊泡/细胞器转运降解，以及细胞核或胞外结局。",
+    "avoid": "纯质膜受体多层激酶级联（改用 SF-02）；多细胞或组织连续纵剖面病理演进（改用 SF-03）；两个球形细胞面对面免疫突触（改用 SF-04）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "3:2",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#13766B",
+      "use_default_palette": true
+    },
+    "template_file": "01-cellular-mechanism.md",
+    "reference_atlas_anchor": "cell-4 (Macrophage efferocytosis) & A9 (Mitophagy)",
+    "planned_backend_profile": "bio_cellular_cutaway",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows",
+        "right_subject_left_flow"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "signaling-pathway",
+    "code": "SF-02",
+    "name_zh": "跨膜信号通路与分支调控图",
+    "name_en": "Transmembrane Signaling Pathway & Branching",
+    "domain": "Biomedicine / Molecular Biology",
+    "composition_family": "membrane_cytosol_nucleus_tiers",
+    "tags": [
+      "pathway",
+      "receptor",
+      "kinase",
+      "transcription",
+      "inhibition",
+      "ferroptosis",
+      "insulin"
+    ],
+    "when_to_use": "配体结合质膜受体后沿胞质多级联反应分流，最终调控下游效应器、囊泡转运或入核转录，且需明确区分激活箭头与抑制端。",
+    "avoid": "重点在细胞器形态包裹与物理降解（改用 SF-01）；左侧单一分子复合体结构配右侧两个独立修复结局（改用 SF-05）；明确要求两组平行实验对照（改用 SF-09）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "3:2",
+      "diagram_style": "logic",
+      "morphology": "flow",
+      "style_ink": "#1E4E79",
+      "use_default_palette": true
+    },
+    "template_file": "02-signaling-pathway.md",
+    "reference_atlas_anchor": "signal-4 (Insulin signaling) & A3/A4 (Ferroptosis)",
+    "planned_backend_profile": "bio_signaling_cascade",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "top_subject_bottom_flow",
+        "left_subject_right_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "histopathology-progression",
+    "code": "SF-03",
+    "name_zh": "组织病理演进与双结局对比图",
+    "name_en": "Histopathology Progression & Dual-Outcome Insets",
+    "domain": "Biomedicine / Pathology / Dermatology",
+    "composition_family": "longitudinal_tissue_plus_inset_outcomes",
+    "tags": [
+      "pathology",
+      "tissue",
+      "artery",
+      "plaque",
+      "follicle",
+      "fibrosis",
+      "progression"
+    ],
+    "when_to_use": "需要用一张连续组织纵剖面展示由正常到病变的渐进过程（如动脉斑块、毛囊病变、肠上皮屏障损伤），并用独立局部横断面对比不同结局。",
+    "avoid": "仅涉及单个细胞内部过程（改用 SF-01）；纯临床入排队列流程（改用 SF-08）；物理材料或器件层间剖面（改用 SF-06）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "3:2",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#8C3B32",
+      "use_default_palette": true
+    },
+    "template_file": "03-histopathology-progression.md",
+    "reference_atlas_anchor": "artery-4 (Atherosclerosis) & Skin/Acne 5-case",
+    "planned_backend_profile": "bio_pathology_section",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "immune-cell-interaction",
+    "code": "SF-04",
+    "name_zh": "细胞互作、免疫突触与微环境调控图",
+    "name_en": "Cell-Cell Interaction & Immune Synapse",
+    "domain": "Biomedicine / Immunology / Oncology",
+    "composition_family": "dual_cell_interface_and_pathways",
+    "tags": [
+      "immunology",
+      "car-t",
+      "synapse",
+      "checkpoint",
+      "tme",
+      "exosome",
+      "cytokine"
+    ],
+    "when_to_use": "聚焦两类或多类细胞之间的物理接触界面（如 CAR-T 与肿瘤细胞、APC 与 T 细胞、肿瘤微环境串扰），伴随效应杀伤与免疫检查点抑制支路。",
+    "avoid": "只有单个细胞内部囊泡与细胞器转运（改用 SF-01）；仅有分子级酶切复合物而无整细胞接触（改用 SF-05）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#13766B",
+      "use_default_palette": true
+    },
+    "template_file": "04-immune-cell-interaction.md",
+    "reference_atlas_anchor": "A5 & A6 (CAR-T immune synapse)",
+    "planned_backend_profile": "bio_cell_interaction",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "molecular-complex-branching",
+    "code": "SF-05",
+    "name_zh": "分子复合体机制与双通路分流图",
+    "name_en": "Molecular Complex Core & Dual-Branch Mechanism",
+    "domain": "Biomedicine / Structural & Molecular Biology",
+    "composition_family": "left_3d_complex_right_dual_branches",
+    "tags": [
+      "crispr",
+      "cas9",
+      "dna-repair",
+      "complex",
+      "epigenetics",
+      "protein-complex",
+      "branching"
+    ],
+    "when_to_use": "核心是一个高辨识度大分子复合体（如 Cas9-sgRNA-DNA、核糖体、剪接体），由此物理事件分流到两条独立调控或修复支路，且常含特异性小分子抑制。",
+    "avoid": "包含完整细胞膜-胞质-细胞核三层空间（改用 SF-02）；涉及人工合成材料或电池/光伏器件（改用 SF-06）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#1E4E79",
+      "use_default_palette": true
+    },
+    "template_file": "05-molecular-complex-branching.md",
+    "reference_atlas_anchor": "A1 & A2 (CRISPR-Cas9 DSB repair branching)",
+    "planned_backend_profile": "bio_molecular_branching",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "materials-device-mechanism",
+    "code": "SF-06",
+    "name_zh": "材料多尺度结构与器件工作原理图",
+    "name_en": "Multiscale Materials Structure & Device Mechanism",
+    "domain": "Materials Science / Energy Devices / Engineering",
+    "composition_family": "left_specimen_cutaway_right_mechanisms",
+    "tags": [
+      "hydrogel",
+      "battery",
+      "perovskite",
+      "sei",
+      "nanomaterial",
+      "device",
+      "multilayer"
+    ],
+    "when_to_use": "水凝胶网络、全固态电池、钙钛矿太阳能电池、涂层或纳米材料等，从宏观切块或器件层序展开微观机理并汇入材料或器件性能。",
+    "avoid": "多产物选择性竞争选 SF-07；平行对照机制选 SF-09；关注纳米药物的体内分布和药效选 SF-12。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#2B4C7E",
+      "use_default_palette": true
+    },
+    "template_file": "06-materials-device-mechanism.md",
+    "reference_atlas_anchor": "material-4 (Double-network hydrogel), A7/A8 (Solid-state battery), A10 (Perovskite PV)",
+    "planned_backend_profile": "materials_device_multiscale",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "open_bands_mid_wide",
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "mid_subject_open_bands"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "catalysis-interfacial-reaction",
+    "code": "SF-07",
+    "name_zh": "电催化 / 光催化界面反应与产物选择性图",
+    "name_en": "Electrocatalysis & Photocatalysis Interfacial Reaction",
+    "domain": "Chemistry / Catalysis / Energy Conversion",
+    "composition_family": "interface_band_and_product_selectivity",
+    "tags": [
+      "catalysis",
+      "co2rr",
+      "her",
+      "photocatalysis",
+      "z-scheme",
+      "interface",
+      "selectivity"
+    ],
+    "when_to_use": "展示电极晶格/双电层界面、异质结能带跃迁、单原子活性位点吸附中间体，以及向不同产物（如 C1 / C2+ / 竞争析氢 HER / H2 与 O2）的分流与选择性调控。",
+    "avoid": "器件多层封装力学/钝化结构图（改用 SF-06）；纯生物学代谢网络（改用 SF-02 或通用图表）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "hybrid",
+      "morphology": "flow",
+      "style_ink": "#2D3A6E",
+      "use_default_palette": true
+    },
+    "template_file": "07-catalysis-interfacial-reaction.md",
+    "reference_atlas_anchor": "A11 (Cu CO2 electroreduction) & A12 (Z-scheme photocatalytic water splitting)",
+    "planned_backend_profile": "chemistry_catalysis_interface",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "top_subject_bottom_flow",
+        "left_subject_right_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "experimental-workflow-timeline",
+    "code": "SF-08",
+    "name_zh": "体内外实验设计与临床队列流程图",
+    "name_en": "In Vivo / In Vitro Experimental Timeline & Clinical Flow",
+    "domain": "Cross-Disciplinary / Experimental & Clinical Research",
+    "composition_family": "staged_horizontal_timeline_or_cohort",
+    "tags": [
+      "animal",
+      "mouse",
+      "timeline",
+      "protocol",
+      "consort",
+      "prisma",
+      "cohort",
+      "assay"
+    ],
+    "when_to_use": "动物或细胞实验分组、周期干预和取材检测时间轴，或逐关核算的 CONSORT 2025 受试者流与 PRISMA 2020 文献筛选流。",
+    "avoid": "分子激活/抑制机制选 SF-01 或 SF-02；标书总览选 SF-10；测序之后的组学分析和机制验证选 SF-11。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "logic",
+      "morphology": "flow",
+      "style_ink": "#2F3E46",
+      "use_default_palette": true
+    },
+    "template_file": "08-experimental-workflow-timeline.md",
+    "reference_atlas_anchor": "New cross-disciplinary standard template",
+    "planned_backend_profile": "experimental_protocol_timeline",
+    "routing_v1": {
+      "track": "run",
+      "default_composition": null,
+      "allowed_compositions": [],
+      "allow_split_column_fallback": false
+    }
+  },
+  {
+    "id": "comparative-mechanism-control",
+    "code": "SF-09",
+    "name_zh": "对照组 vs 处理组对比机制图",
+    "name_en": "Control vs Treatment Parallel Mechanism Comparison",
+    "domain": "Cross-Disciplinary / Comparative Mechanism",
+    "composition_family": "twin_wings_or_parallel_tracks",
+    "tags": [
+      "comparison",
+      "control-vs-treatment",
+      "wt-vs-ko",
+      "before-after",
+      "passivation",
+      "inhibitor"
+    ],
+    "when_to_use": "需要以并排双轨或居中双翼形式清晰对照两组条件下的机制差异（如正常 vs 病理、WT vs 基因敲除、未钝化器件 vs 分子钝化器件、给药前 vs 给药后）。",
+    "avoid": "只有单一机制路径、无对照分支（改用 SF-01/02/06）；以时间前后顺序检测步骤为主（改用 SF-08）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#1E4E79",
+      "use_default_palette": true
+    },
+    "template_file": "09-comparative-mechanism-control.md",
+    "reference_atlas_anchor": "A7/A8 dual-interface & center_subject_side_flows",
+    "planned_backend_profile": "comparative_twin_tracks",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_dual_stacked_right_flow",
+        "left_subject_right_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "graphical-abstract-roadmap",
+    "code": "SF-10",
+    "name_zh": "Graphical Abstract 总览与基金技术路线图",
+    "name_en": "Graphical Abstract Overview & Grant Technical Roadmap",
+    "domain": "Cross-Disciplinary / Overview & Grant Proposal",
+    "composition_family": "three_stage_ga_or_layered_roadmap",
+    "tags": [
+      "graphical-abstract",
+      "roadmap",
+      "nsfc",
+      "grant",
+      "overview",
+      "framework"
+    ],
+    "when_to_use": "论文摘要级 Graphical Abstract（科学问题/材料构建→核心机制→功能与临床/应用验证），或国自然/开题答辩“总-分-总”研究技术路线图。",
+    "avoid": "需要深入展开单一细胞器或分子级精密通路细节（改用 SF-01~07）；仅展示动物给药日期与检测指标（改用 SF-08）。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "false",
+      "visual_style": "default",
+      "canvas_aspect": "a4_portrait",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "use_default_palette": true
+    },
+    "template_file": "10-graphical-abstract-roadmap.md",
+    "reference_atlas_anchor": "CW native framework + B6 multi-panel overview",
+    "planned_backend_profile": "ga_overview_or_roadmap",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "open_bands_mid_wide",
+        "right_subject_left_flow"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "multiomics-bioinformatics",
+    "code": "SF-11",
+    "name_zh": "单细胞、多组学整合与生信分析流程",
+    "name_en": "Single-Cell and Multiomics Integration",
+    "domain": "Genomics / Bioinformatics / Spatial Biology",
+    "composition_family": "parallel_assays_and_validation",
+    "tags": [
+      "scrna",
+      "spatial-transcriptomics",
+      "multiomics",
+      "qc",
+      "enrichment",
+      "cohort"
+    ],
+    "when_to_use": "样本队列进入单细胞、空间或其他组学臂，经质控、聚类、差异/富集或轨迹推断，最后进行整合和靶点验证。",
+    "avoid": "只排采样日期和分组时用 SF-08；纯数值 UMAP、热图和富集图使用数据绘图工具；模型结构为主时用 SF-14。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_omics",
+      "canvas_aspect": "16:9",
+      "diagram_style": "logic",
+      "morphology": "flow",
+      "style_ink": "#294B66",
+      "use_default_palette": true
+    },
+    "template_file": "11-multiomics-bioinformatics.md",
+    "reference_atlas_anchor": "SF-11 self-contained spatial tumor cohort example",
+    "planned_backend_profile": "multiomics_integrative_workflow",
+    "routing_v1": {
+      "track": "run",
+      "default_composition": null,
+      "allowed_compositions": [],
+      "allow_split_column_fallback": false
+    }
+  },
+  {
+    "id": "drug-delivery-nanomedicine",
+    "code": "SF-12",
+    "name_zh": "药物递送、纳米载体与体内 PK/PD",
+    "name_en": "Nanomedicine Delivery and In Vivo PK/PD",
+    "domain": "Pharmaceutics / Nanomedicine",
+    "composition_family": "carrier_barrier_release_and_effect",
+    "tags": [
+      "nanocarrier",
+      "payload",
+      "distribution",
+      "epr",
+      "bbb",
+      "pk-pd"
+    ],
+    "when_to_use": "从核壳/配体与载药出发，说明体内屏障、组织/细胞去向、病灶释放与 PK/PD 证据。",
+    "avoid": "材料微观结构和力学为主用 SF-06；按日给药与取材为主用 SF-08。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#236764",
+      "use_default_palette": true
+    },
+    "template_file": "12-drug-delivery-nanomedicine.md",
+    "reference_atlas_anchor": "SF-12 self-contained core-shell delivery example",
+    "planned_backend_profile": "drug_delivery_compartmental",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "open_bands_mid_wide"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "neural-circuit-electrophysiology",
+    "code": "SF-13",
+    "name_zh": "神经环路、突触可塑性与行为调控",
+    "name_en": "Neural Circuits, Synaptic Plasticity and Behavior",
+    "domain": "Neuroscience / Electrophysiology",
+    "composition_family": "brain_projection_synapse_and_readouts",
+    "tags": [
+      "glu",
+      "gaba",
+      "optogenetics",
+      "chemogenetics",
+      "patch-clamp",
+      "calcium-imaging"
+    ],
+    "when_to_use": "需要在脑区投射、细胞型/突触、兴奋抑制干预与电生理、钙成像和行为读出之间建立对应。",
+    "avoid": "仅实验采集日程选 SF-08；单细胞胞内激酶或转录信号选 SF-02。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "true",
+      "visual_style": "scientific_editorial",
+      "canvas_aspect": "16:9",
+      "diagram_style": "hybrid",
+      "morphology": "container",
+      "style_ink": "#465477",
+      "use_default_palette": true
+    },
+    "template_file": "13-neural-circuit-electrophysiology.md",
+    "reference_atlas_anchor": "SF-13 self-contained hippocampal circuit example",
+    "planned_backend_profile": "neural_circuit_readouts",
+    "routing_v1": {
+      "track": "hybrid_plate",
+      "default_composition": "left_subject_right_flow",
+      "allowed_compositions": [
+        "left_subject_right_flow",
+        "top_subject_bottom_flow",
+        "center_subject_side_flows"
+      ],
+      "allow_split_column_fallback": true
+    }
+  },
+  {
+    "id": "ai-science-computational-framework",
+    "code": "SF-14",
+    "name_zh": "AI for Science 计算模型与算法框架",
+    "name_en": "AI for Science Computational Framework",
+    "domain": "Scientific Computing / Machine Learning",
+    "composition_family": "tensor_forward_path_and_training_loop",
+    "tags": [
+      "tensor",
+      "multimodal",
+      "physics-informed",
+      "training",
+      "inference",
+      "scientific-ml"
+    ],
+    "when_to_use": "论文贡献是多模态编码、核心网络、物理约束与训练/推理数据流或流程关系。",
+    "avoid": "组学发现流程选 SF-11；基金总览选 SF-10；代码组件和部署拓扑使用通用架构 Skill。",
+    "default_cli_options": {
+      "diagram_type": "general",
+      "enable_illustrations": "false",
+      "visual_style": "default",
+      "canvas_aspect": "16:9",
+      "diagram_style": "logic",
+      "morphology": "flow",
+      "use_default_palette": true
+    },
+    "template_file": "14-ai-science-computational-framework.md",
+    "reference_atlas_anchor": "SF-14 self-contained physical field reconstruction example",
+    "planned_backend_profile": "ai_science_tensor_framework",
+    "routing_v1": {
+      "track": "run",
+      "default_composition": null,
+      "allowed_compositions": [],
+      "allow_split_column_fallback": false
+    }
+  }
+]

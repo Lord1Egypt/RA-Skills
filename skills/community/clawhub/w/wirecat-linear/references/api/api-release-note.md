@@ -2,7 +2,7 @@
 
 # Linear API: release-note
 
-## `linear api release-note [options]`
+## `lnr api release-note [options]`
 
 - What: Fetch a release note by its UUID or slug identifier.
 - Call: `query releaseNote`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-note-create [options]`
+## `lnr api release-note-create [options]`
 
 - What: Creates a note covering releases from one pipeline. Supply explicit release IDs or an inclusive range, plus an optional title and Markdown body. A scheduled pipeline’s note must cover exactly one release.
 - Call: `mutation releaseNoteCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-note-delete [options]`
+## `lnr api release-note-delete [options]`
 
 - What: Permanently deletes a release note and its body. The covered releases remain.
 - Call: `mutation releaseNoteDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-note-update [options]`
+## `lnr api release-note-update [options]`
 
 - What: Updates a release note’s title, body, or covered releases. Omitted fields remain unchanged, and a new release selection replaces the old one. The note stays in its original pipeline.
 - Call: `mutation releaseNoteUpdate`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-notes [options]`
+## `lnr api release-notes [options]`
 
 - What: Release notes in the workspace.
 - Call: `query releaseNotes`, effect: read

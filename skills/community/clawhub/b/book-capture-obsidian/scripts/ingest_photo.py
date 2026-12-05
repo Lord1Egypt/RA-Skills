@@ -84,6 +84,7 @@ def ingest_book_photo(
             warnings=sorted(set(warnings)),
         )
 
+    warnings.extend(upsert_result.get("warnings") or [])
     return make_result(
         STAGE,
         ok=True,

@@ -2,7 +2,23 @@
 
 # Linear API: notification
 
-## `linear api inbox-notification-update [options]`
+## Contents
+
+- `inbox-notification-update`
+- `inbox-notifications`
+- `notification`
+- `notification-archive`
+- `notification-archive-all`
+- `notification-category-channel-subscription-update`
+- `notification-mark-read-all`
+- `notification-mark-unread-all`
+- `notification-snooze-all`
+- `notification-unarchive`
+- `notification-unsnooze-all`
+- `notification-update`
+- `notifications`
+
+## `lnr api inbox-notification-update [options]`
 
 - What: Changes read or snooze state for the authenticated user’s group of related inbox notifications. Supply a notification UUID from the group and at least one state change. The response includes the requested notification and all notifications changed.
 - Call: `mutation inboxNotificationUpdate`, effect: write
@@ -15,7 +31,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api inbox-notifications [options]`
+## `lnr api inbox-notifications [options]`
 
 - What: The authenticated user’s visible inbox, excluding archived and snoozed notifications. Returns one notification per group of related activity.
 - Call: `query inboxNotifications`, effect: read
@@ -31,7 +47,7 @@
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 | `--all` | no | read every page, as the API pages it |
 
-## `linear api notification [options]`
+## `lnr api notification [options]`
 
 - What: Returns one of the authenticated user’s notifications by UUID, including an archived notification.
 - Call: `query notification`, effect: read
@@ -43,7 +59,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-archive [options]`
+## `lnr api notification-archive [options]`
 
 - What: Archives one of your notifications, removing it from the active inbox. Other notifications in the same group remain unchanged. Use notificationArchiveAll to archive the group.
 - Call: `mutation notificationArchive`, effect: destructive
@@ -56,7 +72,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-archive-all [options]`
+## `lnr api notification-archive-all [options]`
 
 - What: Archives the authenticated user’s active notifications for the selected entity or notification group.
 - Call: `mutation notificationArchiveAll`, effect: write
@@ -68,7 +84,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-category-channel-subscription-update [options]`
+## `lnr api notification-category-channel-subscription-update [options]`
 
 - What: Subscribes to or unsubscribes from a specific notification category for a given notification channel. For example, subscribe to 'issueAssignment' notifications via the 'email' channel.
 - Call: `mutation notificationCategoryChannelSubscriptionUpdate`, effect: write
@@ -82,7 +98,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-mark-read-all [options]`
+## `lnr api notification-mark-read-all [options]`
 
 - What: Marks the authenticated user’s active notifications for the selected entity or notification group as read.
 - Call: `mutation notificationMarkReadAll`, effect: write
@@ -95,7 +111,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-mark-unread-all [options]`
+## `lnr api notification-mark-unread-all [options]`
 
 - What: Marks the authenticated user’s active notifications for the selected entity or notification group as unread.
 - Call: `mutation notificationMarkUnreadAll`, effect: write
@@ -107,7 +123,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-snooze-all [options]`
+## `lnr api notification-snooze-all [options]`
 
 - What: Snoozes the authenticated user’s active notifications for the selected entity or notification group.
 - Call: `mutation notificationSnoozeAll`, effect: write
@@ -120,7 +136,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-unarchive [options]`
+## `lnr api notification-unarchive [options]`
 
 - What: Restores one of your archived notifications. Its read and snooze states are preserved, so a snoozed notification may still be absent from the visible inbox.
 - Call: `mutation notificationUnarchive`, effect: write
@@ -132,7 +148,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-unsnooze-all [options]`
+## `lnr api notification-unsnooze-all [options]`
 
 - What: Unsnoozes the authenticated user’s active notifications for the selected entity or notification group.
 - Call: `mutation notificationUnsnoozeAll`, effect: write
@@ -145,7 +161,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notification-update [options]`
+## `lnr api notification-update [options]`
 
 - What: Updates one of the authenticated user’s notifications. Related notifications are unchanged.
 - Call: `mutation notificationUpdate`, effect: write
@@ -158,7 +174,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api notifications [options]`
+## `lnr api notifications [options]`
 
 - What: Returns individual notifications received by the authenticated user, with optional filters. Related activity can produce several notifications; use inboxNotifications for the grouped inbox view.
 - Call: `query notifications`, effect: read

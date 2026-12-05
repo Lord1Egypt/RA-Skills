@@ -2,11 +2,12 @@
 import {
   realpathSync,
   existsSync,
+  linkSync,
   renameSync,
   rmSync,
   readFileSync,
 } from "node:fs";
-import { dirname, resolve, basename, join } from "node:path";
+import { dirname, resolve, basename, extname, join } from "node:path";
 import { randomBytes } from "node:crypto";
 
 // One version everywhere: package.json is the source, and the CLIs print it.
@@ -137,12 +138,31 @@ export function tempOutput(output) {
   );
 }
 
-export async function atomicImage(pipe, output) {
+export async function atomicImage(pipe, output, diagnosticFormat = null) {
   const tmp = tempOutput(output);
   try {
     const info = await pipe.toFile(tmp);
+    if (diagnosticFormat) {
+      try {
+        // Publish only if the target is still free, including concurrent renders.
+        linkSync(tmp, resolve(output));
+        return { info, path: output };
+      } catch (error) {
+        if (
+          !["EEXIST", "EPERM", "ENOSYS", "ENOTSUP", "EOPNOTSUPP"].includes(error.code)
+        )
+          throw error;
+      }
+      // A unique sibling also keeps the diagnostic available on filesystems
+      // without hard links.
+      const stem = basename(output, extname(output));
+      const id = randomBytes(8).toString("hex");
+      const path = join(dirname(output), `${stem}.incomplete-${id}.${diagnosticFormat}`);
+      renameSync(tmp, path);
+      return { info, path };
+    }
     renameSync(tmp, resolve(output));
-    return info;
+    return { info, path: output };
   } finally {
     rmSync(tmp, { force: true });
   }

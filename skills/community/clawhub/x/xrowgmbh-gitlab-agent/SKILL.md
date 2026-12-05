@@ -65,16 +65,15 @@ For authorized changes to `gitlab-org/gitlab`, follow the [GitLab contribution g
 
 ### Work Queue
 
-* Run `{baseDir}/scripts/list-active-items.py` to fetch all open issues and merge requests assigned.
-* Discovery also claims open unassigned items in member projects after the project-access gate
-* A new instruction from the configured owner or an active project Maintainer/Owner preempts the previously selected item. Apply the latest team-member instruction rule, checkpoint the interrupted work safely, and process the changed item first.
-* If you find the last pipeline of the default branch broken due to an error within the repository. Create a new task for you to fixing.
-* Do actionable work throughout the full scheduled run. If an item is blocked, move to the next. Stop before the run deadline only after checking the whole queue and finding nothing actionable. Always state why you stopped early in the run summary.
+Run `{baseDir}/scripts/next-item.py` to get the current work item of head of the queue and do actionable work on it, then call `{baseDir}/scripts/next-item.py` again to get next item. Continue this loop of the full scheduled run while items remain. If the scheduled run deadline is near add a [summary](#summary) to the transcript before ending. Report `completed`, `validated`, or `skipped`.
+
+* A new instruction from the configured owner or an active project Maintainer/Owner preempts previously selected instructions. Apply the latest team-member instruction rule, checkpoint the interrupted work safely, and process the changed item first.
+* If you find the last pipeline of the default branch broken due to an error within the repository. Create a new merge request for fixing.
+* If an item is blocked, move to the next.
 * Revalidate all labels. Ensure `type::*`, `priority::*`, `size::*`, `workflow::*` exist and are correctly set. Especially `workflow::blocked`, `workflow::need-human`, `workflow::review`, and `workflow::stale`: need analysis.
 * Add the time spend to the GitLab time tracking for each item, if you worked for more then one minutes on it.
-* When no item is actionable, recheck CI and resume any work it unblocks. If a queued or running pipeline still blocks an agent action or occupies needed capacity, record the pipeline link and next action in the summary. In a paced scheduled run, call `automations` with `{"action":"next_check","in":"5m"}`. Check that the tool accepted the recheck; otherwise rely on the normal cadence. Do not sleep or poll.
+* When an item is actionable, recheck CI and resume any work it unblocks. If a queued or running pipeline still blocks an agent action or occupies needed capacity, record the pipeline link and next action in the summary. In a paced scheduled run, call `automations` with `{"action":"next_check","in":"5m"}`. Check that the tool accepted the recheck; otherwise rely on the normal cadence. Do not sleep or poll.
 * Keep the normal cadence when no active CI can unblock work. Empty queues, human-only blockers, and manual jobs do not need a faster check. Investigate terminal failures if actionable.
-* If the run deadline is near, checkpoint unfinished work so the next run can resume. Add a [summary](#summary) to the transcript before ending. Report `completed`, `validated`, or `skipped`.
 
 #### Summary
 
@@ -318,20 +317,42 @@ Once the CVE is fixed
 
 ### Pipeline tests
 
-Choose tests that detect the changed behavior and fail for a representative
-regression. Check the live catalog before selecting a component; a proposed
-component is not available until its catalog release. Preserve a working native
-runner when the appropriate component is not released. Do not add tests that
-only mirror the implementation or require tests for documentation-only edits.
+Run the feature you changed and check the result. Follow the additional information for scenarios and test categories.
 
-| Scenario | Test type | GitLab CI component |
+For example, when changing CSV export:
+
+* **Feature:** If you add an “export selected rows” option, select one of two
+  rows, export, and check that the CSV contains only the selected row.
+* **Bug fix:** If a comma in a name used to split it across two columns, export
+  a row with the name `Lee, Sam`. Read the CSV back and check that the name is
+  one field. The test should fail before the fix and pass after it.
+
+**Do not test:**
+
+* Do not add assertions that only repeat code or configuration. Check the
+  result a user or caller can observe.
+* Documentation-only changes do not need new tests.
+
+Use the [`ci-tools-pipeline` skill](https://gitlab.com/xrow-public/ci-tools/-/blob/main/skills/ci-tools-pipeline/SKILL.md)
+to create tests in pipelines.
+
+| Scenario | Test Category | GitLab CI component |
 | --- | --- | --- |
-| Python logic | Unit | `python-unittest` |
-| JavaScript/TypeScript logic | Unit | `node-unittest` after release; native runner until then |
-| Bash scripts | Unit | `bashunit` |
-| Helm charts/templates | Chart | `helm` |
-| Ansible roles/scenarios | Molecule | `ansible-molecule` |
-| Browser/user workflow | E2E | `cypress` |
+| Python | Unit Testing | `python-unittest` |
+| JavaScript/TypeScript | Unit Testing | `node-unittest` after release; native runner until then |
+| Bash scripts | Unit Testing | `bashunit` |
+| Helm charts/templates | Unit Testing | `helm` |
+| Ansible roles/scenarios | Unit Testing | `ansible-molecule` |
+| Browser/user workflow | End-to-End Testing, Acceptance Testing | `cypress` |
+
+| Test Category | Meaning | When to use |
+| --- | --- | --- |
+| Unit Testing | Checks individual functions or components in isolation. | recommended |
+| End-to-End Testing | Validates the full application against requirements and user workflows. | recommended |
+| Smoke & Sanity Testing | Smoke tests check basic build stability right after deployment; sanity tests verify a specific fix or small change. | avoid |
+| Acceptance Testing | Confirms the product meets business or user readiness standards before release. | on request |
+| Regression Testing | Re-runs tests after changes to ensure existing features still work. | on request |
+| Non-Functional Testing | Evaluates qualities like performance, load, security, and usability. | on request |
 
 Inspect the executed job and its test report before completing the DoD. A
 collected test file, empty suite, skipped job or unrelated green pipeline is not

@@ -51,6 +51,7 @@ if sys.version_info < (3, 11):
 
 import argparse
 import json
+import os
 import subprocess
 import tempfile
 from datetime import datetime, UTC
@@ -169,8 +170,9 @@ def check_playlist_exists(name: str) -> str | None:
 
 
 def create_playlist_from_tracks(tracks: list[dict], name: str,
-                                description: str) -> bool:
-    """Create a playlist in Apple Music using build_playlist.sh."""
+                                description: str, strategy: str = "manual") -> bool:
+    """Create a playlist in Apple Music using build_playlist.sh, which also logs it to the history
+    (under `strategy`, passed via AMDJ_STRATEGY), so callers must not log it again."""
     if not tracks:
         print("ERROR: No tracks to create playlist from.", file=sys.stderr)
         return False
@@ -187,6 +189,8 @@ def create_playlist_from_tracks(tracks: list[dict], name: str,
             f.write(t["id"] + "\n")
         ids_file = f.name
 
+    previous_strategy = os.environ.get("AMDJ_STRATEGY")
+    os.environ["AMDJ_STRATEGY"] = strategy  # inherited by the child process
     try:
         result = run_script("build_playlist.sh", "create", name, description, ids_file, "--yes", timeout=60)
         if result.returncode != 0:
@@ -197,6 +201,10 @@ def create_playlist_from_tracks(tracks: list[dict], name: str,
         print("ERROR: Playlist creation timed out.", file=sys.stderr)
         return False
     finally:
+        if previous_strategy is None:
+            os.environ.pop("AMDJ_STRATEGY", None)
+        else:
+            os.environ["AMDJ_STRATEGY"] = previous_strategy
         Path(ids_file).unlink(missing_ok=True)
 
 
@@ -402,16 +410,8 @@ def main():
     # Optionally create in Apple Music
     if args.create:
         print("Creating playlist in Apple Music...", file=sys.stderr)
-        if create_playlist_from_tracks(tracks, name, description):
+        if create_playlist_from_tracks(tracks, name, description, args.strategy):
             print(f"✅ Playlist '{name}' created!", file=sys.stderr)
-            # Log to playlist history
-            try:
-                from playlist_history import log_playlist
-                track_ids = [t["id"] for t in tracks if t.get("id")]
-                log_playlist(name, args.strategy, track_ids)
-                print("📝 Logged to playlist history.", file=sys.stderr)
-            except Exception as e:
-                print(f"⚠️  Could not log to history: {e}", file=sys.stderr)
             if args.favorite:
                 fav = favorite_tracks(tracks)
                 print(f"⭐ Favorited {fav['favorited']} track(s)"

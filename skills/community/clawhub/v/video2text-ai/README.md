@@ -2,7 +2,7 @@
 
 丢进一个 mp4，拿回一份能直接用的文案。支持视频转文字、文案提取、总结、改写、金句和翻译。
 
-**维护状态**：持续更新中，当前版本 `1.1.0`，[更新日志](references/changelog.md)。
+**维护状态**：持续更新中，当前版本 `1.1.2`，[更新日志](references/changelog.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)，FAQ 见 [references/faq.md](references/faq.md)。
 
 ## 效果对比（示例）
 
@@ -169,7 +169,7 @@ node scripts/video2text/index.js --file "/path/to/your/video.mp4" --prompt "分�
 
 ## 四、联系与商务
 
-- TOKEN 申请 / 技术咨询 / 错误反馈：[视频文案智能提取官网](https://www.guaikei.com)。请带上完整命令（隐去 TOKEN）、stderr 最后 10 行和任务 ID
-- 大客户阶梯优惠、企业定制对接：联系客服微信洽谈
+- TOKEN 申请 / 技术咨询 / 错误反馈：[视频文案智能提取官网](https://www.guaikei.com)
+- 大客户阶梯优惠、企业定制对接：联系上述微信洽谈
 
-> 🆕 [更新日志](references/changelog.md) ｜ 完整能力说明见 [SKILL.md](SKILL.md)
+> 🆕 [更新日志](references/changelog.md) ｜ [SECURITY.md](SECURITY.md) ｜ [faq.md](references/faq.md) ｜ [examples/](examples/) ｜ 完整能力说明见 [SKILL.md](SKILL.md)

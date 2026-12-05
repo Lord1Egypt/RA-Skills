@@ -6,6 +6,18 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.35.1] — 2026-11-29
+
+A correctness release for the intent tools (the opt-in preview). Intent answers now say whether
+they are complete. 1.35.0 could stop short without saying so: a read that came back full, a
+capped section or a skipped check looked the same as a whole answer. Nothing changes for an
+install that has not turned the `intents` group on.
+
+83 tools, 71 by default.
+
+### Changed
+- Intent tools (preview): every answer now carries a `coverage` line right after `outcome`, saying what it read, whether that is complete, and the one call for anything it left out. It says complete only when every read behind the answer is known to have reached its end and the answer lists everything it read; anything else (a read that came back full, a capped section, mail counted but not listed, a failed or skipped check, a skipped gap) is said plainly with the step: call again, narrow the call, or the tool that reaches the rest. To support this, `outlook_brief`, `outlook_open_loops`, `outlook_agenda` and `outlook_find` now record reads that may have stopped early. Shown messages whose sender was not checked are counted in every read tool, and Sent Items read only in part counts against `outlook_catch_up` only when the letters read don't reach back past the arrivals it reports. `outlook_catch_up` is now `partial` when due flags went unchecked for replies or a reply check failed. The tool descriptions and the intents instructions now say an intent answer is not to be re-checked with classic tools. Task items name their To Do list, and a person `outlook_find` matches to a saved contact carries the contact's phones.
+
 ## [1.35.0] — 2026-11-27
 
 Five intent tools arrive as an early preview, in a new `intents` group that is off by default:
@@ -18,12 +30,17 @@ on, one result per server run carries a one-line tip saying how; `"show_tips": f
 `OUTLOOK_MCP_SHOW_TIPS=0` turns it off. The tool groups can now be chosen in config.json, and
 `classic` names the default set.
 
-What they change, from the project's eval of 80 requests (Sonnet, each request run once on 1.34
-and once with the intent group, writes intercepted): the 73 read questions passed 73
-of 73 with the intent tools against 71 of 73 without, with 12% fewer tool calls. "Who haven't I
-replied to?" took 2 calls and 77k tokens, against 18 calls and 479k. The cost: about 2.4 times
-the Graph requests per question, and about the same tokens overall. On a real mailbox of about
-22,000 messages, every read tool answered in under 9 seconds, typically in 1 to 4.
+What they cost and save, from the project's eval of 80 requests (Sonnet, each request run once
+on 1.34 and once with the intent group, writes intercepted):
+- Answers: the 73 read questions passed 73 of 73 with the intent tools, 71 of 73 without.
+- Cost: about the same. Tokens were 4% higher and the list-price cost 4% lower. The saving is
+  large when one intent call answers the question ("Who haven't I replied to?" took 2 calls and
+  77k tokens, against 18 calls and 479k), and disappears when the agent double-checks with
+  classic reads afterwards, which it often does after `outlook_catch_up` and `outlook_brief`.
+- Graph requests: about 2.4 times as many per question, because one intent call makes all of a
+  question's reads. A busy mailbox reaches Microsoft's rate limits sooner.
+- Speed: on a real mailbox of about 22,000 messages, every read tool answered in under 9
+  seconds, typically in 1 to 4.
 
 83 tools, 71 by default.
 

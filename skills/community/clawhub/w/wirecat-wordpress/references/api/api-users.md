@@ -2,6 +2,19 @@
 
 # WordPress API: users
 
+## Contents
+
+- `users-application-passwords-delete`
+- `users-application-passwords-delete-all`
+- `users-create`
+- `users-delete`
+- `users-get`
+- `users-list`
+- `users-me-create`
+- `users-me-delete`
+- `users-me-get`
+- `users-update`
+
 ## `wordpress api users-application-passwords-delete [options]`
 
 - What: deleteWpV2UsersByUserIdApplicationPasswordsByUuid — destructive (DELETE…

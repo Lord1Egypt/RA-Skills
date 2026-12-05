@@ -5,6 +5,7 @@
  "_command": "python3 scripts/gen_figure.py -t bar -d templates/02-rct-baseline-bar.json -o bar.pdf --theme lancet --journal jama --verify",
  "_caption_template": "图X | 治疗组 ACR50 应答率在各时间点均高于对照组（Wk 52：78% vs 35%，P<0.001）。",
  "_note": "示例数字仅示意，请替换为你的真实数据（--stats auto 可用于 box/violin 原始数据）",
+ "_insight": "RCT 结局对比（百分比柱）。误用警示：显著性须写明检验方法与校正；基线与结局勿混入同一张图。要点：分组柱+误差棒+显著性括号是审稿人最熟形态，journal=jama 直达版式。",
  "labels": [
   "Wk 12",
   "Wk 24",

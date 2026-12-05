@@ -66,7 +66,7 @@ python -X utf8 scripts/zhc_lsp.py --stdio
 
 ## 版本
 
-- Skill 版本 1.0.23（2026-11-29，自 1.0.5 起与完整包同号）
+- Skill 版本 1.0.24（2026-11-30，自 1.0.5 起与完整包同号）
 - 语言面契约 ZHC-LANG-2.0，智能体契约 ZHC-AGENT-1.0，协议面 ZHC-LSP-1.0
 - Office 契约 OFFICE-WEB 2.4
 - 冻结日 2026-11-15

@@ -1,7 +1,7 @@
 ---
 name: agent-eval-designer
-version: 1.0.0
-description: Design a small, honest evaluation set for an agent workflow: tasks, pass criteria, and a scoring rubric a human can run in an hour. Use before shipping or changing any agent.
+version: 1.0.1
+description: "Design a small, honest evaluation set for an agent workflow: tasks, pass criteria, and a scoring rubric a human can run in an hour. Use before shipping or changing any agent."
 ---
 
 # Agent Eval Designer

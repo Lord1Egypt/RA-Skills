@@ -14,6 +14,9 @@
 | --- | --- | --- |
 | 使用已开户账户余额转账、手续费试算、付款关系和短信验证 | 余额支付 | `balancepay-overview.md` |
 | 服务端直接下单、扫码、查单、退款 | 聚合支付 | `aggregation-quickstart.md` |
+| 付款前用微信付款码取得用户标识 | 付款码支付 | `wechat-user-id.md` |
+| 查服务商或商户的日/月分润，获取明细或下载结果 | 对账服务 | `profit-channel-query.md`、`profit-merchant-query.md`、`profit-detail-query.md` |
+| 交易完成后获取电子回单 | 对账服务 | `electronic-receipt-query.md` |
 | H5/PC、小程序、抖音或托管项目 | 托管支付 | `hostingpay-quickstart.md` |
 | 延时交易确认、确认查询及确认退款 | 延时交易 | `delay-confirm.md`、`delay-confirm-query.md`、`delay-confirm-refund.md`、`delay-confirm-refund-query.md` |
 | 账户余额、账务流水与异步汇总 | 账户查询 | `account-balance-query.md`、`account-ledger-query.md`、`account-ledger-summary-query.md` |
@@ -60,6 +63,6 @@
 
 ## 当前版本
 
-支付 Skill 为 `1.6.0`。Java/PHP/Python 基线分别见 `shared-server-sdk-matrix.md`。`skill_source` 默认值与当前包版本同步为 `hfps/1.6.0`，显式合同值仍优先原样透传。
+支付 Skill 为 `1.7.0`。Java/PHP/Python 基线分别见 `shared-server-sdk-matrix.md`。`skill_source` 默认值与当前包版本同步为 `hfps/1.7.0`，显式合同值仍优先原样透传。
 
-当前完整字段范围：基础24 API / 3,096路径，累计追加13 API / 436路径（本轮新增出金6 API / 198），合计37 API / 3,532路径；两目录分别为 `payment-complete-field-catalog.md` 与 `payment-extension-complete-field-catalog.md`。
+当前完整字段范围：基础24 API / 3,096路径，累计追加18 API / 668路径（本轮新增5 API / 232），合计42 API / 3,764路径；两目录分别为 `payment-complete-field-catalog.md` 与 `payment-extension-complete-field-catalog.md`。

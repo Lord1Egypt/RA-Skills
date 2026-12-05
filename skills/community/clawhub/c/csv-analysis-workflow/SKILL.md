@@ -1,7 +1,7 @@
 ---
 name: csv-analysis-workflow
-version: 1.0.0
-description: Analyze a CSV properly: profile it first, answer one question at a time, and show the method with the result. Use for any spreadsheet or CSV question.
+version: 1.0.1
+description: "Analyze a CSV properly: profile it first, answer one question at a time, and show the method with the result. Use for any spreadsheet or CSV question."
 ---
 
 # Csv Analysis Workflow

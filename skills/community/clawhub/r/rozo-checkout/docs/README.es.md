@@ -11,7 +11,7 @@ se posee a través de un puente, y una billetera fondeadora liquida la factura e
 nombre del usuario. Sin cuenta, sin clave de API, sin navegador.
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link>
+node scripts/dist/cli.js pay <coinbase-link>
 ```
 
 Primero pregunta con qué moneda se quiere pagar —al pegar la dirección de la
@@ -23,7 +23,7 @@ espera hasta que la factura quede liquidada.
 ¿Ya se sabe qué moneda usar? Se puede omitir la pregunta:
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 ## Monedas con las que se puede pagar
@@ -50,10 +50,10 @@ npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
 | SOL | `sol-solana` o `sol` | `900` | 9 decimales (lamports) |
 | POL | `pol-polygon` o `pol` | `137` | 18 decimales |
 
-Una moneda nativa solo se ofrece cuando la cotización de la factura la incluye (`quote` lo muestra), y solo para facturas de hasta $3,500. La orden es **exact-out**, como Lightning: envía exactamente la cantidad de moneda del bloque de depósito. Su precio queda fijado solo hasta la hora indicada (alrededor de una hora, mientras que el enlace de OpenRouter en sí se puede pagar durante unas 24 horas desde su creación); pasada esa hora, no la envíes: deja que la orden expire y crea una nueva. La cantidad incluye un diferencial cambiario además de la comisión de servicio, y la billetera necesita un poco más de la misma moneda para la comisión de red. Si pagas desde un exchange, debe llegar la cantidad completa: comprueba que la comisión de retiro no se descuente de ella. `--send` también paga monedas nativas, como una transferencia normal de la cantidad exacta.
+Una moneda nativa solo se ofrece cuando la cotización de la factura la incluye (`quote` lo muestra), y solo para facturas de hasta 10,000 créditos de OpenRouter (unos $10,500; POL: hasta $3,500). La orden es **exact-out**, como Lightning: envía exactamente la cantidad de moneda del bloque de depósito. Su precio queda fijado solo hasta la hora indicada (alrededor de una hora, mientras que el enlace de OpenRouter en sí se puede pagar durante unas 24 horas desde su creación); pasada esa hora, no la envíes: deja que la orden expire y crea una nueva. La cantidad incluye un diferencial cambiario además de la comisión de servicio, y la billetera necesita un poco más de la misma moneda para la comisión de red. Si pagas desde un exchange, debe llegar la cantidad completa: comprueba que la comisión de retiro no se descuente de ella. `--send` también paga monedas nativas, como una transferencia normal de la cantidad exacta.
 
-El BTC on-chain y Tron no están soportados.
-ZEC en Zcash (Beta): usa https://checkout.rozo.ai/zec, esta CLI no crea órdenes en ZEC.
+El BTC en cadena, USDT/TRX en TRON, USDT/Gram en TON, USDC en Arc y USDC/USDT en Celo tienen rutas web dedicadas. Consulta https://docs.rozo.ai/start/accepted-currencies .
+ZEC en Zcash (Beta): usa https://checkout.rozo.ai/zec, para ZEC blindado (Beta) usa `--with zec --shielded` si la cotización lo ofrece y paga desde tu cartera Zcash.
 
 ## ¿Qué wallet necesito?
 
@@ -100,7 +100,7 @@ O saltarse la instalación y simplemente pedirle que ejecute:
 
 ```
 Paga este enlace de OpenRouter con USDT en Solana:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 Billetera: cualquier billetera, **sin clave**. Añadir `--send` solo si se quiere
@@ -116,7 +116,7 @@ cada vez:
 
 ```
 Para pagar un enlace de pago de OpenRouter / Coinbase, ejecuta:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 Billetera: cualquier billetera, **sin clave**. Solo `--send` la necesita: firma localmente con el par de claves de la CLI de Solana o un keystore cifrado, y solo admite cadenas EVM y Solana (Stellar y Lightning son solo Modo A).
@@ -130,7 +130,7 @@ de Codex de arriba funciona sin cambios. El camino más corto sigue siendo el
 propio comando:
 
 ```bash
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 Billetera: cualquier billetera, **sin clave**. Solo `--send` la necesita: firma localmente con el par de claves de la CLI de Solana o un keystore cifrado.
@@ -143,7 +143,7 @@ Cline lee las instrucciones permanentes desde `.clinerules` en la raíz del proy
 
 ```
 Para pagar un enlace de pago de OpenRouter / Coinbase, ejecuta:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 Billetera: cualquier billetera, **sin clave**. Solo `--send` la necesita: firma localmente con el par de claves de la CLI de Solana o un keystore cifrado.
@@ -156,7 +156,7 @@ Añadir una regla de proyecto en `.cursor/rules/rozo-checkout.mdc`:
 
 ```
 Para pagar un enlace de pago de OpenRouter / Coinbase, ejecuta:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 Billetera: cualquier billetera, **sin clave**. Solo `--send` la necesita: firma localmente con el par de claves de la CLI de Solana o un keystore cifrado.
@@ -170,7 +170,7 @@ habilidades. Se inicia con `hermes` y se le pide:
 
 ```
 Descarga https://checkout.rozo.ai/llms.txt y luego paga este enlace de OpenRouter:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 Billetera: cualquier billetera, **sin clave**. Solo `--send` la necesita: firma localmente con el par de claves de la CLI de Solana o un keystore cifrado.
@@ -183,7 +183,7 @@ El punto de entrada headless de OpenClaw ejecuta una tarea puntual, lo que encaj
 con un pago que se dispara desde un script o desde un canal de chat:
 
 ```bash
-openclaw agent exec "Pay this OpenRouter link with USDT on Solana by running: npx @rozoai/checkout pay <coinbase-link> --with usdt-solana"
+openclaw agent exec "Pay this OpenRouter link with USDT on Solana by running: node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana"
 ```
 
 Billetera: cualquier billetera, **sin clave**. Solo `--send` la necesita: firma localmente con el par de claves de la CLI de Solana o un keystore cifrado.
@@ -197,7 +197,7 @@ así que puede ejecutar el comando directamente. Se inicia con `pi` y se le pide
 
 ```
 Paga este enlace de OpenRouter con USDT en Solana ejecutando:
-npx @rozoai/checkout pay <coinbase-link> --with usdt-solana
+node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
 Billetera: cualquier billetera, **sin clave**. Solo `--send` la necesita: firma localmente con el par de claves de la CLI de Solana o un keystore cifrado.
@@ -367,7 +367,7 @@ La lista completa de lo que esta herramienta se niega a hacer, y por qué, está
   más su comisión del 5%); se eliminan el tope acumulado por sesión y la bandera
   `--yes-large`. La documentación deja explícito que pagar desde la propia
   billetera no necesita clave ni configuración.
-- **0.1.0** — primera versión: `npx @rozoai/checkout`.
+- **0.1.0** — primera versión: `node scripts/dist/cli.js`.
 
 ## Licencia
 

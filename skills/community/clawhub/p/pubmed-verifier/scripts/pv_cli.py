@@ -949,6 +949,14 @@ def main():
             stats["network_errors"] = stats.get("network_errors", 0) + 1
         elif entry["verdict"] not in ("correct", "mismatch", "partial"):
             stats["unknown"] += 1   # existence-only (resolved) or scanned-404 suspect
+            # v7.3.0 (marathon P1-3): suspects (e.g. scanned DOIs that 404'd
+            # both registries) are UNRESOLVED — they get their own counter so
+            # readiness can refuse a bare SUBMISSION READY and the exit code
+            # can say "could not verify" when nothing else reached a verdict.
+            # existence-only unknowns (resolved PMIDs without claims) keep
+            # their disclosed-READY semantics (v2.7.0 medical-review P1).
+            if entry.get("suspect"):
+                stats["suspect"] = stats.get("suspect", 0) + 1
             if entry.get("resolved"):
                 stats["doi_resolved"] = stats.get("doi_resolved", 0) + 1
         if entry.get("retracted"):
@@ -1260,11 +1268,21 @@ def main():
 
 
     # Exit codes: 2 = verification incomplete (network); 1 = problems found
-    # (invalid / mismatch / retracted / DOI-splice); 0 = clean. Network-
-    # incomplete outranks problem-found so automation never mistakes
+    # (invalid / mismatch / retracted / DOI-splice / partial); 0 = clean.
+    # Network-incomplete outranks problem-found so automation never mistakes
     # "could not verify" for "all verified".
     if stats.get("network_errors"):
         sys.exit(2)
+    # v7.3.0 (marathon P1-3): a batch where NOTHING reached a verdict
+    # (e.g. every scanned DOI 404'd both registries and graded suspect)
+    # is "could not verify", not "clean" — rc=2, never rc=0. Any suspect
+    # in a mixed batch grades rc=1 (unresolved suspects are findings).
+    answered = (stats.get("correct", 0) + stats.get("mismatch", 0)
+                + stats.get("invalid", 0) + stats.get("partial", 0))
+    if answered == 0 and stats.get("suspect", 0) > 0:
+        sys.exit(2)
     sys.exit(1 if stats["invalid"] > 0 or stats.get("mismatch", 0) > 0
              or stats.get("retracted", 0) > 0 or stats.get("doi_splice", 0) > 0
-             or stats.get("arxiv_doi_mismatch", 0) > 0 else 0)
+             or stats.get("arxiv_doi_mismatch", 0) > 0
+             or stats.get("partial", 0) > 0
+             or stats.get("suspect", 0) > 0 else 0)

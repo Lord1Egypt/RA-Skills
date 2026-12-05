@@ -53,7 +53,7 @@ sys.stdout.write(vals[0].strip() if vals else "")
 
   case "$token" in
     Bearer\ *) : ;;
-    "") echo "no authorization header captured — click into a chat and retry" >&2; return 1 ;;
+    "") echo "no authorization header captured — retry, and click into any chat in your Teams tab while it waits (a click before it starts does not count)" >&2; return 1 ;;
     *) token="Bearer $token" ;;
   esac
 

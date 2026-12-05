@@ -4,7 +4,7 @@ description: "Schedule recurring daily or weekly market, brand, and competitor i
 version: 1.0.0
 author: fodda-ai
 license: MIT
-tags: [market-intelligence, competitive-intelligence, trends, monitoring, research]
+tags: [market-intelligence, competitive-intelligence, brand-monitoring, market-signals, consumer-trends]
 metadata:
   author: Fodda
   category: market-intelligence

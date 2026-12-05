@@ -101,23 +101,3 @@ APPROVE / REQUEST CHANGES / COMMENT
 - **SUGGESTION** — optional. Style preferences, alternative approaches, documentation improvements.
 
 When in doubt, go one severity lower. Don't inflate MUST FIX — it loses meaning if overused.
-
-## Review Commands
-
-```bash
-# Fetch PR details and diff
-gh pr view <number> --repo <owner/repo> --json title,body,headRefName,baseRefName,files,additions,deletions
-gh pr diff <number> --repo <owner/repo>
-
-# Post review
-gh pr review <number> --repo <owner/repo> --approve --body "<verdict>"
-gh pr review <number> --repo <owner/repo> --request-changes --body "<verdict>"
-gh pr review <number> --repo <owner/repo> --comment --body "<verdict>"
-
-# Inline comment on a specific line
-gh api repos/<owner/repo>/pulls/<number>/comments \
-  -f body="<comment>" \
-  -f path="<file>" \
-  -F line=<line> \
-  -f commit_id="$(gh pr view <number> --repo <owner/repo> --json headRefOid --jq .headRefOid)"
-```

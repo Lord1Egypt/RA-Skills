@@ -4,7 +4,7 @@ Every setting is an environment variable; command-line flags win where both exis
 
 ## Windows setup
 
-Use Python 3.10+ in a skill-local environment:
+Use Python 3.10+ for ISBN/title lookup, Goodreads import and dashboards, or Python 3.11+ for photos, in a skill-local environment:
 
 ```powershell
 python -m venv "<skill>/.venv"
@@ -72,6 +72,10 @@ Found books cache for 180 days; misses for 14 days. Transient failures are not c
 
 ## Photo extraction
 
+Photos require Python 3.11+ and the pinned Pillow 13 dependency. Requirements markers omit Pillow, pyzbar and pytesseract on Python 3.10 (including the wrapper that would otherwise pull an older Pillow transitively). Core workflows remain supported on 3.10; both photo entrypoints refuse that interpreter with structured JSON before reading or decoding an image. Native barcode/OCR binaries do not bypass the version requirement.
+
+Create a fresh Python 3.11+ virtual environment and install the same `requirements.txt` for photos. `setup.sh` reuses `<skill>/.venv`; it does not upgrade an existing 3.10 environment. Keep that environment separate or recreate it with the newer interpreter before rerunning setup. No vulnerable Pillow downgrade is offered: [Pillow 13 release notes](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html) list security fixes not present in the last 3.10-compatible releases.
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BOOK_CAPTURE_ENABLE_ZBARIMG` | `true` | Use the `zbarimg` CLI for barcodes. |
@@ -83,7 +87,7 @@ Found books cache for 180 days; misses for 14 days. Transient failures are not c
 | `BOOK_CAPTURE_TESSERACT_CMD` | auto | Path to the `tesseract` binary. |
 | `BOOK_CAPTURE_TESSERACT_TIMEOUT_SECONDS` | `20` | OCR timeout. |
 
-Missing components degrade in order: `zbarimg`, then `pyzbar`, then `pytesseract`, then the `tesseract` CLI. With none available the result is a deterministic extraction failure.
+On a supported Python, missing components degrade in order: `zbarimg`, then `pyzbar`, then `pytesseract`, then the `tesseract` CLI. With none available the result is a deterministic extraction failure.
 
 ## Privacy
 

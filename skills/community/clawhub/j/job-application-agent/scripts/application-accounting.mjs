@@ -5,28 +5,36 @@ export const ACCOUNTING_CAPABILITY = 'application-accounting-v1';
 export const DISPOSITIONS = Object.freeze(['qualified', 'duplicate', 'no-relevant-opening', 'location-authorization-conflict', 'compensation-below-floor', 'seniority-mismatch', 'insufficient-must-have-coverage', 'closed-stale', 'blocked']);
 const DELIVERY_TYPES = ['receipt-confirmed', 'delivery-failed', 'correction', 'retry-confirmed'];
 const EVIDENCE_TYPES = ['employer-acknowledgement', 'final-delivery-failure', 'browser-confirmation', 'sent-email', 'ambiguous', 'delivery-delay'];
+const CORRECTION_STATUSES = ['receipt-confirmed', 'delivery-failed', 'unknown'];
+const DISCOVERY_EVENT_TYPES = ['lead-reviewed'];
+function invalidChoice(sentence, values) {
+  return new Error(`${sentence} Allowed: ${values.join(', ')}.`);
+}
 function required(value, name, max = 300) {
   if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error(`${name} must be nonempty text (maximum ${max}).`);
   return value;
 }
 function date(value, name) { required(value, name, 80); if (!Number.isFinite(Date.parse(value))) throw new Error(`${name} must be an ISO date.`); return new Date(value).toISOString(); }
-// Lead observation time. Agents often omit it or pass epoch numbers; the lead was observed no
-// later than when it is recorded, so a missing value defaults to now (observedAt never affects
-// lead identity or conflict detection). Epoch seconds/milliseconds are accepted as numbers.
-export function leadObservedAt(value, now = new Date()) {
+// Agents often omit timestamps or pass epoch numbers. A missing value defaults to now.
+// Epoch seconds/milliseconds are accepted as numbers. The label is the JSON field name.
+export function coerceIsoDateTime(value, label, now = new Date()) {
   if (value == null || (typeof value === 'string' && !value.trim())) return now.toISOString();
   if (typeof value === 'number') {
-    if (!Number.isFinite(value) || value <= 0) throw new Error('observedAt must be an ISO 8601 date-time such as 2026-10-20T05:00:00Z, or omitted to use the current time.');
+    if (!Number.isFinite(value) || value <= 0) throw new Error(`${label} must be an ISO 8601 date-time such as 2026-10-20T05:00:00Z, or omitted to use the current time.`);
     return new Date(value < 1e11 ? value * 1000 : value).toISOString();
   }
   if (typeof value !== 'string' || value.length > 80 || !Number.isFinite(Date.parse(value))) {
-    throw new Error('observedAt must be an ISO 8601 date-time such as 2026-10-20T05:00:00Z, or omitted to use the current time.');
+    throw new Error(`${label} must be an ISO 8601 date-time such as 2026-10-20T05:00:00Z, or omitted to use the current time.`);
   }
   return new Date(value).toISOString();
 }
+// Lead observation time. observedAt never affects lead identity or conflict detection.
+export function leadObservedAt(value, now = new Date()) {
+  return coerceIsoDateTime(value, 'observedAt', now);
+}
 function object(input, allowed) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Accounting event must be an object.');
-  for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown accounting field: ${key}.`);
+  for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown accounting field: ${key}. Allowed: ${allowed.join(', ')}.`);
 }
 export function canonicalUrl(value) {
   const url = new URL(required(value, 'url', 2048));
@@ -49,14 +57,17 @@ export function validateDelivery(input) {
   object(input, ['version','id','applicationId','attemptId','type','occurredAt','evidenceType','evidence','messageRef','supersedes','status','channel','url','channelVerifiedAt','approval']);
   const v = { ...input, version: 1 };
   if (input.version != null && input.version !== 1) throw new Error('Unsupported delivery version.');
+  if ((v.attemptId == null || (typeof v.attemptId === 'string' && !v.attemptId.trim())) && typeof v.applicationId === 'string' && v.applicationId.trim()) {
+    v.attemptId = `initial:${v.applicationId.trim()}`;
+  }
   for (const name of ['applicationId','attemptId']) required(v[name], name);
-  if (!DELIVERY_TYPES.includes(v.type)) throw new Error('Invalid delivery type.');
-  if (!EVIDENCE_TYPES.includes(v.evidenceType)) throw new Error('Invalid evidenceType.');
+  if (!DELIVERY_TYPES.includes(v.type)) throw invalidChoice('Invalid delivery type.', DELIVERY_TYPES);
+  if (!EVIDENCE_TYPES.includes(v.evidenceType)) throw invalidChoice('Invalid evidenceType.', EVIDENCE_TYPES);
   required(v.evidence, 'evidence', 2000);
   v.occurredAt = date(v.occurredAt, 'occurredAt');
   if (v.messageRef != null) required(v.messageRef, 'messageRef', 500);
   if (v.type === 'correction') {
-    if (!['receipt-confirmed','delivery-failed','unknown'].includes(v.status)) throw new Error('Invalid correction status.');
+    if (!CORRECTION_STATUSES.includes(v.status)) throw invalidChoice('Invalid correction status.', CORRECTION_STATUSES);
     const refs = Array.isArray(v.supersedes) ? v.supersedes : [v.supersedes];
     if (!refs.length || refs.length > 100) throw new Error('Correction requires superseded event IDs.');
     refs.forEach(ref => required(ref,'supersedes'));
@@ -178,14 +189,44 @@ export function validateDeliveryReferences(event, applications, events, { prepar
   }
 }
 
+function remapLeadAliases(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+  const raw = { ...input };
+  if (raw.jobId != null && (raw.employerJobId == null || (typeof raw.employerJobId === 'string' && !raw.employerJobId.trim()))) {
+    raw.employerJobId = raw.jobId;
+  }
+  delete raw.jobId;
+  if (raw.jobUrl != null && (raw.url == null || (typeof raw.url === 'string' && !raw.url.trim()))) {
+    raw.url = raw.jobUrl;
+  }
+  delete raw.jobUrl;
+  if (raw.title != null && (raw.role == null || (typeof raw.role === 'string' && !raw.role.trim()))) {
+    raw.role = raw.title;
+  }
+  delete raw.title;
+  if (Object.hasOwn(raw, 'blocker')) {
+    if (typeof raw.blocker === 'string' && raw.blocker.trim()) {
+      if (raw.evidence == null || (typeof raw.evidence === 'string' && !raw.evidence.trim())) {
+        raw.evidence = raw.blocker.trim();
+      }
+      if (raw.disposition == null || (typeof raw.disposition === 'string' && !raw.disposition.trim())) {
+        raw.disposition = 'blocked';
+      }
+    }
+    delete raw.blocker;
+  }
+  return raw;
+}
+
 export function validateLead(input) {
-  object(input,['version','type','id','roundId','sourceId','url','company','role','employerJobId','disposition','observedAt','evidence','applicationId','supersedes']);
-  if (input.version != null && input.version !== 1) throw new Error('Unsupported discovery version.');
-  if (input.type != null && input.type !== 'lead-reviewed') throw new Error('Invalid discovery event type.');
-  const v = { ...input, version: 1, type: 'lead-reviewed', url: canonicalUrl(input.url) };
+  const raw = remapLeadAliases(input);
+  object(raw,['version','type','id','roundId','sourceId','url','company','role','employerJobId','disposition','observedAt','evidence','applicationId','supersedes']);
+  if (raw.version != null && raw.version !== 1) throw new Error('Unsupported discovery version.');
+  if (raw.type != null && !DISCOVERY_EVENT_TYPES.includes(raw.type)) throw invalidChoice('Invalid discovery event type.', DISCOVERY_EVENT_TYPES);
+  const v = { ...raw, version: 1, type: 'lead-reviewed', url: canonicalUrl(raw.url) };
   for (const key of ['roundId','sourceId','company']) required(v[key],key);
   for (const key of ['role','employerJobId','applicationId']) if(v[key] != null) required(v[key],key);
-  if (!DISPOSITIONS.includes(v.disposition)) throw new Error('Invalid lead disposition.');
+  if (!DISPOSITIONS.includes(v.disposition)) throw invalidChoice('Invalid lead disposition.', DISPOSITIONS);
   v.observedAt = leadObservedAt(v.observedAt);
   required(v.evidence,'evidence',2000);
   if (v.supersedes != null) {

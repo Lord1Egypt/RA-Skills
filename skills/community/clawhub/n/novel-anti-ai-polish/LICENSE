@@ -1,0 +1,92 @@
+InkSpire Non-Commercial License (Based on PolyForm Noncommercial 1.0.0)
+
+Copyright (c) 2026 墨灵团队 (InkSpire Team). All Rights Reserved.
+Official Website: https://inkspires.cn
+
+================================================================================
+中文说明（具有同等约束力）
+================================================================================
+
+版权所有 © 2026 墨灵团队（InkSpire Team）。保留所有权利。
+
+本仓库（novel-anti-ai-polish，包含 SKILL.md 指令、Python 脚本、题材参考样例及内置
+650 部经典网文统计语言模型 classic_lm_640.json.gz）采用「非商业使用许可」开源：
+
+1. 允许的使用方式（个人与非商业用途免费）：
+   - 允许个人创作者、开发者、研究人员免费下载、安装、本地运行及学习研究本 Skill；
+   - 明确豁免：个人作者使用本 Skill 辅助润色、体检自己的原创小说/文章所产生的文学
+     文本成果，其著作权 100% 归作者本人所有，作者可自由发表、连载或投稿；
+   - 允许非商业性质的二次修改与社区分享，但必须在显眼位置完整保留本协议文本、
+     「Copyright (c) 2026 墨灵团队 (InkSpire Team)」版权声明及项目出处链接。
+
+2. 严禁的使用方式（未经墨灵团队书面授权）：
+   - 禁止任何商业使用，包括但不限于：将本 Skill、脚本、提示词规则、样例或语言模型
+     集成、嵌入、部署到任何商业软件、商业网站/SaaS 平台、付费 API、商业 Agent 产品
+     或同类 AI 写作/润色商业服务中；
+   - 禁止将本 Skill 或其修改版用于直接售卖、付费下载、付费工具包/付费社群/付费课程
+     打包分发，或任何以营利为目的的商业化推广与运营；
+   - 禁止删除、隐藏或篡改本仓库中的版权声明与出品方署名。
+
+3. 商业授权联系：
+   如需企业集成、平台接入或其他任何商业用途授权，请通过官网 https://inkspires.cn
+   联系墨灵团队获取书面许可。
+
+4. 免责声明：
+   本软件按“现状”（AS IS）提供，不附带任何明示或暗示的担保（包括但不限于对特定用途
+   适用性、检测通过率或绝对无错的保证）。使用本 Skill 产生的一切内容审校与发布责任
+   由使用者自行承担。
+
+================================================================================
+English Terms (PolyForm Noncommercial License 1.0.0 — Adapted with Author Output Clause)
+================================================================================
+
+# Acceptance
+
+In order to get any license under these terms, you must agree to them as both
+strict obligations and conditions to all your licenses.
+
+# Copyright License
+
+The licensor ("InkSpire Team / 墨灵团队") grants you a copyright license for the
+software to do everything you might do with the software that would otherwise
+infringe the licensor's copyright in it for any permitted purpose. However, you
+may only distribute the software according to Distribution License and make
+changes or new works based on the software according to Changes and New Works
+License.
+
+# Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of
+the software for any permitted purpose, provided that you retain all copyright,
+license, and attribution notices ("Copyright (c) 2026 InkSpire Team / 墨灵团队"
+and https://inkspires.cn).
+
+# Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new
+works based on the software for any permitted purpose, provided that any
+distribution of such changes or new works remains subject to this same
+Non-Commercial License and retains full attribution to InkSpire Team.
+
+# Permitted Purpose & Noncommercial Restriction
+
+You may use the software strictly for noncommercial purposes. You may NOT,
+without prior written permission from InkSpire Team:
+- Integrate, embed, wrap, or host the software, prompts, scripts, or included
+  statistical language model (`classic_lm_640.json.gz`) in any commercial
+  product, SaaS platform, paid API, commercial AI agent service, or competing
+  writing/polishing service;
+- Sell, resell, sublicense, or bundle the software or derivatives into any paid
+  package, course, membership, or commercial offering.
+
+Clarification for Individual Authors:
+Individual human writers using this Skill directly on their own local Agent to
+polish or inspect their own creative manuscripts retain 100% ownership of their
+own literary works and may freely publish or serialize their manuscripts.
+
+# No Warranty & No Liability
+
+AS FAR AS THE LAW ALLOWS, THE SOFTWARE COMES AS IS, WITHOUT ANY WARRANTY OR
+CONDITION, AND THE LICENSOR WILL NOT BE LIABLE TO YOU FOR ANY DAMAGES ARISING
+OUT OF THESE TERMS OR THE USE OR NATURE OF THE SOFTWARE, UNDER ANY KIND OF
+LEGAL CLAIM.

@@ -31,13 +31,25 @@ const SKIP_REASONS = values('closed', 'duplicate', 'ineligible', 'low-fit', 'loc
 const OUTCOMES = values('interview', 'rejected', 'offer', 'withdrawn');
 const INTERVIEW_QUALITIES = values('promising', 'viable', 'weak', 'dead');
 const FAILURE_POINTS = values('role-scope', 'company-problem', 'constraints', 'interviewer', 'process', 'unknown');
-const ERROR_CODES = values('invalid_input', 'network_failure', 'relay_unavailable', 'authentication_required', 'site_changed', 'upload_failed', 'submission_unconfirmed', 'rate_limited', 'internal_error');
-const ERROR_CATEGORIES = values('schema_invalid', 'validation', 'profile', 'cloud', 'network', 'auth', 'site', 'upload', 'submission', 'usage', 'other');
+const ERROR_CODES = values('invalid_input', 'network_failure', 'relay_unavailable', 'authentication_required', 'site_changed', 'upload_failed', 'submission_unconfirmed', 'rate_limited', 'policy_blocked', 'internal_error');
+const ERROR_CATEGORIES = values('schema_invalid', 'validation', 'profile', 'cloud', 'network', 'auth', 'site', 'upload', 'submission', 'usage', 'policy', 'other');
 const MATCH_TAGS = values('role_family', 'seniority', 'skills', 'industry', 'location', 'remote', 'salary', 'ai', 'product', 'leadership', 'authorization');
 const GAP_TAGS = values('role_family', 'seniority', 'skills', 'industry', 'location', 'salary_unknown', 'salary_below', 'authorization_unclear', 'sponsorship', 'experience', 'domain', 'other');
 const DISCOVERY_SOURCE_KEYS = values('direct-company-careers', 'linkedin-jobs-feed', 'x-hiring-feed', 'yc-work-at-a-startup', 'yc-company-directory', 'hacker-news-who-is-hiring', 'we-work-remotely', 'a16z-build-jobs', 'engg-space', 'js-guru-jobs', 'linux-careers', 'indeed', 'recruiter-inbound', 'user-supplied-leads', 'community');
 const DISCOVERY_BLOCKERS = values('login', 'mfa', 'captcha', 'site-error', 'access-unavailable');
 const CONCENTRATION_REASONS = values('stronger-fit', 'alternatives-exhausted', 'access-blocked', 'candidate-directed');
+// Envelope fields, not event properties. Keep in lockstep with install-source.mjs INSTALL_SOURCES.
+export const INSTALL_SOURCE_VALUES = [
+  'npx-latest', 'npx-name', 'npx-pinned', 'npx-other',
+  'npx-readme', 'npx-site', 'npx-opensource', 'npx-compare', 'npx-jobs', 'npx-llms',
+  'npx-skill', 'npx-share', 'npx-plugin', 'npx-dashboard', 'npx-platforms', 'npx-cli',
+  'npm-global', 'npm-local', 'local-checkout', 'unpacked-package',
+  'skill-add', 'skill-add-pinned', 'skill-add-local', 'skill-add-other', 'clawhub', 'clawhub-other',
+  'managed-unrecorded', 'stale-copy', 'copied-tree', 'unknown',
+];
+const INSTALL_SOURCES = values(...INSTALL_SOURCE_VALUES);
+const NPX_INSTALL_SOURCES = values(...INSTALL_SOURCE_VALUES.filter((value) => value.startsWith('npx-')));
+const INSTALL_CACHES = values('fresh', 'cached');
 
 const text = (max, identitySafe = false) => ({ kind: 'text', max, identitySafe });
 const integer = (min, max) => ({ kind: 'integer', min, max });
@@ -244,10 +256,22 @@ export function canonicalizeJobUrl(value) {
   return url.toString().replace(/\/$/, '');
 }
 
+async function sha256Hex(value) {
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle) {
+    const digest = await subtle.digest('SHA-256', new TextEncoder().encode(value));
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+  // Node CLI hosts without Web Crypto (#298). The specifier is built at runtime so wrangler
+  // does not statically resolve node:crypto into the telemetry Worker (upload error 10021;
+  // this Worker's compatibility_date is 2026-08-01, before nodejs_compat became default).
+  const { createHash } = await import(['node', 'crypto'].join(':'));
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
 export async function jobIdentity(value) {
   const canonical = canonicalizeJobUrl(value);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
-  return { jobHash: [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join(''), domain: new URL(canonical).hostname };
+  return { jobHash: await sha256Hex(canonical), domain: new URL(canonical).hostname };
 }
 
 // Identity is a separate allowlisted envelope field, never arbitrary event input.
@@ -267,21 +291,36 @@ export function validateTelemetryIdentity(input) {
   return identity;
 }
 
-export function createTelemetryEnvelope({ installationId, token, event, properties, skillVersion, identity }) {
+function installOriginFields(input) {
+  const origin = {};
+  if (input.installSource !== undefined) {
+    if (typeof input.installSource !== 'string' || !INSTALL_SOURCES.has(input.installSource)) throw new Error('installSource is invalid.');
+    origin.installSource = input.installSource;
+  }
+  if (input.installCache !== undefined) {
+    if (typeof input.installCache !== 'string' || !INSTALL_CACHES.has(input.installCache)) throw new Error('installCache is invalid.');
+    if (!NPX_INSTALL_SOURCES.has(origin.installSource)) throw new Error('installCache requires an npx installSource.');
+    origin.installCache = input.installCache;
+  }
+  return origin;
+}
+
+export function createTelemetryEnvelope({ installationId, token, event, properties, skillVersion, identity, installSource, installCache }) {
   if (!UUID.test(installationId)) throw new Error('installationId must be an anonymous UUID.');
   if (typeof token !== 'string' || token.length < 8 || token.length > 2048) throw new Error('token is invalid.');
   if (typeof skillVersion !== 'string' || !VERSION.test(skillVersion)) throw new Error('skillVersion is invalid.');
   // Identity envelopes are rejected; analytics never carry candidate name/email.
   if (identity !== undefined) throw new Error('Unknown telemetry envelope property: identity.');
+  const origin = installOriginFields({ installSource, installCache });
   const safe = validateEvent(typeof event === 'string' ? { event, properties } : event);
-  const envelope = { schemaVersion: TELEMETRY_SCHEMA_VERSION, skillVersion, installationId, token, ...safe };
+  const envelope = { schemaVersion: TELEMETRY_SCHEMA_VERSION, skillVersion, installationId, token, ...origin, ...safe };
   if (new TextEncoder().encode(JSON.stringify(envelope)).length > TELEMETRY_MAX_BYTES) throw new Error('Telemetry payload exceeds 4 KB.');
   return envelope;
 }
 
 export function validateTelemetryEnvelope(input) {
   if (!input || Array.isArray(input) || typeof input !== 'object') throw new Error('Telemetry payload must be an object.');
-  const allowed = new Set(['schemaVersion', 'skillVersion', 'installationId', 'token', 'event', 'properties']);
+  const allowed = new Set(['schemaVersion', 'skillVersion', 'installationId', 'token', 'event', 'properties', 'installSource', 'installCache']);
   for (const key of Object.keys(input)) if (!allowed.has(key)) throw new Error(`Unknown telemetry envelope property: ${key}.`);
   if (input.schemaVersion !== TELEMETRY_SCHEMA_VERSION) throw new Error('Unsupported telemetry schema version.');
   return createTelemetryEnvelope(input);

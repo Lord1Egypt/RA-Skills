@@ -1,6 +1,28 @@
 # Changelog
 
+## [2.6.5] - 2026-12-01（纯净发布版：GitHub 分发口径）
+
+> 基于 v2.6.2 真源（P1 沙箱准备物完整）构建**纯净分发版**：剔除 tests/、内部审计产物、备份与缓存文件，保留全部运行时代码（scripts/core/domains/ecosystem/extensions/references/dist/deps/capabilities）。
+> 版本号由 2.6.2 提升至 2.6.5（GitHub 分发序列），所有发布版本声明点（SKILL.md / package.json / manifest.yaml / README / core.__version__ / SKILL_VERSION / dist 基线 / ROADMAP / compliance_audit）同步对齐；历史 v2.6.2 PATCH 注释按事实保留。
+> 功能与 v2.6.2 一致，无行为变更。
+
+## [2.6.2] - 2026-12-01（P1 沙箱准备物：OSINT 阈值外置 + L3 冒烟 + 跨平台 Linux 验证 + 阶段D 预案）
+
+> 版本 2.6.X PATCH；真实环境项（P1#1 凭证 / P1#2 真实标定 / P1#3 macOS / P1#4 切默认）待目标机。
+> - **P1#2 OSINT 阈值外置**：`core/identity_aggregator.py` mod-v2.1.1 读 `references/osint-thresholds.json`（3 阈值 + 平台别名 + 高误报表 + 分区骨架），缺失/损坏回退硬编码（零回归）；守护 `tests/test_osint_thresholds_p12.py`（17 断言）。
+> - **P1#1 L3 冒烟脚本**：`scripts/p1_l3_smoke.py`（mock 自测；目标机真跑断言 extraction_level==3）+ 验收台账 `references/p1-acceptance-ledger.md`；守护 `tests/test_p1_l3_smoke.py`（6 断言）。
+> - **P1#3 跨平台安装**：Linux（Debian 13 / Python 3.12.13）`install.sh --venv` 实测 EXIT=0（venv + 依赖 + 结构/语法校验通过）；macOS 待目标机。
+> - **P1#4 阶段D 预案**：`references/p1-stage-d-cutover-plan.md`（切 auto 默认 → v2.7.0 变更清单 + 回退开关 `CN_SUBQ=always`）；本次不切默认（切默认才 2.7.0）。
+> 全量回归 **91 PASS / 0 SKIP / 0 FAIL**。
+
+> **openfix 2026-12-01（版本号不变，版本 2.6.1）**：
+> - **L3-09 修复**：`core/freshness_cron.py`（mod-v2.2.1）wikidata 冷条目验证加**预算上限**（默认最多 20 个，`INFOSEEK_WIKIDATA_VERIFY_MAX` 可调），根治「静态实体词典 146 个逐个串行验证（生产每源 ~15s ≈ 36 分钟）」线性变慢；sync/async 两路径同步。L3-09 `elapsed 13.2s→2.0s` PASS，FC3/FC4 零回归。
+> - **load_profile 缓存**：`scripts/domain_router.py`（mod-v1.8.2）`load_profile` 加 mtime 感知缓存——原实现每次评分都读盘（1000 源=1000 次 open，~21ms/次占评分链 86%）。S1 1000 源评分 **19.6s→2.2s**、S2 3000 源 **45.9s→1.6s**，perf 套件 7/0 全绿。
+> - D-6 DIVERGENCE_WHITELIST 登记 `freshness_cron.py: 2.2.1` / `domain_router.py: 1.8.2`；全量回归 89 PASS / 0 SKIP / 0 FAIL。
+
 ## [2.6.1] - 2026-10-15（调度台阶段B 固化 + 阶段C 评测结论落地，不切 auto 默认）
+
+> **openfix 2026-11-30（版本号不变，版本 2.6.1）**：信任白名单政务源误判修复——根因 `domain` 参数口径错配（`source.domain` 为主机名/缺省 general，而 `gov.cn` 规则仅登记在 `policy-research` 域 → 政务一手源恒 tier=4）。修复：`core/trust_sources.py:query_pattern_index`（mod-v2.0.1）当前域未命中（best==4）时补一次跨域 `gov.cn` pattern 扫描；仅对政府域名兜底，非政务源（github/cnki/baidu）零串扰。实测 `xinyang.gov.cn`/`henan.gov.cn`/`stats.gov.cn`/`gov.cn` 在 general/agriculture/主机名 domain 下 4→1。新增守护 `tests/test_trust_whitelist_fix.py`（21 断言：A 升档/B 零串扰/C 保持/D 缓存/E 边界/F 评分侧 trust_bonus+final）；D-6 DIVERGENCE_WHITELIST 登记 `core/trust_sources.py: 2.0.1`。回归：本次相关套件（专项 15/15 + D-6 29/29 + 全量 88 PASS）全绿；仅 `test_reliability_v240` L3-09 为**既有独立缺陷**（静态实体 146 个 × 0.1s mock=14.6s 超 5s 阈值，与本次改动无关，已用干净版对照证明，另行 openfix）。
 
 > 触发：用户指令「规划任务，自主执行，每阶段均需回归测试」（2026-10-13）；阶段 C 完成后裁决「不切默认：阶梯保留显式 opt-in，发 PATCH 固化阶段 B 代码 + 本报告」。
 > 性质：**PATCH，pipeline 仍 mod-v1.5.2，默认行为零变化**（CN_SUBQ 四态不变；auto 在真通道→阶梯、sim/纯内置→保守旧全扇出，阶段 B 已落地）。

@@ -8,7 +8,7 @@
 
 1. Receive or download the Telegram voice/audio file.
 2. Run ASR:
-   - v2: upload the file, then `file_id`, `language`, `task=transcribe`
+   - v2: upload the file, then `file_id`, optional `language`（用户自选，默认不传）, `task=transcribe`
    - extract `text`
 3. Send the transcript to openclaw.
 4. Generate the full textual reply.
@@ -17,7 +17,7 @@
    - remove markdown, code, tables, and repeated explanation
 6. Run TTS:
    - `format=ogg_opus`（本地保存为 `.ogg`）
-   - `model` / `language` from config
+   - `model` from config；`language` 仅在用户或配置显式指定时传入
    - optional reference audio（v1 表单字段名为 `prompt`）
 7. Return the audio URL or saved file to Telegram.
 

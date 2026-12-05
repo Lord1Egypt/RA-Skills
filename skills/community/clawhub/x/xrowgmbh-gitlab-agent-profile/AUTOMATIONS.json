@@ -19,8 +19,7 @@
           "kind": "agentTurn",
           "message": "Read skill `gitlab-agent-profile` and run.",
           "thinking": "xhigh",
-          "timeoutSeconds": 3600,
-          "model": "openai/gpt-6.2-sol"
+          "timeoutSeconds": 3600
         },
         "delivery": {
           "mode": "none",

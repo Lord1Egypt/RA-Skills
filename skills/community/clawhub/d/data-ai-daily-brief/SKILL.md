@@ -2,7 +2,7 @@
 slug: data-ai-daily-brief
 displayName: Data AI Daily Brief
 name: data-ai-daily-brief
-version: "5.0.9"
+version: "5.0.10"
 description: >
   Turn any industry into a daily intelligence briefing. An AI agent searches,
   filters, writes, and delivers structured daily briefs to 9 channels — with
@@ -304,7 +304,7 @@ Per `config.json`, push to any of **9 channels** (✅ verified / 📦 community-
 | Push fails (webhook timeout / 403) | Retry once; if it still fails, save files to workspace and notify user to push manually |
 | Config missing | Generate defaults via `scripts/init_config.py`, then continue |
 | HTML template missing | Generate Markdown only, skip HTML, state so in output |
-| File detection with non-ASCII (e.g. Chinese) filenames | Use `find`, not `ls` — shells like Git Bash mishandle quoting of non-ASCII paths and produce false "file missing" results |
+| File detection with non-ASCII (e.g. Chinese) filenames | Use Python os.path.exists / os.path.getsize or the file-search tool; never use `find` or `ls -la`, since Windows find.exe misreports Chinese paths and yields false "file missing" results |
 
 ## Output Format
 

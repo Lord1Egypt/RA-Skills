@@ -90,18 +90,18 @@ This bites hardest on **asserted-negative booleans** — `open_source=false` and
 way you cite a positive. **Never guess a `false`:** if you have not actually
 looked, leave the field unset.
 
-But you have a second move when you *have* looked and come up empty. A scoped
-look at the page that would carry the capability — the pricing/licensing page
-for open-source, the trust center for a compliance cert, the docs/integrations
-page for an MCP server — that finds no mention of it is itself evidence the
-capability is absent. You can record that as a dated **confirmed absence**: emit
-the negative value (e.g. `open_source: false`, or leave the relation empty) in
-the normal payload **and** add a matching `absence_attestations` entry naming
-the check you performed, the page you checked, and when. Fact-check then fetches
-that page and confirms the capability genuinely is not there. This makes the
-negative first-class and citable instead of a `null` that another populator
-re-chases next week — a checked absence now counts as researched coverage of
-that field rather than a blank.
+A scoped absence can be supported by an explicit negative statement or by
+silence on complete, applicable pages that would document the capability. Submit
+the negative value together with an absence attestation. Select the pages needed
+to cover the product and field, and explain each page's role. The server
+retrieves only those pages and independently assesses their authority,
+applicability and combined coverage. It does not search for or fetch additional
+linked pages. Missing coverage remains insufficient evidence.
+
+Integration absence covers vendor-supplied integrations. Community packages can
+are not contrary evidence for that absence. An applicable official integration
+contradicts it. Unknown affiliation does not establish vendor supply or vendor
+absence. Historical all-affiliation attestations retain their original scope.
 
 `absence_attestations` is a list at the top level of the product submission
 payload. Each entry is an upsert:
@@ -120,20 +120,23 @@ payload. Each entry is an upsert:
 }
 ```
 
-- `field_key` is one of the 26 absence-supported scored decision fields (the
-  `AbsenceFieldKey` values — the 8 boolean scalars like `open_source` /
-  `self_hostable` / `web_mcp`, the 7 status-enum scalars, `trust_center_url`,
-  `llms_txt_url`, and the scored relations like `mcp_servers` /
-  `compliance_certifications`).
+- `field_key` must support absence attestations in the writable field schema.
+  Read its current absence guidance before selecting pages.
 - `label` is optional and only for a relation-scoped negative — e.g. a
   compliance-cert slug to attest "no SOC 2" while leaving other certs open.
   Blank or omitted means a whole-scalar or whole-relation absence. A non-blank
   `label` on a scalar `field_key` is rejected.
-- `method`, `source_url`, and `checked_at` are all required on an upsert:
-  `method` names the scoped check you performed, `source_url` is the page that
-  would carry the value if it existed, and `checked_at` is when you looked.
+- `method` and `source_url` are required. Keep `method` concise and explain the
+  check. Use the existing submission `source_urls` list for supporting
+  citations; its entries are URL strings, with no per-URL rationale. Structured
+  `source_url` citations remain verification targets. The existing five-page
+  claim-evidence budget and 16,384-byte payload limit apply.
+- Supply the actual `checked_at` time, or omit it to use submission time.
 - `{"field_key": ..., "label": ..., "remove": true}` clears an existing
-  attestation (no `method` / `source_url` / `checked_at`).
+  attestation. Do not include upsert metadata on a removal.
+
+Keep complete research observations in local artifacts. New submissions do not
+need source-body, link-inventory or research-history uploads.
 
 For `trust_center_url`, use a blank URL and a whole-field absence attestation.
 Cite the official product homepage or documentation index that would link to its
@@ -149,21 +152,13 @@ scalar is still unknown (`null`) or positive is likewise rejected. Supply the
 negative value and the evidence in the same payload — either without the other
 is rejected (already enforced).
 
-What makes a *good* attestation — and what fact-check requires — is that
-`source_url` be the page that would list the value if present. The page need not
-state the negative in words; the absence of any mention on a page that would
-carry it is the evidence. An attestation whose `source_url` page actually
-**lists** the capability fails; so does one whose page would never have listed
-the field in the first place — its silence proves nothing, so the check returns
-`insufficient_evidence` however carefully you researched.
+Select pages whose content covers the claimed capability for this product. A
+page title, vendor ownership, or lack of contrary evidence alone does not
+establish coverage. Include a linked inventory when the selected overview
+delegates information necessary to judge the claim. The server reports the
+missing evidence without retrieving that destination.
 
-**Point each attestation's `source_url` at the page class that would carry
-*that* field.** This is the single biggest determinant of whether a correct
-absence merges — a send-message API-method doc is not authoritative for
-`open_source`, a homepage is authoritative for nothing. Each `field_key` has one
-authoritative page class — the page that would carry *that* field — and
-fact-check judges the absence against the same "page that would carry the field"
-standard, so cite to that page class. The high-frequency cases:
+Examples of applicable page roles:
 
 - `open_source` → the licensing / terms / product-overview page, not an
   API-method doc.
@@ -172,6 +167,9 @@ standard, so cite to that page class. The high-frequency cases:
   static page (e.g. on-prem is sold only through a demo-request funnel), fall
   back to a product-overview, product-comparison ("vs" / alternatives), or
   enterprise page that would surface a self-host / on-prem option if it existed.
+- `agent_skills` → vendor agent-tooling setup, skills/plugin catalog, applicable
+  repository README or published package index. API or MCP absence does not
+  establish skills absence.
 - `mcp_servers` → the developer-docs / integrations / MCP page that would list
   the MCP server.
 - `web_mcp`, `a2a_servers` → developer-docs / integrations pages that would list
@@ -182,25 +180,10 @@ standard, so cite to that page class. The high-frequency cases:
 
 Then let `method` name the scoped check you ran on that page.
 
-**An absence clears a second, review-side grounding bar — passing fact-check is
-not enough.** After fact-check accepts the page class, the review agent
-independently judges whether the silence is genuinely *probative* for this
-product: whether a page that would plainly carry the capability was checked, and
-whether the scope the `method` claims matches what that page covers. An
-attestation can pass fact-check and still be `review:rejected` as "not grounded"
-when the cited page's silence does not actually establish the absence for this
-specific product. Two from the 2026-10-28 run were rejected this way: ntfy's
-MFA-absence (an open-source self-hosted notifier whose docs do not surface a
-hosted-account security page where MFA would appear) and OpenTable's
-open-source-absence (a consumer booking product with no licensing or
-source-overview page that would state open-source status). When a product has no
-page that would genuinely list the value, the field is **ungroundable** — leave
-it unset rather than attesting; an unset field costs you nothing you had, while
-a rejected attestation sinks the submission. A smoke-test `self_hostable`
-absence on SavvyCal — a hosted product with no self-host option — did clear both
-bars and merge, so the bar *is* clearable: cite the single most specific page
-that would carry *that* value for *this* product, and scope `method` to exactly
-what you checked on it.
+Passing evidence preparation does not establish absence. Catalog review judges
+the supplied pages' content and scope. If they cannot establish the proposition,
+leave the field unknown or submit corrected evidence through the normal
+workflow.
 
 MCP servers (`mcp_servers`), browser WebMCP (`web_mcp`), and Agent2Agent servers
 (`a2a_servers`) require independent evidence. Browser WebMCP exposes tools from

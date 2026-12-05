@@ -23,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-VERSION = "0.1.12"
+VERSION = "0.1.14"
 # scripts/ 缺省时按根目录(SKILL.md/manifest)探测；加缓存(同图只解析一次)与溯源。
 SKILL_SIGNS = ("SKILL.md", "manifest.json", "deps.py")
 
@@ -37,6 +37,7 @@ REGISTRY = {
     "anzhuang-suanliang": "qto-project/v1",
     "zhuangshi-suanliang": "qto-project/v1",
     "yuanlin-suanliang": "qto-project/v1",
+    "industrial-drawing-reader": "industrial-drawing-reader/v0",
 }
 CONTRACT_SCHEMA_CATALOG = {
     "cad-file-reader/v0": {
@@ -44,6 +45,12 @@ CONTRACT_SCHEMA_CATALOG = {
         "description": "识图候选契约：置信分层 + 复核原因 + 证据坐标 + 来源文件；不含最终工程量。",
         "required_top": ["schema", "producer", "source"],
         "note": "详见 cad-file-reader/scripts/cad_contract.py 的 CONTRACT_SCHEMA；详细字段以完整包为准。",
+    },
+    "industrial-drawing-reader/v0": {
+        "spec": "industrial-drawing-reader/v0",
+        "description": "工业 P&ID 符号/文本/连接候选：置信分层 + 复核原因；消费 cad-contract/v1，不重复解图。",
+        "required_top": ["drawing_type", "source", "symbols", "texts", "connections"],
+        "note": "详见 industrial-drawing-reader/schemas/pid-v0.schema.json。",
     },
     "qto-project/v1": {
         "spec": "qto-project/v1",

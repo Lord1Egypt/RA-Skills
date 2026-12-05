@@ -1,0 +1,67 @@
+{
+ "_chart_type": "swimmer",
+ "_command": "python3 scripts/gen_figure.py -t swimmer -d templates/50-swimmer-pbc.json -o swim_pbc.pdf --journal nejm --verify",
+ "_note": "数据：R survival::pbc 真实前 12 例（按随访时长降序）。end=随访天数/30.4（月）；group=终点状态（死亡/肝移植/删失）；ongoing=删失仍在随访。",
+ "_insight": "真实逐例游泳图范式：长条=仍在随访（ongoing 箭头）、短条=已到终点。误用警示：游泳图展示的是『研究视角时长』而非生存概率——群体推断仍需 KM/CIF。要点：ref_lines 标关键年节点；RECIST 着色仅适用于肿瘤缓解场景。",
+ "end": [
+  149.9,
+  148.8,
+  148.3,
+  148.0,
+  146.9,
+  146.7,
+  146.5,
+  145.6,
+  143.6,
+  140.0,
+  139.2,
+  138.0
+ ],
+ "names": [
+  "PBC-043",
+  "PBC-032",
+  "PBC-029",
+  "PBC-002",
+  "PBC-040",
+  "PBC-058",
+  "PBC-042",
+  "PBC-048",
+  "PBC-060",
+  "PBC-061",
+  "PBC-019",
+  "PBC-071"
+ ],
+ "group": [
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失",
+  "删失"
+ ],
+ "ongoing": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "ref_lines": [
+  36,
+  72
+ ],
+ "x_label": "随访时长（月）"
+}

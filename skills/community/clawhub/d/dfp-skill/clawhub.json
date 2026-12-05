@@ -2,17 +2,17 @@
   "name": "DFP-Skill",
   "slug": "dfp-skill",
   "display_name": "Digital Finance Presentation Skill",
-  "version": "6.0.0",
-  "description": "SAP Enterprise Ultra-Wide Presentation Generator with AI-Empowered methodology. Generate professional presentations for enterprise summits, financial digitalization, and valuation reports. Features: 51年SAP技术演进, Joule生成式AI助手, RPA案例(93.75%效率提升), ESG碳资产管理(碳数据→碳资产→碳资本), 数智财务四大能力穿透分析.",
+  "version": "7.0.0",
+  "description": "SAP Enterprise Ultra-Wide Presentation Generator with AI-Empowered methodology. Generate professional presentations for enterprise summits, financial digitalization, and valuation reports. Includes 4:1 ultra-wide stage deck (Liu Run 2026 reverse-engineered), faithful pixel-level render, and erase-and-overlay editable text where edits truly replace on-screen text. Features: 51年SAP技术演进, Joule生成式AI助手, RPA案例(93.75%效率提升), ESG碳资产管理, 数智财务四大能力穿透分析.",
   "author": "Wang Dongjie",
   "author_credentials": "CGMA/AICPA&CIMA",
   "license": "MIT",
-  "tags": ["presentation", "finance", "SAP", "digital-finance", "PPTX", "Keynote", "MCP", "ultra-wide", "ESG", "RPA", "AI", "enterprise"],
+  "tags": ["presentation", "finance", "SAP", "digital-finance", "PPTX", "Keynote", "MCP", "ultra-wide", "ESG", "RPA", "AI", "enterprise", "stage-deck", "editable", "pixel-perfect"],
   "category": "Business & Finance",
   "homepage": "https://github.com/yjkj999999/DFP-Skill",
   "repository": "https://github.com/yjkj999999/DFP-Skill",
   "icon": "📊",
   "min_openclaw_version": "3.22",
   "tools": ["Bash", "Read", "Write", "RunCommand"],
-  "changelog": "v6.0.0 - SAP Digital Finance Methodology Integration: 51年技术演进, Business AI, Joule助手, RPA案例(93.75%), ESG碳资产管理, 数智财务四大能力, 新增3个报告模板"
+  "changelog": "v7.0.0 - 覆盖式可编辑版: 擦除原镂空字+原位叠加可见苹方文字, 改字真正生效(481页3593文本框); v6.9 透明定位层; v6.8 全量逐页像素级还原(8章481页); v6.7 OCR金句校对; v6.6 原版设计DNA智能规划; v6.4 双模式舞台管线."
 }

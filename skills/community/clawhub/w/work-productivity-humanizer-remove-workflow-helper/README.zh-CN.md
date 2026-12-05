@@ -14,8 +14,8 @@ Validated demand: Agent users show strong demand for Humanizer-style workflows o
 
 ## 来源证据
 
-- clawhub-popular-skill：[Popular Clawhub skill demand: Humanizer has 135,881 downloads](https://clawhub.ai/skills/humanizer)
-- clawhub-popular-skill：[Popular Clawhub skill demand: Nano Banana Pro has 108,983 downloads](https://clawhub.ai/skills/nano-banana-pro)
+- clawhub-popular-skill：[Popular Clawhub skill demand: Humanizer has 136,189 downloads](https://clawhub.ai/skills/humanizer)
+- clawhub-popular-skill：[Popular Clawhub skill demand: Nano Banana Pro has 109,104 downloads](https://clawhub.ai/skills/nano-banana-pro)
 - segmentfault-search：[HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
 - segmentfault-search：[javascript](https://segmentfault.com/t/javascript)
 - segmentfault-search：[typescript](https://segmentfault.com/t/typescript)
@@ -23,7 +23,7 @@ Validated demand: Agent users show strong demand for Humanizer-style workflows o
 - segmentfault-search：[答： 从电话号码中删除破折号](https://segmentfault.com/q/1010000042899333/a-1020000042899335)
 - segmentfault-search：[问： 关于Android的浮动框退出程序时移除的问题](https://segmentfault.com/q/1010000004947270)
 - segmentfault-search：[问： 在destroy中移出浮动框的时候报错](https://segmentfault.com/q/1010000004951062)
-- github-issues：[Simplify/clean polygon paths after editing](https://github.com/LibrePCB/LibrePCB/issues/1944)
+- github-issues：[Add humanizer to awesome-ai-plugins?](https://github.com/blader/humanizer/issues/348)
 
 ## 这个技能如何满足需求
 

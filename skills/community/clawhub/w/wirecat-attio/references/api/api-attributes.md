@@ -2,6 +2,19 @@
 
 # Attio API: Attributes
 
+## Contents
+
+- `attributes-create`
+- `attributes-get`
+- `attributes-list`
+- `attributes-options-create`
+- `attributes-options-list`
+- `attributes-options-update`
+- `attributes-statuses-create`
+- `attributes-statuses-list`
+- `attributes-statuses-update`
+- `attributes-update`
+
 ## `attio api attributes-create [options]`
 
 - What: Create an attribute

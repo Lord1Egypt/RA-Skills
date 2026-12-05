@@ -1,7 +1,7 @@
 ---
 name: agentmetal
 description: Spin up a real Linux server (VPS / cloud instance) in under 60 seconds, then SSH in and run commands on it — paid with USDC over x402 or card, no signup, no dashboard. Use when you want to rent a box, deploy something, run a command on a real machine, or host a service.
-version: 0.3.4
+version: 0.3.7
 homepage: https://agentmetal.dev
 tags: vps, server, hosting, deploy, infrastructure, x402, usdc, ssh, exec
 metadata:
@@ -33,6 +33,7 @@ add storage → manage (reboot / diagnostics) → extend → destroy.** Humans c
 | `nano`   | 2 / 2 GB / 40 GB   | $1.20 | $30 |
 | `small`  | 3 / 4 GB / 80 GB   | $2.20 | $55 |
 | `medium` | 4 / 8 GB / 160 GB  | $4.20 | $99 |
+| `large`  | 8 / 16 GB / 240 GB | $8.20 | $199 |
 
 Leases are prepaid, `1`–`30` days, **no refunds**. Pay per day; extend anytime.
 **Add-ons:** block storage at $0.01/GB/day (auto-mounted) and bandwidth at $2/TB beyond the

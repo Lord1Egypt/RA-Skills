@@ -2,6 +2,18 @@
 
 # WordPress API: font-families
 
+## Contents
+
+- `font-families-create`
+- `font-families-delete`
+- `font-families-font-faces-create`
+- `font-families-font-faces-delete`
+- `font-families-font-faces-get`
+- `font-families-font-faces-list`
+- `font-families-get`
+- `font-families-list`
+- `font-families-update`
+
 ## `wordpress api font-families-create [options]`
 
 - What: postWpV2FontFamilies — write (POST /wp/v2/font-families)

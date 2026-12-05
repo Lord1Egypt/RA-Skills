@@ -26,6 +26,11 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
+if "--root" in sys.argv[1:]:  # v8.0.0（deep 测试隔离）：测试/收包方可在副本根上跑全检
+    try:
+        ROOT = Path(sys.argv[sys.argv.index("--root") + 1]).resolve()
+    except (IndexError, ValueError):
+        pass
 SCRIPTS = Path(__file__).parent
 CACHE_MODEL = Path.home() / ".cache" / "paper-polisher" / "qwen3-detector"
 
@@ -40,7 +45,7 @@ def main():
     # v3.5: 用法守卫
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(__doc__.strip())
-        print("用法: python3 pp_doctor.py [--json] [--help]")
+        print("用法: python3 pp_doctor.py [--json] [--deep] [--root DIR] [--help]")
         sys.exit(0)
     results = []  # (name, ok, required, detail)
 

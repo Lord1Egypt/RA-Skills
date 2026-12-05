@@ -79,7 +79,9 @@ operation's level.
 
 ## Not in amo yet
 
-Writing tasks and notes has no command: it goes through `api call`, and task writes are denied by default. Chats,
+Writing tasks has no command: it goes through `api call`, and task writes are denied by default. A note is
+`activities create comment --subject deal:12 --text …`, on one record per command (`person:crm:<id>` for a
+contact); it has no `--title`. Chats,
 Salesbot, webhooks, widgets and calls are denied, reads too, until the owner allows them. The Chats API, Drive and
 amoCRM's AI agent API live on other hosts, and `amo` does not reach them. Files on deals and contacts are not
 supported yet. Reading tasks, comments and calls on deals

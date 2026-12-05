@@ -17,6 +17,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 // Detect workspace: check MM_WORKSPACE env, then walk up from __dirname
 const WORKSPACE = (() => {
@@ -37,8 +38,18 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 // Validate a filepath is within the workspace root
 function validatePath(filepath) {
   const resolved = path.resolve(filepath);
-  if (!resolved.startsWith(path.resolve(WORKSPACE) + path.sep) && resolved !== path.resolve(WORKSPACE)) {
+  const relative = path.relative(WORKSPACE, resolved);
+  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     return { ok: false, reason: 'Path escapes workspace root' };
+  }
+  let current = path.resolve(WORKSPACE);
+  for (const part of [null, ...relative.split(path.sep).filter(Boolean)]) {
+    if (part) current = path.join(current, part);
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (!stat) break;
+    if (stat.isSymbolicLink() || (stat.isFile() && stat.nlink !== 1)) {
+      return { ok: false, reason: 'Linked paths are not permitted in workspace memory' };
+    }
   }
   return { ok: true };
 }
@@ -51,9 +62,11 @@ function escapeRegex(str) {
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
 function loadConfig() {
+  let config;
   try {
-    return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-  } catch {
+    config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
     return {
       thresholds: { memoryMdMaxLines: 500, memoryMdMaxChars: 25000, tierArchiveMinAgeDays: 3, auditMaxFiles: 50 },
       tiering: { archiveDir: 'memory/active', retentionDays: 90, keepInMemory: ['identity', 'preferences', 'relationships', 'projects', 'patterns', 'boundaries', 'key_facts'] },
@@ -62,21 +75,34 @@ function loadConfig() {
       tokenBudget: { enabled: false, defaultBudget: 30000, overhead: 5000 }
     };
   }
+  for (const setting of [config.tiering.archiveDir, config.tiering.backupDir ?? 'memory/backups',
+    config.manifest.manifestPath, config.audit.reportPath]) {
+    if (typeof setting !== 'string' || !setting || /^[\\/]|:/.test(setting) || setting.split(/[\\/]/).includes('..') ||
+        !validatePath(path.join(WORKSPACE, setting)).ok) {
+      throw new Error(`Invalid workspace-relative memory path: ${setting}`);
+    }
+  }
+  const manifestPath = path.resolve(WORKSPACE, config.manifest.manifestPath).toLowerCase();
+  const reportPath = path.resolve(WORKSPACE, config.audit.reportPath).toLowerCase();
+  const primaryMemory = path.resolve(WORKSPACE, 'MEMORY.md').toLowerCase();
+  if (manifestPath === primaryMemory || reportPath === primaryMemory || manifestPath === reportPath) {
+    throw new Error('Memory, manifest, and report must be separate files');
+  }
+  return config;
 }
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const validation = validatePath(dir);
+  if (!validation.ok) throw new Error(validation.reason);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 
 function readSafe(filepath) {
   try {
     const resolved = path.resolve(filepath);
-    // Symlink check
+    if (!validatePath(resolved).ok) return null;
     const lstat = fs.lstatSync(resolved);
-    if (lstat.isSymbolicLink()) {
-      console.error(`[memory-router] Refusing to read symlink: ${filepath}`);
-      return null;
-    }
+    if (!lstat.isFile()) return null;
     // Size check
     const size = fs.statSync(resolved).size;
     if (size > MAX_FILE_SIZE) {
@@ -87,45 +113,27 @@ function readSafe(filepath) {
   } catch { return null; }
 }
 
-function writeSafe(filepath, content) {
+function writeSafe(filepath, content, { createOnly = false } = {}) {
   const resolved = path.resolve(filepath);
 
   // Path validation — reject paths outside workspace
   const validation = validatePath(filepath);
-  if (!validation.ok) {
-    console.error(`[memory-router] Refusing to write: ${validation.reason}`);
-    return;
-  }
-
-  // Symlink check — must be before any file operations
-  let fileExists = false;
-  try {
-    const lstat = fs.lstatSync(resolved);
-    if (lstat.isSymbolicLink()) {
-      console.error(`[memory-router] Refusing to write to symlink: ${filepath}`);
-      return;
-    }
-    fileExists = true;
-  } catch {
-    // File doesn't exist yet — that's fine, we're creating it
-  }
-
-  // Size check
-  if (content.length > MAX_FILE_SIZE) {
-    console.error(`[memory-router] Content too large (${content.length} bytes) for ${filepath}`);
-    return;
-  }
+  if (!validation.ok) throw new Error(validation.reason);
+  if (Buffer.byteLength(content) > MAX_FILE_SIZE) throw new Error(`Content too large for ${filepath}`);
 
   // Atomic write: write to temp file, then rename
   ensureDir(path.dirname(filepath));
-  const tmpPath = resolved + '.tmp-' + process.pid;
+  const tmpPath = resolved + '.tmp-' + randomUUID();
   try {
-    fs.writeFileSync(tmpPath, content, 'utf8');
-    fs.renameSync(tmpPath, resolved);
-  } catch (err) {
-    // Clean up temp file on failure
-    try { fs.unlinkSync(tmpPath); } catch {}
-    console.error(`[memory-router] Write failed for ${filepath}: ${err.message}`);
+    fs.writeFileSync(tmpPath, content, { encoding: 'utf8', flag: 'wx', mode: 0o600, flush: true });
+    if (createOnly) {
+      // Publish the completed file only if the destination does not exist.
+      fs.linkSync(tmpPath, resolved);
+    } else {
+      fs.renameSync(tmpPath, resolved);
+    }
+  } finally {
+    fs.rmSync(tmpPath, { force: true });
   }
 }
 
@@ -338,7 +346,13 @@ function walInit() {
 ---
 *Last updated: ${getToday()}*
 `;
-  writeSafe(walPath, template);
+  try {
+    writeSafe(walPath, template, { createOnly: true });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    console.log('[memory-router] WAL already exists; left unchanged.');
+    return;
+  }
   console.log(`[memory-router] WAL initialized: ${walPath}`);
 }
 
@@ -451,7 +465,7 @@ function tierMemory(dryRun = false) {
 
   // ─── Dry run mode (BEFORE any file writes) ───
   if (dryRun) {
-    const archiveFile = path.join(WORKSPACE, config.tiering.archiveDir, `MEMORY-archive-${getToday()}.md`);
+    const archiveFile = path.join(WORKSPACE, config.tiering.archiveDir, `MEMORY-archive-${getToday()}-<timestamp>.md`);
     const coreLines = `# MEMORY.md - Long-Term Memory\n\n`.split('\n').length;
     const estimatedCoreLines = coreLines + coreSections.reduce((sum, s) => sum + (s.content || '').split('\n').length + 3, 0);
     
@@ -474,10 +488,10 @@ function tierMemory(dryRun = false) {
   // ─── Pre-tier backup (only after confirm, before actual tiering) ───
   const backupDir = path.join(WORKSPACE, config.tiering.backupDir || 'memory/backups');
   ensureDir(backupDir);
-  const backupFile = path.join(backupDir, `MEMORY-backup-${getToday()}-${Date.now()}.md`);
+  const backupFile = path.join(backupDir, `MEMORY-backup-${getToday()}-${Date.now()}-${randomUUID()}.md`);
   
   // Create backup with full content + unambiguous delimiter for safe restore
-  const backupContent = `# MEMORY.md — Pre-Tier Backup
+  let backupContent = `# MEMORY.md — Pre-Tier Backup
 
 `;
   backupContent += `> Created ${getToday()} ${new Date().toISOString()} by memory-router skill
@@ -497,7 +511,7 @@ function tierMemory(dryRun = false) {
   // ─── Actual tiering ───
   const archiveDir = path.join(WORKSPACE, config.tiering.archiveDir);
   ensureDir(archiveDir);
-  const archiveFile = path.join(archiveDir, `MEMORY-archive-${getToday()}.md`);
+  const archiveFile = path.join(archiveDir, `MEMORY-archive-${getToday()}-${Date.now()}-${randomUUID()}.md`);
   
   let archiveContent = `# Archived Memory Sections\n\n`;
   archiveContent += `> Auto-archived on ${getToday()} by memory-router skill\n`;
@@ -519,6 +533,7 @@ function tierMemory(dryRun = false) {
     coreContent += `## ${s.header}\n\n${s.content}\n\n---\n\n`;
   }
 
+  if (readSafe(memoryMdPath) !== content) throw new Error('MEMORY.md changed during tiering');
   writeSafe(memoryMdPath, coreContent);
 
   console.log(`[memory-router] ✅ Tiered: ${coreSections.length} core sections, ${archiveSections.length} archived to ${archiveFile}`);
@@ -928,24 +943,26 @@ function restoreFromBackup() {
   console.error(`[memory-router] This will OVERWRITE the current MEMORY.md.`);
   console.error(`[memory-router] ⛔ CONFIRMATION REQUIRED: Pass --force to proceed.`);
   
-  if (!args.includes('--force')) {
+  if (!args.includes('--force') || args.includes('--dry-run')) {
     console.error(`[memory-router] ⛔ Aborted. Use --force to confirm restore.`);
     return;
   }
   
   const memoryMdPath = path.join(WORKSPACE, 'MEMORY.md');
   const currentContent = readSafe(memoryMdPath);
-  const currentLines = currentContent ? currentContent.split('\n').length : 0;
+  if (currentContent === null && fs.lstatSync(memoryMdPath, { throwIfNoEntry: false })) {
+    throw new Error('Refusing to restore over unreadable MEMORY.md');
+  }
   
   // Backup current before overwriting
-  if (currentContent) {
+  if (currentContent !== null) {
     const currentBackup = path.join(backupDir, `MEMORY-current-before-restore-${Date.now()}.md`);
     writeSafe(currentBackup, `# Current MEMORY.md before restore\n\n> Saved at ${getToday()} ${new Date().toISOString()}\n\n${currentContent}`);
     console.log(`[memory-router] Current MEMORY.md backed up to: ${currentBackup}`);
   }
   
   // Extract only the original content using unambiguous delimiter
-  const delimiter = '---END-METADATA---';
+  const delimiter = '---END-METADATA---\n';
   const delimiterIdx = backupContent.indexOf(delimiter);
   
   if (delimiterIdx === -1) {
@@ -955,9 +972,15 @@ function restoreFromBackup() {
   }
   
   // Take everything after the delimiter (plus its length and the following newlines)
-  let contentStart = delimiterIdx + delimiter.length;
-  while (contentStart < backupContent.length && backupContent[contentStart] === '\n') contentStart++;
-  let originalContent = backupContent.slice(contentStart);
+  const contentStart = delimiterIdx + delimiter.length;
+  const content = backupContent.slice(contentStart);
+  const length = Number(originalChars);
+  if (!Number.isSafeInteger(length) || length < 0 || length > content.length ||
+      !/^\n*$/.test(content.slice(0, content.length - length))) {
+    throw new Error('Backup content does not match its metadata');
+  }
+  const originalContent = content.slice(content.length - length);
+  if (readSafe(memoryMdPath) !== currentContent) throw new Error('MEMORY.md changed during restore');
   writeSafe(memoryMdPath, originalContent);
   
   console.log(`[memory-router] ✅ Restored MEMORY.md from ${latestBackup}`);

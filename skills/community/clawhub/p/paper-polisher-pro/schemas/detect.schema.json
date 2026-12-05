@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "ppp://schemas/detect@7",
+  "$id": "ppp://schemas/detect@8",
   "title": "paper-polisher-pro detect result (v7 contract)",
   "description": "ai_detector.detect / pp_api.detect_text 的输出契约。顶层必填键与类型为兼容性承诺：新增键不破坏契约，删除/改型即破坏并在 CHANGELOG 声明。",
   "type": "object",

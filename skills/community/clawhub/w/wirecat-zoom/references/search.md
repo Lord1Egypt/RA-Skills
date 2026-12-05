@@ -5,7 +5,8 @@ data.
 
 ## Search meetings
 
-`zm personal search meetings 'budget' --limit 20 --json` indexes newly stored meetings locally first, then searches.
+`zm personal search meetings 'budget' --limit 20 --json` searches without writing. A sync or an import indexes what it
+stored; a meeting not indexed yet makes the coverage `indexing: "pending"`.
 Words match prefixes, configured word forms and garbled spellings (`match: "corrected"`); `exact:word` turns that off.
 The query takes `OR`, `(groups)`, `-word`, `"a phrase"`, `"a b"~N` (within N lines) and `from:"Name"`. Try the full
 name and the abbreviation separately; an empty result does not prove absence from incomplete archives.
@@ -15,6 +16,22 @@ name and the abbreviation separately; an empty result does not prove absence fro
 `search meetings` filters by dates, identity or person, event or series, project, tag or topic. Project filters
 require confirmed membership; tags and topics require explicit labels. Who someone is:
 [people-and-projects.md](people-and-projects.md).
+
+## A hit
+
+A hit keeps a `ref`, its parent `meeting`, an excerpt and `offset_ms`. Transcript hits carry cue references, summary
+and chat hits meeting references. `source` holds the meeting title, `started_at`, the evidence `ref` and a stored
+document `url`. A null URL means no source permalink is stored: never substitute a meeting join link. Cite the refs in
+the answer. Stored ids are local database ids, different from Zoom's meeting ids.
+
+## The store and Zoom
+
+`meetings show` and `meetings list` ask Zoom by default (`--backend both`) and never store what Zoom returns: a
+meeting with `found_in: server` has `ref` and `id` `null`; `meetings sync --query <query>` or
+`meetings sync --meeting <provider_id>` stores it. One `meetings list` can send up to 126 requests, and
+`meetings show` from Zoom needs the `meeting:read:past_meeting` scope. Add `--offline` to read only the store; ask
+Zoom only when the store lacks it. `meetings show <id> --offline` gives more detail; do not reread full summaries for
+every hit. By date: `zm personal meetings list 'started_at:[2026-09-01 TO 2026-10-01]' --offline --json`.
 
 ## Read transcript passages
 
@@ -48,6 +65,7 @@ For several word queries or retained cue references, use `zm personal batch <fil
 
 ## Search across sources
 
+With wcat installed, `wcat search all '<a few words>'` is the search across sources; what follows is the fallback.
 `zm personal search all 'budget' --json` defaults to meetings; messages, mail and notes are selected explicitly with
 `--only`. A notes search needs at least three characters; a shorter one is refused. Notes match by part of a word,
 any case. It answers a list of hits as tg's `search all` does; a meeting hit carries `scope` and the stored line
@@ -69,3 +87,11 @@ meetings.
 - `search meetings --model <id>` builds missing vectors before ranking; remote models receive transcript passages,
   and store filters do not apply. Its cursor continues candidate scanning, not global ranking.
 - Follow row, text and candidate bounds; unknown coverage remains unknown.
+
+## Output
+
+Success is `{item,meta}` or `{items,page,meta}`; reports such as passage, evidence and participants live in `item`.
+Keep `meta.complete`, coverage and continuation: a `--json=a,b` projection keeps them and is not a smaller scan.
+JSONL emits typed records with `data`, then an end record; do not discard a report's boundaries. Use
+`--max-output-bytes` for rendered bytes and each command's own bounds for stored reads. A command can exit `0` with
+completeness false when a source was skipped; the reason is on stderr.

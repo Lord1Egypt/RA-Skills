@@ -62,6 +62,16 @@ function call(cap, params) {
 const postParams = (p) => (/^https?:|\s/.test(p) || PLATFORM === "wechat_mp" ? { url: p } : { id: p });
 const most = Math.round(POSTS.length * (PAGES * priceOf(LIST) + REPLIES * priceOf(REPLY)) * 10000) / 10000;
 console.log(`计划：${POSTS.length} 条内容，每条最多 ${PAGES} 页评论（约 ${PLATFORM === "xiaohongshu" ? 10 : 20} 条一页），回复最多的 ${REPLIES} 条评论各取一次回复。最多花 $${most}（价格读自线上目录）。`);
+// No key yet (the free balance command says so): say how to start, and stop before anything is called or written.
+const asked = run(["balance"]);
+if (asked.status === 2 && /no API key/i.test(`${asked.stderr}${asked.stdout}`)) {
+  console.log(`
+还没有接上 DataXAPI，先停在这里，没有扣费。
+- 真实结果样例：https://github.com/data-x-api/zimeiti-skills/blob/main/examples/comments-sentiment-export.csv
+- 注册（免费试用最多 333 次，不用绑卡）：https://dataxapi.com/zh/signin/?ref=skill.comments-sentiment-export
+- 注册后在本机运行 npx dataxapi login，在浏览器里点同意，Key 会自动存好。然后重新运行这条命令。`);
+  process.exit(PLAN ? 0 : 2);
+}
 if (PLAN) process.exit(0);
 if (most > MAX_SPEND) { console.error(`最多可能花 $${most}，超过 --max-spend ${MAX_SPEND}：告诉用户，他同意后用 --max-spend ${most} 再跑。`); process.exit(2); }
 

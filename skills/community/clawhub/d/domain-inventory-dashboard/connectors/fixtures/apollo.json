@@ -1,0 +1,5 @@
+{"email_accounts": [
+ {"id": "e1", "email": "pat@trybrandgamma.com", "active": true},
+ {"id": "e2", "email": "lee@trybrandgamma.com", "active": true},
+ {"id": "e3", "email": "rae@brandgammahq.com", "active": false}
+]}

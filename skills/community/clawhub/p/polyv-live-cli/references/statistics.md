@@ -37,6 +37,21 @@
 
 `max-concurrent` 的时间范围不要超过 3 个月。
 
+## 场次统计
+
+```bash
+# 最近 30 天的场次统计，只需要频道 ID
+<CLI> statistics channel-session-stats -c <频道ID>
+
+# 指定场次，场次 ID 逗号分隔
+<CLI> statistics channel-session-stats -c <频道ID> --session-ids fv3ma84e63,rb2kd90wqz
+
+# 指定时间段，毫秒时间戳
+<CLI> statistics channel-session-stats -c <频道ID> --start-time 1704067200000 --end-time 1706745600000
+```
+
+接口要求时间范围和场次 ID 至少给一个。不带 `--session-ids` 时，`--end-time` 默认当前时间，`--start-time` 默认 30 天前。场次 ID 用 `<CLI> session list -c <频道ID>` 获取。没有场次的频道返回 `{"list": []}`。
+
 ## 观众统计
 
 ```bash

@@ -1,0 +1,54 @@
+{
+ "project": "某样本二（示例）",
+ "type": "住宅",
+ "start_date": "2026-12-01",
+ "contract_days": 570,
+ "floors": 26,
+ "building_lag": 30,
+ "buildings": [
+  {
+   "name": "1#楼",
+   "floors": 26
+  },
+  {
+   "name": "2#楼",
+   "floors": 26
+  }
+ ],
+ "holidays": [
+  [
+   "2027-01-20",
+   "2027-02-20"
+  ],
+  [
+   "2028-01-15",
+   "2028-02-10"
+  ]
+ ],
+ "rest_weekdays": [],
+ "structure_system": "cast_al",
+ "_structure_system_说明": "结构体系，决定主体结构标准层节拍。可选：cast_al=现浇铝模+爬架 5天/层（默认）｜cast_wood=现浇木模+悬挑架 6天/层｜precast_frame=装配式框架（叠合板+预制楼梯）13天/层｜precast_wall=装配式剪力墙（预制墙+叠合板）9天/层。3.5天/层属抢工值，如需使用须有抢工方案与资源承诺，不能只改配置。",
+ "wall_system": "masonry",
+ "_wall_system_说明": "墙体做法。masonry=砌块（默认）｜alc=ALC 蒸压加气条板。取 alc 时机电开槽与二次结构之间自动留 7 天（砂浆强度 75% 后方可开槽）。",
+ "use_national_calendar": true,
+ "holiday_policy": "spring_festival_only",
+ "_holiday_policy_说明": "节假日口径。spring_festival_only=只把春节整段当停工（默认）——工地除春节外基本连续施工，元旦/清明/劳动/端午/中秋/国庆至多休一天，按全部法定节假日排会把工期算长得不真实；all_national=全部法定节假日都停；none=一天不扣。走全部节假日须配合 use_national_calendar=true。",
+ "_use_national_calendar_说明": "是否按国家法定节假日排（默认 true，读 assets/calendar-cn.json）。合同约定连续施工、节假日不停工时置 false。",
+ "quantities": {
+  "earthwork_m3": 45000,
+  "concrete_basement_m3": 12000,
+  "concrete_upper_m3": 15600,
+  "masonry_m3": 8600,
+  "plaster_m2": 52000,
+  "facade_m2": 24000
+ },
+ "quantities_note": "示例值，实际应由 cad-file-reader 契约经 cad_qto_bridge.py 生成；无图纸时标【待补充】",
+ "resp": {
+  "项目经理": "【待填】",
+  "项目总工程师": "【待填】",
+  "项目副经理": "【待填】",
+  "商务经理": "【待填】",
+  "物资主管": "【待填】"
+ },
+ "_contract_days_说明": "示例值。2 栋 26 层现浇住宅，计算工期约 556 日历天；540 天会真实超期并被拦下（这是校验在起作用，不是 bug）。实际项目按合同填写，超期时压关键线路或按合同顺延。"
+}

@@ -2,7 +2,7 @@
 
 # Linear API: project-milestone
 
-## `linear api project-milestone [options]`
+## `lnr api project-milestone [options]`
 
 - What: Fetches a milestone by UUID, including archived milestones.
 - Call: `query projectMilestone`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-milestone-create [options]`
+## `lnr api project-milestone-create [options]`
 
 - What: Creates a milestone in a project you can edit. Its name must be unique among the project’s active milestones. A milestone starts without issues; assign issues to it separately.
 - Call: `mutation projectMilestoneCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-milestone-delete [options]`
+## `lnr api project-milestone-delete [options]`
 
 - What: Permanently deletes a milestone from a project you can edit. The issues are kept in the project, but their milestone association is removed.
 - Call: `mutation projectMilestoneDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-milestone-move [options]`
+## `lnr api project-milestone-move [options]`
 
 - What: Moves a milestone and its issues to another project, including archived issues. The caller must have access to every issue in the milestone, and the milestone and destination project must be writable. If an issue's team is not part of the destination project, provide newIssueTeamId or addIssueTeamToProject. The returned team snapshots can be passed to the undo inputs when moving the milestone back to its original project.
 - Call: `mutation projectMilestoneMove`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-milestone-update [options]`
+## `lnr api project-milestone-update [options]`
 
 - What: Updates a milestone in a project you can edit, including an archived milestone. Omitted fields keep their current values. Changing projectId moves the milestone and clears its links from issue drafts in the previous project.
 - Call: `mutation projectMilestoneUpdate`, effect: write
@@ -65,7 +65,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-milestones [options]`
+## `lnr api project-milestones [options]`
 
 - What: Returns all project milestones in the workspace, with optional filtering.
 - Call: `query projectMilestones`, effect: read

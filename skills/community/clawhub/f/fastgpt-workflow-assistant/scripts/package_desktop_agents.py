@@ -156,6 +156,9 @@ def build_workbuddy_archive(root: Path, output: Path, skill_text: str, force: bo
         for file in files:
             old = file.relative_to(root).as_posix()
             new = mapping[old]
+            if file.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                archive.writestr(new, file.read_bytes())
+                continue
             text = skill_text if old == "SKILL.md" else file.read_text(encoding="utf-8-sig")
             # Rewrite root-relative documentation and file-relative catalog references.
             replacements = {}

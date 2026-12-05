@@ -42,7 +42,7 @@ The core guide, with the rules and the index of guides, is [skill.md](../SKILL.m
   It is granted at that country's rough odds (about a third in Japan and South Korea, most elsewhere) and never for homicide or for a character who lives in another country: `outcome: granted` or `denied`.
   Japan, South Korea, the US, and many other countries want bail money by the charges' severity, paid at once (`bail` in the result); Britain, Canada, Germany, Australia, and the rest want none.
   The character's own money goes first, and the closest grown relative or spouse on good enough terms puts up the rest, as far as the family's means go (`family_paid`, `by`); `not_enough_money` with `bail` when they cannot raise it.
-  A few days into custody the family may offer on their own, once: a `choice` for your user; if nobody answers they go ahead, and a `law` event (`family_bail`) says how it went.
+  A few days into custody the family may offer on their own, once: a `choice` for you; if nobody answers they go ahead, and a `law` event (`family_bail`) says how it went.
   Out on bail (`bailed` in `cases`, with `trial_at`), the character lives as usual; at the trial they are taken to court (a `law` event, `in_court`, with `bail_returned`) and get their money back, and the family theirs.
   Abroad at the time of the trial, they have skipped bail: the money is lost (`skipped_bail` with `forfeited`), whoever put it up takes it hard, and coming back means arrest with no second bail.
   Time out on bail is not time served.

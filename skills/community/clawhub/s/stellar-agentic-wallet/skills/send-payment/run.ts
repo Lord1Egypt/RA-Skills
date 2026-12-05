@@ -1,5 +1,5 @@
 /**
- * send-payment — cross-chain USDC/USDT payout from Stellar via Rozo.
+ * send-payment — cross-chain USDC payout from Stellar via Rozo.
  *
  * Flow:
  *   1. Validate destination chain + token pairing
@@ -10,7 +10,7 @@
  *
  * Usage:
  *   ./node_modules/.bin/tsx skills/send-payment/run.ts \
- *     --to <address> --chain <chain> [--token USDC|USDT] --amount <decimal> \
+ *     --to <address> --chain <chain> [--token USDC] --amount <decimal> \
  *     [base flags]
  *
  * Base flags: --secret-file, --network, --horizon-url (see cli-config.ts)
@@ -18,11 +18,13 @@
  * NOTE: Rozo operates on mainnet only. --network testnet will error.
  */
 
+import { MAX_AUTO_CEILING_USD } from "../../scripts/src/pay-per-call-policy.js";
 import * as readline from "node:readline/promises";
 import { createPayment } from "../../scripts/src/rozo-client.js";
 import type { RozoCreateRequest } from "../../scripts/src/rozo-client.js";
 import { parseBase, type BaseConfig } from "../../scripts/src/cli-config.js";
 import { loadSecretFromBase } from "../../scripts/src/secret.js";
+import { takeSwitch, type SwitchValues } from "../../scripts/src/cli-switch.js";
 
 const CHAIN_IDS: Record<string, number> = {
   ethereum: 1,
@@ -36,35 +38,28 @@ const CHAIN_IDS: Record<string, number> = {
 
 const PAYOUT_TOKEN_ADDRESSES: Record<
   string,
-  Record<"USDC" | "USDT", string | null>
+  Record<"USDC", string>
 > = {
   ethereum: {
     USDC: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-    USDT: "0xdac17f958d2ee523a2206206994597c13d831ec7",
   },
   arbitrum: {
     USDC: "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
-    USDT: "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
   },
   base: {
     USDC: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-    USDT: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
   },
   bsc: {
     USDC: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
-    USDT: "0x55d398326f99059ff775485246999027b3197955",
   },
   polygon: {
     USDC: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-    USDT: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
   },
   solana: {
     USDC: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-    USDT: null,
   },
   stellar: {
     USDC: "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
-    USDT: null,
   },
 };
 
@@ -83,6 +78,7 @@ export interface CmdArgs {
   memo?: string;
   json: boolean;
   yes: boolean;
+  maxSource?: string;
   orderId?: string;
   title?: string;
   description?: string;
@@ -94,27 +90,34 @@ interface RunInputs {
   args: CmdArgs;
 }
 
-function parseCmdArgs(rest: string[]): CmdArgs {
+export function parseCmdArgs(rest: string[]): CmdArgs {
   const a: CmdArgs = { token: "USDC", json: false, yes: false };
+  const switches: SwitchValues = new Map();
   for (let i = 0; i < rest.length; i++) {
     const k = rest[i];
+    const last = takeSwitch(rest, i, ["--yes", "-y"], switches);
+    if (last !== undefined) {
+      a.yes = switches.get("--yes")!;
+      i = last;
+      continue;
+    }
     if (k === "--to") a.to = rest[++i];
     else if (k === "--chain") a.chain = rest[++i].toLowerCase() as Chain;
     else if (k === "--token") a.token = rest[++i].toUpperCase() as "USDC" | "USDT";
     else if (k === "--amount") a.amount = rest[++i];
+    else if (k === "--max-source") a.maxSource = rest[++i];
     else if (k === "--memo") a.memo = rest[++i];
     else if (k === "--order-id") a.orderId = rest[++i];
     else if (k === "--title") a.title = rest[++i];
     else if (k === "--description") a.description = rest[++i];
     else if (k === "--json") a.json = true;
-    else if (k === "--yes" || k === "-y") a.yes = true;
   }
   return a;
 }
 
 function validateAmount(args: CmdArgs) {
   if (!args.to) throw new Error("--to <address> is required");
-  if (!args.chain || !(args.chain in CHAIN_IDS)) {
+  if (!args.chain || !Object.hasOwn(CHAIN_IDS, args.chain)) {
     throw new Error(
       `--chain <chain> required. Valid: ${Object.keys(CHAIN_IDS).join(", ")}`,
     );
@@ -122,11 +125,16 @@ function validateAmount(args: CmdArgs) {
   if (!args.amount) throw new Error("--amount <decimal> is required");
 
   const token = args.token;
-  if (!PAYOUT_TOKEN_ADDRESSES[args.chain][token]) {
+  if (token !== "USDC") {
     throw new Error(`${token} payout is not supported on ${args.chain}. Use USDC.`);
   }
 
-  const amount = parseFloat(args.amount);
+  if (!/^\d+(?:\.\d{1,2}0*)?$/.test(args.amount)) throw new Error("Expected a USD amount with at most two decimal places.");
+  if (args.maxSource !== undefined && (!/^\d+(?:\.\d{1,7})?$/.test(args.maxSource) ||
+      !(Number(args.maxSource) > 0 && Number(args.maxSource) <= MAX_AUTO_CEILING_USD))) {
+    throw new Error(`--max-source must be a positive USDC amount up to ${MAX_AUTO_CEILING_USD}.`);
+  }
+  const amount = Number(args.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error(`Invalid amount: ${args.amount}`);
   }
@@ -142,6 +150,26 @@ function validateAmount(args: CmdArgs) {
     amount: amount.toFixed(2),
     memo: args.memo,
   };
+}
+
+export function canFundWithoutPrompt(totalSource: string, args: Pick<CmdArgs, "yes" | "maxSource">): boolean {
+  const maximum = Number(args.maxSource);
+  const total = Number(totalSource);
+  return args.yes && total > 0 && total <= maximum && maximum <= MAX_AUTO_CEILING_USD;
+}
+
+export function assertQuotedRoute(intent: Awaited<ReturnType<typeof createPayment>>, v: ReturnType<typeof validateAmount>): void {
+  const target = intent.destination;
+  const evmAddress = /^0x[0-9a-fA-F]{40}$/.test(v.to);
+  const sameReceiver = evmAddress ? target.receiverAddress?.toLowerCase() === v.to.toLowerCase() :
+    target.receiverAddress === v.to;
+  if (!sameReceiver || String(target.chainId) !== String(v.chainId) ||
+      target.tokenSymbol !== v.token || Number(target.amount) !== Number(v.amount) ||
+      (target.receiverMemo || "") !== (v.memo || "") || String(intent.source.chainId) !== String(CHAIN_IDS.stellar) ||
+      intent.source.tokenSymbol !== "USDC" || !/^\d+(?:\.\d{1,7})?$/.test(intent.source.amount) ||
+      !(Number(intent.source.amount) > 0)) {
+    throw new Error("Intent does not match the approved route and amount. Funding stopped.");
+  }
 }
 
 function resolveInputs(externalArgs?: CmdArgs): RunInputs {
@@ -215,6 +243,8 @@ async function runSendFlow(inputs: RunInputs): Promise<void> {
   console.log("Creating Rozo payment intent...");
   const intent = await createPayment(body);
 
+  assertQuotedRoute(intent, v);
+
   const fee = intent.source.fee ?? "0";
   const totalSource = intent.source.amount;
 
@@ -240,7 +270,7 @@ async function runSendFlow(inputs: RunInputs): Promise<void> {
     console.log(JSON.stringify(intent, null, 2));
   }
 
-  if (!args.yes) {
+  if (!canFundWithoutPrompt(totalSource, args)) {
     console.log("");
     const ok = await confirm(
       `Send ${totalSource} USDC from your Stellar wallet to the deposit address above? (yes/no) `,

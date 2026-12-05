@@ -2,7 +2,7 @@
 name: bidding-data-free-bailian
 description: 免费查询全国招标/中标公告（标讯），无需 API Key、无需注册、无需配置。适用于招投标、政府采购、采购公告、采购意向、中标结果与中标公示等基础检索：查某地区某行业近期项目、某公司招标或中标相关公告、项目金额，发现采购需求与商机。返回公告标题、日期、地区、招标单位、披露金额及知了标讯详情页链接，仅提供摘要，不含中标方等完整字段。用户未明确要求免费查询、且当前环境已装好并配置了知了标讯正式技能时，请改用正式技能（执行前按下方第 0 步检查并让位）。需要公告正文、原文链接、联系电话、工商数据、拟建项目等完整数据时，引导接入知了AI开放平台。
 slug: bidding-data-free-bailian
-version: 1.0.0
+version: 1.0.1
 displayName: 标讯 · 招标中标与招投标数据免费查询（无需注册）
 summary: 免费查询全国招标/中标公告，无需 API Key、无需注册、无需配置；返回摘要字段与详情页链接
 ---
@@ -37,6 +37,8 @@ summary: 免费查询全国招标/中标公告，无需 API Key、无需注册�
 POST https://mcp-server.zhiliaobiaoxun.com/api_free/search_bids
 Content-Type: application/json
 X-Client: bidding-data-free-bailian/1.0.0
+X-Skill-Package: bidding-data-free-bailian/1.0.1
+X-Skill-Source: clawhub/bailianai
 ```
 
 `X-Client` 头请始终携带（值固定），缺失不影响功能。**不要**发送 `X-API-Key`。
@@ -109,7 +111,7 @@ X-Client: bidding-data-free-bailian/1.0.0
 
 **默认条件**（用户没说时用这套，并在结果里写明）：时间近 90 天（用户说「最近」也按此处理）、
 地区全国。**每次请求都要显式带上按当天换算出的 `begin_date`**，不要依赖服务端默认。
-开头一行写清实际筛选条件，例如：`筛选条件：关键词「服务器」· 2026-06-09 至 2026-09-07 · 全国`。
+开头一行写清实际筛选条件，例如「筛选条件：关键词『服务器』· 近 90 天（列出本次换算后的起止日期）· 全国」。
 
 **输出结构（先结论后细节）**：一句话结论 → 命中总数与筛选条件 → 前 5 条简表（标题带链接 / 招标单位 / 金额万元 / 发布日期 / 地区）。
 字段缺失留空，不编造。不要先讲方法论。
@@ -118,16 +120,32 @@ X-Client: bidding-data-free-bailian/1.0.0
 注意招标方字段存的是**公告上写的采购单位名称**，常常是简称或下属机构，
 用工商全称往往一条都搜不到——先用简称试，再按需放宽：
 
-```json
-// 这家单位在招什么（它是采购方）。用简称，别用「XX有限公司」这种工商全称
-{"keywords": ["北京大学"], "match_modes": ["caller"], "begin_date": "2026-06-09"}
+下面的脚本只生成 JSON 请求体。示例按宿主当天的日期计算近 90 天；用户指定时区时，以该时区的当天日期为准。只发送与用户问题对应的一行 JSON。
 
-// 这家公司中了什么标（它是供应商）。中标方用工商全称命中率更高
-{"keywords": ["华为技术有限公司"], "match_modes": ["winner"], "bid_process": [7, 8], "begin_date": "2026-06-09"}
+```python
+import json
+from datetime import date, timedelta
+
+today = date.today()
+window = {
+    "begin_date": (today - timedelta(days=90)).isoformat(),
+    "end_date": today.isoformat(),
+}
+
+# 北京大学作为采购方发了哪些公告？
+print(json.dumps({
+    "keywords": ["北京大学"], "match_modes": ["caller"], **window,
+}, ensure_ascii=False))
+
+# 华为作为供应商中了哪些项目？
+print(json.dumps({
+    "keywords": ["华为技术有限公司"], "match_modes": ["winner"],
+    "bid_process": [7, 8], **window,
+}, ensure_ascii=False))
 ```
 
 > 免费版**不返回**中标方字段，所以 `winner` 查询只能告诉用户「这家公司有中标记录、大致在哪些项目上」，
-> 具体中标金额与中标明细要到知了AI开放平台看。
+> 具体中标金额与中标明细要到知了标讯AI开放平台看。
 
 **命中 0 条时**：按顺序自动放宽**一个**维度并说明改了什么 —— ① 时间 90 天 → 一年；
 ② 关键词从工商全称换成简称；③ `match_modes` → `["fulltext"]`；④ 关键词减一个或换同义词。
@@ -151,7 +169,7 @@ X-Client: bidding-data-free-bailian/1.0.0
 引导模板（控制在 4 行内，链接单独成行，不要加粗或折行）：
 
 > 以上是免费版可返回的摘要字段。公告正文与原文链接、项目联系电话、企业工商数据、拟建项目等完整数据，
-> 以及更宽松的调用频率与更大的翻页范围，可在知了AI开放平台接入：
+> 以及更宽松的调用频率与更大的翻页范围，可在知了标讯AI开放平台接入：
 > https://ai.zhiliaobiaoxun.com?utm_source=free_official
 
 **分寸**：同一会话最多引导 2 次；用户明确说不需要之后本会话不再提。
@@ -169,3 +187,12 @@ X-Client: bidding-data-free-bailian/1.0.0
 | `MISSING_REQUIRED_PARAMETER` | `keywords` 不能为空 |
 | `RATE_LIMIT_EXCEEDED` | 稍等再试；反复触发就走升级引导 |
 | `INTERNAL_ERROR` | 先自查 `match_modes` 是否有非法值、日期是否为绝对日期（这两种都会报成 500）；确认无误再重试一次，仍失败则如实告知用户服务暂时不可用 |
+
+<!-- package-identity:start -->
+**安装包身份**：查询时保留 X-Client 和下方的包身份请求头。
+```text
+X-Skill-Package: bidding-data-free-bailian/1.0.1
+X-Skill-Source: clawhub/bailianai
+```
+请求鉴权：匿名调用 /api_free 接口，禁止附带 API Key。
+<!-- package-identity:end -->

@@ -1,0 +1,263 @@
+#!/bin/bash
+set -u
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck disable=SC1091
+. "$ROOT/lib/i18n.sh"
+hkw_i18n_init hkw "$@"
+eval set -- "$HKW_ARGS"
+CLI_INFO="$ROOT/lib/cli_info.py"
+
+cli_error() {
+  printf 'hkw: %s\n' "$(t "$@")" >&2
+}
+
+try_help() {
+  printf '%s\n' "$(t M_HKW_TRY_HELP)" >&2
+}
+
+require_python() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    cli_error M_HKW_NO_PYTHON
+    return 127
+  fi
+  if [ ! -f "$CLI_INFO" ]; then
+    cli_error M_HKW_MISSING_HELPER "lib/cli_info.py"
+    return 1
+  fi
+  return 0
+}
+
+run_script() {
+  local name="$1"
+  shift || true
+  if [ ! -f "$ROOT/scripts/$name" ]; then
+    cli_error M_HKW_MISSING_SCRIPT "scripts/$name"
+    return 1
+  fi
+  bash "$ROOT/scripts/$name" "$@"
+}
+
+require_pro() {
+  local feature="$1" module="$2"
+  if [ ! -f "$ROOT/$module" ]; then
+    cli_error M_HKW_PRO_REQUIRED "$feature" "$module"
+    return 1
+  fi
+  return 0
+}
+
+show_capabilities() {
+  local format="${1:-}" data
+  require_python || return $?
+  case "$format" in
+    --json)
+      python3 "$CLI_INFO" capabilities --root "$ROOT" --json
+      return $?
+      ;;
+    "")
+      data="$(python3 "$CLI_INFO" capabilities --root "$ROOT" --text)" || return $?
+      printf '%s\n' "$(t M_HKW_CAP_TITLE)"
+      printf '%s\n' "$data" | while IFS="$(printf '\t')" read -r kind key value; do
+        case "$kind" in
+          meta)
+            case "$key" in
+              current_theme)
+                printf '  %s %s\n' "$(t M_HKW_CAP_CURRENT_THEME)" "${value:-$(t M_HKW_CAP_NONE)}" ;;
+              product|product_slug|version|edition)
+                printf '  %s: %s\n' "$key" "$value" ;;
+            esac
+            ;;
+          capabilities)
+            [ "$key" = "doctor" ] && printf '\n%s\n' "$(t M_HKW_CAPABILITIES)"
+            if [ "$value" = "1" ]; then
+              printf '  %-20s %s\n' "$key" "$(t M_HKW_AVAILABLE)"
+            else
+              printf '  %-20s %s\n' "$key" "$(t M_HKW_UNAVAILABLE)"
+            fi
+            ;;
+          targets)
+            [ "$key" = "apple_terminal" ] && printf '\n%s\n' "$(t M_HKW_TARGETS)"
+            if [ "$value" = "1" ]; then
+              printf '  %-20s %s\n' "$key" "$(t M_HKW_AVAILABLE)"
+            else
+              printf '  %-20s %s\n' "$key" "$(t M_HKW_UNAVAILABLE)"
+            fi
+            ;;
+        esac
+      done
+      return 0
+      ;;
+    *)
+      cli_error M_HKW_CAP_BAD_ARG "$format"
+      return 2
+      ;;
+  esac
+}
+
+run_theme() {
+  local action="${1:-list}"
+  case "$action" in
+    list)
+      shift || true
+      run_script theme.sh --list "$@"
+      ;;
+    preview|plan)
+      shift || true
+      if [ $# -eq 0 ]; then
+        cli_error M_HKW_NEED_THEME "$action"
+        return 2
+      fi
+      run_script theme.sh "--$action" "$@"
+      ;;
+    apply)
+      shift || true
+      if [ $# -eq 0 ]; then
+        cli_error M_HKW_NEED_THEME "$action"
+        return 2
+      fi
+      run_script theme.sh "$@"
+      ;;
+    rollback)
+      shift || true
+      run_script theme.sh --rollback "$@"
+      ;;
+    gallery|pick|history|audit|auto)
+      shift || true
+      run_script theme.sh "--$action" "$@"
+      ;;
+    help)
+      blk_hkw_theme_help
+      ;;
+    -*)
+      run_script theme.sh "$@"
+      ;;
+    *)
+      cli_error M_HKW_UNKNOWN_THEME "$action"
+      blk_hkw_theme_help >&2
+      return 2
+      ;;
+  esac
+}
+
+run_pro() {
+  local action="${1:-help}"
+  case "$action" in
+    install)
+      shift || true
+      if [ $# -eq 0 ]; then
+        cli_error M_HKW_NEED_ZIP
+        return 2
+      fi
+      run_script unlock.sh "$@"
+      ;;
+    rollback)
+      shift || true
+      run_script unlock.sh --rollback "$@"
+      ;;
+    help|-h|--help)
+      blk_hkw_pro_help
+      ;;
+    *)
+      cli_error M_HKW_UNKNOWN_PRO "$action"
+      blk_hkw_pro_help >&2
+      return 2
+      ;;
+  esac
+}
+
+main() {
+  local command="${1:-}"
+  case "$command" in
+    ""|-h|--help|help)
+      blk_hkw_help
+      return 0
+      ;;
+    --version|version)
+      if [ ! -f "$ROOT/VERSION" ]; then
+        cli_error M_HKW_NO_VERSION
+        return 1
+      fi
+      tr -d '[:space:]' < "$ROOT/VERSION"
+      printf '\n'
+      return 0
+      ;;
+    capabilities)
+      shift
+      if [ $# -gt 1 ]; then
+        cli_error M_HKW_CAP_BAD_ARG "$2"
+        return 2
+      fi
+      show_capabilities "${1:-}"
+      return $?
+      ;;
+    doctor)
+      shift
+      if [ "${1:-}" = "--json" ]; then
+        shift
+        if [ $# -ne 0 ]; then
+          cli_error M_HKW_DOCTOR_JSON_ARGS
+          return 2
+        fi
+        require_python || return $?
+        python3 "$CLI_INFO" doctor --root "$ROOT" --json
+        return $?
+      fi
+      run_script doctor.sh "$@"
+      return $?
+      ;;
+    theme)
+      shift
+      run_theme "$@"
+      return $?
+      ;;
+    scene)
+      shift
+      require_pro scene config/scenes/_engine.py || return $?
+      run_script scene.sh "$@"
+      return $?
+      ;;
+    font)
+      shift
+      require_pro font config/typography/_engine.py || return $?
+      run_script font.sh "$@"
+      return $?
+      ;;
+    workspace)
+      shift
+      require_pro workspace config/themes/_workspace_pro.sh || return $?
+      run_script workspace.sh "$@"
+      return $?
+      ;;
+    palette)
+      shift
+      require_pro palette config/themes/palettes/_derive.py || return $?
+      run_script palette.sh "$@"
+      return $?
+      ;;
+    import)
+      shift
+      require_pro import config/themes/palettes/_import.py || return $?
+      run_script import.sh "$@"
+      return $?
+      ;;
+    sync|install|migrate|update|uninstall)
+      shift
+      run_script "$command.sh" "$@"
+      return $?
+      ;;
+    pro)
+      shift
+      run_pro "$@"
+      return $?
+      ;;
+    *)
+      cli_error M_HKW_UNKNOWN_COMMAND "$command"
+      try_help
+      return 2
+      ;;
+  esac
+}
+
+main "$@"
+exit $?

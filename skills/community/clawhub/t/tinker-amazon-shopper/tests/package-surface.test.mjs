@@ -7,10 +7,10 @@
 // the shipped files and fail if any of it comes back — including by accident, in
 // a later edit that only meant to restore a helper.
 
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -18,7 +18,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Every shipped source file (excludes tests and HTML fixtures). */
 function sourceFiles(dir = ROOT, out = []) {
   for (const entry of readdirSync(dir)) {
-    if (entry === "tests" || entry === "node_modules" || entry === ".git" || entry === "__pycache__") continue;
+    if (
+      entry === "tests" ||
+      entry === "node_modules" ||
+      entry === ".git" ||
+      entry === "__pycache__"
+    )
+      continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) sourceFiles(full, out);
     else if (/\.(mjs|js|py)$/.test(entry)) out.push(full);
@@ -36,9 +42,9 @@ const FILES = sourceFiles();
 function code(file) {
   const src = readFileSync(file, "utf8");
   return src
-    .replace(/\/\*[\s\S]*?\*\//g, " ")   // /* block */
-    .replace(/(^|[^:])\/\/.*$/gm, "$1")   // // line (":" guard keeps https:// intact)
-    .replace(/^\s*#.*$/gm, "");           // python # line
+    .replace(/\/\*[\s\S]*?\*\//g, " ") // /* block */
+    .replace(/(^|[^:])\/\/.*$/gm, "$1") // // line (":" guard keeps https:// intact)
+    .replace(/^\s*#.*$/gm, ""); // python # line
 }
 
 test("the package ships source files to check", () => {
@@ -46,7 +52,13 @@ test("the package ships source files to check", () => {
 });
 
 test("no credential-capture or session-replay module is shipped", () => {
-  const banned = ["session-capture.mjs", "session-store.mjs", "session_store.py", "amazon_fetch.py", "relay-fetch.mjs"];
+  const banned = [
+    "session-capture.mjs",
+    "session-store.mjs",
+    "session_store.py",
+    "amazon_fetch.py",
+    "relay-fetch.mjs",
+  ];
   const present = FILES.map((f) => relative(ROOT, f));
   for (const b of banned) {
     assert.ok(!present.some((p) => p.endsWith(b)), `${b} must not be in the published package`);
@@ -75,8 +87,10 @@ test("no source file reads amazon.es auth cookies or a stored session", () => {
 test("no source file reaches an OS keychain", () => {
   for (const f of FILES) {
     const src = code(f);
-    assert.ok(!/secret-tool|security\s+add-generic-password|find-generic-password/.test(src),
-      `${relative(ROOT, f)} touches the OS keychain; this package stores no secret`);
+    assert.ok(
+      !/secret-tool|security\s+add-generic-password|find-generic-password/.test(src),
+      `${relative(ROOT, f)} touches the OS keychain; this package stores no secret`,
+    );
   }
 });
 
@@ -86,24 +100,46 @@ test("no source file evaluates a string as code", () => {
     assert.ok(!/new Function\s*\(/.test(src), `${relative(ROOT, f)} uses new Function()`);
     // `eval(` as a call, not as part of a longer identifier like `evaluate(`.
     assert.ok(!/(^|[^A-Za-z0-9_.$])eval\s*\(/.test(src), `${relative(ROOT, f)} uses eval()`);
-    assert.ok(!/process\.env\.AMAZON_SHOPPER_FETCH_MODULE/.test(src), `${relative(ROOT, f)} restores the module-import env hook`);
+    assert.ok(
+      !/process\.env\.AMAZON_SHOPPER_FETCH_MODULE/.test(src),
+      `${relative(ROOT, f)} restores the module-import env hook`,
+    );
   }
 });
 
 test("no source file spawns a browser relay or a subagent CLI", () => {
   for (const f of FILES) {
     const src = code(f);
-    assert.ok(!/OPENCLAW_SPAWN_CLI|openclaw-spawn-subagent/.test(src),
-      `${relative(ROOT, f)} dispatches an external subagent; this skill runs self-contained`);
-    assert.ok(!/127\.0\.0\.1:18792|localhost:18792/.test(src),
-      `${relative(ROOT, f)} talks to the browser relay port`);
+    assert.ok(
+      !/OPENCLAW_SPAWN_CLI|openclaw-spawn-subagent/.test(src),
+      `${relative(ROOT, f)} dispatches an external subagent; this skill runs self-contained`,
+    );
+    assert.ok(
+      !/127\.0\.0\.1:18792|localhost:18792/.test(src),
+      `${relative(ROOT, f)} talks to the browser relay port`,
+    );
+  }
+});
+
+test("the only hosts in the code are amazon.es, Amazon's image servers and Apify", () => {
+  const allowed = /^(www\.)?amazon\.es$|^api\.apify\.com$|^github\.com$|^www\.w3\.org$/;
+  for (const f of FILES) {
+    for (const m of code(f).matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi))
+      assert.match(m[1], allowed, `${relative(ROOT, f)} names ${m[1]}`);
+    assert.ok(
+      !/allowAnyPublicHost|[cC]ookie/.test(code(f)),
+      `${relative(ROOT, f)} opens hosts or keeps cookies`,
+    );
   }
 });
 
 test("no source file spawns python", () => {
   for (const f of FILES) {
     const src = code(f);
-    assert.ok(!/["']python3?["']/.test(src), `${relative(ROOT, f)} spawns python; the fetch path is pure Node`);
+    assert.ok(
+      !/["']python3?["']/.test(src),
+      `${relative(ROOT, f)} spawns python; the fetch path is pure Node`,
+    );
   }
 });
 
@@ -132,11 +168,17 @@ test("SKILL.md offers no credential capture and no other stores", () => {
   const commands = [...md.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1]).join("\n");
   assert.ok(commands.includes("amazon-shopper start"), "the CLI examples should have been found");
   for (const gone of [
-    "session-capture", "relay-fetch", "amazon_fetch", "session_store",
-    "--session", "--next-day",
+    "session-capture",
+    "relay-fetch",
+    "amazon_fetch",
+    "session_store",
+    "--session",
+    "--next-day",
     "AMAZON_SHOPPER_ENABLE_OTHER_STORES",
-    "AMAZON_SHOPPER_APIFY_SEARCH_ACTOR", "AMAZON_SHOPPER_APIFY_DETAIL_ACTOR",
-    "AMAZON_SHOPPER_ALLOW_ANY_LLM_CMD", "AMAZON_SHOPPER_CONVERT_CMD",
+    "AMAZON_SHOPPER_APIFY_SEARCH_ACTOR",
+    "AMAZON_SHOPPER_APIFY_DETAIL_ACTOR",
+    "AMAZON_SHOPPER_ALLOW_ANY_LLM_CMD",
+    "AMAZON_SHOPPER_CONVERT_CMD",
     "OPENCLAW_SPAWN_CLI",
   ]) {
     assert.ok(!commands.includes(gone), `a copy-pasteable example still uses ${gone}`);
@@ -146,15 +188,11 @@ test("SKILL.md offers no credential capture and no other stores", () => {
 test("SKILL.md declares the credentials it CAN touch, by name", () => {
   const md = readFileSync(join(ROOT, "SKILL.md"), "utf8");
   const fm = md.split(/^---$/m)[1] || "";
-  // Silence is not a declaration: the two optional API keys are real secrets and
+  // Silence is not a declaration: these are real secrets and
   // must be named in the credentials permission, not left to be discovered.
   const cred = fm.slice(fm.indexOf("credentials:"));
   assert.ok(cred.length > 100, "a credentials permission block must exist");
-  for (const key of [
-    "AMAZON_SHOPPER_APIFY_TOKEN",
-    "AMAZON_SHOPPER_CREATORS_ACCESS_KEY",
-    "AMAZON_SHOPPER_CREATORS_SECRET_KEY",
-  ]) {
+  for (const key of ["AMAZON_SHOPPER_APIFY_TOKEN", "KEEPER_CLIENT_TOKEN", "KEEPER_TOKEN_SHOPPER"]) {
     assert.ok(cred.includes(key), `the credentials permission must name ${key}`);
   }
 });
@@ -170,7 +208,7 @@ function declaredEnv() {
   const md = readFileSync(join(ROOT, "SKILL.md"), "utf8");
   const fm = md.split(/^---$/m)[1] || "";
   const block = fm.slice(fm.indexOf("\n    env:"));
-  const end = block.search(/\n    [a-z_]+:/) ;
+  const end = block.search(/\n    [a-z_]+:/);
   const envBlock = end > 0 ? block.slice(0, end) : block;
   return new Set([...envBlock.matchAll(/- name:\s*([A-Z_0-9]+)/g)].map((m) => m[1]));
 }
@@ -179,7 +217,8 @@ function declaredEnv() {
 function readEnv() {
   const names = new Set();
   for (const f of FILES) {
-    for (const m of code(f).matchAll(/process\.env\.([A-Z_0-9]+)/g)) names.add(m[1]);
+    // `env.X` too: apify.mjs takes the environment as an argument so a test can pass its own.
+    for (const m of code(f).matchAll(/\benv\.([A-Z_0-9]+)/g)) names.add(m[1]);
   }
   return names;
 }
@@ -197,13 +236,9 @@ test("no declared environment variable is stale", () => {
   assert.deepEqual(stale, [], `declared but never read: ${stale.join(", ")}`);
 });
 
-test("the three API keys are declared sensitive", () => {
+test("every secret is declared sensitive", () => {
   const md = readFileSync(join(ROOT, "SKILL.md"), "utf8");
-  for (const key of [
-    "AMAZON_SHOPPER_APIFY_TOKEN",
-    "AMAZON_SHOPPER_CREATORS_ACCESS_KEY",
-    "AMAZON_SHOPPER_CREATORS_SECRET_KEY",
-  ]) {
+  for (const key of ["AMAZON_SHOPPER_APIFY_TOKEN", "KEEPER_CLIENT_TOKEN", "KEEPER_TOKEN_SHOPPER"]) {
     const entry = md.slice(md.indexOf(`- name: ${key}`));
     assert.match(entry.slice(0, 200), /sensitive: true/, `${key} must be marked sensitive`);
   }

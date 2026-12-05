@@ -17,8 +17,9 @@ publicly available; a staged placeholder is not an operational release.
 
 ```bash
 npm view taskforce-model-foundry versions --json
-# Only after verifying that 0.4.0 is an operational public version:
-npm install taskforce-model-foundry@0.4.0
+# Only after verifying the chosen version is an operational public release
+# (0.5.0 was current when this reference was updated):
+npm install taskforce-model-foundry@0.5.0
 ./node_modules/.bin/tmf --version
 ```
 
@@ -47,21 +48,6 @@ tmf evaluate -C /path/to/project --job example-job --background --json
 tmf evaluate-status example-job REQUEST_ID -C /path/to/project --json
 ```
 
-For a predeclared campaign, see `docs/campaign.md` in the installed package.
-The plan can list candidates or authorize a bounded proposal search. A
-`reflective` proposal records failed gate evidence, hypothesis, and the next
-permitted configuration; it cannot lower gates or change model/data. Start and
-query the standalone worker without relying on an agent harness:
-
-```bash
-tmf campaign start --plan /path/to/campaign.json --json
-tmf campaign status --plan /path/to/campaign.json --json
-tmf campaign cancel --plan /path/to/campaign.json
-```
-
-After an intentional cancellation, continue only when authorized with
-`tmf campaign start --plan /path/to/campaign.json --resume-cancelled`.
-
 `tmf train-cancel example-job REQUEST_ID` cancels a background train. A failed
 or interrupted background request needs explicit `--retry`; use the CLI's
 receipt and check durable status before doing so. On Linux, systemd user units
@@ -84,7 +70,9 @@ equivalent to:
 tmf train -C /path/to/project --job example-job --resume-cancelled --json
 ```
 
-Do not use `--no-resume` as routine recovery: it ignores existing job state.
+Do not use `--no-resume` as routine recovery: it refuses a job id that already
+has state (exit 2, `JOB_EXISTS`) instead of overwriting it. To start over, use a
+new `--job` id. A job id is run by one process at a time (`JOB_LOCKED`).
 Exit codes: 0 success; 1 failed job/check; 2 usage error; 130 operator cancellation.
 
 For HF/PEFT, `TMF_PYTHON` selects the Python interpreter. Verify imports of

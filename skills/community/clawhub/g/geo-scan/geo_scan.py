@@ -40,9 +40,11 @@ Exit codes: 0 report produced (a low score is a finding, not a failure);
 import argparse
 import calendar
 import codecs
+import errno
 import http.client
 import ipaddress
 import json
+import os
 import re
 import socket
 import ssl
@@ -58,7 +60,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
 
-__version__ = "1.2.8"
+__version__ = "1.2.10"
 UA_TOKEN = "geo-scan"
 UA = f"{UA_TOKEN}/{__version__} (+https://github.com/AureliusClaw/geo-scan; answer-engine readiness audit)"
 
@@ -349,9 +351,11 @@ class _ValidatedHTTPConnection(http.client.HTTPConnection):
 
     The guard's DNS answer is the connect target: nothing looks the host up a
     second time after the check, which is what closes DNS rebinding (T09).
+    `timeout` is a REQUIRED keyword (registry EA4): the class cannot be built
+    without an explicit socket bound; the Scanner passes min(timeout, budget).
     """
 
-    def __init__(self, host, port=None, timeout=None, source_address=None, *,
+    def __init__(self, host, port=None, *, timeout, source_address=None,
                  guard=None, deadline=None, register=None):
         super().__init__(host, port, timeout=timeout, source_address=source_address)
         self._guard = guard
@@ -366,9 +370,11 @@ class _ValidatedHTTPConnection(http.client.HTTPConnection):
 
 
 class _ValidatedHTTPSConnection(http.client.HTTPSConnection):
-    """HTTPS to a validated IP, with SNI and certificate checks still on the hostname."""
+    """HTTPS to a validated IP, with SNI and certificate checks still on the hostname.
 
-    def __init__(self, host, port=None, timeout=None, source_address=None, *,
+    `timeout` is a REQUIRED keyword (registry EA4), as on the HTTP class."""
+
+    def __init__(self, host, port=None, *, timeout, source_address=None,
                  context=None, guard=None, deadline=None, register=None):
         super().__init__(host, port, timeout=timeout, source_address=source_address,
                          context=context)
@@ -418,7 +424,9 @@ class _ValidatedHTTPHandler(urllib.request.HTTPHandler):
         self._register = register
 
     def http_open(self, req):
-        return self.do_open(_ValidatedHTTPConnection, req, guard=self._guard,
+        # timeout is required on the connection class (EA4); urllib's do_open
+        # always passes timeout=req.timeout, so the stricter signature holds here.
+        return self.do_open(_ValidatedHTTPConnection, req, guard=self._guard,  # type: ignore[arg-type]
                             deadline=self._deadline, register=self._register)
 
 
@@ -430,7 +438,8 @@ class _ValidatedHTTPSHandler(urllib.request.HTTPSHandler):
         self._register = register
 
     def https_open(self, req):
-        return self.do_open(_ValidatedHTTPSConnection, req, context=self._context,
+        # as in http_open: timeout is required and do_open always supplies it
+        return self.do_open(_ValidatedHTTPSConnection, req, context=self._context,  # type: ignore[arg-type]
                             guard=self._guard, deadline=self._deadline,
                             register=self._register)
 
@@ -1313,7 +1322,9 @@ def scan(root, max_pages=DEFAULT_PAGES, budget=DEFAULT_BUDGET, public_only=True,
     gate = len(s_blocked) == len(SEARCH_AGENTS)
     ev = [robots_note,
           f"{len(SEARCH_AGENTS) - len(s_blocked)}/{len(SEARCH_AGENTS)} search/retrieval agents may "
-          f"fetch the root" + (f" and {len(samples)} sampled paths" if samples else "")]
+          f"fetch the root" + (f" and {len(samples)} sampled path"
+                               + ("" if len(samples) == 1 else "s")
+                               if samples else "")]
     if s_blocked:
         ev.append(f"BLOCKED: {', '.join(s_blocked)}")
     if s_partial:
@@ -1565,13 +1576,36 @@ def _report_path(out_dir, name, base=None):
     given = Path(name).expanduser()
     if given.is_absolute():
         raise ScanError(f"report name must be inside --out-dir ({out_dir}), not absolute: {name}")
+    # 1.2.10, registry SDI-4: resolve() used to run BEFORE the symlink check, and
+    # resolve() follows the planted link — so `target.is_symlink()` inspected the
+    # resolved file and was always False for an existing link. Check every
+    # component of the UNRESOLVED path under out_dir for a symlink first; the
+    # final component is enforced again at open time with O_NOFOLLOW (_write_report).
+    for i in range(len(given.parts), -1, -1):
+        probe = root.joinpath(*given.parts[:i])
+        if probe.is_symlink():
+            raise ScanError(f"refusing to write through an existing symlink: {probe}")
     target = (root / given).resolve()
     if target != root and root not in target.parents:
         raise ScanError(f"report name escapes --out-dir ({out_dir}): {name}")
-    if target.is_symlink():
-        raise ScanError(f"refusing to write through an existing symlink: {name}")
     root.mkdir(parents=True, exist_ok=True)
     return target
+
+
+def _write_report(path, text):
+    """Create-or-truncate a report with O_NOFOLLOW: a symlink planted as the final
+    component between the check and the write is refused by the open itself
+    (ELOOP), so the check-then-write window cannot be raced on that component
+    (registry SDI-4 remediation: enforce at write time, not only by inspection).
+    """
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.EMLINK):
+            raise ScanError(f"refusing to write through an existing symlink: {path}") from None
+        raise
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
 
 
 def main():
@@ -1631,11 +1665,10 @@ def main():
         if args.json_out:
             slim = {k: v for k, v in f.items() if k != "pages"}
             slim["pages"] = [{k: v for k, v in p_.items() if k != "title"} for p_ in f["pages"]]
-            with open(_report_path(args.out_dir, args.json_out), "w", encoding="utf-8") as fh:
-                json.dump(slim, fh, indent=1)
+            _write_report(_report_path(args.out_dir, args.json_out),
+                          json.dumps(slim, indent=1))
         if args.md_out:
-            with open(_report_path(args.out_dir, args.md_out), "w", encoding="utf-8") as fh:
-                fh.write(to_md(f))
+            _write_report(_report_path(args.out_dir, args.md_out), to_md(f))
     except ScanError as e:
         if not args.quiet:
             print(f"geo-scan: {e}", file=sys.stderr)

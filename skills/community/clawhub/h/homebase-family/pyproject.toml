@@ -1,6 +1,6 @@
 [project]
 name = "homebase"
-version = "0.7.4"
+version = "0.7.6"
 description = "Family household coordinator skill for OpenClaw — calendar, meals, school, shopping, health, briefing"
 readme = "README.md"
 license = { text = "MIT" }

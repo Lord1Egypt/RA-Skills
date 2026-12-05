@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把企业情报报告 JSON 渲染成自包含 HTML（单公司 / 双公司对比两种版式）。
+"""把企业情报报告 JSON 渲染成自包含 HTML（单公司 / 双公司对比 / 访前调研）。
 
 零第三方依赖，内联 CSS，可直接浏览器打开/打印/转发。
 用法：
@@ -69,6 +69,9 @@ login_required 为 true 的条目标题后加「需登录主站」小标（通�
   "data_notes": {同上}
 }
 
+访前调研设 mode="visit"，结构及证据规则见本产品的 previsit.md。
+访前报告在写文件前校验来源、引用、日期和可选的比例计算；不代替原始事实核验。
+
 联系人电话按传入形态原样渲染（后端已按账户分层：付费完整/免费脱敏），脚本不做任何补全或加工。
 公开风险条目必须自带来源链接，脚本按「陈述 +（来源）」排版，不添加任何定性词。
 报告头部固定展示知了标讯品牌标识（所有 skill 版本统一，与页脚的平台声明一致，不做马甲差异化）。
@@ -77,14 +80,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 from datetime import datetime
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape as _esc
 
 
 def esc(s) -> str:
-    return _esc(str(s if s is not None else ""))
+    return _esc(str(s if s is not None else ""), {'"': '&quot;', "'": '&#39;'})
 
 
 
@@ -444,10 +449,152 @@ def _render_compare(d: dict) -> list[str]:
     return parts
 
 
+def validate_visit(d: dict) -> None:
+    """校验可确定的结构与算术，不对公开信息的真实性作背书。"""
+    def require(ok, message):
+        if not ok:
+            raise ValueError(message)
+
+    def nonempty(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    def day(value, label):
+        require(isinstance(value, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", value)), f"{label} 应为 YYYY-MM-DD")
+        try:
+            return datetime.strptime(value, "%Y-%m-%d").date()
+        except ValueError as exc:
+            raise ValueError(f"{label} 不是有效日期") from exc
+
+    require(nonempty(d.get("report_title")), "report_title 不能为空")
+    generated = d.get("generated_at", "")
+    require(isinstance(generated, str), "generated_at 应为日期字符串")
+    report_day = day(generated[:10], "generated_at")
+    try:
+        datetime.fromisoformat(generated)
+    except ValueError as exc:
+        raise ValueError("generated_at 不是有效的报告时间") from exc
+    ctx, v = d.get("visit_context"), d.get("visit")
+    require(isinstance(ctx, dict) and isinstance(v, dict), "访前报告需要 visit_context 和 visit")
+    require(isinstance(ctx.get("relationship"), str) and ctx["relationship"] in {"new", "existing", "unknown"}, "relationship 仅支持 new/existing/unknown")
+    require(nonempty(ctx.get("goal")), "拜访目的 goal 不能为空；未知时写待确认")
+    require(isinstance(ctx.get("products", []), list) and all(nonempty(x) for x in ctx.get("products", [])), "products 应为产品名称列表")
+    require(nonempty(v.get("summary")), "visit.summary 不能为空")
+    for name in ("questions", "next_steps"):
+        require(isinstance(v.get(name), list) and bool(v[name]) and all(nonempty(x) for x in v[name]), f"visit.{name} 需要非空文本列表")
+    for name in ("gaps",):
+        require(isinstance(v.get(name, []), list) and all(nonempty(x) for x in v.get(name, [])), f"visit.{name} 应为文本列表")
+    facts = d.get("facts", [])
+    require(isinstance(facts, list), "facts 应为列表")
+    ids = set()
+    for f in facts:
+        require(isinstance(f, dict), "每条事实应为对象")
+        fid = f.get("id")
+        require(isinstance(fid, str) and bool(re.fullmatch(r"F[1-9]\d*", fid)) and fid not in ids, "事实编号须为唯一的 F1/F2 等")
+        ids.add(fid)
+        for key in ("text", "source_title", "scope"):
+            require(nonempty(f.get(key)), f"{fid}.{key} 不能为空")
+        url = f.get("source_url", "")
+        require(isinstance(url, str) and not any(c.isspace() or c in '<>\"\'' for c in url), f"{fid} 来源链接含无效字符")
+        try:
+            parsed = urlsplit(url)
+            valid_url = parsed.scheme in {"http", "https"} and bool(parsed.hostname) and not parsed.username and not parsed.password
+        except ValueError:
+            valid_url = False
+        require(valid_url, f"{fid} 需要原始 http/https 来源链接")
+        retrieved = day(f.get("retrieved_at"), f"{fid}.retrieved_at")
+        require(retrieved <= report_day, f"{fid} 取数日期晚于报告日期")
+        if f.get("date"):
+            published = day(f["date"], f"{fid}.date")
+            require(published <= retrieved, f"{fid} 发布日期晚于取数日期；请核对事件日与发布日期")
+
+    def refs(value, label):
+        require(isinstance(value, list) and bool(value) and all(isinstance(x, str) and x in ids for x in value), f"{label} 引用了不存在的事实或缺少证据")
+
+    required = {
+        "people": ("name", "role", "background"),
+        "sections": ("title", "text"),
+        "opportunities": ("title", "product", "hypothesis", "action", "question"),
+        "risks": ("text", "question"),
+    }
+    for group, keys in required.items():
+        items = v.get(group, [])
+        require(isinstance(items, list), f"visit.{group} 应为列表")
+        for item in items:
+            require(isinstance(item, dict), f"visit.{group} 每项应为对象")
+            require(all(nonempty(item.get(k)) for k in keys), f"visit.{group} 缺少必要内容：{', '.join(keys)}")
+            refs(item.get("evidence_refs" if group == "opportunities" else "source_refs"), group)
+
+    coverage = v.get("coverage")
+    require(isinstance(coverage, list) and bool(coverage), "需要 coverage 说明已查与未查范围")
+    for c in coverage:
+        require(isinstance(c, dict) and nonempty(c.get("dimension")) and nonempty(c.get("note")) and c.get("status") in {"已查", "部分覆盖", "未查", "失败"}, "coverage 需要维度、状态及覆盖说明")
+
+    calculations = d.get("calculations", [])
+    require(isinstance(calculations, list), "calculations 应为列表")
+    for c in calculations:
+        require(isinstance(c, dict) and nonempty(c.get("label")), "计算需要 label")
+        refs(c.get("source_refs"), c["label"])
+        nums = [c.get(k) for k in ("numerator", "denominator", "result")]
+        require(all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in nums), "计算输入须为有限数值")
+        numerator, denominator, result = nums
+        require(numerator >= 0 and denominator > 0, "计算分子须非负，分母须大于0")
+        expected = numerator / denominator * (100 if c.get("unit") == "%" else 1)
+        require(abs(result - expected) <= 0.005000001, f"{c['label']} 计算不一致：应为 {expected:g}")
+    # 显式 [F编号] 也必须有出处；自然语言中的事实支持关系仍需读原文核验。
+    explicit = set(re.findall(r"\[(F[1-9]\d*)\]", json.dumps(d, ensure_ascii=False)))
+    require(not explicit - ids, f"正文引用了不存在的来源：{sorted(explicit - ids)}")
+
+
+def _render_visit(d: dict) -> list[str]:
+    ctx, v = d["visit_context"], d["visit"]
+    def refs(values):
+        return " ".join(f'<a href="#fact-{esc(x)}">[{esc(x)}]</a>' for x in values or [])
+
+    rows = [["我方公司", ctx.get("our_company") or "待补充"],
+            ["我方产品", "、".join(ctx.get("products", [])) or "未提供，按通用拜访准备"],
+            ["合作阶段", {"new": "新客户", "existing": "已有合作", "unknown": "待确认"}[ctx["relationship"]]],
+            ["已知背景", ctx.get("background") or "未提供，不推定已购或未购"],
+            ["本次目标", ctx["goal"]]]
+    summary = f'<p>{esc(v["summary"])}</p>'
+    if v.get("priority"):
+        summary += f'<p>跟进建议：{esc(v["priority"])}</p>'
+    parts = [_card("拜访摘要", summary + _notes(v["next_steps"]))]
+    parts.append(_card("拜访背景", _table([], "".join(f'<tr><td>{esc(k)}</td><td>{esc(val)}</td></tr>' for k, val in rows), cls="kv")))
+
+    opportunities = ""
+    for o in v.get("opportunities", []):
+        opportunities += (f'<h3>{esc(o["title"])}</h3><p>事实依据：{refs(o["evidence_refs"])}</p>'
+                          f'<p>待验证假设：{esc(o["hypothesis"])}</p><p>我方适配：{esc(o["product"])}</p>'
+                          f'<p>现场问题：{esc(o["question"])}</p><p>下一步：{esc(o["action"])}</p>')
+    parts.append(_card("合作机会与待验证假设", opportunities or "<p>现有证据不足以形成合作机会，先核实需求。</p>"))
+    parts.append(_card("现场必问", _notes(v["questions"])))
+    if v.get("opening"):
+        parts.append(_card("开场参考", f'<p>{esc(v["opening"])}</p>'))
+    for s in v.get("sections", []):
+        parts.append(_card(s["title"], f'<p>{esc(s["text"])} {refs(s["source_refs"])}</p>'))
+    people = "".join(f'<tr><td>{esc(p["name"])}</td><td>{esc(p["role"])}</td><td>{esc(p["background"])} {refs(p["source_refs"])}</td><td>{esc(p.get("question", "待核实职责与对接方式"))}</td></tr>' for p in v.get("people", []))
+    parts.append(_card("关键人物与待确认职责", _table(["姓名", "公开职务", "公开履历", "待确认"], people)))
+    risks = "".join(f'<li>{esc(r["text"])} {refs(r["source_refs"])}<p>待核实：{esc(r["question"])}</p></li>' for r in v.get("risks", []))
+    parts.append(_card("公开风险线索", f'<ul>{risks}</ul>' if risks else "<p>本报告未列出已核实的风险条目，不代表不存在风险；实际查询范围见覆盖说明。</p>"))
+    calc_rows = "".join(f'<tr><td>{esc(c["label"])}</td><td>{esc(c["numerator"])} ÷ {esc(c["denominator"])}' + (' × 100' if c.get("unit") == "%" else '') + f'</td><td>{esc(c["result"])}{esc(c.get("unit", ""))}</td><td>{refs(c["source_refs"])}</td></tr>' for c in d.get("calculations", []))
+    parts.append(_card("计算口径", _table(["指标", "计算", "结果", "来源"], calc_rows), "算术已校验，统计口径及原始数值仍须核对来源"))
+    cov = "".join(f'<tr><td>{esc(c["dimension"])}</td><td>{esc(c["status"])}</td><td>{esc(c["note"])}</td></tr>' for c in v["coverage"])
+    parts.append(_card("覆盖说明与数据缺口", _table(["维度", "状态", "范围"], cov) + _notes(v.get("gaps"))))
+    facts = "".join(f'<div id="fact-{esc(f["id"])}"><p><b>{esc(f["id"])}</b> {esc(f["text"])}</p><p>来源：{_link(f["source_title"], f["source_url"])}</p><p>发布日期：{esc(f.get("date") or "未取得")} · 取数日期：{esc(f["retrieved_at"])}</p><p>口径：{esc(f["scope"])}</p></div>' for f in d.get("facts", []))
+    parts.append(_card("事实与来源", facts or "<p>未取得可引用的公开事实，报告仅整理用户背景及待核实问题。</p>"))
+    return parts
+
+
 def render(d: dict) -> str:
+    if not isinstance(d, dict):
+        raise ValueError("报告 JSON 顶层应为对象")
     title = d.get("report_title", "企业情报")
     mode = d.get("mode", "single")
-    tag = "企业情报 · 双公司对比报告" if mode == "compare" else "企业情报 · 招投标视角背调报告"
+    if mode == "visit":
+        validate_visit(d)
+    elif mode not in {"single", "compare"}:
+        raise ValueError("mode 仅支持 single/compare/visit")
+    tag = {"compare": "企业情报 · 双公司对比报告", "visit": "企业情报 · 访前客户调研"}.get(mode, "企业情报 · 招投标视角背调报告")
     parts = []
 
     # 头部：品牌标识固定展示（所有 skill 版本统一，与页脚平台声明一致）
@@ -462,7 +609,7 @@ def render(d: dict) -> str:
         f' · 数据来源：知了标讯全网招中标数据 + 公开互联网信息（附来源）</div></div>'
     )
 
-    parts += _render_compare(d) if mode == "compare" else _render_single(d)
+    parts += _render_visit(d) if mode == "visit" else (_render_compare(d) if mode == "compare" else _render_single(d))
 
     # 附：数据引用（citations 整体缺省时不渲染，单公司/对比两种模式通用）
     cite = _citations_block(d)
@@ -471,15 +618,22 @@ def render(d: dict) -> str:
 
     # 数据边界 + 页脚
     n = d.get("data_notes") or {}
+    if mode == "visit":
+        n = {**n, "gaps": list(dict.fromkeys([*n.get("gaps", []), *d["visit"].get("gaps", [])]))}
     gaps = "；".join(n.get("gaps", [])) or "无"
     cost = f' · 本次背调消耗约 {n["cost_units"]} 积分' if n.get("cost_units") else ""
     boundary = esc(n.get("boundary", "本报告基于公开招投标公告，不含未公开采购、私营合同；查不到的记录不代表不存在"))
+    cta = (
+        '建议拜访后核实关键问题，补充实际反馈后再更新判断。'
+        if mode == "visit" else
+        '📡 想持续盯这家公司的中标动态和新增客户？可把本次背调固化成「竞对动态周报」定时跑增量 · '
+        '更深度的多公司在线对比分析，可登录知了标讯主站查看 · 企业完整档案与更多商机详情，见 '
+        '<a href="https://agent.zhiliaobiaoxun.com" target="_blank">知了商机大师</a>'
+    )
     parts.append(
         '<div class="footer">'
-        f'<div class="cta">📡 想持续盯这家公司的中标动态和新增客户？可把本次背调固化成「竞对动态周报」定时跑增量 · '
-        f'更深度的多公司在线对比分析，可登录知了标讯主站查看 · 企业完整档案与更多商机详情，见 '
-        f'<a href="https://agent.zhiliaobiaoxun.com" target="_blank">知了商机大师</a>'
-        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯 AI 开放平台</a> 企业情报 Skill 生成</div>'
+        f'<div class="cta">{cta}'
+        f' · 本报告由 <a href="https://ai.zhiliaobiaoxun.com" target="_blank">知了标讯AI开放平台</a> 企业情报 Skill 生成</div>'
         f'<div>数据说明：{esc(n.get("source", "知了标讯全网招中标数据"))} · 数据边界：{boundary} · 数据缺口：{esc(gaps)}{cost}</div>'
         '<div class="disclaim">免责声明：本报告基于公开招中标数据与公开互联网信息自动生成，仅供一般性参考，'
         '不构成合作、投资或商业决策建议，亦不构成对任何单位或个人行为、资信状况的认定。'
@@ -559,12 +713,16 @@ def main():
     with open(args.infile, encoding="utf-8") as f:
         data = json.load(f)
 
+    try:
+        rendered = render(data)
+    except (ValueError, TypeError, KeyError) as exc:
+        ap.error(f"报告校验失败：{exc}")
     os.makedirs(args.outdir, exist_ok=True)
     safe = re.sub(r'[\\/:*?"<>|\s]+', "_", data.get("report_title", "企业情报"))[:60]
-    suffix = "企业对比" if data.get("mode") == "compare" else "企业情报"
+    suffix = {"compare": "企业对比", "visit": "访前调研"}.get(data.get("mode"), "企业情报")
     out = os.path.join(args.outdir, f"{safe}_{suffix}.html")
     with open(out, "w", encoding="utf-8") as f:
-        f.write(render(data))
+        f.write(rendered)
     print(out)
 
 

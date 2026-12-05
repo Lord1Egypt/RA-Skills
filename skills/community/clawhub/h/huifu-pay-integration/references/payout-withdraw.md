@@ -22,4 +22,4 @@
 
 ## 完整字段与SDK
 
-单字段类型/必填、完整DTO、响应或通知字段均按接口与方向读取 `payment-extension-complete-field-catalog.md` 中的“主动取现”，覆盖45条正式字段路径。代码任务联读 `payment-extension-sdk-matrix.md` 与 `shared-server-sdk-matrix.md`；专属类 `V2TradeSettlementEncashmentRequest`，Python模块 `v2_trade_settlement_encashment`。扩展字段先拒绝覆盖SDK已声明字段，再经官方SDK发送；SDK合并本身不提供此保护。日期、流水、金额、账户和角色ID保持调用方值，来源头按实际参与的Skill确定。
+单字段类型/必填、完整DTO、响应或通知字段均按接口与方向读取 `payment-extension-complete-field-catalog.md` 中的“主动取现”，覆盖45条正式字段路径。代码任务联读 `payment-extension-sdk-matrix.md` 与 `shared-server-sdk-matrix.md`；专属类 `V2TradeSettlementEncashmentRequest`，Python模块 `dg_sdk.request.v2_trade_settlement_encashment_request`。扩展字段先拒绝覆盖SDK已声明字段，再经官方SDK发送；SDK合并本身不提供此保护。日期、流水、金额、账户和角色ID保持调用方值，来源头按实际参与的Skill确定。

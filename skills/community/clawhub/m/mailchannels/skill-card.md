@@ -1,42 +1,60 @@
-## Description: <br>
-Send email via MailChannels Email API and ingest signed delivery-event webhooks into Clawdbot (Moltbot). <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Send email via MailChannels Email API and ingest signed delivery-event webhooks into Clawdbot (Moltbot).
 
-## Publisher: <br>
-[ttulttul](https://clawhub.ai/user/ttulttul) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
+## Publisher:
 
+[deniz-mailchannels](https://clawhub.ai/user/deniz-mailchannels)
 
-## Use Case: <br>
-Developers and operators use this skill to configure MailChannels email sending, domain authentication, and delivery-event webhook handling for agent workflows. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill can guide an agent to send real email using MailChannels credentials. <br>
-Mitigation: Use a dedicated or scoped API key where possible and require explicit approval before production sends. <br>
-Risk: Delivery-event webhooks could be spoofed or misattributed if signature and account checks are skipped. <br>
-Mitigation: Enforce webhook signature verification, reject stale signatures, and require customer_handle to match MAILCHANNELS_ACCOUNT_ID. <br>
-Risk: Raw delivery events can contain recipient and delivery-status data. <br>
-Mitigation: Avoid retaining raw events longer than needed and deduplicate retries before updating delivery state. <br>
+## Use Case:
 
+Developers can use this skill to send email through MailChannels and connect signed delivery events to Clawdbot or Moltbot workflows.
 
-## Reference(s): <br>
-- [MailChannels Email API documentation](https://docs.mailchannels.net/email-api/) <br>
-- [ClawHub skill page](https://clawhub.ai/ttulttul/mailchannels) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, shell commands, configuration, guidance] <br>
-**Output Format:** [Markdown guidance with environment variables, endpoint references, and configuration steps] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Requires MAILCHANNELS_API_KEY and MAILCHANNELS_ACCOUNT_ID; curl is the referenced command-line dependency.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: release metadata) <br>
+Risk: MailChannels receives the messages and recipient information sent through this integration, and the API key grants access to send mail.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Protect MAILCHANNELS_API_KEY and choose an appropriate retention period for message and event data.
+
+Risk: Webhook events can affect agent workflows, including actions triggered through hooks mappings.
+
+Mitigation: Verify the signature and body digest, reject stale events, validate the account handle, and check that the event body is an array before acting.
+
+Risk: A custom API destination or optional external discovery tooling may involve endpoints or code that have not been audited.
+
+Mitigation: Verify custom API destinations; inspect linked repositories directly or pin reviewed tooling before using the optional discovery command.
+
+## Reference(s):
+
+- [MailChannels Email API documentation](https://docs.mailchannels.com/email-api/)
+- [MailChannels Codex plugin](https://github.com/mailchannels/mailchannels-codex-plugin)
+- [MailChannels Claude Code plugin](https://github.com/mailchannels/mailchannels-claude-code-plugin)
+- [ClawHub release page](https://clawhub.ai/deniz-mailchannels/skills/mailchannels)
+
+## Skill Output:
+
+**Output Type(s):** [API calls, JSON, Configuration instructions, Shell commands, Guidance]
+
+**Output Format:** [Markdown guidance with JSON payload examples and API endpoint details]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Includes email compliance headers, webhook verification steps, and delivery-event handling guidance.]
+
+## Skill Version(s):
+
+1.0.1 (source: server-resolved release)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""sawdust_scan.py — 中文锯末词扫描器（hekouwang-writer-skill）
+"""sawdust_scan.py — 中文空话与套话扫描器（hekouwang-writer-skill）
 
-"锯末词"指 AI 高频产出、读起来有木屑感的中文措辞：连接词、空洞程度词、
+"空话与套话"指 AI 高频产出、读起来有木屑感的中文措辞：连接词、空洞程度词、
 营销形容词、模糊量化、口头禅。本脚本只报告，不修改。
 
 判定密度上限：3 处/千字（按 CJK 字符计）。
@@ -11,7 +11,7 @@
     echo "文本" | sawdust_scan.py
     sawdust_scan.py --json FILE      # JSON 输出
     sawdust_scan.py --threshold 5 FILE
-    sawdust_scan.py --json --check-contrast FILE   # 假靶心候选标记（opt-in）
+    sawdust_scan.py --json --check-contrast FILE   # 无依据的对比候选标记（opt-in）
 
 退出码：恒为 0（advisory，只报告不阻断）。
 
@@ -24,7 +24,7 @@ import json
 import re
 import sys
 
-# 锯末词分类表。词表为本 skill 自建，可按需增补。
+# 空话与套话分类表。词表为本 skill 自建，可按需增补。
 CATEGORIES = {
     "ai连接词": [
         "值得注意的是", "值得注意", "综上所述", "不难发现", "换言之", "由此可见",
@@ -50,7 +50,7 @@ CATEGORIES = {
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 DEFAULT_THRESHOLD = 3.0  # 处/千字
 
-# 假靶心（Contrast Check）候选模式：只标候选 + 风险提示，不判定。
+# 无依据的对比（Contrast Check）候选模式：只标候选 + 风险提示，不判定。
 # 字符类排除分号与换行，避免跨句、跨段误报。group(1) 是被否定的 A。
 CONTRAST_PATTERNS = [
     ("不是A，而是B", re.compile(r"不是\s*([^，。；\n]+)[，,]\s*而是")),
@@ -63,7 +63,7 @@ CONTRAST_NOTE = "候选标记，非判定；是否有据由 agent 按证据纪�
 
 
 def check_contrast(text):
-    """返回假靶心候选列表。只标候选 + risk_hints，绝不判定「A 是否被主张过」。"""
+    """返回无依据的对比候选列表。只标候选 + risk_hints，绝不判定「A 是否被主张过」。"""
     candidates = []
     for label, pattern in CONTRAST_PATTERNS:
         for m in pattern.finditer(text):
@@ -86,11 +86,11 @@ def scan(text):
     total = 0
     for cat, words in CATEGORIES.items():
         hits = {}
-        for w in words:
-            n = text.count(w)
-            if n:
-                hits[w] = n
-                total += n
+        pattern = re.compile("|".join(re.escape(word) for word in sorted(words, key=len, reverse=True)))
+        for match in pattern.finditer(text):
+            word = match.group(0)
+            hits[word] = hits.get(word, 0) + 1
+            total += 1
         if hits:
             findings[cat] = hits
     return findings, total
@@ -109,7 +109,7 @@ def render(path, text, threshold):
     out.append(f"中文字数：{n_cjk}    命中总数：{total}    密度：{density:.2f} 处/千字（上限 {threshold:.1f}）")
     out.append("-" * 62)
     if not findings:
-        out.append("✅ 无锯末词命中。")
+        out.append("✅ 无空话与套话命中。")
     else:
         for cat, hits in findings.items():
             detail = "、".join(f"{w}×{n}" for w, n in sorted(hits.items(), key=lambda x: -x[1]))
@@ -122,12 +122,13 @@ def render(path, text, threshold):
 
 
 def selftest():
-    """内置自测：干净文本 0 命中；锯末文本必须命中；模态词不是锯末。"""
+    """内置自测：干净文本 0 命中；空话与套话文本必须命中；不确定性措辞不是空话与套话。"""
     cases = [
         ("干净文本", "这段话没有任何问题，只有一句话。", 0),
-        ("锯末文本", "这是一个非常值得注意的事实；它不仅很强大，而且还很高效，"
+        ("空话与套话文本", "这是一个非常值得注意的事实；它不仅很强大，而且还很高效，"
                   "能够一站式地、全方位地、无缝地解决很多问题。", 7),
-        ("模态保留", "月养老金约668元，以核定为准，待核实。", 0),
+        ("保留不确定性措辞", "月养老金约668元，以核定为准，待核实。", 0),
+        ("长短词不重复计数", "值得注意的是，这个事实已经核实。", 1),
     ]
     ok = True
     for name, text, min_hits in cases:
@@ -136,7 +137,11 @@ def selftest():
         ok = ok and good
         print(f"  [{'PASS' if good else 'FAIL'}] {name}"
               f"（要求命中 {'≥' + str(min_hits) if min_hits else '0'}，实际 {total}）")
-    # 假靶心候选：三种模式各命中一次；无触发词/跨行不命中；泛指词给提示。
+    overlap_findings, overlap_total = scan("值得注意的是")
+    overlap_ok = overlap_total == 1 and overlap_findings["ai连接词"] == {"值得注意的是": 1}
+    ok = ok and overlap_ok
+    print(f"  [{'PASS' if overlap_ok else 'FAIL'}] 长短词只命中一次且不重复累计")
+    # 无依据的对比候选：三种模式各命中一次；无触发词/跨行不命中；泛指词给提示。
     contrast_cases = [
         ("不是A而是B", "不是传统工具只管语法，而是我们的产品更全面。", 1, True),
         ("并非A而是B", "并非过去的做法有误，而是场景变了。", 1, True),
@@ -157,14 +162,21 @@ def selftest():
     return 0 if ok else 1
 
 
+def print_read_error(path, error, json_output):
+    if json_output:
+        print(json.dumps({"path": path, "error": "read_failed", "message": str(error)}, ensure_ascii=False))
+    else:
+        print(f"读取失败：{path}（{error}）", file=sys.stderr)
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="中文锯末词扫描（只报告，不修改）")
+    ap = argparse.ArgumentParser(description="中文空话与套话扫描（只报告，不修改）")
     ap.add_argument("files", nargs="*", help="待扫描文件；省略时读 stdin")
     ap.add_argument("--json", action="store_true", help="JSON 输出")
     ap.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD,
                     help=f"密度上限，处/千字（默认 {DEFAULT_THRESHOLD}）")
     ap.add_argument("--check-contrast", action="store_true",
-                    help="标记假靶心候选句（只标候选，不判定；仅 --json 时新增字段）")
+                    help="标记无依据的对比候选句（只标候选，不判定；仅 --json 时新增字段）")
     ap.add_argument("--selftest", action="store_true", help="运行内置自测")
     args = ap.parse_args(argv)
 
@@ -177,11 +189,15 @@ def main(argv=None):
             try:
                 with open(f, encoding="utf-8") as fh:
                     texts.append((f, fh.read()))
-            except OSError as e:
-                print(f"读取失败：{f}（{e}）", file=sys.stderr)
+            except (OSError, UnicodeError) as e:
+                print_read_error(f, e, args.json)
                 return 2
     else:
-        texts.append(("<stdin>", sys.stdin.read()))
+        try:
+            texts.append(("<stdin>", sys.stdin.read()))
+        except UnicodeError as e:
+            print_read_error("<stdin>", e, args.json)
+            return 2
 
     results = []
     for path, text in texts:

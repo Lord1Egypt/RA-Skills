@@ -119,5 +119,8 @@ Use this route only for application or production-code integration. Open the cur
 - `seedream-5-pro-edit`: https://runapi.ai/models/seedream/5-pro-edit.md
 - `seedream-5-pro-layer-decomposition`: https://runapi.ai/models/seedream/5-pro-layer-decomposition.md
 - `seedream-5-pro-text-to-image`: https://runapi.ai/models/seedream/5-pro-text-to-image.md
+- `seedream-5.5-edit`: https://runapi.ai/models/seedream/5.5-edit.md
+- `seedream-5.5-layer-decomposition`: https://runapi.ai/models/seedream/5.5-layer-decomposition.md
+- `seedream-5.5-text-to-image`: https://runapi.ai/models/seedream/5.5-text-to-image.md
 - `seedream-v4-edit`: https://runapi.ai/models/seedream/v4-edit.md
 - `seedream-v4-text-to-image`: https://runapi.ai/models/seedream/v4-text-to-image.md

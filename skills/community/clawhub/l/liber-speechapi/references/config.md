@@ -16,7 +16,9 @@ LIBER_API_VERSION=auto
 
 The client strips `/api/v1` or `/api/v2` to obtain the origin, then uses that origin for both versions.
 
-加载优先级：CLI > 环境变量 > `~/.openclaw/.env` > skill 目录 `.env` > cwd `.env`。
+加载优先级：CLI > 进程环境变量 > `~/.openclaw/.env` > skill 目录 `.env`。
+
+不读取当前工作目录的 `.env`。从 `.env` 文件只复制 `LIBER_API_BASE_URL`、`LIBER_API_KEY`、`LIBER_API_VERSION`，其它键不进入进程环境。
 
 ## `speechapi_config.json`
 
@@ -25,14 +27,14 @@ The client strips `/api/v1` or `/api/v2` to obtain the origin, then uses that or
 ```json
 {
   "asr": {
-    "language": "zh",
+    "language": "default",
     "task": "transcribe",
     "model": "default",
     "options": {}
   },
   "tts": {
     "model": "multilingual_v3",
-    "language": "zh",
+    "language": "default",
     "format": "wav",
     "audio_prompt_path": "default",
     "options": {}
@@ -87,6 +89,7 @@ CLI `--params '{"...":...}'` has the highest priority.
 ### Default values
 
 - `"default"` or `null` → omit the field and use the server default.
+- `language` 使用 `"default"` 时不传该字段，不锁定中文。需要指定语言时写成 `zh`、`en`、`ja` 等代码，或在命令行用 `--language`。
 - Missing key → use the client default config.
 - Explicit `false` / `0` are kept.
 
@@ -97,7 +100,7 @@ CLI `--params '{"...":...}'` has the highest priority.
 | 旧字段 | 行为 |
 |---|---|
 | `asr.batch_size` / `flash` / `hf_token` / `diarization_model` / `num_*_speakers` / `transcript_path` = `"default"` | 静默丢弃 |
-| 上述字段为非 `"default"` | 告警并忽略 |
+| 上述字段为非 `"default"` | 告警并忽略。`hf_token` 等密钥字段只写 `<redacted>`，不回显原值 |
 | `asr.model=openai/whisper-large-v3` | 规范化为 `large-v3` |
 | `asr.timestamps=chunk` | 规范化为 `segment` |
 | `tts.model=multilingual` | 规范化为 `multilingual_v3` |

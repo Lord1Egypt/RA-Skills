@@ -1,0 +1,13 @@
+{
+  "suiteId": "xiaozhi-suite-biology",
+  "version": "3.0.0",
+  "side": "student",
+  "entrypoint": "xiaozhi-biology-concept-network",
+  "subskills": [
+    "subskills/xiaozhi-biology-error-dna/SKILL.md",
+    "subskills/xiaozhi-biology-genetics-coach/SKILL.md",
+    "subskills/xiaozhi-biology-concept-network/SKILL.md",
+    "subskills/xiaozhi-biology-chart-reader/SKILL.md",
+    "subskills/xiaozhi-biology-inquiry-coach/SKILL.md"
+  ]
+}

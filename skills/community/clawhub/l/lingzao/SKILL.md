@@ -719,6 +719,8 @@ CLI-provided failure guidance, and ask for a shorter video link.
 
 ### Generate Image
 
+1K / 2K 40 积分/张，4K 80 积分/张；只给比例或自动尺寸 40 积分/张。4K 指请求像素尺寸的长边大于 2048。新批次整批预留，成功按单价快照结算、失败释放；新生成或新预留的重做按当前尺寸取价，已有预留上的原地重试沿用原价。
+
 ```bash
 ~/.lingzao/bin/lingzao generate-image --prompt "一张小红书封面图，主题是 AI 生图新手避坑，干净明亮，中文大标题留白" --output /tmp/lingzao-image.png
 ~/.lingzao/bin/lingzao generate-image --prompt "极简产品海报，白底，柔和阴影" --size 1024x1536 --output /tmp/poster.png
@@ -851,3 +853,5 @@ data.
 小红书深度分析支持 `full_page=true`：每次一整页，首通常22条含置顶，之后通常20条，忽略 limit，每页固定50积分。不传 full_page 或传 false 时按 limit 返回，后续只需传上一页 `page.next_cursor`，1–20条50积分、21–40条100积分。小红书所有 next_cursor 均为签名 cursor，必须原样回传，不解析、不跨博主或能力混用。两个参数都省略时仅 next_cursor 升级为签名格式，其他数据保持原行为；旧缓存也免费返回签名 cursor。不同 full_page/cursor 不复用，完全同参60分钟内复用且不扣费。抖音暂不支持这两个参数（含 false），传入返回400、不扣费；继续省略参数使用原分析。
 
 CLI：`analyze-user-profile --url <主页URL> --full-page`；续页加 `--cursor <next_cursor>`；按 limit 首次直接用 `--limit 20`（也可加 `--no-full-page`），之后用 `--cursor <next_cursor> --limit 20`。
+
+小红书结果中的 null 表示未知，不能当作 0 或推断互动数据；没有分享数时不展示该指标。

@@ -2,7 +2,18 @@
 
 # Linear API: release-pipeline
 
-## `linear api release-pipeline [options]`
+## Contents
+
+- `release-pipeline`
+- `release-pipeline-archive`
+- `release-pipeline-by-access-key`
+- `release-pipeline-create`
+- `release-pipeline-delete`
+- `release-pipeline-unarchive`
+- `release-pipeline-update`
+- `release-pipelines`
+
+## `lnr api release-pipeline [options]`
 
 - What: Fetch a single release pipeline by its UUID or slug identifier.
 - Call: `query releasePipeline`, effect: read
@@ -14,7 +25,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-pipeline-archive [options]`
+## `lnr api release-pipeline-archive [options]`
 
 - What: Archives a pipeline and schedules archival of its releases. The release changes run in the background, so they may not be complete when this mutation returns. Requires workspace team-management permission or ownership of every associated team.
 - Call: `mutation releasePipelineArchive`, effect: destructive
@@ -27,12 +38,12 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-pipeline-by-access-key`
+## `lnr api release-pipeline-by-access-key`
 
 - What: Returns the release pipeline associated with the access key.
 - Call: `query releasePipelineByAccessKey`, effect: read
 
-## `linear api release-pipeline-create [options]`
+## `lnr api release-pipeline-create [options]`
 
 - What: Creates a release pipeline with default stages, subject to your workspace’s plan and quota. Requires workspace team-management permission or ownership of every team associated with the pipeline.
 - Call: `mutation releasePipelineCreate`, effect: write
@@ -44,7 +55,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-pipeline-delete [options]`
+## `lnr api release-pipeline-delete [options]`
 
 - What: Moves a pipeline and its releases to the trash for permanent deletion after the retention period. Repeating the operation does not extend that period. Requires workspace team-management permission or ownership of every associated team.
 - Call: `mutation releasePipelineDelete`, effect: destructive
@@ -57,7 +68,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-pipeline-unarchive [options]`
+## `lnr api release-pipeline-unarchive [options]`
 
 - What: Restores a pipeline and schedules restoration of its archived releases. Individually trashed releases are left in the trash. The release changes run in the background, and the same pipeline administration permissions apply.
 - Call: `mutation releasePipelineUnarchive`, effect: write
@@ -69,7 +80,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-pipeline-update [options]`
+## `lnr api release-pipeline-update [options]`
 
 - What: Updates an existing release pipeline. Supports updating name, slug, type, production flag, path patterns, and team associations. Private teams that the current user cannot access are preserved in the team list.
 - Call: `mutation releasePipelineUpdate`, effect: write
@@ -82,7 +93,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api release-pipelines [options]`
+## `lnr api release-pipelines [options]`
 
 - What: All release pipelines in the workspace, with optional filtering and sorting.
 - Call: `query releasePipelines`, effect: read

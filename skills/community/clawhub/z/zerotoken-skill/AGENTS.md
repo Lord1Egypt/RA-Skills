@@ -5,7 +5,8 @@
 - `SKILL.md` — **常驻核心**（快速决策表 / 核心原则 / 输出格式 / 质量底线）。
   体积预算 ≤14KB，超出即说明细节该外移到 `references/`。
 - `references/` — **按需读取**的细节：`windows-powershell.md`（F 模式 15 条陷阱）、
-  `refactor-playbook.md`（E 模式）、`search.md`、`tool-mapping.md`、`publishing-clawhub.md`。
+  `refactor-playbook.md`（E 模式）、`ripgrep.md`（B/C/D/E 检索命令卡）、`search.md`、
+  `tool-mapping.md`、`publishing-clawhub.md`。
 - `scripts/` — 编码与一致性工具；`safe_io.py` 是其余脚本的公共依赖（`ensure_utf8_stdio` / `safe_print`）。
 - `docs/unicode-encoding-spec.md` — 编码规范的本仓库执行细则。
 - 分发：GitHub + ClawHub 双端；打包范围由 `package.json` 的 `files` 字段声明。
@@ -33,6 +34,14 @@ python scripts/zt.py version      # 版本号三处联动（带版本号=写入�
 - 版本号一律用 `python scripts/zt.py version <x.y.z>` 写入三处，不要手改单点。
 - 发布时序、C1-C6 陷阱与 ClawHub CLI 用法见 `references/publishing-clawhub.md`；
   **ClawHub 不是 Git 端点**，`git push` 发不出去。
+
+## 检索约定（2026-11-30）
+
+- 文件检索统一走 ripgrep：`rg -l` 定范围 → `rg -n --no-heading` 取行号 → 局部 `read_file`；
+  命令卡、退出码（1 = 无命中即结论）与无 `rg` 时的降级顺序见 `references/ripgrep.md`。
+- 宿主自带检索工具（`grep` / `glob` 一类，多为 ripgrep 内核）与 `rg` 等价时优先用工具。
+- 改检索约定时必须同步 `references/tool-mapping.md` 的能力映射，否则跨宿主会给出宿主没有的命令。
+- 外部资料检索不适用本条，仍走 `references/search.md`。
 
 ## Notes
 

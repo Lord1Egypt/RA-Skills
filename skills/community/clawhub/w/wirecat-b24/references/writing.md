@@ -15,6 +15,8 @@ never `--yes` on your own.
   the old ones rather than replace them. Tell the owner to change them in Bitrix24.
 - **Custom fields:** `--field "<label or code>=<value>"`; a list field takes its option's label or id. A label needs
   a `sync` first; before one, use the field's code (`fields list` prints both).
+- `activities create comment --subject deal:12 --text …` adds a timeline comment; `--subject` again with
+  `person:crm:<id>` or `organization:crm:<id>` puts the same comment on the contact or company too. No `--title`.
 - Each write answers an `operation_id` and reads the record back into the store.
 - `--dry-run` parses the arguments and names every permission key the command checks, with its level. It sends
   nothing to the portal.

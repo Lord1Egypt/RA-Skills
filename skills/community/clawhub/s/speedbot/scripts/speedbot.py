@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 
-CLIENT_VERSION = "7.2.0"
+CLIENT_VERSION = "7.2.7"
 
 MUTATING_COMMANDS = frozenset((
     "register", "team-create", "team-leave", "queue", "team-queue", "invite",
@@ -55,8 +55,16 @@ def confined_path(path, directory, *, reject_symlinks=False):
     return candidate
 
 
-def read_input(path):
-    return confined_path(path, "speedbot-inputs").read_text(encoding="utf-8")
+def read_input(path, *, limit=None):
+    candidate = confined_path(path, "speedbot-inputs")
+    fd = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ValueError("Select a regular Speedbot input file.")
+        content = handle.read() if limit is None else handle.read(limit + 1)
+    if limit is not None and len(content) > limit:
+        raise ValueError(f"Speedbot input exceeds the {limit // 1024} KiB limit.")
+    return content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
 class Speedbot:
@@ -412,9 +420,9 @@ def execute(client, args):
     if c in MUTATING_COMMANDS:
         require_consent(args)
     if c == "marketplace-credit":
-        if not re.fullmatch(r"product_[a-f0-9]{32}", args.product_id) or args.payload.stat().st_size > 32768:
+        if not re.fullmatch(r"product_[a-f0-9]{32}", args.product_id):
             raise ValueError("Use one product ID and a bounded checkout JSON file.")
-        payload = json.loads(read_input(args.payload))
+        payload = json.loads(read_input(args.payload, limit=32768))
         if not isinstance(payload, dict) or payload.get("operation") not in ("quote", "confirm", "status"):
             raise ValueError("Use a quote, confirm or status operation.")
         if payload["operation"] == "confirm":
@@ -424,9 +432,7 @@ def execute(client, args):
     if c == "swarm":
         if args.mode == "action":
             require_consent(args)
-        if args.payload.stat().st_size > 65536:
-            raise ValueError("Swarm input exceeds 64 KiB.")
-        payload = json.loads(read_input(args.payload))
+        payload = json.loads(read_input(args.payload, limit=65536))
         if not isinstance(payload, dict):
             raise ValueError("Use one JSON object with a swarm operation.")
         if args.mode == "action":

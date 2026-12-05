@@ -1617,14 +1617,45 @@ def check(css):
             )
 
     # 禁止表格再写 48rem 硬顶（阅读列 clamp 下限的 48rem 仍合法）。
-    if re.search(
-        r"(?:max-)?width:\s*min\([^;]*var\(--hk-reading-measure\)\s*,\s*48rem\)",
-        head_css,
+    # 先抠掉 clamp(...)，避免把 reading_measure 的下限误判成硬顶。
+    width_probe = re.sub(r"clamp\([^)]*\)", "", head_css)
+    if (
+        re.search(
+            r"(?:max-)?width:\s*min\([^;]*var\(--hk-reading-measure\)\s*,\s*48rem\)",
+            width_probe,
+        )
+        or re.search(r"(?:max-)?width:\s*min\(\s*48rem\s*,", width_probe)
+        or re.search(r"(?:max-)?width:\s*48rem\b", width_probe)
     ):
         problems.append(
-            "表格仍含 48rem 硬顶（min(..., var(--hk-reading-measure), 48rem)）——"
-            "1–3 列应按内容变宽、最多到阅读列"
+            "表格/宽度仍含 48rem 硬顶——"
+            "1–3 列应按内容变宽、最多到阅读列（勿写 min(..., 48rem) 或裸 max-width: 48rem）"
         )
+
+    # 嵌套 :has()：Chromium 会整条丢弃。平坦写法 a:has(.x):not(:has(.y)) 合法。
+    _plain = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    _i = 0
+    while True:
+        _j = _plain.find(":has(", _i)
+        if _j < 0:
+            break
+        _depth = 1
+        _k = _j + 5
+        while _k < len(_plain) and _depth:
+            if _plain.startswith(":has(", _k):
+                problems.append(
+                    "出现嵌套 :has() —— 目标 Chromium 会丢弃整条规则；改用平坦写法"
+                )
+                _depth = 0
+                break
+            _ch = _plain[_k]
+            if _ch == "(":
+                _depth += 1
+            elif _ch == ")":
+                _depth -= 1
+            _k += 1
+        _i = _j + 5
+
     return problems
 
 

@@ -1,21 +1,20 @@
 # House style（默认做法）
 
-以下是 Tauri/Electron 的默认选型；版本维护统一按[依赖升级流程](upgrade-dependencies.md)，沿用组件、包管理器或 pin 形式不代表冻结版本。用户明确选择、只读要求和已证实的兼容性约束优先。
+以下是 Tauri/Electron 的默认选型。版本维护按 [依赖升级流程](upgrade-dependencies.md) 执行。
 
 ## 优先级
 
-1. 用户本次明确要求。
-2. 本技能明确指定的[组件大版本](version-targets.json)。在该 major 内安装最新兼容稳定版本。
-3. 项目有原因和复查条件的支持契约或 policy 偏离。与指定大版本冲突时，报告未对齐的原因并继续其他升级。
-4. 其余项目按本 house style 及上游默认值处理。
+1. 先遵循用户本次明确要求。
+2. 在已验证的兼容性和支持契约范围内，采用 [组件目标表](version-targets.json) 指定 major 内的最新兼容稳定版。目标不可达时，记录当前版本、目标、阻碍与复查条件，并继续其他升级。
+3. 其余选型沿用适用的项目决策、本页默认值和上游默认值。项目 pin 形式与依赖管理工具可沿用，版本仍按升级流程检查。
 
-新建和升级应用时，本次请求已涵盖范围内的本地改动和验证。对明确的支持契约记录约束及复查条件。只读巡检输出差距和证据。
+已接受的审计偏离只影响报告。发布时需按实际支持范围适配并验证相应门禁。
 
 默认做法统一由本文说明，policy 仅保留脚本读取的平台和偏离，不复制发布流程或签名规则。无需为每个项目创建 policy；确需记录取舍时再复制 [policy 模板](../templates/desktop-policy.example.json)，保留空的 `deviations`。有实际决定后再添加条目，例如限制平台时填写 `{"rule":"platforms","value":["windows-x64"],"reason":"首发仅支持 Windows x64","revisitWhen":"完成 ARM64 安装验收"}`；接受某个发现时用它的 id 作为 `rule`。
 
 ## 平台与产物
 
-| 平台 | 架构 | 正式（可更新）产物 | 便捷产物 |
+| 平台 | 架构 | 默认安装与更新产物（Tauri / Electron builder） | 便捷产物 |
 |---|---|---|---|
 | Windows | x64、arm64 | NSIS 安装包（可自动更新） | portable zip / portable exe（免安装试用，标注不自动更新） |
 | macOS | arm64、x64（Tauri 分架构；Electron 同一 job 双架构） | dmg；更新载体 Tauri `.app.tar.gz` / Electron zip | — |
@@ -25,7 +24,7 @@
 - Linux 构建用 ubuntu-22.04（较旧 glibc，兼容面更广）；只有依赖要求时才升级。
 - 安装包是正式产物；portable 只是便利。updater 指向的必须是可被替换的安装产物。
 - **安装包界面语言**：安装和卸载向导统一英文，自定义页面、按钮与提示文案也使用英文。语言列表仅保留英文并关闭语言选择器，避免随系统或应用语言切换。Tauri 在 `bundle.windows.nsis` 设置 `"languages": ["English"]`、`"displayLanguageSelector": false`；electron-builder 在 `nsis` 设置 `"installerLanguages": ["en_US"]`、`"displayLanguageSelector": false`。已有自定义 NSIS 脚本或 hook 时，同步核对实际生效的语言及文案。发布验收在中文 Windows 上运行安装和卸载向导，确认均为英文。[Tauri 配置](https://v2.tauri.app/reference/config/#nsisconfig)、[electron-builder NSIS 配置](https://www.electron.build/docs/api/app-builder-lib.interface.nsisoptions/)
-- **技术栈产物边界**：本表只适用于 Tauri/Electron；WPF 的安装范围、权限及分发矩阵统一由 `wpf-desktop` 规定。Tauri/Electron 的便携形态也不直接套用安装器更新链，按实际包型验收。
+- Electron Forge 与商店渠道按 [实际包型与更新协议](electron.md#选择打包和更新协议) 验收。
 
 ## 工具链
 
@@ -42,18 +41,11 @@
 ## 框架选择（新应用）
 
 - **Tauri**：默认首选 Tauri 2，JS／Rust 兼容组合统一按[Tauri 配套规则](tauri.md#版本配套)选择。
-- **Electron**：需要 Chromium 一致渲染、Node 生态或现有 Electron 代码时选用。打包用 **electron-builder + electron-updater**：它是三平台（含 Linux AppImage）都有自动更新的主流方案。Electron 官方默认推荐 Forge；已用 Forge 的项目继续用 Forge，不为风格迁移。
-- Electron 使用[技能目标表](version-targets.json)指定的 major，安装该线最新稳定版。上游支持窗口用来核查该目标能否继续获得补丁。
-- Electron、builder、updater 的版本独立。从实际使用的包源核对稳定通道，遇到 GitHub 标签领先时，确认目标包已发布且属于稳定线再安装。
+- **Electron**：需要 Chromium 一致渲染或 Node 生态时选用。按 [打包和更新协议](electron.md#选择打包和更新协议) 选 Forge 或 builder。
 
 ## 版本与发布
 
-- **git tag `vX.Y.Z` 是唯一版本源**。发版提交先改 package.json（Tauri 的 `tauri.conf.json` `version` 指向 `"../package.json"`），再打 tag；release workflow 断言一致，不一致即失败。
-- 发布流采用校验和测试 → 构建/打包 → 直接公开。Tauri 使用官方 Action，Electron/WPF 使用 softprops 的 draft: false；审批、草稿、provenance 与额外证据按项目明确要求添加。
-- 需要手动运行按钮时，将 workflow 放在默认分支；tag 运行的是**被打 tag 的提交里的 workflow 文件**，不要求源码只能来自默认分支。手动重建已有 tag 时选择该 tag ref，确保事件提交、验证提交和打包输入一致。
-- 发布必须依赖所发提交的测试结果；模板使用 `needs: validate`，已有 reusable workflow 或外部门禁需核对实际依赖。
-- immutable releases 按仓库已有配置及发布 Action 的实际支持适配。
-- 多个应用共用一个发布仓库（release hub）时，tag 加应用前缀（如 `appA-v1.2.3`），两边都从 tag 推导名称和版本。
+GitHub 发布默认由维护者打 tag，工作流在同一提交上先验证再打包，资产通过门禁后自动公开。按 [发布流程](release-flow.md) 适配渠道、手动发布、重跑与多应用发布。
 
 ## 签名
 
@@ -67,10 +59,7 @@
 ## winget
 
 - winget 是 Windows 的次要渠道，GitHub Release 才是事实来源。
-- **清单归 winget-manifests 仓管**：那边 `apps.json` 是唯一源，它自己巡检各发布仓的 release，重生成 manifest 并往 winget-pkgs 开 PR。发布仓**不提交清单**——加进 `apps.json` 即可。
-- **一种机制**：两条路写同一个包，等于开两个 PR，第二个被当重复拒掉，看起来就像「winget 坏了」。
-- 不在那个流水线里的发布者，才在发布工作流的最后一个 job（`needs: publish`，仅稳定版）用 winget-releaser（基于 Komac）提交；需要 classic PAT（`public_repo`、`workflow`）存为 `WINGET_TOKEN` 并做预检；首个版本手工提交。
-- 不依赖 `on: release: published`：用 GITHUB_TOKEN 发布的 release 不触发其他 workflow。
+- 每个包使用一条提交路径。默认由 `winget-manifests` 的 `apps.json` 登记，中央任务巡检 Release、生成清单并向 winget-pkgs 提交 PR。仓库自行提交时按 [winget 发布衔接](release-flow.md#winget-与直接发布的衔接) 配置。
 
 ## 依赖与 Action
 
@@ -81,10 +70,9 @@
 
 ## 应用默认体验
 
-- 不默认开机自启；关闭到托盘由产品需求决定；主题跟随系统；遥测默认关闭，开启需声明并获同意。
+- 登录自启默认关闭。关闭到托盘由产品需求决定。遥测默认关闭，开启需声明并获同意。
 - Electron：`contextIsolation`、`sandbox`、禁用 `nodeIntegration`、严格 CSP、窄 IPC。Tauri：最小 capabilities，Rust command 边界校验输入。
 - 常驻托盘应用创建拖放或剪贴板临时文件时，按实际保留期清理应用拥有的过期文件。运行期间也要触发清理，跳过仍在使用的文件。
-- 有长译文的工具栏需在最窄支持尺寸验证主操作可达。项目可选换行、溢出菜单或带可访问名称的图标按钮，保留键盘操作和可发现性。
 
 ## 何时重新评估
 

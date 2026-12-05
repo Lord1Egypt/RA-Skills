@@ -2,7 +2,7 @@
 
 # Linear API: emoji
 
-## `linear api emoji [options]`
+## `lnr api emoji [options]`
 
 - What: Finds a custom emoji by UUID or exact name. UUID lookup can return archived records, while name lookup returns an active emoji. Use emojis to list the workspace’s custom emoji.
 - Call: `query emoji`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api emoji-create [options]`
+## `lnr api emoji-create [options]`
 
 - What: Creates a custom emoji from an image already uploaded to Linear. Its name must be unique in the workspace. The current user is recorded as the creator, and the source is user.
 - Call: `mutation emojiCreate`, effect: write
@@ -26,7 +26,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api emoji-delete [options]`
+## `lnr api emoji-delete [options]`
 
 - What: Deletes an emoji.
 - Call: `mutation emojiDelete`, effect: destructive
@@ -39,7 +39,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api emojis [options]`
+## `lnr api emojis [options]`
 
 - What: All custom emojis in the workspace.
 - Call: `query emojis`, effect: read

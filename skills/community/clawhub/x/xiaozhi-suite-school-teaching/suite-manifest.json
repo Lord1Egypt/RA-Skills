@@ -1,0 +1,14 @@
+{
+  "suiteId": "xiaozhi-suite-school-teaching",
+  "version": "3.0.0",
+  "side": "teacher",
+  "entrypoint": "xiaozhi-teach-lesson-planner",
+  "subskills": [
+    "subskills/xiaozhi-teach-exam-designer/SKILL.md",
+    "subskills/xiaozhi-teach-student-analyzer/SKILL.md",
+    "subskills/xiaozhi-teach-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-assignment-designer/SKILL.md",
+    "subskills/xiaozhi-teach-classroom-coach/SKILL.md",
+    "subskills/xiaozhi-teach-review-planner/SKILL.md"
+  ]
+}

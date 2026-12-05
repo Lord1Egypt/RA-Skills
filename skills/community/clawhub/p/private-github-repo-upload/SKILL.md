@@ -3,7 +3,7 @@ name: private-github-repo-upload
 description: "Safely initialize, sanitize, commit, create, and push a local project with private runtime data to a separate private GitHub repository. Use when the user asks to back up or upload a local data-bearing project to a private GitHub repo while keeping public Skills separate. Never uploads credentials, environments, caches, or public Skill source."
 description_zh: "安全上传私有项目到 GitHub"
 description_en: "Secure private GitHub upload"
-version: "1.1.2"
+version: "1.1.3"
 disable: false
 agent_created: true
 read_when:
@@ -128,6 +128,7 @@ If a divergent commit was already pushed, **do not force-reset or force-push to 
 | API commit SHA differs from local HEAD | Do not advance the ref. Check the UTC offset in author/committer dates and the trailing newline in the message, then recreate |
 | Ref update returns 422 not-a-fast-forward | Never force over unknown history. If the bad commit is your own and unshared, use the documented ROLLBACK path; otherwise stop and report |
 | Remote SHA differs | Stop and report; do not overwrite remote history automatically |
+| A file matching an exclusion rule appears in the staged list | Stop before commit, print the rule and the path, and re-stage after the exclusion is confirmed |
 
 ## Output Format
 

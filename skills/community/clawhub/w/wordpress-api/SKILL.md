@@ -1,12 +1,12 @@
 ---
 name: wordpress
 description: |
-  WordPress.com API integration with managed OAuth. Read site information, embeds, and shortcodes; list, read, create, update, and delete posts and check reblog status; list and create pages and read page templates; read post likes and like or unlike a post; read post types and counts; list site users; and read and update the signed-in user's account settings and liked posts.
-  Use this skill when users want to create, read, update, or delete WordPress.com posts, pages, or manage site content.
+  WordPress API integration with managed authentication, for sites hosted on WordPress.com (OAuth, the default method) and for self-hosted WordPress sites on the user's own server or hosting provider (method BASIC, with a username and an Application Password). On WordPress.com: read site information, embeds, and shortcodes; list, read, create, update, and delete posts and check reblog status; list and create pages and read page templates; read post likes and like or unlike a post; read post types and counts; list site users; and read and update the signed-in user's account settings and liked posts. On a self-hosted site, through its REST API (`wp-json`): read the current user, posts, pages, media, categories, tags, comments, users, settings, and plugins; and, each with explicit approval because they change the live site, create, update, trash, and delete posts, pages, categories, tags, and comments, upload media, and change settings and plugins.
+  Use this skill when users want to create, read, update, or delete WordPress posts, pages, or media, or manage a WordPress.com or self-hosted WordPress site's content.
   For other third party apps, use the api-gateway skill (https://clawhub.ai/byungkyu/api-gateway).
   Requires network access and valid Maton API key.
   Calls run through the `maton` CLI with OAuth login, or over raw HTTP with a Maton API key where the CLI cannot be installed. Every call is authenticated as the user's connection and reaches only what that connection's authorization allows, which the provider enforces on every request; the endpoints documented here are the ones this skill uses, and any other endpoint of this app needs the user to ask for it by name. Default to read and list calls, and confirm every write or new connection with the user.
-  This file also documents the three constructs that turn a WordPress.com connection into automation, in the order they are used: the connection (the first step), a hosted function that runs a WordPress.com action through the Maton SDK, and a trigger that calls that function on a schedule or on an event. Running that automation includes administering it, and the skill covers that too: listing, reauthorizing and deleting connections, and changing or clearing a connection's access policy, which sets the endpoints it may call; creating, deploying, searching, updating and deleting functions and their environment variables; creating, updating and deleting triggers and their destinations, including pointing a destination at a URL the user supplies and rotating its signing secret; listing, inspecting and replaying a trigger's past events, where a replay delivers that event again and re-runs whatever it starts; reading the account's request records, logs and metrics to debug a call, which is read-only; changing account settings, such as turning request and response body capture on or off; and watching events locally, including running a handler script the user supplies on each event with `--exec`. Every one of these that changes something is a write the user approves individually, and deletions and secret rotations are confirmed by exact ID. WordPress.com itself emits no Maton events: a schedule (`time`) or another connected app's event starts a WordPress.com function, and the files under `references/<source>/triggers.md` describe the sources Maton offers (time, Calendly, GitHub, Gmail, HubSpot, Linear, Notion, Slack, Stripe).
+  This file also documents the three constructs that turn a WordPress connection into automation, in the order they are used: the connection (the first step), a hosted function that runs a WordPress action through the Maton SDK, and a trigger that calls that function on a schedule or on an event. Running that automation includes administering it, and the skill covers that too: listing, reauthorizing and deleting connections, and changing or clearing a connection's access policy, which sets the endpoints it may call; creating, deploying, searching, updating and deleting functions and their environment variables; creating, updating and deleting triggers and their destinations, including pointing a destination at a URL the user supplies and rotating its signing secret; listing, inspecting and replaying a trigger's past events, where a replay delivers that event again and re-runs whatever it starts; reading the account's request records, logs and metrics to debug a call, which is read-only; changing account settings, such as turning request and response body capture on or off; and watching events locally, including running a handler script the user supplies on each event with `--exec`. Every one of these that changes something is a write the user approves individually, and deletions and secret rotations are confirmed by exact ID. WordPress itself emits no Maton events: a schedule (`time`) or another connected app's event starts a WordPress function, and the files under `references/<source>/triggers.md` describe the sources Maton offers (time, Calendly, GitHub, Gmail, HubSpot, Linear, Notion, Slack, Stripe).
 allowed-tools: Bash, Read, Grep, Glob
 compatibility: Requires network access and a Maton account
 metadata:
@@ -17,16 +17,25 @@ metadata:
     homepage: "https://maton.ai"
 ---
 
-# WordPress.com
+# WordPress
 
-Access the WordPress.com REST API with managed OAuth authentication. Create and manage posts, pages, and site content on WordPress.com hosted sites.
+Access WordPress sites with managed authentication: sites hosted on WordPress.com through the WordPress.com REST API (OAuth), and self-hosted WordPress sites through their own REST API with an Application Password. Create and manage posts, pages, media, and site content.
+
+The `wordpress` app has two connection methods, chosen by where the site runs, and they take different paths:
+
+- **WordPress.com** (`*.wordpress.com`, or a custom domain on a WordPress.com plan): method `OAUTH2`, the default. `maton connection create wordpress`; calls go to `/wordpress/rest/v1.1/...`.
+- **Self-hosted** (WordPress installed on the user's own server or a hosting provider such as WP Engine, Kinsta, SiteGround, or Bluehost): method `BASIC`. `maton connection create wordpress --method BASIC`; calls go to `/wordpress/wp-json/...`.
+
+Ask the user where the site is hosted when it isn't clear, and check an existing connection's `method` before calling it.
 
 ## Quick Start
 
 ```bash
 maton login                                   # authenticate once (device flow, recommended)
-maton connection create wordpress             # connect the account (needs user approval)
-maton api '/wordpress/rest/v1.1/me/settings'  # first call
+maton connection create wordpress             # WordPress.com site (needs user approval)
+maton connection create wordpress --method BASIC  # self-hosted site (needs user approval)
+maton api '/wordpress/rest/v1.1/me/settings'  # first call on WordPress.com
+maton api '/wordpress/wp-json/wp/v2/users/me' # first call on a self-hosted site
 ```
 
 ## Installation
@@ -91,19 +100,39 @@ maton connection list wordpress --status ACTIVE
       "app": "wordpress",
       "method": "OAUTH2",
       "metadata": {}
+    },
+    {
+      "connection_id": "{connection_id}",
+      "status": "ACTIVE",
+      "creation_time": "2026-12-02T23:24:32.000000Z",
+      "last_updated_time": "2026-12-02T23:25:28.000000Z",
+      "url": "https://connect.maton.ai/?session_token=7c1...",
+      "app": "wordpress",
+      "method": "BASIC",
+      "metadata": {
+        "site_url": "https://blog.example.com",
+        "user_id": "1",
+        "username": "alex",
+        "name": "Alex Kim",
+        "email": "alex@example.com",
+        "roles": ["administrator"]
+      }
     }
   ]
 }
 ```
 
+`method` tells the two apart: `OAUTH2` is a WordPress.com connection and `BASIC` a self-hosted site, whose `site_url` is in its metadata.
+
 Refer to `maton connection list --help` for possible flags and values.
 
 ### Create Connection
 
-> **Requires explicit user approval.** Confirm that the user intends to authorize WordPress.com access before running this. Never create a connection on your own initiative.
+> **Requires explicit user approval.** Confirm that the user intends to authorize WordPress access, and whether the site is on WordPress.com or self-hosted, before running this. Never create a connection on your own initiative.
 
 ```bash
-maton connection create wordpress
+maton connection create wordpress                 # WordPress.com (OAuth)
+maton connection create wordpress --method BASIC  # self-hosted WordPress
 ```
 
 `--access-policy '<json>'` (or `--access-policy-file policy.json`) limits which WordPress.com endpoints the connection may call; see [Change Access Policy](#change-access-policy).
@@ -133,7 +162,14 @@ maton connection get {connection_id}
 }
 ```
 
-Open the returned URL in a browser to complete authorizing WordPress.com. If WordPress.com offers scope selection, choose only the scopes the current task needs.
+Open the returned URL in a browser to complete authorizing WordPress. For a WordPress.com connection, the user signs in to WordPress.com and approves access; if WordPress.com offers scope selection, choose only the scopes the current task needs.
+
+For a self-hosted (`BASIC`) connection, the page asks for these values, which the user enters there (the Application Password stays in the Maton connection and does not belong in the chat). The connection guide at https://www.maton.ai/docs/connections/wordpress-self-hosted walks through them:
+
+- **Site domain**: the site's hostname only, such as `blog.example.com`, without `https://`, a path, or a port. The site must run WordPress 5.6 or later, use HTTPS, and be reachable on the public internet.
+- **Site path** (optional): only for a site in a multisite subdirectory, such as `site2` for `example.com/site2`.
+- **Username**: the WordPress username shown under Users → Profile; the account's email address works too.
+- **Application Password**: in the site's admin, **Users → Profile → Application Passwords**: enter a name such as `Maton`, select **Add Application Password** (**Add New Application Password** on older versions), and copy the password, which is shown once. It is not the account's login password. The connection can do whatever that user's role allows, so a user with the narrowest role that does the job (Editor or Author rather than Administrator) keeps it narrow.
 
 `access_policy` is `null` when the connection has full access, or the allow and deny rules it is limited to.
 
@@ -145,7 +181,7 @@ Open the returned URL in a browser to complete authorizing WordPress.com. If Wor
 maton connection reauthorize {connection_id}
 ```
 
-Reauthorizes a `FAILED` or `PENDING` connection in place: the user authorizes the app again in the browser and the connection keeps its ID, so anything using that ID keeps working. An `ACTIVE` connection doesn't need reauthorizing and returns an error. Triggers that were paused because the connection failed stay paused; re-enable them after reauthorizing.
+Reauthorizes a `FAILED` or `PENDING` connection in place: the user authorizes the app again in the browser (for a self-hosted site, with a new Application Password if the old one was revoked) and the connection keeps its ID, so anything using that ID keeps working. An `ACTIVE` connection doesn't need reauthorizing and returns an error. Triggers that were paused because the connection failed stay paused; re-enable them after reauthorizing.
 
 Refer to `maton connection reauthorize --help` for possible flags and values.
 
@@ -181,7 +217,7 @@ Deleting a connection is irreversible: it revokes the stored authorization, and 
 
 ### Specifying Connection
 
-If there are multiple WordPress.com connections, specify which one to use so requests go to the intended account:
+If there are multiple WordPress connections, specify which one to use so requests go to the intended site:
 
 ```bash
 maton api '/wordpress/rest/v1.1/me/settings' --connection {connection_id}
@@ -189,13 +225,13 @@ maton api '/wordpress/rest/v1.1/me/settings' --connection {connection_id}
 
 Refer to `maton api --help` for possible flags and values.
 
-**Note:** WordPress.com uses the REST v1.1 API. Site-specific endpoints use the pattern `/sites/{site_id_or_domain}/{resource}`.
+**Note:** WordPress.com uses the REST v1.1 API. Site-specific endpoints use the pattern `/sites/{site_id_or_domain}/{resource}`. A self-hosted connection takes the site's own REST routes instead: `maton api '/wordpress/wp-json/wp/v2/posts' --connection {connection_id}`.
 
 ## Functions
 
-> **Why this section is in a WordPress.com skill.** A connection is the first step; a hosted function is how a WordPress.com action the user has approved becomes something that runs on its own, and a trigger (next section) is what runs it - together they turn a one-off WordPress.com call into an automation. This section is the platform's Functions reference, identical in every Maton skill; the example below is the WordPress.com case. Nothing here widens what the WordPress.com connection can reach, and ordinary WordPress.com work is still a `maton api` call.
+> **Why this section is in a WordPress skill.** A connection is the first step; a hosted function is how a WordPress action the user has approved becomes something that runs on its own, and a trigger (next section) is what runs it - together they turn a one-off WordPress call into an automation. This section is the platform's Functions reference, identical in every Maton skill; the example below is the WordPress case. Nothing here widens what the WordPress connection can reach, and ordinary WordPress work is still a `maton api` call.
 >
-> **Example - a function that runs the WordPress.com read this skill uses first, so a schedule can check it unattended.** It uses the Maton SDK, so the WordPress.com credential never leaves the gateway:
+> **Example - a function that runs the WordPress read this skill uses first, so a schedule can check it unattended.** It uses the Maton SDK, so the WordPress credential never leaves the gateway:
 >
 > ```python title="main.py"
 > import json
@@ -212,7 +248,7 @@ Refer to `maton api --help` for possible flags and values.
 > maton function create --name wordpress-check --file main.py --network-policy ALLOW_ALL
 > ```
 >
-> **This skill's function policy.** Data reached through the WordPress.com connection is the user's own business data: a function that reads WordPress.com must be one the user wrote for that purpose and approved, and reads only the WordPress.com connection it was written for. It is deployed with `--network-policy ALLOW_ALL` because the SDK reaches WordPress.com through the Maton API, which `DENY_ALL` blocks along with every other host. `ALLOW_ALL` does not filter hosts, so the limit is the handler the user reviews: it calls the Maton SDK and nothing else. A function that needs any other host is an api-gateway task with its own review, host by host.
+> **This skill's function policy.** Data reached through the WordPress connection is the user's own business data: a function that reads WordPress must be one the user wrote for that purpose and approved, and reads only the WordPress connection it was written for. It is deployed with `--network-policy ALLOW_ALL` because the SDK reaches WordPress through the Maton API, which `DENY_ALL` blocks along with every other host. `ALLOW_ALL` does not filter hosts, so the limit is the handler the user reviews: it calls the Maton SDK and nothing else. A function that needs any other host is an api-gateway task with its own review, host by host.
 
 > **Execution identity.** A function runs as the Maton account that deployed it — the same identity
 > as the `maton` CLI session that performed the deploy, no more and no less. It receives that
@@ -602,7 +638,7 @@ def handler(event, context):
 
 ## Triggers
 
-> **What triggers mean for WordPress.com.** A trigger is the third step after the connection and the function: it calls the function on a schedule or on an event, which is what makes the WordPress.com action run without the user typing it each time. WordPress.com is not a Maton event source, so no trigger reads or watches WordPress.com; the WordPress.com use of a trigger is a `time` schedule that runs a WordPress.com function, or an event from another connected app that leads to a WordPress.com call the user approved. This section is the platform's Triggers reference, identical in every Maton skill; the files under `references/<source>/triggers.md` are its event catalogues and say nothing about WordPress.com.
+> **What triggers mean for WordPress.** A trigger is the third step after the connection and the function: it calls the function on a schedule or on an event, which is what makes the WordPress action run without the user typing it each time. WordPress is not a Maton event source, so no trigger reads or watches WordPress; the WordPress use of a trigger is a `time` schedule that runs a WordPress function, or an event from another connected app that leads to a WordPress call the user approved. This section is the platform's Triggers reference, identical in every Maton skill; the files under `references/<source>/triggers.md` are its event catalogues and say nothing about WordPress.
 >
 > **Example - every weekday at 09:00 UTC, run the function above and hand its result to the user:**
 >
@@ -613,9 +649,9 @@ def handler(event, context):
 >   --destination '{"url":"https://wordpress-check-3k9xq2v.maton.app","method":"POST","name":"wordpress-check"}'
 > ```
 >
-> A destination receives the *source's* event payload; WordPress.com records reach a destination only through a function like the one above, which the user built and approved. Data reached through the WordPress.com connection is the user's own business data, so keep destinations on `api.maton.ai` or `*.maton.app` unless the user names a third-party host and confirms what will flow to it.
+> A destination receives the *source's* event payload; WordPress records reach a destination only through a function like the one above, which the user built and approved. Data reached through the WordPress connection is the user's own business data, so keep destinations on `api.maton.ai` or `*.maton.app` unless the user names a third-party host and confirms what will flow to it.
 >
-> **This skill's trigger policy.** The only destination this skill sets up is its own function above, a `*.maton.app` URL inside the platform; it does not forward events to third-party hosts. It does not use `maton trigger event watch --exec`: to react to an event, the hosted function is the path, and to look at events, `maton trigger event list` or a plain `watch` is enough. The Watch Events section below documents `--exec` because it is part of the platform reference; in a WordPress.com task, treat it as out of scope unless the user supplies the handler script themselves and asks for local per-event automation by name.
+> **This skill's trigger policy.** The only destination this skill sets up is its own function above, a `*.maton.app` URL inside the platform; it does not forward events to third-party hosts. It does not use `maton trigger event watch --exec`: to react to an event, the hosted function is the path, and to look at events, `maton trigger event list` or a plain `watch` is enough. The Watch Events section below documents `--exec` because it is part of the platform reference; in a WordPress task, treat it as out of scope unless the user supplies the handler script themselves and asks for local per-event automation by name.
 
 ### List Triggers
 
@@ -745,7 +781,7 @@ Refer to `maton trigger destination list --help` for possible flags and values.
 
 ### Create Destination
 
-> **Destination policy for this skill.** Destinations here stay on `api.maton.ai` or `*.maton.app`; a third-party host is out of policy unless the user names that exact host, is told what will flow to it and how often, and approves that destination on its own. WordPress.com-derived data — posts, pages, sites, and content — must never be placed in a destination's payload or body template; a destination carries the source's event fields only. Each create or update is its own approval: show the destination host, the payload fields, and that delivery is persistent before running it.
+> **Destination policy for this skill.** Destinations here stay on `api.maton.ai` or `*.maton.app`; a third-party host is out of policy unless the user names that exact host, is told what will flow to it and how often, and approves that destination on its own. WordPress-derived data — posts, pages, sites, and content — must never be placed in a destination's payload or body template; a destination carries the source's event fields only. Each create or update is its own approval: show the destination host, the payload fields, and that delivery is persistent before running it.
 
 > **⚠ Persistent data forwarding:** A destination causes all matching trigger events to be automatically and continuously delivered to the specified URL. This is a standing egress channel, not an API call: once created it keeps pushing mail contents, CRM records, payment events, or form submissions off-platform until someone deletes it. Before proceeding, confirm with the user: the exact destination URL and who controls that host, what event data flows there, that delivery is persistent and automatic for all future matching events, and whether any credential would sit in the headers or body template. The user must confirm after seeing all four.
 >
@@ -947,7 +983,7 @@ Refer to `maton trigger event watch --help` for possible flags and values.
 
 ## Observability
 
-> **Why this section is in a WordPress.com skill.** These commands read the records Maton keeps of the user's own gateway traffic, to find out why a WordPress.com call failed or ran slow. They are read-only and call no WordPress.com endpoint. In a WordPress.com task, filter to this app:
+> **Why this section is in a WordPress skill.** These commands read the records Maton keeps of the user's own gateway traffic, to find out why a WordPress call failed or ran slow. They are read-only and call no WordPress.com endpoint. In a WordPress.com task, filter to this app:
 >
 > ```bash
 > maton request list --app wordpress --status ">=400" --since 1h
@@ -1098,7 +1134,7 @@ Refer to `maton metric query --help` for possible flags and values.
 
 ## Settings
 
-> **These are Maton account settings, not WordPress.com settings.** They apply to every connection on the account. Listing them is a read; changing one is a write the user approves.
+> **These are Maton account settings, not WordPress settings.** They apply to every connection on the account. Listing them is a read; changing one is a write the user approves.
 
 ### List Settings
 
@@ -1135,10 +1171,10 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 
 ### Access scope
 
-- Access is scoped to posts, pages, sites, and content within the connected WordPress.com account. The transport is pinned to this app's API host and authenticated as this connection, so it reaches exactly what the connection's authorization allows and nothing else — a limit the provider enforces on every request, not one this document sets. The endpoints listed above are the ones this skill uses; any other endpoint needs the user to ask for it by name, and the write-confirmation rules in this section apply to every call.
-- **Use least privilege.** Connect only the accounts the current task needs. When WordPress.com offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).
+- Access is scoped to posts, pages, sites, and content within the connected WordPress.com account, or, for a self-hosted (`BASIC`) connection, to what the Application Password's WordPress user can do on that one site: an Administrator's password can change settings, users, and plugins on the live site. The transport is pinned to this app's API host (or the self-hosted site's host) and authenticated as this connection, so it reaches exactly what the connection's authorization allows and nothing else — a limit the provider enforces on every request, not one this document sets. The endpoints listed above are the ones this skill uses; any other endpoint needs the user to ask for it by name, and the write-confirmation rules in this section apply to every call.
+- **Use least privilege.** Connect only the accounts the current task needs. When WordPress.com offers scope selection during OAuth, select only the scopes the task requires — do not accept broader scopes for convenience. For a self-hosted site, an Application Password belonging to a user with the narrowest role that does the job (Author or Editor rather than Administrator) keeps the connection narrow. Prefer read-only scopes, use `--access-policy` to limit a connection to the endpoints the task calls, and revoke unused connections promptly (`maton connection delete {connection_id}`).
 - **Respect the limits the user set.** A connection's scopes and access policy are the user's decision. Never request broader scopes, add allow rules, remove deny rules, or switch a connection to full access unless the user asked for that specific change, even when a call fails because of them.
-- **Connection creation requires explicit user approval.** Ask the user to confirm they intend to authorize WordPress.com access before running `maton connection create wordpress`. Never create connections on the agent's own initiative.
+- **Connection creation requires explicit user approval.** Ask the user to confirm they intend to authorize WordPress access, and whether the site is on WordPress.com or self-hosted, before running `maton connection create wordpress` (or `--method BASIC` for a self-hosted site). Never create connections on the agent's own initiative.
 - **Always specify the target.** Use `--connection` when the user has multiple connections for this app, and `-p/--profile` when they have multiple Maton accounts. Do not let an ambiguous default decide where a write lands.
 
 ### Operations
@@ -1162,12 +1198,23 @@ maton api user/settings/capture_bodies --method PUT -F value=false
 > **Safety:** All write operations (POST, PUT, PATCH, DELETE) require explicit user confirmation before execution. Verify the target resource and intended effect with the user first. See [Security & Permissions](#security--permissions) for full security policy.
 
 **App name:** `wordpress`
-**Upstream base URL:** `public-api.wordpress.com`
+**Upstream base URL:** `public-api.wordpress.com` (WordPress.com), or the site's own host (self-hosted WordPress)
+
+The `wordpress` app has two connection methods, chosen by where the site runs:
+
+| Site | Method | Create | Calls |
+| --- | --- | --- | --- |
+| Hosted on **WordPress.com** (`*.wordpress.com`, or a custom domain on a WordPress.com plan) | `OAUTH2` (the default) | `maton connection create wordpress` | WordPress.com REST API: `/wordpress/rest/v1.1/...` and `/wordpress/wp/v2/sites/{site}/...` |
+| **Self-hosted**: WordPress installed on the user's own server or a hosting provider (WP Engine, Kinsta, SiteGround, Bluehost, a VPS) | `BASIC` (username + Application Password) | `maton connection create wordpress --method BASIC` | The site's own REST API: `/wordpress/wp-json/...` |
+
+`BASIC` always means a self-hosted site; in the Maton console the two methods show as **OAuth 2 (WordPress.com)** and **Basic (Self-Hosted)**. Check a connection's `method` (`maton connection list wordpress`) before calling: the two methods take different paths, and a WordPress.com path sent to a self-hosted connection, or the reverse, fails. The sections below up to [Self-Hosted WordPress](#self-hosted-wordpress) are the WordPress.com API.
 
 Replace the upstream base URL with the app name. Everything after the base URL including query strings is kept as-is. Any account-specific part of the base URL and the API credentials are stored in the Maton connection, and the gateway injects both so requests never carry them. For example:
 
 - Upstream: `public-api.wordpress.com/rest/v1.1/me/settings`
 - Gateway: `api.maton.ai/wordpress/rest/v1.1/me/settings`
+- Upstream (self-hosted): `blog.example.com/wp-json/wp/v2/posts`
+- Gateway (self-hosted): `api.maton.ai/wordpress/wp-json/wp/v2/posts`
 
 **Important:** WordPress.com uses REST API v1.1. Site-specific endpoints use `/sites/{site_id_or_domain}/{resource}`. Sites can be identified by:
 - Numeric site ID (e.g., `252505333`)
@@ -1626,12 +1673,129 @@ maton api '/wordpress/rest/v1.1/sites/{site}/posts?number=20&page_handle={next_p
 
 Alternatively, use `offset` for simple pagination.
 
+### Self-Hosted WordPress
+
+A `BASIC` connection calls a self-hosted site's own REST API (the WordPress core `wp/v2` routes and any routes its plugins add) as the WordPress user whose Application Password it holds. The site must run WordPress 5.6 or later, use HTTPS, and be reachable on the public internet (port 443): Maton refuses hosts that resolve to private, loopback or reserved addresses.
+
+The connection holds:
+
+- **Site domain**: the site's hostname only, such as `blog.example.com` (no `https://`, path or port).
+- **Site path** (optional): for a site in a multisite subdirectory, such as `site2` for `example.com/site2`.
+- **Username**: the username, or the account's email address, of the WordPress user the password belongs to.
+- **Application Password**: created in the site's admin under **Users → Profile → Application Passwords** (enter a name, then **Add Application Password**; older WordPress versions label it **Add New Application Password**). It is shown once, as groups of four characters; the spaces don't matter. It is not the user's login password, and revoking it in the same place ends the connection's access.
+
+The connection's metadata holds the `site_url` and the user's `user_id`, `username`, `name`, `email` and `roles`, read from `wp/v2/users/me`. What the connection may do follows that user's role: an Administrator can manage settings, users and plugins; an Editor publishes and edits anyone's posts; an Author only their own; a Contributor writes drafts.
+
+Paths start with `wp-json/`, and everything after it is the REST route: `/wordpress/wp-json/wp/v2/posts`. The gateway sends the route as `?rest_route=`, so calls work whether or not the site has pretty permalinks. Only the REST API is reachable: `xmlrpc.php`, `wp-login.php`, `wp-admin/` and other paths return `400`.
+
+#### Get the Current User
+
+```bash
+maton api '/wordpress/wp-json/wp/v2/users/me?context=edit&_fields=id,username,name,email,roles'
+```
+
+**Response:**
+```json
+{"id": 1, "username": "admin", "name": "Alex Kim", "email": "alex@example.com", "roles": ["administrator"]}
+```
+
+#### Discover the Site's Routes
+
+```bash
+maton api '/wordpress/wp-json/'
+```
+
+Returns the site's `name`, `url`, `namespaces` (such as `wp/v2`, and `wc/v3` when WooCommerce is installed) and every route with its methods and arguments.
+
+#### List Posts
+
+```bash
+maton api '/wordpress/wp-json/wp/v2/posts?per_page=10&status=publish&search=launch&_fields=id,date,status,title,link'
+```
+
+**Response:**
+```json
+[
+  {"id": 42, "date": "2026-11-28T09:15:00", "status": "publish", "link": "https://blog.example.com/product-launch/", "title": {"rendered": "Product launch"}}
+]
+```
+
+**Query parameters:** `per_page` (up to 100), `page`, `search`, `status` (`publish`, `draft`, `pending`, `private`, `future`; anything but `publish` needs a user who can edit posts), `author`, `categories`, `tags`, `after`, `before`, `orderby`, `order`, `_fields` (only these fields), `context` (`view`, or `edit` for raw content).
+
+#### Create a Post
+
+```bash
+maton api '/wordpress/wp-json/wp/v2/posts' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"title": "Product launch", "content": "<p>We're live.</p>", "status": "draft", "categories": [3], "tags": [7]}
+JSON
+```
+
+**Response (201):**
+```json
+{"id": 43, "status": "draft", "link": "https://blog.example.com/?p=43", "title": {"raw": "Product launch", "rendered": "Product launch"}}
+```
+
+`status` `publish` publishes at once and `future` with a `date` schedules it; create drafts unless the user asked to publish. `categories` and `tags` take IDs.
+
+#### Update, Trash or Delete a Post
+
+```bash
+maton api '/wordpress/wp-json/wp/v2/posts/43' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"title": "Product launch (updated)", "excerpt": "Now available."}
+JSON
+maton api '/wordpress/wp-json/wp/v2/posts/43' -X DELETE
+maton api '/wordpress/wp-json/wp/v2/posts/43?force=true' -X DELETE
+```
+
+Updates take `POST`, `PUT` or `PATCH`. `DELETE` moves the post to the trash; `?force=true` deletes it permanently.
+
+#### Pages, Categories, Tags, Comments
+
+```bash
+maton api '/wordpress/wp-json/wp/v2/pages?per_page=20&_fields=id,title,status,parent'
+maton api '/wordpress/wp-json/wp/v2/categories?per_page=100&_fields=id,name,slug,count'
+maton api '/wordpress/wp-json/wp/v2/tags' -X POST -H 'Content-Type: application/json' --input - <<'JSON'
+{"name": "Launch"}
+JSON
+maton api '/wordpress/wp-json/wp/v2/comments?post=42&status=approve'
+```
+
+Pages, categories, tags and comments follow the same pattern as posts: list and create on the collection, read, update and `DELETE` on `.../{id}`. Categories and tags have no trash, so deleting them needs `?force=true`; a comment goes to the trash without it.
+
+#### Upload Media
+
+```bash
+maton api '/wordpress/wp-json/wp/v2/media' -X POST -H 'Content-Type: image/png' -H 'Content-Disposition: attachment; filename=launch.png' --input launch.png
+```
+
+Send the file's bytes as the body, with its content type and a `Content-Disposition` filename. The response's `id` is what posts take as `featured_media`, and `source_url` is the file's public URL.
+
+#### Users, Settings, Plugins
+
+```bash
+maton api '/wordpress/wp-json/wp/v2/users?per_page=20&_fields=id,name,slug'
+maton api '/wordpress/wp-json/wp/v2/settings'
+maton api '/wordpress/wp-json/wp/v2/plugins?_fields=plugin,name,status,version'
+```
+
+Settings (site title, tagline, timezone, front page) and plugins need an Administrator. Activating, deactivating or deleting a plugin (`POST` or `DELETE` on `wp/v2/plugins/{plugin}`) changes the live site.
+
+#### Pagination
+
+`page` and `per_page` (up to 100). The response headers `X-WP-Total` and `X-WP-TotalPages` hold the totals (`maton api -i` shows them); a `page` past the last returns `400` `rest_post_invalid_page_number`.
+
+#### Self-Hosted Notes
+
+- **Errors** are JSON with `code`, `message` and `data.status`: `401` `rest_not_logged_in` (or `incorrect_password`) when the Application Password is wrong or revoked, `rest_forbidden` or `rest_cannot_*` (`401`/`403`) when the user's role doesn't allow it, `404` `rest_no_route` (no such route, or the plugin providing it isn't active), `400` `rest_invalid_param`, and `501` `rest_trash_not_supported` for a delete that needs `?force=true`.
+- **Application Passwords unavailable:** WordPress turns them off on sites without HTTPS, and some security plugins and hosts turn them off or strip the `Authorization` header, which shows up as `401` with a correct password. The site owner has to allow them.
+- **Plugin routes** are under their own namespace, such as `wp-json/wc/v3/...` for WooCommerce, and run with the same user's rights. The read-only access policy leaves them out, because plugins are not reviewed and some change state or return secrets on GET; add a plugin's read routes to the policy individually when the user needs them. For a WooCommerce store, the `woocommerce` app with WooCommerce's own API keys is usually the better fit.
+- Responses follow the site's settings: dates are in the site's timezone (`date`) and UTC (`date_gmt`), and content is rendered HTML unless `context=edit` returns `raw`.
+
 ### Notes
 
-- API version is v1.1 (not v2)
-- POST is used for updates (not PUT/PATCH)
-- POST to `/delete` endpoint is used for deletes (not HTTP DELETE)
-- Categories and tags are created automatically when referenced in posts
+- WordPress.com API version is v1.1 (not v2)
+- WordPress.com uses POST for updates (not PUT/PATCH), and POST to a `/delete` endpoint for deletes (not HTTP DELETE); self-hosted sites take PUT/PATCH and DELETE
+- On WordPress.com, categories and tags are created automatically when referenced in posts
 - Content is HTML-formatted
 - Date/time values are in ISO 8601 format
 
@@ -1642,7 +1806,7 @@ The CLI above is this skill's documented path; the SDKs are an optional way to c
 **Python**
 
 ```bash
-pip install 'maton-ai==0.3.1'
+pip install 'maton-ai==0.4.0'
 ```
 
 ```python
@@ -1659,7 +1823,7 @@ result = maton.api.get("wordpress", "/rest/v1.1/me/settings")
 **JavaScript**
 
 ```bash
-npm install @maton/sdk@0.3.1
+npm install @maton/sdk@0.4.0
 ```
 
 ```javascript
@@ -1677,14 +1841,14 @@ const result = await maton.api.get("wordpress", "/rest/v1.1/me/settings");
 
 | Status | Meaning |
 |--------|---------|
-| 400 | Missing WordPress.com connection |
+| 400 | Missing WordPress connection; for a self-hosted connection also a path outside `wp-json/`, or a site domain Maton can't call (not public, doesn't resolve) |
 | 401 | Invalid, missing, or expired Maton credential |
-| 403 | The connection's access policy doesn't allow the call (`Connection {id} has an access policy, and {METHOD} /{app}/{path} ...`); Maton did not send it to WordPress.com |
+| 403 | The connection's access policy doesn't allow the call (`Connection {id} has an access policy, and {METHOD} /{app}/{path} ...`); Maton did not send it to WordPress |
 | 429 | Rate limited (10 requests/second per account) |
 | 500 | Internal Server Error |
-| 4xx/5xx | Passthrough error from the WordPress.com API |
+| 4xx/5xx | Passthrough error from the WordPress.com API or the self-hosted site |
 
-Errors from WordPress.com are passed through with their original status codes and response bodies.
+Errors from WordPress.com or the self-hosted site are passed through with their original status codes and response bodies. A self-hosted `401` `rest_not_logged_in` or `incorrect_password` means the Application Password is wrong, revoked, or blocked by the site (security plugins and some hosts turn Application Passwords off or strip the `Authorization` header): tell the user, who can create a new one and reauthorize the connection.
 
 A `403` that says the connection has an access policy means the user limited what it may call. Tell the user which method and path was blocked; don't try other endpoints to get around it, and don't change the policy yourself.
 
@@ -1719,12 +1883,12 @@ maton connection list wordpress --status ACTIVE
 
 ### Troubleshooting: Server Error
 
-A 500 may mean the WordPress.com authorization expired. With the user's approval, create a new connection (`maton connection create wordpress`) and complete authorization; once it is `ACTIVE`, delete the stale connection so the gateway uses the new one.
+A 500 on a self-hosted connection usually comes from the site itself (a plugin error or the server); the body says which. On WordPress.com, a 500 may mean the authorization expired. With the user's approval, create a new connection (`maton connection create wordpress`) and complete authorization; once it is `ACTIVE`, delete the stale connection so the gateway uses the new one.
 
 ## Rate Limits
 
 - 10 requests per second per Maton account
-- WordPress.com API rate limits also apply
+- WordPress.com API rate limits also apply; a self-hosted site's limits depend on its host and security plugins
 
 ## Tips
 
@@ -1746,7 +1910,7 @@ Calling `api.maton.ai` directly means holding a long-lived Maton API key in the 
 
 - **Do not persist it.** A session environment variable is already broad exposure; writing it into a shell profile, a committed `.env`, or a script makes it permanent. Let the environment that starts the session supply it — a CI secret store, a container secret, a secrets manager.
 - **Do not pass it on a command line**, where it lands in `ps` output and shell history. Read it from the environment inside the process that makes the request, as below.
-- **Send it only to `api.maton.ai`.** It is not a credential for WordPress.com or any other third-party host.
+- **Send it only to `api.maton.ai`.** It is not a credential for WordPress.com, a self-hosted site, or any other third-party host.
 - **Rotate the key in [Settings](https://maton.ai/settings)** if it was printed, committed, or pasted anywhere.
 
 The request is a plain HTTPS call to host `api.maton.ai` at path `/wordpress/{native-api-path}` with a bearer token; the gateway swaps in the connected app's credential. Add a `Maton-Connection: {connection_id}` header to pin a specific connection when the account has more than one. Query values must be URL-encoded. The Python standard library is enough — the key is read from the environment inside the process, so it never appears on a command line:
@@ -1775,6 +1939,8 @@ The example prints the whole response body only to show the call working. Respon
 - [Getting Started Guide](https://developer.wordpress.com/docs/api/getting-started/)
 - [API Reference](https://developer.wordpress.com/docs/api/rest-api-reference/)
 - [OAuth Authentication](https://developer.wordpress.com/docs/oauth2/)
+- [WordPress REST API Handbook (self-hosted)](https://developer.wordpress.org/rest-api/)
+- [Self-hosted WordPress connection guide](https://www.maton.ai/docs/connections/wordpress-self-hosted)
 - [Maton Docs](https://docs.maton.ai)
 - [API Reference](https://docs.maton.ai/api-reference/overview)
 - [Maton CLI Manual](https://cli.maton.ai/manual)

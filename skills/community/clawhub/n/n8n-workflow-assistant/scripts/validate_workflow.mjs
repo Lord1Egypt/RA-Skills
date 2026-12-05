@@ -2,16 +2,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import crypto from 'node:crypto';
+import {checkContracts,checkLiteralUrl,checkTriggerReferences} from './contract_checks.mjs';
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || !args.length) {
-  console.log('node validate_workflow.mjs workflow.json [--strict] [--parser-root DIR] [--require-expression-parser]\nDIR must be trusted and contain node_modules/@n8n/tournament. Does not execute workflows.');
+  console.log('node validate_workflow.mjs workflow.json [--strict] [--parser-root DIR] [--require-expression-parser] [--contract contract.json] [--baseline export.json]\nDIR must be trusted and contain node_modules/@n8n/tournament. Does not execute workflows.');
   process.exit(args.includes('--help') ? 0 : 2);
 }
 const issues = [];
 const add = (severity, code, node = '', location = '', message = '') => issues.push({severity, code, node, path: location, message});
-let workflow;
-try { workflow = JSON.parse(fs.readFileSync(args[0], 'utf8').replace(/^\uFEFF/, '')); }
+let workflow,workflowBytes;
+try { workflowBytes=fs.readFileSync(args[0]);workflow = JSON.parse(workflowBytes.toString('utf8').replace(/^\uFEFF/, '')); }
 catch { console.log(JSON.stringify({status:'failed', issues:[{severity:'error',code:'invalid_json_or_file'}]})); process.exit(1); }
 const object = v => v && typeof v === 'object' && !Array.isArray(v);
 if (!object(workflow) || !Array.isArray(workflow.nodes) || !object(workflow.connections)) {
@@ -79,6 +81,10 @@ for (const n of workflow.nodes.filter(object)) {
     if (n.executeOnce === true && /\$input\.all\s*\(/.test(p.jsCode)) add('error','execute_once_truncates_batch',n.name,'executeOnce','Only one item can reach all-items aggregation');
   }
   if (n.onError === 'continueErrorOutput' && !workflow.connections[n.name]?.main?.[1]?.length) add('error','unwired_error_output',n.name,'connections.main[1]');
+  if (n.type === 'n8n-nodes-base.httpRequest') {
+    const urlIssue=checkLiteralUrl(p.url);
+    if(urlIssue)add('error',urlIssue,n.name,'parameters.url','HTTP URL is missing or syntactically invalid; no request made');
+  }
   if (n.type === 'n8n-nodes-base.wait' && p.amount !== undefined && !p.unit) add('warning','implicit_wait_unit',n.name,'parameters.unit');
   if (n.type === 'n8n-nodes-base.httpRequest' && n.alwaysOutputData === true && n.onError === 'continueErrorOutput') add('warning','empty_success_frame_risk',n.name,'alwaysOutputData');
   if (n.type === 'n8n-nodes-base.httpRequest' && p.genericAuthType === 'httpBasicAuth') {
@@ -106,11 +112,23 @@ for (const [source,channels] of Object.entries(workflow.connections)) {
   }
 }
 if (Object.keys(workflow.pinData || {}).length) add('warning','pinned_execution_data_present','','pinData','Review fixed input for secrets and stale test data before distribution');
+if(!issues.some(i=>i.severity==='error'))issues.push(...checkTriggerReferences(workflow));
+let contractChecked=false;
+try {
+  const readOption=key=>{const i=args.indexOf(key);if(i<0)return undefined;if(!args[i+1])throw Error();return JSON.parse(fs.readFileSync(args[i+1],'utf8').replace(/^\uFEFF/,''));};
+  const contract=readOption('--contract'),baseline=readOption('--baseline');
+  if(contract){
+    if(contract.schema_version!==1 || typeof contract!=='object')throw Error();
+    issues.push(...checkContracts(workflow,contract,baseline));contractChecked=true;
+  }
+} catch {add('error','invalid_contract_or_baseline');}
 if (expressions && !parser) add(args.includes('--require-expression-parser') ? 'error' : 'warning','expression_parser_unavailable','','','Expression templates were not parsed');
 const failed = issues.some(i => i.severity === 'error') || (args.includes('--strict') && issues.some(i => i.severity === 'warning'));
 const report = {status:failed ? 'failed' : issues.length ? 'passed_with_warnings' : 'passed',
+  workflow_sha256:crypto.createHash('sha256').update(workflowBytes).digest('hex'),
   nodes:workflow.nodes.length, code_nodes_compiled:codeNodes,
   expression_status:!expressions ? 'not_needed' : !parser ? 'not_checked' : parsed === expressions ? 'parsed' : 'failed',
   expressions_detected:expressions, expressions_parsed:parsed, parser_version:parserVersion,
+  contract_checked:contractChecked, conditions_evaluated:false,
   full_node_schema_checked:false, live_imported:false, live_executed:false, issues};
 console.log(JSON.stringify(report,null,2)); process.exit(failed ? 1 : 0);

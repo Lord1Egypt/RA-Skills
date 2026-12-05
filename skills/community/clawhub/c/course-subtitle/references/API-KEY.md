@@ -1,8 +1,10 @@
 # 平台密钥与费用
 
+推荐在平台创建通用 Key，并执行 `openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"` 和 `openclaw gateway restart`，全平台 Skill 只需配置一次。仍需开通目标产品。调用优先使用 `AI_SKILLS_API_KEY`，为空时才读取兼容变量 `COURSE_SUBTITLE_API_KEY`。两者均缺失时停止调用，不发送空 Bearer 请求。
+
 ## 配置与可用性
 
-平台通用 `AI_SKILLS_API_KEY` 与 `COURSE_SUBTITLE_API_KEY` 二选一；优先产品变量，缺失回退通用变量，两者均缺失时停止调用。不要打印完整 Key，不要求用户粘贴 Key，不要求任何语音或模型上游 Key。本产品不支持用户 BYOK。
+平台通用 `AI_SKILLS_API_KEY` 与 `COURSE_SUBTITLE_API_KEY` 二选一；优先通用变量，缺失回退产品变量，两者均缺失时停止调用。不要打印完整 Key，不要求用户粘贴 Key，不要求任何语音或模型上游 Key。本产品不支持用户 BYOK。
 
 `AI_SKILLS_API_URL` 是站点根地址，默认 `https://ai-skills.open-idea.net`，不带 `/api/v1`；请求路径自行包含 `/api/v1/course-subtitle/…`。只向用户明确配置的平台域名发平台 Key，不转发到试听 URL 或其它服务。
 
@@ -26,3 +28,9 @@
 成功响应的 `X-AI-Skills-Billing-Currency`、`X-AI-Skills-Billing-Charged`、`X-AI-Skills-Billing-Balance` 分别表示币种、该任务已扣金额和当前余额。异步以原任务最终状态和账单为准；202、处理中和暂时零扣费均不代表免费。
 
 超时、`provider_outcome_unknown` 或 `reconciliation_required` 等上游/结算未知状态 时保存任务及原幂等键，查询原任务并交平台核对，不能换键、换 API Key 或重建项目再次调用来试探，也不自行承诺退款。取消和删除不保证上游在途任务停止或免单，按已处理结果核账。
+
+## 配置冲突、迁移与鉴权失败
+
+- 首次调用前选定凭证来源。两种变量同时存在且值不同时，采用 `AI_SKILLS_API_KEY` 并提示忽略了 `COURSE_SUBTITLE_API_KEY`，仅显示变量名，不输出或记录密钥、密钥片段或 Authorization 请求头。同一逻辑任务固定所选 API Key 和原 `Idempotency-Key`，重试与查询沿用原凭证。
+- 迁移前先查询并核对旧 Key 下已提交任务的结果与账单；幂等记录按 Key 隔离，即使 `Idempotency-Key` 相同，换 API Key 仍可能重复执行或扣费。确认旧任务后再清理旧产品变量及 `skills.entries.course-subtitle.apiKey` / `skills.entries.course-subtitle.env` 中的遗留凭证，检查实际执行环境（宿主、服务进程或沙箱），重启 Gateway 并在新会话验证。不要自动修改或撤销用户的 Key。产品隔离场景须明确让该执行环境不提供通用变量，再使用产品变量。
+- 收到 401（`invalid_api_key`、`key_revoked`、`key_expired`）时停止自动重试，检查当前凭证来源、密钥状态和目标产品范围；不要自动切换到另一把 Key 重发，也不要仅凭间歇性恢复断言是网关或缓存故障。排查保留 `request_id`、接口、时间及变量名，不保留密钥；确需切换凭证前先核对原任务和账单。

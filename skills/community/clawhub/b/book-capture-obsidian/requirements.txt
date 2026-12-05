@@ -1,5 +1,5 @@
-# Runtime dependencies for book-capture-obsidian (pinned; checked with pip-audit)
+# Runtime dependencies (pinned); photo support needs Python 3.11+ for safe Pillow.
 requests==2.34.2
-Pillow==13.0.0
-pyzbar==0.1.9
-pytesseract==0.3.13
+Pillow==13.0.0; python_version >= "3.11"
+pyzbar==0.1.9; python_version >= "3.11"
+pytesseract==0.3.13; python_version >= "3.11"

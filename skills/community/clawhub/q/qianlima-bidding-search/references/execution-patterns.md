@@ -26,13 +26,13 @@ search 见 [普通项目](capabilities/project-search.md#最短调用入口)。
 
 ## 指定机构与精确时间
 
-普通项目采购单位角色条件示例：
+普通项目采购单位角色：
 
 ```json
 {"id":"c1","type":"organization_role","value":{"role":"purchasing_unit","keywords":["北京大学"]}}
 ```
 
-普通 `publish_time` value 可用 `{"start":"2026-09-01 09:30:00","end":"2026-09-02 18:00:00"}`；仅普通项目支持单端。相对范围 `{"relative":"past_months","count":3}` 或 future_months；current_date 用当天，不复用样例日期。
+普通 `publish_time` 可用 `{"start":"2026-09-01 09:30:00","end":"2026-09-02 18:00:00"}`；普通 `publish_time`、临期 `service_expiry` 可只填 `start` 或 `end`。相对范围 `{"relative":"past_months","count":3}` 或 future_months；current_date 用当天，不复用样例日期。
 
 ## 多源与细化
 
@@ -42,7 +42,7 @@ search 见 [普通项目](capabilities/project-search.md#最短调用入口)。
 
 ## 恢复完整查询
 
-原 session_id/result_set_id 仍可用；明确 `--result-set-id RESULT` 可省会话。缓存不可用按 [完整上下文](api.md#完整查询上下文) 恢复原全条件与精确页码。
+原 session_id/result_set_id 可用；明确 `--result-set-id RESULT` 可省会话。缓存不可用按 [完整上下文](api.md#完整查询上下文) 恢复原全条件与精确页码。
 
 ## 公司和单条资源
 
@@ -52,10 +52,10 @@ search 见 [普通项目](capabilities/project-search.md#最短调用入口)。
 
 ## 同时取消普通项目两项筛选
 
-“附件和采购方式都不限”：带原 `session_id/result_set_id` 直接 refine，patch 如下，无须因改两项而预检：
+“附件和采购方式都不限”：带原 `session_id/result_set_id` 直接 refine，patch 如下，无须预检：
 
 ```json
 {"hasAnnex":null,"procurementMethods":null}
 ```
 
-未改条件继承；0 不取消。分支重组需预检。
+未改条件继承；0 不取消。

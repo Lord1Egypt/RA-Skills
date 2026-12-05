@@ -77,14 +77,15 @@ export function encodeX402Header(payload: X402PaymentPayload): string {
 }
 
 /**
- * Validate that the server advertised sponsored-fees mode.
- * x402 Stellar exact requires this; throws otherwise.
+ * Allow legacy challenges to omit the sponsorship declaration. An explicit
+ * declaration must be true. The payer signs only the transfer authorization.
  */
 export function assertSponsored(req: X402PaymentRequirements): void {
-  if (req.extra?.areFeesSponsored === false) {
+  const advertised = req.extra?.areFeesSponsored;
+  if (advertised !== undefined && advertised !== true) {
     throw new Error(
       "x402 Stellar exact requires areFeesSponsored=true. " +
-        "The server advertised areFeesSponsored=false, which is not compatible.",
+        "The advertised value is incompatible with sponsored settlement.",
     );
   }
 }

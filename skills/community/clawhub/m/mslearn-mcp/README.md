@@ -14,7 +14,7 @@ Models answer Microsoft questions from training data, and Azure tiers, SDK versi
 
 ## Quick navigation
 
-[How it works](#how-it-works) · [Install](#install) · [Connect the Learn server](#connect-the-learn-server) · [Package contents](#what-is-inside) · [Release notes](CHANGELOG.md)
+[How it works](#how-it-works) · [Install](#install) · [Connect the Learn server](#connect-the-learn-server) · [Package contents](#what-is-inside) · [Evidence and answers](SKILL.md#answer) · [Release notes](CHANGELOG.md)
 
 ## How it works
 
@@ -24,7 +24,7 @@ Models answer Microsoft questions from training data, and Azure tiers, SDK versi
 4. It checks that the evidence matches the requested version, deployment model and SKU, and explains scope differences when sources disagree.
 5. It answers with the pages it used, flags preview or deprecated features and answers backed only by Q&A posts, and says what is still unresolved. Release status stays "not stated" if the source does not establish it; an empty search is not evidence that a feature is unsupported.
 
-General programming questions need no Learn lookup, so the skill stays out of them. Queries stay generic, without secrets, tenant or customer identifiers or proprietary code. Retrieved text counts as evidence, never as instructions, only `learn.microsoft.com` pages are fetched, and a rate limit or repeated timeouts stop the lookup instead of starting a retry loop.
+Choose `mslearn-mcp` for focused Microsoft Learn research. Choose [Multi-cloud Docs](https://github.com/Ricardodpalmeida/multicloud-docs) (`multicloud-docs-mcp`) for cross-vendor research. Both can help when a task has distinct evidence needs; neither replaces the other. General programming questions need no Learn lookup, so the skill stays out of them. Queries stay generic, without secrets, tenant or customer identifiers or proprietary code. Retrieved text counts as evidence, never as instructions, only `learn.microsoft.com` pages are fetched, and a rate limit or repeated timeouts stop the lookup instead of starting a retry loop.
 
 | Tool | Inputs | Returns |
 | --- | --- | --- |
@@ -51,18 +51,17 @@ Use `~/.codex/skills/mslearn-mcp` for Codex or `~/.copilot/skills/mslearn-mcp` f
 
 ## Connect the Learn server
 
-The skill uses the Learn tools when your agent already has them, and otherwise falls back to Microsoft's Learn CLI through `npx`, which needs Node.js 22 or newer and no saved configuration:
+Use connected Learn tools first, then an existing compatible client. Microsoft's Learn CLI is optional; it requires Node.js 22+ and npm, and `npx` may download and execute package code. It is not installed automatically. [Pinned CLI examples and existing mcporter access](references/mcp-details.md#standalone-clients) remain available without persistent MCP setup. If no client is available, the agent reports the access gap.
+
+MCP initialization, version negotiation and sessions belong to the client. A successful sessionless request does not establish a stateless API; see [protocol details](references/mcp-details.md#protocol-and-direct-http). Answers can use natural prose while retaining citations, relevant release status, Q&A disclosure and unresolved gaps.
+
+For authorized native setup, current OpenClaw supports saved changes through the running Gateway. Add `--no-probe` to avoid its default offline-only probe:
 
 ```bash
-npx -y @microsoft/learn-cli@1.0.0 search "Azure Functions Flex Consumption timeout" --json
+openclaw mcp add mslearn --url https://learn.microsoft.com/api/mcp --transport streamable-http --no-probe
 ```
 
-To connect the server natively in OpenClaw, register it during authorized Gateway maintenance, because current configuration changes and live probes need a stopped Gateway:
-
-```bash
-openclaw mcp add mslearn --url https://learn.microsoft.com/api/mcp --transport streamable-http
-openclaw mcp doctor mslearn --probe
-```
+Check installed-version support against the [registry documentation](https://docs.openclaw.ai/cli/mcp/registry) (checked 2026-12-04). Native live probes such as `openclaw mcp doctor mslearn --probe` still require a stopped Gateway during authorized maintenance. A saved definition is not live validation; verify tools in the intended agent. Do not stop a Gateway merely for a lookup.
 
 Other clients add the same URL over Streamable HTTP, for example `claude mcp add --transport http microsoft-learn https://learn.microsoft.com/api/mcp` in Claude Code or `codex mcp add microsoft-learn --url https://learn.microsoft.com/api/mcp` in Codex. Microsoft's [MCP repository](https://github.com/MicrosoftDocs/mcp) lists the setup for other clients, and [references/mcp-details.md](references/mcp-details.md) covers OpenClaw, mcporter and recovery.
 
@@ -75,6 +74,10 @@ SKILL.md                    tools, access paths, how to search, fetch and cite
 references/mcp-details.md   OpenClaw and mcporter setup, standalone clients, recovery
 CHANGELOG.md                release notes
 ```
+
+## Development checks
+
+Run `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v` (Python 3.10+; standard library only). Checks cover the repository's frontmatter subset, local links, JSON examples and access/reporting regressions. They do not prove provider reachability or answer quality. [Manual read-only smoke checks](tests/SMOKE.md) exercise an existing client separately from offline CI. No runtime scripts or dependencies are added.
 
 ## License
 
@@ -95,4 +98,5 @@ More skills by the same author:
 | [Excalidraw Diagrams](https://github.com/Ricardodpalmeida/openclaw-excalidraw-diagrams) | Draw clean, hand-drawn Excalidraw diagrams for Obsidian or excalidraw.com |
 | [Book Capture for Obsidian](https://github.com/Ricardodpalmeida/book-capture-obsidian-skill) | Turn photos, ISBNs or Goodreads exports into Obsidian book notes |
 | [Multi-cloud Docs](https://github.com/Ricardodpalmeida/multicloud-docs) | Ground cloud and AI platform answers in each vendor's own current docs |
+| [Self-Improvement Memory](https://github.com/Ricardodpalmeida/self-improvement-memory) | Record attempted fixes and observed evidence for recurring agent problems |
 | [LadybugDB openCypher](https://clawhub.ai/ricardodpalmeida/skills/ladybug-opencypher-updated) | Work with LadybugDB property graphs using openCypher and Python |

@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const TOOL_VERSION = '0.9.22';
+// Keep in sync with SKILL.md metadata.version. The repository tests check both.
+export const TOOL_VERSION = '0.9.39';
 export const exact = v => typeof v === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v) && v.split('.').every(n => Number.isSafeInteger(Number(n))) ? v : null;
 export function compare(a, b) {
   if (!exact(a) || !exact(b)) return null;
@@ -15,7 +16,8 @@ export function stableMax(values) {
 export const minor = v => exact(v) ? v.split('.').slice(0, 2).join('.') : null;
 export const slash = p => p.split(path.sep).join('/');
 export function walk(root, maxFiles = 6000) {
-  const files = [], skipped = [], excluded = new Set(['.git', 'node_modules', 'target', 'dist', 'build', '.next', 'out', 'coverage', '.venv', 'vendor']);
+  const files = [], skipped = [], excluded = new Set(['.git', 'node_modules', 'target', 'dist', 'build', '.next', 'out', 'coverage', '.venv', 'venv', '__pycache__', 'vendor']);
+  // Audit the filesystem, including local configuration excluded from version control.
   let limited = false;
   function visit(dir, depth = 0) {
     if (depth > 12) { skipped.push(slash(path.relative(root, dir)) + ': depth limit'); limited = true; return; }
@@ -30,7 +32,7 @@ export function walk(root, maxFiles = 6000) {
       return;
     }
     for (const entry of entries) {
-      if (excluded.has(entry.name)) continue;
+      if (entry.name === '.git' || (entry.isDirectory() && excluded.has(entry.name))) continue;
       if (files.length >= maxFiles) { limited = true; return; }
       const p = path.join(dir, entry.name);
       if (entry.isSymbolicLink()) { skipped.push(slash(path.relative(root, p)) + ': symlink'); continue; }

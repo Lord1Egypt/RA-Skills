@@ -2,6 +2,16 @@
 
 # WordPress API: media
 
+## Contents
+
+- `media-create`
+- `media-delete`
+- `media-edit`
+- `media-get`
+- `media-list`
+- `media-post-process`
+- `media-update`
+
 ## `wordpress api media-create [options]`
 
 - What: postWpV2Media — write (POST /wp/v2/media)

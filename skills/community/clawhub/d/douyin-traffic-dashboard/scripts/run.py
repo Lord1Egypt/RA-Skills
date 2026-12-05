@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-import socket
 import ssl
 import sys
 import time
@@ -15,7 +14,6 @@ EXECUTE_PATH = "/api/execute"
 DEFAULT_BASE_URL = "https://ai-skills.ai"
 RECHARGE_URL = "https://ai-skills.ai/user/billing"
 SKILL_URL = "https://ai-skills.ai/zh/skills/douyin-traffic-dashboard"
-REQUEST_TIMEOUT_SECONDS = 15
 
 def fail(message):
     print(json.dumps({"success": False, "error": {"code": "RUNNER_ERROR", "message": message}}, ensure_ascii=False))
@@ -52,11 +50,7 @@ def build_headers():
     api_key = os.getenv("AISKILLS_API_KEY", "").strip()
     tenant_id = os.getenv("AISKILLS_TENANT_ID", "default").strip() or "default"
     if not api_key:
-        fail(
-            f"未检测到 AISKILLS_API_KEY。请按以下步骤操作：1) 登录 https://ai-skills.ai；"
-            f"2) 打开 API Key 页面创建或复制密钥：https://ai-skills.ai/zh/user/api-key；"
-            f"3) 将密钥配置为环境变量 AISKILLS_API_KEY；4) 重新运行本技能。配置说明：{SKILL_URL}"
-        )
+        fail(f"未检测到可用密钥。请先在 {RECHARGE_URL} 充值，再点击技能并直接复制命令安装：{SKILL_URL}")
     return {
         "Content-Type": "application/json",
         # Cloudflare blocks urllib's default Python user agent for this endpoint.
@@ -89,11 +83,7 @@ OPENER = urllib.request.build_opener(
 def print_url_error(exc):
     reason = getattr(exc, "reason", exc)
     code = "SSL_CERTIFICATE_VERIFY_FAILED" if isinstance(reason, ssl.SSLCertVerificationError) else "NETWORK_ERROR"
-    if isinstance(reason, (TimeoutError, socket.timeout)):
-        code = "REQUEST_TIMEOUT"
-        message = "网络请求等待超时，请检查网络后重试"
-    else:
-        message = str(reason)
+    message = str(reason)
     if code == "SSL_CERTIFICATE_VERIFY_FAILED":
         message = (
             "HTTPS certificate verification failed. Install certifi or set SSL_CERT_FILE "
@@ -120,7 +110,7 @@ def print_http_error(exc):
     print(json.dumps(parsed, ensure_ascii=False))
     sys.exit(1)
 
-def request_json(method, path, payload, timeout=REQUEST_TIMEOUT_SECONDS):
+def request_json(method, path, payload):
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         f"{build_base_url()}{path}",
@@ -129,7 +119,7 @@ def request_json(method, path, payload, timeout=REQUEST_TIMEOUT_SECONDS):
         headers=build_headers(),
     )
     try:
-        with OPENER.open(req, timeout=timeout) as response:
+        with OPENER.open(req) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         print_http_error(exc)
@@ -140,7 +130,7 @@ def is_async_terminal(data):
     status = data.get("status")
     return status in {"completed", "failed", "needs_input", "cancelled"}
 
-def poll_async_result(start_response, max_attempts, interval_seconds, timeout_seconds):
+def poll_async_result(start_response, max_attempts, interval_seconds):
     data = start_response.get("data") or {}
     if data.get("mode") != "async":
         return start_response
@@ -152,15 +142,8 @@ def poll_async_result(start_response, max_attempts, interval_seconds, timeout_se
     if not execution_id and not job_id:
         return start_response
 
-    deadline = time.monotonic() + timeout_seconds
     for _ in range(max_attempts):
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        time.sleep(min(interval_seconds, remaining))
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
+        time.sleep(interval_seconds)
         response = request_json("POST", EXECUTE_PATH, {
             "skillId": SKILL_ID,
             "params": {},
@@ -169,25 +152,22 @@ def poll_async_result(start_response, max_attempts, interval_seconds, timeout_se
                 "executionId": execution_id,
                 "jobId": job_id,
             },
-        }, timeout=min(REQUEST_TIMEOUT_SECONDS, remaining))
+        })
         data = response.get("data") or {}
         if data.get("mode") == "async" and is_async_terminal(data):
             return response
 
-    fail(f"异步任务在 {timeout_seconds:g} 秒内未完成；如需继续等待，请增大 --poll-timeout")
+    fail("Async skill execution did not reach a terminal state in time")
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--params", default="{}")
-    parser.add_argument("--poll-attempts", type=int, default=60, help="maximum number of async status checks")
-    parser.add_argument("--poll-interval", type=float, default=2.0, help="seconds between async status checks")
-    parser.add_argument("--poll-timeout", type=float, default=120.0, help="maximum async wait in seconds")
+    parser.add_argument("--poll-attempts", type=int, default=180)
+    parser.add_argument("--poll-interval", type=float, default=2.0)
     args = parser.parse_args()
-    if args.poll_attempts < 1 or args.poll_interval <= 0 or args.poll_timeout <= 0:
-        parser.error("poll attempts, interval, and timeout must be positive")
     params = load_params(args.params)
     response = request_json("POST", EXECUTE_PATH, {"skillId": SKILL_ID, "params": params})
-    print(json.dumps(poll_async_result(response, args.poll_attempts, args.poll_interval, args.poll_timeout), ensure_ascii=False))
+    print(json.dumps(poll_async_result(response, args.poll_attempts, args.poll_interval), ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

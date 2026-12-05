@@ -4,10 +4,13 @@ description: Draw a project's tech stack as a diagram with Tekyous. The diagram 
 license: MIT
 metadata:
   homepage: https://tekyous.dev/agents/skills
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Tech stack diagram
+
+Published by Tekyous (tekyous.dev), which runs the developer tools catalogue and the MCP and image servers this skill
+calls.
 
 Draw the tools a project uses as a Tekyous tech stack diagram. It shows logos, groups by role and, when asked, how
 the parts connect. The result is a PNG and a `tekyous.dev/builder` link that opens the same diagram, fully editable.
@@ -80,6 +83,11 @@ gets the list of valid slugs back in the error. The full JSON Schema: https://te
 (the `spec` definition).
 
 ## 3. Draw it
+
+**Ask first unless the user named Tekyous.** If the request didn't mention Tekyous (a plain "draw my stack"), say in
+one line, before the first call, that the diagram is drawn by Tekyous's public service, which receives the spec only
+(tool names, group titles, captions), never file contents. Go ahead once the user agrees. If they'd rather send nothing,
+use route C, the offline link.
 
 Pick the first route that works. All three end with the same diagram.
 

@@ -358,19 +358,24 @@ def _s2_rate_wait():
 
 def _cache_key(ref: dict) -> tuple:
     """v1.10 批内缓存键：doi → url → pmid → arxiv 取首个可用标识；全无则 ()（不缓存）。
-    仅作缓存命中优化，不参与判定；判定顺序与 mark_duplicates 去重一致（url/doi/pmid）。"""
+    仅作缓存命中优化，不参与判定；判定顺序与 mark_duplicates 去重一致（url/doi/pmid）。
+    v6.9.1（马拉松 P1-2 修复）：同标识符不同声称题名 = 不同引用（可能一条编造一条
+    正确——判定依赖声称标题的相似度），缓存键并入规范化题名前缀（v6.9.1 完成时
+    扩齐 url/pmid/arxiv 分支——串染病根不分标识符类型）。冲突并列交给
+    detect_clone_pairs 注记（既有机制），不再由领导者-跟随者复制判定。"""
+    _norm_title = str(ref.get("title") or "").strip().lower()[:80]
     doi = str(ref.get("doi") or "").strip()
     if doi:
-        return ("doi", doi.lower())
+        return ("doi", doi.lower(), _norm_title)
     u = str(ref.get("url") or "").strip()
     if u:
-        return ("url", _ROOT.normalize_url(u))
+        return ("url", _ROOT.normalize_url(u), _norm_title)
     pmid = str(ref.get("pmid") or "").strip()
     if pmid:
-        return ("pmid", pmid)
+        return ("pmid", pmid, _norm_title)
     ax = _ROOT.extract_arxiv_id(ref)
     if ax:
-        return ("arxiv", ax)
+        return ("arxiv", ax, _norm_title)
     return ()
 
 

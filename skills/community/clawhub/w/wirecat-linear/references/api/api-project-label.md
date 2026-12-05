@@ -2,7 +2,7 @@
 
 # Linear API: project-label
 
-## `linear api project-label [options]`
+## `lnr api project-label [options]`
 
 - What: Returns a single project label by its identifier.
 - Call: `query projectLabel`, effect: read
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-label-create [options]`
+## `lnr api project-label-create [options]`
 
 - What: Creates a label or label group for projects. Workspace labels require workspace label-management permission; team labels require label-management permission in that team and a plan that supports team project labels. replaceTeamLabels can migrate matching labels into the new scope.
 - Call: `mutation projectLabelCreate`, effect: write
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-label-delete [options]`
+## `lnr api project-label-delete [options]`
 
 - What: Deletes a project label, its children, and inherited copies, removing their assignments from projects.
 - Call: `mutation projectLabelDelete`, effect: destructive
@@ -40,7 +40,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-label-restore [options]`
+## `lnr api project-label-restore [options]`
 
 - What: Restores a previously retired project label, making it available for use on new projects.
 - Call: `mutation projectLabelRestore`, effect: write
@@ -52,7 +52,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-label-retire [options]`
+## `lnr api project-label-retire [options]`
 
 - What: Retires a project label. Retired labels remain on existing projects but cannot be applied to new ones.
 - Call: `mutation projectLabelRetire`, effect: write
@@ -64,7 +64,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-label-update [options]`
+## `lnr api project-label-update [options]`
 
 - What: Updates the supplied project-label fields and propagates changes to inherited copies. Requires label-management permission for the label’s workspace or team. Update the source label rather than an inherited copy.
 - Call: `mutation projectLabelUpdate`, effect: write
@@ -78,7 +78,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api project-labels [options]`
+## `lnr api project-labels [options]`
 
 - What: All project labels. Returns a paginated list of labels visible to the authenticated user, including both workspace-level and team-scoped labels, with optional filtering.
 - Call: `query projectLabels`, effect: read

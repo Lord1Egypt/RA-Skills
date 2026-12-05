@@ -2,7 +2,7 @@
 
 Remote MCP server and skill for [FMF Proof](https://fmf-proof.fmf-x402.workers.dev): 32 live verification and pre-flight check tools (URL/access preflight, payment-path and payTo checks, write-read-back, freshness, schema drift, and more).
 
-**3 free trial calls**, then pay with a regular credit card via Stripe prepaid packs (`$10` / `$25` / `$100` at [the credits page](https://fmf-proof.fmf-x402.workers.dev/credits), no crypto wallet, no subscription). Base x402 USDC and Tempo mainnet MPP also work. Typical calls are `$0.001–$0.02`. Verified live 2026-11-28.
+**Your first call is free** (one per network; a failed call does not use it up). Then pay with a regular credit card via Stripe prepaid packs (`$10` / `$25` / `$100` at [the credits page](https://fmf-proof.fmf-x402.workers.dev/credits), no crypto wallet, no subscription). Base x402 USDC and Tempo mainnet MPP also work. Typical calls are `$0.001–$0.02`. Verified live 2026-11-28.
 
 - Docs: https://fmf-proof.fmf-x402.workers.dev/docs
 - OpenAPI: https://fmf-proof.fmf-x402.workers.dev/openapi.json
@@ -34,7 +34,9 @@ curl -sS -X POST https://fmf-proof.fmf-x402.workers.dev/v1/web/access-preflight 
 
 Check balance: `GET https://fmf-proof.fmf-x402.workers.dev/v1/credits/balance` with the same key. Packs: `pack_10` (`$10`), `pack_25` (`$25`), `pack_100` (`$100`).
 
-## Three free trial calls
+## First call free
+
+Your first call is free (one per network). After that, each call costs its listed price. A failed call does not use it up. Ask with header `X-FMF-Trial: 1` or `?fmf_trial=1`. Over MCP it is automatic; `trial:false` skips it. `?test=1` returns a labelled fixed sample, which is not a real call.
 
 ```bash
 curl -sS -X POST https://fmf-proof.fmf-x402.workers.dev/v1/web/access-preflight \
@@ -46,7 +48,7 @@ curl -sS -X POST https://fmf-proof.fmf-x402.workers.dev/v1/web/access-preflight 
 
 ## Cursor / Claude Desktop / VS Code
 
-Add this to your MCP settings (Streamable HTTP). `tools/list` is free; `tools/call` needs a trial header, a prepaid key, or an x402/MPP payment.
+Add this to your MCP settings (Streamable HTTP). `tools/list` is free; `tools/call` needs the free first call (header `X-FMF-Trial: 1`), a prepaid key, or an x402/MPP payment.
 
 ```json
 {

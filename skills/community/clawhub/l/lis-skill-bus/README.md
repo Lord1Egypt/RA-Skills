@@ -1,13 +1,15 @@
-# lis-skill-bus v0.1.12
+# lis-skill-bus v0.1.14
 
 本地 Skill 联动总线：**Skill 管专业算法，bus 管项目状态与契约**。
+
+> **人工复核提醒**：bus 只路由契约，不复核识图结果；下游技能输出为候选，低置信项需人工复核。欢迎在 GitHub / SkillHub 分享实操效果。
 纯 Python stdlib、不联网、跨平台；CLI 与 MCP 双模式，是正式识图链路的必需契约桥。
 
 ## 装上有什么好处（给用户看）
-- **同一张图只解析一次**：cad-file-reader 解析完写契约，土建/安装/装饰/园林/钢结构直接复用候选，不重复解图；
-- **6 技能共享**：同一把项目 key，状态与契约通用，断点接续；
+- **同一张图只解析一次**：cad-file-reader 解析完写契约，土建/安装/装饰/园林/钢结构/工业 P&ID 直接复用候选，不重复解图；
+- **7 技能共享**：同一把项目 key，状态与契约通用，断点接续；
 - **完全本地**：纯 stdlib、不联网，公司数据只落本机；
-- **正式识图必须安装**：链路固定为 `cad-file-reader -> cad-contract/v1 -> lis-skill-bus -> 算量技能`；bus 缺失时停止正式识图并提示安装，不允许算量技能自行解图；
+- **正式识图必须安装**：链路固定为 `cad-file-reader -> cad-contract/v1 -> lis-skill-bus -> 消费技能`；bus 缺失时停止正式识图并提示安装，不允许算量技能自行解图；
 - **一行安装**：`bash install_skillbus.sh --apply`（Windows GitHub 完整包：`install_skillbus.cmd --apply`，SkillHub 版用 `python install_py.py --apply`；只注册复制不留注册：`SKIP_MCP_REG=1 bash install_skillbus.sh --apply`）。
 详细话术见 `BENEFITS.md`。
 
@@ -22,7 +24,7 @@
 - `SKILL.md`                平台发布用最小安装器说明（非业务技能）
 - `BENEFITS.md`             引导好处文案
 - `mcp-config.example.json` Claude Desktop / Cursor / 其他 stdio 客户端注册样例
-- `integration/`            cad-file-reader 发布契约 / 土建、安装、装饰、园林、钢结构算量拉取契约的接线脚本与验收
+- `integration/`            cad-file-reader 发布契约 / 土建、安装、装饰、园林、钢结构、工业 P&ID 拉取契约的接线脚本与验收
 - `example_pilot/`          cad-file-reader → 土建算量链路示例（示例项目，非真实工程）
 
 ## 4 个能力
@@ -49,9 +51,9 @@
 
 ## 当前边界（骨架版）
 - MCP 用行分隔 JSON-RPC，满足 initialize / tools/list / tools/call；未实现 resources/notifications 全集
-- 契约 catalog 只收录 `cad-file-reader/v0` 与 `qto-project/v1` 元数据；详细 schema 以完整包为准
+- 契约 catalog 收录 `cad-file-reader/v0`、`qto-project/v1`、`industrial-drawing-reader/v0` 元数据；详细 schema 以完整包为准
 - 接线规范见 example_pilot/pilot.md；接线脚本见 integration/
-- 已完成 cad-file-reader、土建、安装、装饰、园林、钢结构 6 个 skill 的 bus 接线段；钢结构的正式链路已收紧为必需 `cad-file-reader -> cad-contract/v1 -> lis-skill-bus -> gangjiegou-suanliang`。
+- 已完成 cad-file-reader、土建、安装、装饰、园林、钢结构、工业 P&ID 7 个 skill 的 bus 接线段；钢结构的正式链路已收紧为必需 `cad-file-reader -> cad-contract/v1 -> lis-skill-bus -> gangjiegou-suanliang`。
 
 ## 接线验证状态
 - ✅ cad-file-reader 与 tujian-suanliang 已完成真实接线与契约发布/拉取验证；原文件备份在 `work/backup_*_SKILL.md`。
@@ -59,6 +61,7 @@
 - ✅ Windows `.cmd` 接线、真实 `cad_scan` 产出的对接 hook 与平台发布变更已完成静态或本机验证。
 - ✅ 已完成安装/装饰/园林 3 个 skill 扩展（SKILL.md 接线段 + scripts/*_statesync.{py,sh} + integration/*_{pull,publish}_contract.sh；字段命中检查通过）。
 - ✅ 已完成钢结构（gangjiegou-suanliang）v0.2.1 接线，补齐 `.cmd`，`members`/`sections` 为核心 section。
+- ✅ 已完成 industrial-drawing-reader 拉取路由本机验证：bus push → pull 命中 → P&ID 消费详情 → pid-v0 schema PASS。
 
 ## Windows 接线验收（2026-10-22）
 - 新增 `skillbus_client.cmd`、`install_skillbus.cmd`（--dry-run/--apply/--uninstall）、`install_py.py`、`integration/*_contract.cmd`（10 个）与五件套 `scripts/*_statesync.cmd`。

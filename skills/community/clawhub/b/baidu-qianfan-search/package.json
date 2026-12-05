@@ -1,6 +1,6 @@
 {
   "name": "baidu-qianfan-search",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "百度千帆搜索API调用技能",
   "type": "module",
   "dependencies": {

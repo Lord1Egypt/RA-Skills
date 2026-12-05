@@ -1,0 +1,40 @@
+{
+ "order": 61,
+ "name": "Robinhood Chain Smart Buys",
+ "category": "wallets",
+ "summary": "What Robinhood Chain's 100 most profitable wallets bought and sold in the last 12 hours, with wallet coverage.",
+ "icon": "M3 4.5h2.5L8 15.5h10l2.2-8H6.2 M9.5 20h.01 M16.5 20h.01",
+ "tile": "#EAE8F5",
+ "ink": "#0C0E0B",
+ "price": "call",
+ "endpoints": [
+  "GET /v1/rh/traders/buys",
+  "GET /v1/security/token/4663/{address}",
+  "GET /v1/rh/stocks"
+ ],
+ "also": [
+  "robinhood-top-traders",
+  "robinhood-trader-score",
+  "wallet-pnl"
+ ],
+ "keywords": [
+  "robinhood",
+  "robinhood chain",
+  "rh",
+  "stock tokens",
+  "memes",
+  "smart money",
+  "top traders",
+  "what are they buying",
+  "buys",
+  "sells",
+  "top sellers",
+  "net buying",
+  "winning wallets",
+  "red flags"
+ ],
+ "example": {
+  "ask": "What are the top Robinhood Chain traders buying today?",
+  "run": "python3 scripts/robinhood_smart_buys.py"
+ }
+}

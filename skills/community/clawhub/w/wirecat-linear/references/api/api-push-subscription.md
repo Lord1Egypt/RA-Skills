@@ -2,7 +2,7 @@
 
 # Linear API: push-subscription
 
-## `linear api push-subscription-create [options]`
+## `lnr api push-subscription-create [options]`
 
 - What: Registers a browser or device to receive push notifications for the authenticated user. If the same subscription data is already registered, returns that record; otherwise replaces the subscription associated with the current sign-in session. userId in the input is ignored. Successful registration does not guarantee notification delivery; use pushSubscriptionTest to request a test notification.
 - Call: `mutation pushSubscriptionCreate`, effect: write
@@ -14,7 +14,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api push-subscription-delete [options]`
+## `lnr api push-subscription-delete [options]`
 
 - What: Deletes a push subscription to stop sending notifications through it. Select success to confirm deletion. This operation does not populate entity, so selecting that field produces a GraphQL error.
 - Call: `mutation pushSubscriptionDelete`, effect: destructive
@@ -27,7 +27,7 @@
 | `--body <json>` | no | the request body as JSON; - reads it from stdin |
 | `--body-file <path>` | no | the request body from a JSON file; - is stdin |
 
-## `linear api push-subscription-test [options]`
+## `lnr api push-subscription-test [options]`
 
 - What: Queues a test notification for the authenticated user. Limited to three requests per minute; success confirms scheduling, not delivery.
 - Call: `query pushSubscriptionTest`, effect: read

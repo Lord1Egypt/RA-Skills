@@ -43,7 +43,7 @@ diffRemovedWord → ansi:redBright     (ANSI 9)
 
 两种做法：
 
-- 在你用的 AI CLI 的设置文件里把 `theme` 改成 `dark` 或 `light`——具体路径见该 CLI 官方文档，本技能不会替你去探测；
+- 在你用的 AI CLI 的设置文件里把 `theme` 改成 `dark` 或 `light`——具体路径见该 CLI 官方文档，Hekouwang Terminal 不会替你去探测；
 - 在 CLI 里运行 `/theme`，选 **Dark** / **Light**（不要选 ANSI 变体）；
 - 或运行 `./scripts/setup-cli.sh --config <设置文件路径> --apply`（会先备份设置文件，再写入与当前终端匹配的非 ANSI 主题）。
 
@@ -51,7 +51,7 @@ diffRemovedWord → ansi:redBright     (ANSI 9)
 
 ```bash
 ./scripts/setup-cli.sh --config <设置文件路径> --check   # 0 = 安全，1 = ANSI 主题，2 = 没检查
-./scripts/doctor.sh --status       # CLI 行报同一个检查
+./bin/hkw doctor --status       # CLI 行报同一个检查
 python3 config/themes/_preview.py --cli-diff voltage   # 复现坏组合
 ```
 

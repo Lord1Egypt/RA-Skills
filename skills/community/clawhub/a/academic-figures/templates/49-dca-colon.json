@@ -1,0 +1,50 @@
+{
+ "_chart_type": "dca",
+ "_command": "python3 scripts/gen_figure.py -t dca -d templates/49-dca-colon.json -o dca_colon.pdf --journal lancet --verify",
+ "_note": "数据：R survival::colon（3 年复发 logistic 模型，与 45 号同源）。净收益精确计算；prevalence=队列真实复发率。",
+ "_insight": "复发预警模型的决策价值评估范式。误用警示：NB 曲线在低阈值区贴 treat-all、高阈值区快速衰减是常态；跨模型比较须同队列同窗。要点：lancet 预设；阈值轴开区间 (0,1)。",
+ "thresholds": [
+  0.05,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.45,
+  0.5,
+  0.55,
+  0.6,
+  0.65,
+  0.7,
+  0.75,
+  0.8,
+  0.85
+ ],
+ "models": [
+  {
+   "name": "结肠癌 3 年复发 logistic 模型",
+   "net_benefit": [
+    0.4152,
+    0.3823,
+    0.3453,
+    0.31,
+    0.2709,
+    0.2333,
+    0.1917,
+    0.1519,
+    0.1217,
+    0.1089,
+    0.0812,
+    0.0533,
+    0.0258,
+    0.0049,
+    -0.0022,
+    -0.0067,
+    -0.0034
+   ]
+  }
+ ],
+ "prevalence": 0.4444
+}

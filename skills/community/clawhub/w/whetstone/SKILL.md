@@ -1,9 +1,9 @@
 ---
 name: whetstone
-description: Scales engineering care to the risk of a software change, keeping small edits light and adding evidence, compatibility and recovery checks as risk grows. Use when writing, fixing, debugging, reviewing, refactoring or shipping code, configuration, schemas and migrations, infrastructure, user interfaces, or LLM and agent features in a software project, including casual add, fix or build requests. Not for prose, slides, explanations, summaries or standalone snippets outside a project.
+description: Scales engineering care to the risk of a software change, keeping small edits light and adding evidence, compatibility and recovery checks as risk grows. Use when writing, fixing, debugging, reviewing, refactoring or shipping code, configuration, schemas and migrations, infrastructure, user interfaces, or LLM and agent features in a software project, including casual add, fix or build requests. Not for pure prose edits, slides, explanations, summaries or standalone snippets outside a project.
 license: MIT-0
 metadata:
-  version: 0.3.5
+  version: 0.4.0
 ---
 
 # Whetstone
@@ -24,7 +24,7 @@ These apply at every tier, and only the user can waive one, for the current task
 
 ## Size the work
 
-Choose a tier from the actual change. Tiers are cumulative and ask for evidence, not documents.
+Choose a tier from the actual change. Tiers are cumulative and ask for evidence, not documents. Pure prose edits need not auto-load Whetstone; when explicitly invoked or already loaded, they still stay T0.
 
 | Tier | Typical change | What is enough |
 |---|---|---|
@@ -62,7 +62,7 @@ No design document, threat-model form, decision record or approval gate is requi
 2. Size. Pick the tier; note where context overrides a signal.
 3. Build. Follow existing conventions and the closest example, and confirm each library call exists in the installed version. Preserve the contracts, validation and failure handling of affected consumers unless the request explicitly replaces them. Take small steps that keep the build and tests passing. Fix causes, not symptoms.
 4. Verify. Run the checks the tier needs and read their output. Review the whole diff for unrelated edits, debug output, secrets and stray files.
-5. Report. Use the contract below. Commit, push or open a pull request only when asked.
+5. Report. Describe the outcome and verification gaps below. Keep affected docs aligned. Commit, push or open a pull request only when asked.
 
 Record a lasting lesson only for a concrete recurring problem, in the project's own form (a test, check or instruction-file line) and within the authorized scope.
 
@@ -89,42 +89,16 @@ Open a reference only when the change touches its boundary, and prefer the proje
 | README, guides, API docs or changelog | [Documentation](references/documentation.md) |
 | A stack-specific runtime trap | [Stack checks](references/stack-checks.md) |
 
-## Definition of done
-
-| Applies to | Evidence |
-|---|---|
-| Every tier | The change is complete and in scope, its build or render check passed, and the diff has no secrets, debug output or stray files. |
-| T1 and up | Relevant tests passed, a test covers the changed behavior, the whole diff was reviewed, and affected docs match. |
-| T2 and up | Consumers and compatibility were checked, failure and negative paths are tested, the matching reference was applied, and the undo path is known. |
-| T3 | Scope, protections and recovery were shown working before the consequential step, the trust boundary was considered, the rollout was staged where possible, and the action was authorized. |
-
-The report names any item that was not met, and why.
-
 ## Report
 
 At T0, name the file and the change, for example "Fixed 'receive' in README.md; nothing else changed."
 
-From T1, use the project's format if it has one; otherwise report:
+From T1, say what changed and why, which checks ran and their results, and what was not verified and why. Use concise prose or the project's format; fixed labels are not required. Never imply that a skipped, unavailable or failing check passed.
 
-```text
-Changed: what changed and why
-Verified: commands or checks, with their results
-Not verified: what was not checked and why, or "nothing material"
-```
-
-For T2 and T3, add:
-
-```text
-Tier: T2 or T3, and the signal or context behind it
-Risks and assumptions: what a reviewer should challenge
-Recovery: how to undo it, and whether that path was tested
-Next: follow-ups or open decisions, only when there are any
-```
-
-Never report a check that did not run. A skipped, unavailable or failing check belongs under "Not verified" with its reason.
+For T2 and T3, also name the tier and reason, material risks and assumptions, and how to undo the change, including whether recovery was tested. Include follow-ups or open decisions only when needed.
 
 ## Optional change scan
 
 From the repository root, run `python3 <skill-dir>/scripts/change_scan.py`, adding `--staged` or `--base main` for another diff and `--json` for JSON. It needs Python 3.8+ and git.
 
-It flags likely secrets without printing them, weakened tests and added suppressions, and suggests a tier from changed paths and content (`Review cue` in text, `minimum_tier` in JSON). Treat that tier as a suggested floor to check against the actual impact, not a verdict or a release gate. Binary content and untracked files over 1 MB are skipped; an unreadable file fails the scan. It exits 0 without blocking findings, 1 for a likely secret (or, with `--strict`, test weakening or a new suppression) and 2 on a usage or read failure. A clean scan is not a security audit.
+It flags likely secrets without printing them, weakened tests and added suppressions, and suggests a tier from changed paths and content (`Review cue` in text, `minimum_tier` in JSON). Treat that tier as a suggested floor to check against the actual impact, not a verdict or a release gate. Untracked symlinks (including broken ones), non-regular files and files over 1 MB are skipped with advisory notes. Platforms without safe no-follow reads skip untracked scanning with a note; tracked diffs still work. Binary content is skipped; an unreadable regular file fails the scan. Descriptor-relative reads resist link swaps, not every concurrent filesystem change. It exits 0 without blocking findings, 1 for a likely secret (or, with `--strict`, test weakening or a new suppression) and 2 on a usage or read failure. A clean scan is not a security audit.

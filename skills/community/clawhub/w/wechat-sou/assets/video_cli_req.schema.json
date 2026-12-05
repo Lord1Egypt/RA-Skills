@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "微信搜一搜视频搜索 - 命令行入参",
-    "description": "微信搜一搜视频搜索实时搜索视频, 命令行参数入参Schema详解",
+    "description": "微信搜一搜视频搜索当次快照搜索视频, 命令行参数入参Schema详解",
     "required": [
         "keyword"
     ],

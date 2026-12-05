@@ -16,6 +16,9 @@ const CustomerApi = require('./api/customer-api')
 const AudioApi = require('./api/audio-api')
 const PankeApi = require('./api/panke-api')
 const OtherApi = require('./api/other-api')
+const DataApi = require('./api/data-api')
+const KnowledgeApi = require('./api/knowledge-api')
+const StaffApi = require('./api/staff-api')
 
 class ApiClient {
   constructor() {
@@ -24,11 +27,15 @@ class ApiClient {
     this.token = null
 
     // 初始化各模块 API
+    const request = this.request.bind(this)
     this.visit = new VisitApi(this.baseURL, () => this.getToken())
-    this.customer = new CustomerApi(this.baseURL, () => this.getToken())
+    this.customer = new CustomerApi(this.baseURL, () => this.getToken(), request)
     this.audio = new AudioApi(this.baseURL, () => this.getToken())
-    this.panke = new PankeApi(this.baseURL, () => this.getToken())
+    this.panke = new PankeApi(this.baseURL, () => this.getToken(), request)
     this.other = new OtherApi(this.baseURL, () => this.getToken())
+    this.data = new DataApi(request)
+    this.knowledge = new KnowledgeApi(request)
+    this.staff = new StaffApi(request)
   }
 
   /**
@@ -96,6 +103,11 @@ class ApiClient {
   async searchCustomer(params) { return this.customer.searchCustomer(params) }
   async getCustomerDetail(params) { return this.customer.getCustomerDetail(params) }
   async getCustomerTrajectory(params) { return this.customer.getCustomerTrajectory(params) }
+  async getCustomerGroupConfig() { return this.customer.getGroupConfig() }
+  async getCustomerGroupCount() { return this.customer.getGroupCount() }
+  async searchCustomerCenter(key, params) { return this.customer.searchCustomerCenter(key, params) }
+  async getCustomerCommunicationTrack(wangId) { return this.customer.getCommunicationTrack(wangId) }
+  async getCustomerSketch(wangId) { return this.customer.getSketch(wangId) }
   async getFocusWangList(params) { return this.customer.getFocusWangList(params) }
   async getPointWangList(params) { return this.customer.getPointWangList(params) }
   async predictCanView(params) { return this.customer.predictCanView(params) }
@@ -116,6 +128,7 @@ class ApiClient {
 
   // 盘客列表
   async getPankePage(params) { return this.panke.getPankePage(params) }
+  async getPankeListV2(params) { return this.panke.getPankeListV2(params) }
   async getPankePageScore(params) { return this.panke.getPankePageScore(params) }
   async getPankeSearchCondition(params) { return this.panke.getSearchCondition(params) }
   async getPankePermission(params) { return this.panke.getPermission(params) }
@@ -230,10 +243,10 @@ class ApiClient {
         res.on('end', () => {
           try {
             const result = JSON.parse(data)
-            if (result.code !== '0') {
+            if (result.code !== '0' && result.code !== 0) {
               reject(new Error(`API 错误: ${result.msg || '未知错误'}`))
             } else {
-              resolve(result.data || result)
+              resolve(result.data ?? result)
             }
           } catch (e) {
             reject(new Error(`解析响应失败: ${e.message}`))
@@ -290,7 +303,7 @@ if (require.main === module) {
           break
 
         case 'customer-detail':
-          const customerDetail = await client.getCustomerDetail(args[0])
+          const customerDetail = await client.getCustomerDetail({ wangId: args[0] })
           console.log(JSON.stringify(customerDetail, null, 2))
           break
 
@@ -344,7 +357,7 @@ if (require.main === module) {
           break
 
         case 'audio-summary':
-          const audioSummary = await client.getAudioSummaryAndQa(args[0])
+          const audioSummary = await client.audio.getSummaryAndQa(args[0])
           console.log(JSON.stringify(audioSummary, null, 2))
           break
 

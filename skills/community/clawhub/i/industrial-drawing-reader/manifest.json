@@ -1,0 +1,40 @@
+{
+  "name": "industrial-drawing-reader",
+  "slug": "industrial-drawing-reader",
+  "displayName": "工业图纸识图 · 管道仪表图 · 工艺流程图",
+  "version": "0.1.6",
+  "description": "本机工业图纸识图：管道仪表图（P&ID）符号、工艺流程图管线拓扑、位号与介质提取，输出带置信度 JSON，不联网、不上传图纸。需人工复核，欢迎分享实操效果。触发词：P&ID、管道仪表图、工艺流程图、工业图纸识图、阀门、仪表、位号提取、管线拓扑。",
+  "author": "lis",
+  "license": "CC-BY-NC-SA-4.0",
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "install_layout": "cad-file-reader 与本技能同级；可用 CAD_SKILL_DIR 覆盖。Windows：完整包用 scripts\\*.cmd；SkillHub 轻量包无 .cmd，用 fallback 命令。",
+  "dependencies": [
+    "cad-file-reader >= 0.54.4",
+    "lis-skill-bus >= 0.1.14",
+    "image-ocr"
+  ],
+  "entry_points": {
+    "run_pid": "scripts/run_pid.sh",
+    "demo": "scripts/demo.sh",
+    "validate": "scripts/pid_validate.sh",
+    "bus_run": "lis-skill-bus:integration/industrial_bus_run.sh"
+  },
+  "schemas": [
+    "schemas/pid-v0.schema.json"
+  ],
+  "rules": [
+    "rules/pid_symbols.json"
+  ],
+  "entry_points_windows": {
+    "available_in": "完整包（GitHub Release / 本地 clone）",
+    "absent_in": "SkillHub 轻量包（平台按扩展名拒收 .cmd / .bat，非本技能取舍）",
+    "run_pid": "scripts/run_pid.cmd",
+    "demo": "scripts/demo.cmd",
+    "validate": "scripts/pid_validate.cmd",
+    "fallback": "py -3 scripts\\pid_pipeline.py <图纸> -o <输出目录>"
+  }
+}

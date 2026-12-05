@@ -3,86 +3,140 @@
 // control-panel store so the Inbound-links graph shows real historical growth,
 // not just today's snapshot.
 //
-// The dataset below is DERIVED (not invented) from two scavenged sources:
-//   1. Authored GitHub comments by globalcaos that contain a backlink to our
-//      repo — dated by each thread's FIRST backlink-bearing comment (created_at
-//      via `gh api repos/<r>/issues/<n>/comments`). One distinct source thread =
-//      one backlink (multiple comments in a thread still = one linking page).
-//   2. `git log -S "thetinkerzone.com"` in the tinkerclaw repo — when the README
-//      backlink to thetinkerzone.com first went live.
+// The dataset is YOURS and lives in a JSON file, never in this script. Which file
+// (first match wins; the two explicit choices never fall back):
+//   1. --series <path>
+//   2. BACKLINK_AUDIT_SERIES=<path>
+//   3. ~/.config/backlink-audit/history-series.json
+//   4. assets/history-series.json beside this script (git-ignored; for a private install)
+//   5. assets/history-series.example.json — placeholder shape; dry run only, --yes refuses
 //
-// Re-derive: re-run the comment mine + git log, update SERIES, re-run this.
-// Writes via `openclaw gateway call control-panel.record` (idempotent per ts).
+// File shape: { "series": { "<metric id>": [ { "date": "YYYY-MM-DD", "cumulative": N, "note": "…" } ] } }
+// Metric ids follow graph.inbound.<target-key>.ours. The data must be DERIVED, not
+// invented — see "_provenance" in the example file for the two mines that date each
+// backlink (authored third-party threads; `git log -S "<your-domain>"`).
 //
-// ⚠ THE SERIES BELOW IS THE AUTHOR'S OWN DATASET, shipped as a worked example of the
-// shape and the provenance discipline — NOT your numbers. Replace it with your own
-// before you write anything, or your graph will show someone else's backlink history.
-//
-// OPT-IN BY DESIGN: this script writes to your OpenClaw control-panel store, so it
-// does NOTHING without --yes. Run it bare (or with --dry-run) to print exactly what
-// it would write, then re-run with --yes if you want it.
+// OPT-IN BY DESIGN: this script writes to your control-panel store, so it does
+// NOTHING without --yes. Run it bare (or with --dry-run) to print exactly what it
+// would write, then re-run with --yes if you want it. Each point is sent with
+//   <cli> gateway call control-panel.record --params {"id","value","ts"}
+// (idempotent per ts). --cli <bin> picks the gateway CLI; the default is `openclaw`,
+// and a TinkerClaw install also answers to `tinkerclaw`.
 
-import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { recordPoint } from "./programs.mjs";
 
-// metric → [{ date 'YYYY-MM-DD', cumulative }] (cumulative distinct backlinks on/after that date)
-// Re-derived 2026-06-10 from the full authoritative dataset (see scripts/date_curve
-// logic in the session notes): `gh search issues author:globalcaos OR commenter:globalcaos`
-// (19 third-party GitHub threads with a live github.com/globalcaos/tinkerclaw link),
-// + moltbook /agents/jarvis_oscar/comments (28 distinct posts), + clawhub.ai skill page.
-// The prior 1→6→14→36 curve UNDER-counted github (knew only 6 of 19 threads).
-const SERIES = {
-  // 66 distinct referring pages across 3 domains: 19 third-party GitHub threads +
-  // 28 moltbook.com posts + 19 clawhub.ai skill pages (of our 20 skills, all but
-  // teams-hack link the repo). clawhub backlinks are dated by each skill's creation
-  // anchor (earliest graph.clawhub.<slug> obs) assuming the README's tinkerclaw link
-  // was present from publish. external RE-VERIFIED = 0 (clawskills.sh + canitrunopenclaw
-  // do NOT link tinkerclaw — prior external=3 was fiction).
-  "graph.inbound.tinkerclaw.ours": [
-    { date: "2026-02-06", cumulative: 1,  note: "clawhub:whatsapp-ultimate" },
-    { date: "2026-02-11", cumulative: 2,  note: "+gh openclaw#13991 (first github backlink)" },
-    { date: "2026-02-20", cumulative: 9,  note: "+7 clawhub skills (jarvis-voice, youtube/chatgpt-exporter/token-panel/shell-security-ultimate, outlook-hack, memory-bench-pioneer)" },
-    { date: "2026-02-21", cumulative: 11, note: "+clawhub token-efficiency-guide, fork-and-skill-scanner-ultimate" },
-    { date: "2026-02-22", cumulative: 12, note: "+clawhub subagent-overseer" },
-    { date: "2026-02-26", cumulative: 16, note: "+gh OpenViking#311, MemOS#1129, memU#361, mnemon-dev/mnemon#1" },
-    { date: "2026-03-03", cumulative: 17, note: "+clawhub tinker-command-center" },
-    { date: "2026-03-06", cumulative: 18, note: "+clawhub smart-model-router" },
-    { date: "2026-03-07", cumulative: 19, note: "+clawhub model-prompt-adapter" },
-    { date: "2026-03-17", cumulative: 33, note: "+14 gh threads (openclaw #11919/#12219/#18099/#28108/#30286 + PRs #16689/#17307/#17326/#6500/#6735/#6747/#6753, DenchClaw#95, ALucek/agentic-memory#3 — backlink campaign)" },
-    { date: "2026-03-23", cumulative: 36, note: "+clawhub owntracks-location, agent-superpowers, wordpress-ultimate" },
-    { date: "2026-04-02", cumulative: 37, note: "+clawhub computational-humor" },
-    { date: "2026-06-02", cumulative: 43, note: "+6 moltbook.com posts" },
-    { date: "2026-06-04", cumulative: 65, note: "+22 moltbook.com posts (28 total)" },
-    { date: "2026-06-06", cumulative: 66, note: "+clawhub agent-sensei-ultimate" },
-  ],
-  "graph.inbound.thetinkerzone.ours": [
-    // Distinct public tinkerclaw-repo README pages linking thetinkerzone.com, dated by
-    // first-commit. All self-links from ONE referring domain (github.com); extensions
-    // are NOT npm-published (no npm pages). 2026-06-10: 8 (the src/fork/fractal-prompt.md
-    // link is gone — that file is now a stub), down from the earlier 9.
-    { date: "2026-02-14", cumulative: 1, note: "README.md" },
-    { date: "2026-03-30", cumulative: 2, note: "+src/fork/fractal-prompt.md (link later removed)" },
-    { date: "2026-04-29", cumulative: 9, note: "+7 extension/skill READMEs (npm-publish-prep commit)" },
-    { date: "2026-06-10", cumulative: 8, note: "fractal-prompt stub no longer links it → 8 README pages" },
-  ],
-};
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const USER_SERIES = path.join(os.homedir(), ".config", "backlink-audit", "history-series.json");
+const LOCAL_SERIES = path.join(HERE, "..", "assets", "history-series.json");
+const EXAMPLE_SERIES = path.join(HERE, "..", "assets", "history-series.example.json");
 
+function die(msg, code = 2) {
+  console.error(msg);
+  process.exit(code);
+}
+
+function parseArgs(argv) {
+  const a = {};
+  for (let i = 0; i < argv.length; i++) {
+    const t = argv[i];
+    if (!t.startsWith("--")) die(`unexpected argument "${t}"`);
+    const k = t.slice(2);
+    const next = argv[i + 1];
+    if (next && !next.startsWith("--")) {
+      a[k] = next;
+      i++;
+    } else a[k] = true;
+  }
+  return a;
+}
+
+function resolveSeries(args) {
+  const explicit = [
+    [args.series, "--series"],
+    [process.env.BACKLINK_AUDIT_SERIES, "BACKLINK_AUDIT_SERIES"],
+  ];
+  for (const [val, label] of explicit) {
+    if (val === true) die(`${label} needs a path`);
+    if (val) {
+      if (!fs.existsSync(val))
+        die(`${label} points at ${val}, which does not exist. Nothing was written.`);
+      return { file: val, example: false };
+    }
+  }
+  if (fs.existsSync(USER_SERIES)) return { file: USER_SERIES, example: false };
+  if (fs.existsSync(LOCAL_SERIES)) return { file: LOCAL_SERIES, example: false };
+  return { file: EXAMPLE_SERIES, example: true };
+}
+
+function loadSeries(r) {
+  let raw;
+  try {
+    raw = JSON.parse(fs.readFileSync(r.file, "utf8"));
+  } catch (e) {
+    die(`cannot read series file ${r.file}: ${e.message}`);
+  }
+  const series = raw.series ?? raw;
+  const out = {};
+  for (const [metric, points] of Object.entries(series)) {
+    if (metric.startsWith("_")) continue; // notes
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(metric))
+      die(`series ${r.file}: bad metric id "${metric}"`);
+    if (!Array.isArray(points)) die(`series ${r.file}: "${metric}" must be an array of points`);
+    for (const p of points) {
+      if (
+        !p ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(p.date) ||
+        Number.isNaN(Date.parse(`${p.date}T12:00:00Z`))
+      )
+        die(`series ${r.file}: "${metric}" has a point with a bad date: ${JSON.stringify(p)}`);
+      if (!Number.isFinite(p.cumulative))
+        die(`series ${r.file}: "${metric}" ${p.date} needs a numeric "cumulative"`);
+    }
+    out[metric] = points;
+  }
+  return { series: out, example: r.example || raw._example === true };
+}
+
+const args = parseArgs(process.argv.slice(2));
+const apply = args.yes === true && !args["dry-run"];
+const cli = typeof args.cli === "string" ? args.cli : "openclaw";
+if (args.cli === true) die("--cli needs a binary name or path");
+
+const res = resolveSeries(args);
+const { series: SERIES, example } = loadSeries(res);
 const tsOf = (d) => Date.parse(`${d}T12:00:00Z`);
-const argv = process.argv.slice(2);
-const apply = argv.includes("--yes");
 const total = Object.values(SERIES).reduce((n, pts) => n + pts.length, 0);
 
+if (apply && example) {
+  die(
+    `✋ --yes refused: ${res.file} is the placeholder EXAMPLE (or still carries "_example": true).\n` +
+      `   Writing it would put made-up history into your graph. Nothing was written.\n` +
+      `   Copy it to ${USER_SERIES}, replace the points with your own derived data,\n` +
+      `   delete "_example", then re-run — or pass --series <path> / set BACKLINK_AUDIT_SERIES.`,
+  );
+}
+
 if (!apply) {
-  console.log(`DRY RUN — nothing was written. This would send ${total} dated observations to your`);
-  console.log(`OpenClaw control-panel store via: openclaw gateway call control-panel.record\n`);
+  console.log(`DRY RUN — nothing was written. This would send ${total} dated observations from`);
+  console.log(`${res.file}`);
+  console.log(`to your control-panel store via: ${cli} gateway call control-panel.record\n`);
 }
 let wrote = 0;
 for (const [metric, points] of Object.entries(SERIES)) {
   for (const p of points) {
     const params = JSON.stringify({ id: metric, value: p.cumulative, ts: tsOf(p.date) });
-    if (!apply) { console.log(`  would write  ${metric}  ${p.date} = ${p.cumulative}  (${p.note})`); continue; }
+    const note = p.note ? `  (${p.note})` : "";
+    if (!apply) {
+      console.log(`  would write  ${metric}  ${p.date} = ${p.cumulative}${note}`);
+      continue;
+    }
     try {
-      execFileSync("openclaw", ["gateway", "call", "control-panel.record", "--params", params], { encoding: "utf8" });
-      console.log(`  ${metric}  ${p.date} = ${p.cumulative}  (${p.note})`);
+      recordPoint(cli, params);
+      console.log(`  ${metric}  ${p.date} = ${p.cumulative}${note}`);
       wrote++;
     } catch (e) {
       console.error(`  FAILED ${metric} ${p.date}: ${String(e.message).slice(0, 120)}`);
@@ -90,8 +144,14 @@ for (const [metric, points] of Object.entries(SERIES)) {
   }
 }
 if (!apply) {
-  console.log(`\nThese are the AUTHOR'S numbers. Edit SERIES to your own dataset first.`);
-  console.log(`Then re-run with --yes to actually write them.`);
+  if (example)
+    console.log(
+      `\nThese are PLACEHOLDER numbers from the shipped example. Point --series at your own dataset first.`,
+    );
+  console.log(`Re-run with --yes to actually write them.`);
 } else {
-  console.log(`\nwrote ${wrote} dated observations. The Inbound-links graph now shows the historical 'ours' growth curve.`);
+  console.log(
+    `\nwrote ${wrote} of ${total} dated observations. The Inbound-links graph now shows the historical 'ours' growth curve.`,
+  );
+  if (wrote < total) process.exit(1);
 }

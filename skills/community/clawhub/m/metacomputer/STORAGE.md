@@ -2,7 +2,8 @@
 
 Read this when a task needs files to outlive a reset, files the user keeps in a volume or a
 reference disk, or a file copied in from the Mac. The user's own guide is `docs/storage.md`
-in the project folder (`metacomputer where`).
+in the project folder (`metacomputer where`). Volumes and reference disks are an Ubuntu computer's: a macOS
+computer has neither yet (`put` and `get` work on both).
 
 ## What may be attached
 

@@ -1,0 +1,37 @@
+{
+ "report_date": "2026-11-13",
+ "data_basis_date": "2026-11-13",
+ "target_date": "2026-11-16",
+ "items": [
+  {
+   "n": 1,
+   "claim": "冰点未缓解，涨停仍<50家",
+   "falsify": "westock data_changedist：11-16 涨停家数<50 且上涨占比<20%=命中；涨停≥60 或上涨占比≥40%=未命中（今日 38 / 13.5%）",
+   "source": "westock data_changedist"
+  },
+  {
+   "n": 2,
+   "claim": "影视院线主线不延续",
+   "falsify": "westock data_sector(mainNetInflow)：影视院线净额转负，或文投控股/横店影视两只均断板=命中；净额仍>0 且至少1只续涨停=未命中（今日 +13.5 亿 / 文投控股+4.19亿聚合净买）",
+   "source": "westock data_sector + data_lhb"
+  },
+  {
+   "n": 3,
+   "claim": "L2.5 剔除数维持≥50只",
+   "falsify": "11-16 报告 L2.5 不可交易清单≥50 只=命中；<30 只=未命中（今日 54 只）",
+   "source": "framework/L2.5 清单 + data_quote 名称核对"
+  },
+  {
+   "n": 4,
+   "claim": "AI三链资金延续净流出",
+   "falsify": "westock data_sector(mainNetInflow)：通信设备+元件+半导体合计仍<0=命中；合计转正≥+100亿=未命中（今日 −276.97 亿）",
+   "source": "westock data_sector"
+  },
+  {
+   "n": 5,
+   "claim": "情绪闸门仍否决，仓位≤15%",
+   "falsify": "六项健康阈值中上涨占比仍<40% 且封板率仍<60%=命中；上涨占比≥40% 且封板率≥60%=未命中（今日 13.5% / 4.8%）",
+   "source": "westock data_changedist + data_market_overview"
+  }
+ ]
+}

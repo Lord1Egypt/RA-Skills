@@ -31,7 +31,7 @@ CONSUMER_TYPES = {
     "Part::Section",
 }
 SKIP_TYPES_PREFIX = ("App::Origin", "App::Line", "App::Plane", "App::Point")
-SEL_PROP = "FCSkillSelector"  # JSON {"param": "edges"|"open_faces", "value": selector}
+SEL_PROP = "FCSkillSelector"  # JSON {"param": "edges"|"open_faces"|"faces", "value": selector}
 HELPERS_PROP = "FCSkillHelpers"  # helper objects owned by this feature
 CONSUMES_PROP = "FCSkillConsumes"  # extra consumption marker (scale clones)
 
@@ -432,7 +432,7 @@ def apply_selector(obj: Any, param: str, value: Any, size: Optional[float]) -> L
         else:
             obj.Edges = [(i, size, size) for i in idx]
         return idx
-    if param == "open_faces":
+    if param in ("open_faces", "faces"):
         base = obj.Base[0] if pd else obj.Faces[0]
         idx = geometry.select_faces(base.Shape, value)
         if not idx:

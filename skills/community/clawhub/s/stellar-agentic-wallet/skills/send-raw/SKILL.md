@@ -147,6 +147,9 @@ from, to, asset, amount, memo, memo type, and network.
 
 ## Tests
 
+The tests live in the source repository
+(https://github.com/mpprouter/stellar-agent-wallet-skill) and are not included
+in the installed package. From a clone of that repository,
 `npm run test:send-raw` runs the full build → sign → submit path on testnet
 against two Friendbot-funded accounts, then re-reads the transaction from
 Horizon and asserts the memo, amount, and destination that actually landed

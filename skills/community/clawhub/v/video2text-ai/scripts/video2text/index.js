@@ -8,6 +8,7 @@ const validator = require("../utils/validator");
 const video = require("../api/video");
 const constants = require("../config/constants");
 const { parseArgs, buildHelp } = require("../utils/args");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 const fs = require("fs");
 const path = require("path");
 
@@ -34,6 +35,12 @@ const SCHEMA = {
       default: "",
       desc: "视频文案提取/生成的 AI 提示词（总结/改写/金句/翻译等）",
     },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 JSON，不上传、不计费",
+    },
   },
   positionalKey: "file",
 };
@@ -44,6 +51,8 @@ function printHelp() {
       "node scripts/video2text/index.js -F 'https://cdn.example.com/video.mp4'",
       "node scripts/video2text/index.js 'D:\\video.mp4' -P '总结这个视频的核心观点'",
       "node scripts/video2text/index.js -I last -P '提取视频中的所有金句'",
+      "node scripts/video2text/index.js --file '/path/to/video.mp4' --dry-run",
+      "node scripts/video2text/index.js --doctor",
     ]),
   );
 }
@@ -172,12 +181,61 @@ function printStillProcessing(id, prompt) {
   utils.printInfo(cmd);
 }
 
+/**
+ * dry-run：校验来源与 Prompt，不下载、不上传、不读 TOKEN。
+ */
+function buildDryRunRequest(file, id, prompt) {
+  const request = {
+    command: "video2text",
+    file: file || "",
+    id: id || "",
+    prompt: prompt || "",
+    source: "",
+  };
+  if (id) {
+    request.source = "task_id";
+    return request;
+  }
+  if (!file) {
+    throw new Error(
+      "缺少视频来源：请通过 --file 指定 mp4 直链或本地 mp4，或通过 --id 指定历史任务ID",
+    );
+  }
+  if (validator.isUrl(file)) {
+    request.source = "url";
+    request.file = file.trim();
+    return request;
+  }
+  prepareLocalFileSync(file);
+  request.source = "local";
+  request.file = path.resolve(file);
+  return request;
+}
+
+function prepareLocalFileSync(file) {
+  if (!fs.existsSync(file)) {
+    throw new Error("文件不存在: " + file);
+  }
+  if (!validator.isFilePath(file)) {
+    throw new Error("不是有效的视频文件: " + file);
+  }
+  const stat = fs.statSync(file);
+  if (stat.size <= 0) {
+    throw new Error("视频文件为空: " + file);
+  }
+  validator.presignFileName(file);
+  return { file, stat };
+}
+
 async function main() {
+  const startTime = Date.now();
   try {
     await clean.deleteExpire();
   } catch (_) {}
 
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args)) return;
+
   if (args.length === 0) {
     printHelp();
     process.exit(1);
@@ -212,11 +270,23 @@ async function main() {
 
   if (id && file) {
     utils.printWarn("同时传入 --file 与 --id，以 --id 为准，已忽略 --file");
+    file = "";
   }
 
   if ([...prompt].length > 1000) {
     utils.printError("提示词不能超过 1000 个字符");
     process.exit(1);
+  }
+
+  if (parsed.dry_run === true) {
+    try {
+      const request = buildDryRunRequest(file, id, prompt);
+      emitDryRun(request, startTime);
+    } catch (error) {
+      utils.printError(error.message || String(error));
+      process.exit(1);
+    }
+    return;
   }
 
   utils.printBanner();

@@ -4,7 +4,7 @@ description: "Build an on-demand, evidence-backed brand, competitor, and earning
 version: 1.0.0
 author: fodda-ai
 license: MIT
-tags: [brand-intelligence, competitive-intelligence, earnings, research, market-intelligence]
+tags: [brand-intelligence, competitive-intelligence, brand-research, earnings-intelligence, market-research]
 metadata:
   author: Fodda
   category: market-intelligence

@@ -1,0 +1,331 @@
+{
+  "bundleVersion": "1.0.1",
+  "checkedOn": "2026-12-04",
+  "source": "https://portal.safesellai.com/mcp",
+  "tools": [
+    {
+      "name": "sellerstar_get_listing_options",
+      "description": "一次性发现塞星 AI 铺货全部可自定义选项：当前可见店铺（含站点与授权状态）、已有模板列表（含默认模板）、可用 AI 文本模型、AI 生图档位与积分单价、默认品牌预设、余额以及完整字段选项 Schema。建任务或改计划前优先调用。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_templates",
+      "description": "查看塞星双模板体系：plan（AI 铺货规则模板 /api/ai/plan-templates，含默认标记与人类可读摘要）与 sop（SOP 店铺档案模板 /api/templates）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "all",
+              "plan",
+              "sop"
+            ],
+            "default": "all",
+            "description": "模板类别：all（默认返回两套）、plan（AI 铺货规则）、sop（SOP 档案）"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_manage_template",
+      "description": "管理铺货规则模板（plan）或 SOP 模板（sop）：创建、更新、设为默认、清除默认、从已有任务保存为新模板（save_from_job）或删除（删除需 confirm:true，删除 SOP 模板需 admin）。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "sop"
+            ],
+            "default": "plan"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "delete",
+              "set_default",
+              "clear_default",
+              "save_from_job"
+            ]
+          },
+          "templateId": {
+            "type": "string",
+            "description": "update / delete / set_default 时必填"
+          },
+          "name": {
+            "type": "string",
+            "description": "模板名称（1–40 字符）"
+          },
+          "plan": {
+            "type": "object",
+            "description": "plan 模板的规则对象（支持 markupPercent）"
+          },
+          "profileData": {
+            "type": "object",
+            "description": "sop 模板的 profile_data 对象"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "save_from_job 时的来源任务 ID"
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "是否设为默认模板（仅 plan）"
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "update plan 模板时是否整包替换而非合并"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "delete / clear_default 时必须传 true"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_list_collection",
+      "description": "分页查询租户采集箱商品，支持生命周期 tab、关键词 q、卖家国家 seller_cc、物流方式 fulfill 筛选。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100,
+            "default": 20
+          },
+          "tab": {
+            "type": "string",
+            "description": "生命周期标签（如 all / new / in_job / staged / published / archived）"
+          },
+          "q": {
+            "type": "string",
+            "description": "标题/链接/ASIN 关键词"
+          },
+          "sellerCc": {
+            "type": "string",
+            "description": "卖家国别筛选"
+          },
+          "fulfill": {
+            "type": "string",
+            "description": "物流方式筛选"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_add_collection",
+      "description": "将商品链接或结构化商品记录加入租户采集箱（需要 operations 及以上角色）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "公开 HTTPS 商品链接"
+          },
+          "product": {
+            "type": "object",
+            "description": "直接入库的商品结构（含 title/price/images 等）"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_create_job",
+      "description": "创建 AI 铺货任务（1–100 件商品，来源支持 collectionIds / urls / products）。支持按 templateId 或 templateName 套用模板并用 planOverrides 局部覆盖；支持 dryRun:true 预演规则与费用。若规则缺项将自动返回 NEEDS_USER_CHOICE 选项卡片，绝不静默扣费。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "任务标题（可选）"
+          },
+          "collectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "采集箱商品 ID 列表"
+          },
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "商品 HTTPS 链接列表"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "直接传入的商品对象数组（每项需含 title）"
+          },
+          "templateId": {
+            "type": "string",
+            "description": "套用的铺货规则模板 ID"
+          },
+          "templateName": {
+            "type": "string",
+            "description": "套用的铺货规则模板名称（支持精确/唯一模糊匹配）"
+          },
+          "useDefaultTemplate": {
+            "type": "boolean",
+            "default": true,
+            "description": "未显式指定模板时，是否自动继承租户默认模板"
+          },
+          "planOverrides": {
+            "type": "object",
+            "description": "本次临时覆盖的计划字段（不修改原模板；支持 markupPercent 与 confirmImageCredits）"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅预演合并后的规则、缺失项与预估费用，不实际建任务"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_get_job",
+      "description": "查看 AI 铺货任务详情、当前规则与 planVersion、分页商品状态，并自动输出结构化未决选项（NEEDS_USER_CHOICE）及逐件异常阻断与安全修复建议。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "description": "铺货任务 ID"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_update_plan",
+      "description": "更新任务执行计划：可套用模板（templateId/templateName）和/或局部修改选项（plan），支持 expectedPlanVersion 乐观锁防并发覆盖与 dryRun:true 差异+费用预演。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "description": "任务 ID"
+          },
+          "templateId": {
+            "type": "string",
+            "description": "可选：先套用指定模板 ID"
+          },
+          "templateName": {
+            "type": "string",
+            "description": "可选：先套用指定模板名称"
+          },
+          "plan": {
+            "type": "object",
+            "description": "要合并修改的计划选项（支持 markupPercent、confirmImageCredits 等）"
+          },
+          "expectedPlanVersion": {
+            "type": "integer",
+            "description": "可选乐观锁版本号，防与网页端并发覆盖"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅返回变更 diff、费用预估和剩余缺项，不落库"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sellerstar_start_or_pause_job",
+      "description": "启动（action='start'）或暂停（action='pause'）AI 铺货任务。启动前自动检查计划完整性与费用；若计划缺项返回 NEEDS_USER_CHOICE；若 destination='publish' 必须显式传 confirmPublish:true。",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "jobId",
+          "action"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "pause"
+            ]
+          },
+          "confirmPublish": {
+            "type": "boolean",
+            "default": false,
+            "description": "仅当 destination='publish' 且用户明确确认自动发布时传 true"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时仅做启动前预检与费用估算，不实际启动"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "examples": [
+    {
+      "tool": "sellerstar_get_listing_options",
+      "arguments": {}
+    },
+    {
+      "tool": "sellerstar_list_templates",
+      "arguments": {
+        "kind": "all"
+      }
+    },
+    {
+      "tool": "sellerstar_list_collection",
+      "arguments": {
+        "page": 1,
+        "pageSize": 20
+      }
+    }
+  ]
+}

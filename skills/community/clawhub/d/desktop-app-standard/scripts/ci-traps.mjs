@@ -65,6 +65,47 @@ export function workflowCoverage(files) {
   };
 }
 
+// Follow literal needs chains, including multiline lists. Dynamic/reusable jobs need review.
+function dependencies(job, jobs, seen = new Set()) {
+  const needs = /^    needs:[ \t]*(.*)(?:\n((?: +-[ \t]+[\w-]+[ \t]*\n?)+))?/m.exec(job.text);
+  const names = (needs?.slice(1).filter(Boolean).join(' ') ?? '').match(/[A-Za-z_][\w-]*/g) ?? [];
+  for (const name of names) {
+    const parent = jobs.find(j => j.name === name);
+    if (!parent || seen.has(parent)) continue;
+    seen.add(parent);
+    dependencies(parent, jobs, seen);
+  }
+  return [...seen];
+}
+
+function plannedBranchRelease(text) {
+  const header = text.split(/^jobs:/m)[0];
+  const trigger = /^  (push|workflow_run):[^\n]*(?:\n {4,}[^\n]*)*/gm;
+  const branchTrigger = [...header.matchAll(trigger)].find(([block]) =>
+    /\bbranches:\s*(?:\[\s*|-\s*)['"]?[\w./-]+['"]?\s*(?:[,\]\n]|$)/.test(block));
+  if (!branchTrigger) return false;
+  const jobs = jobBlocks(text);
+  const publishers = jobs.filter(j => publishesRelease(j.text));
+  return publishers.length > 0 && publishers.every(job => {
+    const chain = [job, ...dependencies(job, jobs)];
+    const tested = chain.some(j => /^(?:tests?|ci|validate|check)$/.test(j.name) ||
+      /\b(?:npm|yarn|pnpm|cargo) (?:run )?test\b/.test(j.text));
+    const successfulRun = branchTrigger[1] === 'workflow_run' &&
+      chain.some(j => /workflow_run\.conclusion\s*==\s*['"]success['"]/.test(j.text));
+    return (tested || successfulRun) && chain.some(j =>
+      /^(?:plan|release-plan|plan-release)$/.test(j.name) || /needs\.[\w-]+\.outputs\.(?:version|release_version|should_release)\b/.test(j.text));
+  });
+}
+
+const versionComparison = /version mismatch|\s(?:!==?|={1,3}|-(?:ne|eq))\s*["']?\$\{?(?:APP_VERSION|RELEASE_VERSION|VERSION|version|v)\b/i;
+const versionWrite = /release-version\.mjs\s+apply\b|npm pkg set ["']?version=|npm version [^\r\n]+--no-git-tag-version|yarn version\b|update-version|set-version/i;
+const packageCommand = /\b(?:tauri-apps\/tauri-action|tauri (?:build|bundle)|electron-builder(?=\s+(?:--|build))|electron-forge (?:make|publish))\b/i;
+
+function buildVersionChecked(job, jobs, commandIndex, context) {
+  return context.versionAsserted(job.text.slice(0, commandIndex)) ||
+    dependencies(job, jobs).some(parent => versionComparison.test(parent.text) && !versionWrite.test(parent.text));
+}
+
 function missingReleasePermission(t) {
   const header = t.split(/^jobs:/m)[0];
   for (const job of jobBlocks(t)) {
@@ -93,15 +134,22 @@ export const TRAPS = [
   { id: 'draft-never-published', severity: 'P0', applies: () => true,
     test: t => { const m = find(/releaseDraft:\s*true|gh release create[^\n]*--draft|draft:\s*true/, t); if (!m) return null;
       if (/^[ \t]*DESKTOP_RELEASE_MODE:[ \t]*['"]?manual['"]?[ \t]*$/m.test(t)) return null;
-      if (/draft=false|^\s*(?:draft|releaseDraft):\s*false\b/m.test(t)) return null;
-      return { index: m.index, detail: 'release 以草稿创建，但本工作流中没有公开步骤，updater 无法通过 releases/latest 读取草稿。', fix: '默认直接使用 draft: false / releaseDraft: false；明确采用草稿的项目补上自动公开步骤，或记录人工发布约定。' }; } },
+      if (/release-state\.mjs publish\b|draft=false|^\s*(?:draft|releaseDraft):\s*false\b/m.test(t)) return null;
+      return { index: m.index, detail: 'release 以草稿创建，但本工作流中没有公开步骤，updater 无法通过 releases/latest 读取草稿。', fix: '校验草稿后添加自动公开步骤，或记录项目的人工发布约定。' }; } },
   { id: 'release-permissions', severity: 'P0', applies: () => true,
     test: missingReleasePermission },
   { id: 'tagname-from-ref-unasserted', severity: 'P0', applies: () => true,
-    // The assertion must be in the job that reads tagName: a ref_type check in an
-    // unrelated publish job says nothing about what this job packed.
-    test: (t, c) => { const m = find(/tagName:\s*[^\n]*github\.ref_name/, t); if (!m || c.versionAsserted(jobBlock(t, m.index))) return null;
-      return { index: m.index, detail: '`tagName` 取自 `github.ref_name`，而安装包文件名和内嵌版本来自配置；两者不一致时，名为 v3.0.1 的 release 可能装着 3.0.0。`workflow_dispatch` 时 ref_name 还是分支名。', fix: '构建前把 tag 注入版本或断言 tag == manifest 版本，并限定 `github.ref_type == tag`。' }; } },
+    test: (t, c) => {
+      const jobs = jobBlocks(t);
+      for (const job of jobs) {
+        const pack = find(packageCommand, job.text);
+        const tag = find(/tagName:\s*[^\n]*github\.ref_name/, job.text);
+        if (tag && !buildVersionChecked(job, jobs, pack?.index ?? tag.index, c)) return { index: job.offset + tag.index,
+          detail: 'tagName 来自事件 ref，但打包 job 缺少版本注入或一致性断言。',
+          fix: '从已验证的 tag 注入应用版本，或在打包前断言清单版本与 tag 一致。' };
+      }
+      return null;
+    } },
   { id: 'cache-lockfile-mismatch', severity: 'P0', applies: () => true,
     test: (t, c) => { const m = find(/cache:\s*['"]?(yarn|npm|pnpm)\b/, t); if (!m) return null; const pm = m.match[1];
       if (c.lockfiles[pm]) return null;
@@ -111,8 +159,12 @@ export const TRAPS = [
       return { index: m.index, detail: `工作流用 \`npm ci\`，但仓库只有 ${Object.keys(c.lockfiles).join('/')} 锁文件、没有 package-lock.json；\`npm ci\` 没有锁文件会立即失败（从 npm 模板复制到 Yarn/pnpm 仓库时常见）。`, fix: '按仓库实际包管理器安装（Yarn 1 `yarn install --frozen-lockfile`、Yarn 4 `corepack enable` + `yarn install --immutable`、pnpm `pnpm install --frozen-lockfile`），`cache:` 同步改；或真的迁到 npm 并提交 package-lock.json。' }; } },
   { id: 'tauri-updater-manifest', severity: 'P0', applies: c => c.usesTauriUpdater,
     test: (t, c) => { const m = find(/tauri-apps\/tauri-action|gh release (create|upload)|action-gh-release/, t); if (!m) return null;
-      if (/tauri-apps\/tauri-action/.test(t)) { if (c.tauriCreateUpdaterArtifacts !== false && !/uploadUpdaterJson:\s*false/.test(t)) return null;
-        return { index: m.index, detail: '应用启用了 Tauri updater，但 `bundle.createUpdaterArtifacts` 未开启或 `uploadUpdaterJson:false`，release 中不会有 `latest.json`/`.sig`；更新端点 404，应用永远“没有新版本”。', fix: '开启 createUpdaterArtifacts，配置 TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)，并在 publish 前校验 latest.json 含全部平台。' }; }
+      if (/tauri-apps\/tauri-action/.test(t)) {
+        const legacyAction = /tauri-apps\/tauri-action@(?:action-)?v0(?:\.|\b)/.test(t);
+        const uploadDisabled = /^\s*uploadUpdaterJson:[ \t]*(['"]?)false\1[ \t]*$/im.test(t);
+        const legacyUploadDisabled = legacyAction && /^\s*includeUpdaterJson:[ \t]*(['"]?)false\1[ \t]*$/im.test(t);
+        if (c.tauriCreateUpdaterArtifacts !== false && !uploadDisabled && !legacyUploadDisabled) return null;
+        return { index: m.index, detail: '应用启用了 Tauri updater，但打包配置关闭了更新产物，或 Action 配置关闭了更新清单上传。', fix: '按 Action 版本核对清单开关（v1 用 uploadUpdaterJson），并验证实际端点、签名和所需平台。外部更新服务按其实际发布路径验证。' }; }
       if (/latest\.json/.test(t)) return null;
       return { index: m.index, detail: '手工创建 release，但没有上传 `latest.json`。', fix: '上传合并后的 latest.json 与各平台 .sig。' }; } },
   { id: 'electron-updater-manifest', severity: 'P0', applies: c => c.hasElectronUpdater,
@@ -209,15 +261,19 @@ export const TRAPS = [
       if (/signtool|azureSignOptions|AZURE_CLIENT_ID|trusted.?signing|artifact.?signing|signCommand|WIN_CSC_LINK|CSC_LINK|certificateThumbprint/i.test(t)) return null;
       return { index: m.index, detail: '公开分发的 Windows 产物未签名：首次运行显示“未知发布者”，SmartScreen 告警；winget 渠道不会消除该告警。', fix: '按 house style，公开分发后默认签名（优先 Azure Artifact Signing）；未签名期间在 release 说明中提前告知。' }; } },
   { id: 'release-trigger-missing', severity: 'P1', applies: () => true,
-    test: t => { const m = find(RELEASE_CREATORS, t); if (!m || /^\s*tags:/m.test(t) || /workflow_dispatch/.test(t)) return null;
-      return { index: m.index, detail: '工作流会创建 release，却没有 tag 触发器，release 步骤可能永远不运行，或在分支推送时意外发布。', fix: '使用 `on.push.tags: [v*]`（或 app 专属前缀），并在 job 中断言 ref_type == tag。' }; } },
+    test: t => { const m = find(RELEASE_CREATORS, t); if (!m || /^\s*tags:/m.test(t) || /\b(?:workflow_dispatch|workflow_call)\b/.test(t.split(/^jobs:/m)[0]) || plannedBranchRelease(t)) return null;
+      return { index: m.index, detail: '工作流会创建 release，却没有 tag 触发器，release 步骤可能永远不运行，或在分支推送时意外发布。', fix: '使用 tag 入口，或在可信分支上依赖测试和版本计划后发布。' }; } },
   { id: 'release-without-test-gate', severity: 'P1', applies: () => true,
     test: t => { if (!/^\s*tags:/m.test(t) || !RELEASE_CREATORS.test(t)) return null;
       if (/needs:\s*\[?[^\n]*\b(test|tests|check|ci|validate|verify)\b/.test(t) || /\b(yarn|npm|pnpm|bun)\s+(run\s+)?(test|lint|typecheck|check)\b|cargo (test|clippy|check)/.test(t)) return null;
       const m = find(/^\s*tags:/m, t); return { index: m.index, detail: 'tag 触发的发布没有在同一工作流中运行测试，也没有 `needs:` 测试 job；只在 main 上跑 CI 时，tag 可能发布从未通过 CI 的提交。', fix: '在发布工作流内加入 validate/test job，build 与 publish `needs:` 它（红树不发布）。' }; } },
   { id: 'version-single-source', severity: 'P1', applies: c => c.isTauri || c.hasElectron,
-    test: (t, c) => { const m = find(/^\s*tags:/m, t); if (!m || !RELEASE_CREATORS.test(t) || c.versionAsserted(t)) return null;
-      return { index: m.index, detail: /v__VERSION__/.test(t) ? '`tagName: v__VERSION__` 用应用版本命名 release；推送的 tag 与配置不一致时，release 会挂在另一个版本号下，推送的 tag 没有 release。' : 'tag 触发发布，但没有把 tag 注入版本或断言二者一致；release 名、安装包文件名、内嵌版本可能各说各话。', fix: 'house style：tag 是唯一版本源。构建前注入（如 `npm pkg set version=${GITHUB_REF_NAME#v}` 并同步 tauri.conf/Cargo）或断言一致，不一致即失败。' }; } },
+    test: (t, c) => { const m = find(/^\s*tags:/m, t); if (!m || !RELEASE_CREATORS.test(t)) return null;
+      const jobs = jobBlocks(t);
+      const builders = jobs.filter(job => packageCommand.test(job.text));
+      const checked = builders.every(job => buildVersionChecked(job, jobs, job.text.search(packageCommand), c));
+      if (builders.length ? checked : c.versionAsserted(t)) return null;
+      return { index: m.index, detail: /v__VERSION__/.test(t) ? '`tagName: v__VERSION__` 用应用版本命名 release；推送的 tag 与配置不一致时，release 会挂在另一个版本号下，推送的 tag 没有 release。' : 'tag 触发发布，但没有把 tag 注入版本或断言二者一致；release 名、安装包文件名、内嵌版本可能各说各话。', fix: '在每个测试和构建 job 中注入 tag 版本，并同步实际生效的配置。最终验证安装包和更新清单版本。' }; } },
   { id: 'node-version-vs-engines', severity: 'P1', applies: c => !!c.enginesNode,
     test: (t, c) => { const m = find(/node-version:\s*['"]?(\d+)/, t); if (!m) return null; const need = Number((/(\d+)/.exec(c.enginesNode) ?? [])[1]);
       if (!need || Number(m.match[1]) >= need) return null;
@@ -265,7 +321,7 @@ export const TRAPS = [
       return { index: m.index, detail: '打包步骤未显式 `--publish never`；electron-builder 可能在 CI 中自行尝试发布，并在构建完成后失败或与统一发布步骤竞争。', fix: '矩阵打包统一 `--publish never`，由单一 publish job 上传。' }; } },
   { id: 'make-latest-explicit', severity: 'P2', applies: () => true,
     test: t => { const m = find(/draft=false|--draft=false/, t); if (!m || /make_latest|--latest/.test(t)) return null;
-      return { index: m.index, detail: '发布草稿时未显式设置 latest，也未断言 `releases/latest` 指向本 tag。依赖 latest 的 updater 端点可能仍指向旧版本。', fix: '`-f make_latest=true`，随后 `gh api repos/$REPO/releases/latest --jq .tag_name` 必须等于 tag。' }; } },
+      return { index: m.index, detail: '发布草稿时未显式设置 latest，也未核对 `releases/latest` 指向预期稳定版。依赖 latest 的 updater 端点可能仍指向旧版本。', fix: '仅在新稳定版高于当前 Latest 时提升，补发旧版与预发布保留原指向，并核验结果。' }; } },
   // ---------- P1: release-wiring gates (job order, event recursion) ----------
   { id: 'winget-before-publish', severity: 'P1', applies: () => true,
     test: t => { const m = find(/wingetcreate|winget-releaser|komac/i, t); if (!m) return null;
@@ -296,6 +352,6 @@ export function defaultContext(over = {}) {
   return { isTauri: false, hasElectron: false, hasElectronUpdater: false, usesTauriUpdater: false, tauriCreateUpdaterArtifacts: null,
     tauriBothWindowsBundles: false, electronMajor: null, lockfiles: {}, packageManager: null, yarnFlavor: null, enginesNode: null,
     platforms: ['windows', 'macos', 'linux'],
-    versionAsserted: t => /npm pkg set version|yarn version|update-version|set-version|ref_type|GITHUB_REF_NAME#v|ref_name\s*#v|-replace\s+'\^v'|version mismatch|!= *"\$\{?(VERSION|version)/i.test(t),
+    versionAsserted: t => versionComparison.test(t) || versionWrite.test(t),
     ...over };
 }

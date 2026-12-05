@@ -279,6 +279,13 @@ OPS: List[Op] = [
             Param("height", "number", "Extrusion distance along the plane normal (see notes).", gt=0, expr=True),
             Param("direction", "vector", "Explicit extrusion vector; its length is the distance."),
             Param("symmetric", "bool", "Extrude half the distance to each side of the plane.", default=False),
+            Param(
+                "start_offset",
+                "number",
+                "In a body: start the feature this far from the profile plane, along its direction, instead of on "
+                "it (FreeCAD 26.3+).",
+                expr=True,
+            ),
             BODY,
             MODE,
             Param(
@@ -468,6 +475,13 @@ OPS: List[Op] = [
             Param("angle", "number", "Rotation in the plane, counter-clockwise as read, in degrees.", default=0),
             Param("reversed", "bool", "Extrude against the plane normal instead of along it.", default=False),
             Param(
+                "body",
+                "name",
+                "PartDesign body to add the text to (FreeCAD 26.3+): a sketch text padded ('mode' add) or pocketed "
+                "('mode' remove). Omit for a stand-alone solid.",
+            ),
+            MODE,
+            Param(
                 "font",
                 "path",
                 "A .ttf/.otf font file in the workspace. Default: FreeCAD's bundled osifont (a plain technical font).",
@@ -477,7 +491,10 @@ OPS: List[Op] = [
         notes="Extrusion goes along the plane normal: XY -> +Z, XZ -> +Y, YZ -> +X ('reversed' flips it). To engrave "
         "a top face at z = 10 by 1 mm: text at z = 9 with height 2, then cut it (the extra 1 mm passes through the "
         "face). For raised text, start it inside the face (z = 9.9) and fuse. Each letter is a separate solid until "
-        "fused or cut. Edit with set: text, size, font, align, height.",
+        "fused or cut. Edit with set: text, size, font, align, height. In a body, 'position' is in body coordinates "
+        "and its normal component is where the text starts: 'add' raises it along the plane normal; 'remove' "
+        "cuts against it, so put 'position' on the face to engrave. The letters are sketch geometry (a Text "
+        "constraint) that cannot be edited with 'set'; resend the op to change them.",
         example={
             "op": "text",
             "name": "Label",
@@ -536,6 +553,13 @@ OPS: List[Op] = [
                 "bool",
                 "With 'size' and type 'simple': model the ISO metric coarse thread (class 6H) in the hole, over its "
                 "whole depth, e.g. for a threaded hole in a printed part or a model that shows the thread.",
+                default=False,
+            ),
+            Param(
+                "cosmetic_thread",
+                "bool",
+                "With 'threaded': mark the thread as a cosmetic annotation instead of modelling it (FreeCAD 26.3+): "
+                "fast, and enough for drawings; exports show a plain bore.",
                 default=False,
             ),
             Param("type", "enum", "Hole seat.", default="simple", choices=("simple", "counterbore", "countersink")),
@@ -703,6 +727,26 @@ OPS: List[Op] = [
         ),
         example={"op": "shell", "target": "Housing", "thickness": 2, "open_faces": ">Z"},
     ),
+    Op(
+        "defeature",
+        "feature",
+        "Remove faces from a body and heal the part (PartDesign::Defeaturing, FreeCAD 26.3+): fills holes, "
+        "removes fillets and small bosses, e.g. to simplify a model for FEM or export.",
+        (
+            TARGET,
+            Param(
+                "faces",
+                "selector",
+                "Faces to remove, e.g. '%CYLINDER and r<4' for every small hole or round, or '>Z'. Required.",
+                required=True,
+            ),
+            _name("Defeature"),
+        ),
+        notes="'target' is the body; the feature is added at the end of its tree. FreeCAD heals by extending the "
+        "neighbouring faces, so a face with no valid neighbours (such as the side of a boss on a flat plate) "
+        "leaves the part unchanged and gives a NO_EFFECT warning.",
+        example={"op": "defeature", "target": "Bracket", "faces": "%CYLINDER and r<4"},
+    ),
     # ------------------------------------------------------------ patterns
     Op(
         "linear_array",
@@ -714,6 +758,12 @@ OPS: List[Op] = [
                 "count", "integer", "Total number of instances, including the original.", required=True, ge=2, le=1000
             ),
             Param("step", "vector", "Offset between consecutive instances.", required=True),
+            Param(
+                "skip",
+                "indices",
+                "Instances to leave out, numbered from 0 (the original), e.g. [2] for a gap in a row of holes. "
+                "Only for a feature of a body; FreeCAD 26.3+.",
+            ),
             Param("fuse", "bool", "Fuse touching instances into one solid.", default=True),
             _name("LinearArray"),
         ),
@@ -757,10 +807,37 @@ OPS: List[Op] = [
             ),
             Param("axis", "vector", "Rotation axis direction.", default=[0, 0, 1]),
             Param("center", "vector", "A point on the rotation axis.", default=[0, 0, 0]),
+            Param(
+                "skip",
+                "indices",
+                "Instances to leave out, numbered from 0 (the original), e.g. [2] for a gap in a row of holes. "
+                "Only for a feature of a body; FreeCAD 26.3+.",
+            ),
             Param("fuse", "bool", "Fuse touching instances into one solid.", default=True),
             _name("PolarArray"),
         ),
         notes=PD_PATTERN_NOTE,
+    ),
+    Op(
+        "point_array",
+        "pattern",
+        "Repeat a feature of a body (pad, pocket, hole) at chosen positions (PartDesign::PointPattern, "
+        "FreeCAD 26.3+). Each point is an offset of one copy from the original.",
+        (
+            TARGET,
+            Param(
+                "points",
+                "centers",
+                "Offsets [a, b] of the copies from the original, in 'plane'. The original is replaced by the copies: "
+                "include [0, 0] to keep it.",
+                required=True,
+            ),
+            Param("plane", "enum", "Plane of the offsets.", default="XY", choices=("XY", "XZ", "YZ")),
+            _name("PointArray"),
+        ),
+        notes="Only for a feature of a PartDesign body; a pattern or mirror can't be repeated again: name the "
+        "original feature.",
+        example={"op": "point_array", "target": "Boss", "points": [[0, 0], [30, 5], [12, 40]]},
     ),
     # ------------------------------------------------------------ transforms
     Op(
@@ -831,7 +908,7 @@ OPS: List[Op] = [
             Param(
                 "properties",
                 "object",
-                'Property values, e.g. {"Height": 12, "Radius": "=Params.bore / 2"}. Use null to clear an expression. Also accepts "position" and "rotation", and for fillets/chamfers/shells the op parameters (radius, size, edges, thickness, open_faces).',
+                'Property values, e.g. {"Height": 12, "Radius": "=Params.bore / 2"}. Use null to clear an expression. Also accepts "position" and "rotation", and for fillets/chamfers/shells the op parameters (radius, size, edges, thickness, open_faces, faces).',
                 required=True,
             ),
         ),

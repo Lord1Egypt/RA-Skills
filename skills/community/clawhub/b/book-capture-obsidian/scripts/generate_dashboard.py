@@ -13,6 +13,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from common_atomic import PublicationError, publish_text
 from common_config import get_env_csv, get_env_str
 from common_json import fail_and_print, make_result, print_json
 from common_markdown import inert_table_cell
@@ -108,7 +109,9 @@ def _render_template(template: str, values: Dict[str, Any]) -> str:
     return rendered
 
 
-def generate_dashboard(vault_path: str, notes_dir: str, dashboard_file: str, template_file: str) -> Dict[str, Any]:
+def _generate_dashboard(vault_path: str, notes_dir: str, dashboard_file: str, template_file: str) -> Dict[str, Any]:
+    if not vault_path.strip() or not Path(vault_path).expanduser().is_dir():
+        return make_result(STAGE, ok=False, error="an existing vault directory is required")
     vault = Path(vault_path).expanduser().resolve()
     books_root = (vault / Path(notes_dir)).resolve()
     dashboard_path = (vault / Path(dashboard_file)).resolve()
@@ -134,6 +137,8 @@ def generate_dashboard(vault_path: str, notes_dir: str, dashboard_file: str, tem
         if note_path.resolve() == dashboard_path.resolve() or note_path.name.startswith("Series - "):
             continue
 
+        if note_path.resolve() != vault and vault not in note_path.resolve().parents:
+            return make_result(STAGE, ok=False, error=f"book note escapes the vault: {note_path}")
         content = note_path.read_text(encoding="utf-8")
         frontmatter = _parse_frontmatter(content)
         if not frontmatter:
@@ -173,11 +178,10 @@ def generate_dashboard(vault_path: str, notes_dir: str, dashboard_file: str, tem
         },
     )
 
-    dashboard_path.parent.mkdir(parents=True, exist_ok=True)
     previous = dashboard_path.read_text(encoding="utf-8") if dashboard_path.exists() else None
     updated = previous != rendered
     if updated:
-        dashboard_path.write_text(rendered, encoding="utf-8")
+        publish_text(dashboard_path, rendered, replace=previous is not None)
 
     return make_result(
         STAGE,
@@ -188,6 +192,15 @@ def generate_dashboard(vault_path: str, notes_dir: str, dashboard_file: str, tem
         counts=summary,
         shelves=dict(sorted(shelf_counts.items())),
     )
+
+
+def generate_dashboard(*args: Any, **kwargs: Any) -> Dict[str, Any]:
+    try:
+        return _generate_dashboard(*args, **kwargs)
+    except PublicationError as exc:
+        return make_result(STAGE, ok=False, error=f"dashboard publication failed: {exc}", published=exc.published, cleanup_pending=exc.cleanup_pending)
+    except (OSError, UnicodeError, ValueError) as exc:
+        return make_result(STAGE, ok=False, error=f"dashboard failed: {exc}")
 
 
 def _self_check() -> Dict[str, Any]:

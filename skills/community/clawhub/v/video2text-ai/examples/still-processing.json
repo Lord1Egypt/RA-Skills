@@ -1,0 +1,11 @@
+{
+  "_comment": "示例：本轮轮询耗尽仍在处理中（退出码 2）。请用相同 --prompt 加 --id last（或任务 ID）续等，勿改写提示词。",
+  "status": "error",
+  "error_code": "STILL_PROCESSING",
+  "message": "视频仍在处理中",
+  "exit_hint": 2,
+  "retryable": true,
+  "next": {
+    "argv": ["--id", "last", "--prompt", "总结这个视频的核心观点"]
+  }
+}

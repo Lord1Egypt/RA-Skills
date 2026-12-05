@@ -129,6 +129,7 @@ Extrude a closed polygon (Part::Polygon + Part::Extrusion). Points are editable 
 | `height` | number |  |  | > 0; `=expr` ok | Extrusion distance along the plane normal (see notes). |
 | `direction` | vector |  |  |  | Explicit extrusion vector; its length is the distance. |
 | `symmetric` | bool |  | `false` |  | Extrude half the distance to each side of the plane. |
+| `start_offset` | number |  |  | `=expr` ok | In a body: start the feature this far from the profile plane, along its direction, instead of on it (FreeCAD 26.3+). |
 | `body` | name |  |  |  | PartDesign body to add this feature to (see op 'body'). Omit for a stand-alone Part solid. |
 | `mode` | enum |  | `"add"` | `add` \| `remove` | In a body: 'add' material (Pad/Revolution) or 'remove' it (Pocket/Groove). |
 | `through_all` | bool |  | `false` |  | In a body with mode 'remove': cut through the whole part instead of 'height'. |
@@ -225,10 +226,12 @@ Text as a solid: letters from a font (Draft ShapeString), extruded along the pla
 | `align` | enum |  | `"bottom_left"` | `bottom_left` \| `bottom_center` \| `bottom_right` \| `middle_left` \| `center` \| `middle_right` \| `top_left` \| `top_center` \| `top_right` | Which point of the text lands on 'position' (bottom = baseline, top = cap height). |
 | `angle` | number |  | `0` |  | Rotation in the plane, counter-clockwise as read, in degrees. |
 | `reversed` | bool |  | `false` |  | Extrude against the plane normal instead of along it. |
+| `body` | name |  |  |  | PartDesign body to add the text to (FreeCAD 26.3+): a sketch text padded ('mode' add) or pocketed ('mode' remove). Omit for a stand-alone solid. |
+| `mode` | enum |  | `"add"` | `add` \| `remove` | In a body: 'add' material (Pad/Revolution) or 'remove' it (Pocket/Groove). |
 | `font` | path |  |  |  | A .ttf/.otf font file in the workspace. Default: FreeCAD's bundled osifont (a plain technical font). |
 | `name` | newname |  |  |  | Name of the new object (identifier). Default: auto ('Text', 'Text001', ...). |
 
-Extrusion goes along the plane normal: XY -> +Z, XZ -> +Y, YZ -> +X ('reversed' flips it). To engrave a top face at z = 10 by 1 mm: text at z = 9 with height 2, then cut it (the extra 1 mm passes through the face). For raised text, start it inside the face (z = 9.9) and fuse. Each letter is a separate solid until fused or cut. Edit with set: text, size, font, align, height.
+Extrusion goes along the plane normal: XY -> +Z, XZ -> +Y, YZ -> +X ('reversed' flips it). To engrave a top face at z = 10 by 1 mm: text at z = 9 with height 2, then cut it (the extra 1 mm passes through the face). For raised text, start it inside the face (z = 9.9) and fuse. Each letter is a separate solid until fused or cut. Edit with set: text, size, font, align, height. In a body, 'position' is in body coordinates and its normal component is where the text starts: 'add' raises it along the plane normal; 'remove' cuts against it, so put 'position' on the face to engrave. The letters are sketch geometry (a Text constraint) that cannot be edited with 'set'; resend the op to change them.
 
 ```json
 {"op": "text", "name": "Label", "text": "V2.1", "size": 8, "height": 2, "position": [40, 25, 5], "align": "center"}
@@ -266,6 +269,7 @@ Drill one or more holes into a body (PartDesign::Hole): simple, counterbored or 
 | `fit` | enum |  | `"clearance"` | `clearance` \| `tap` | With 'size': 'clearance' (ISO 273 medium) for a screw to pass, 'tap' for a tap drill (an unthreaded bore at the tap drill size). Ignored when 'threaded'. |
 | `diameter` | number |  |  | > 0; `=expr` ok | Explicit hole diameter (instead of 'size'). |
 | `threaded` | bool |  | `false` |  | With 'size' and type 'simple': model the ISO metric coarse thread (class 6H) in the hole, over its whole depth, e.g. for a threaded hole in a printed part or a model that shows the thread. |
+| `cosmetic_thread` | bool |  | `false` |  | With 'threaded': mark the thread as a cosmetic annotation instead of modelling it (FreeCAD 26.3+): fast, and enough for drawings; exports show a plain bore. |
 | `type` | enum |  | `"simple"` | `simple` \| `counterbore` \| `countersink` | Hole seat. |
 | `cut_diameter` | number |  |  | > 0 | Counterbore/countersink diameter (default from 'size'). |
 | `cut_depth` | number |  |  | > 0 | Counterbore depth (default from 'size'). |
@@ -404,6 +408,22 @@ Hollow a solid leaving walls of 'thickness' (Part::Thickness), removing 'open_fa
 {"op": "shell", "target": "Housing", "thickness": 2, "open_faces": ">Z"}
 ```
 
+### `defeature`
+
+Remove faces from a body and heal the part (PartDesign::Defeaturing, FreeCAD 26.3+): fills holes, removes fillets and small bosses, e.g. to simplify a model for FEM or export.
+
+| Param | Type | Required | Default | Constraints | Description |
+|---|---|---|---|---|---|
+| `target` | name | **yes** |  |  | Object to operate on. |
+| `faces` | selector | **yes** |  |  | Faces to remove, e.g. '%CYLINDER and r<4' for every small hole or round, or '>Z'. Required. |
+| `name` | newname |  |  |  | Name of the new object (identifier). Default: auto ('Defeature', 'Defeature001', ...). |
+
+'target' is the body; the feature is added at the end of its tree. FreeCAD heals by extending the neighbouring faces, so a face with no valid neighbours (such as the side of a boss on a flat plate) leaves the part unchanged and gives a NO_EFFECT warning.
+
+```json
+{"op": "defeature", "target": "Bracket", "faces": "%CYLINDER and r<4"}
+```
+
 ## Patterns
 
 ### `linear_array`
@@ -415,6 +435,7 @@ Repeat an object 'count' times, each copy offset by 'step' (parametric Draft arr
 | `target` | name | **yes** |  |  | Object to operate on. |
 | `count` | integer | **yes** |  | ≥ 2; ≤ 1000 | Total number of instances, including the original. |
 | `step` | vector | **yes** |  |  | Offset between consecutive instances. |
+| `skip` | indices |  |  |  | Instances to leave out, numbered from 0 (the original), e.g. [2] for a gap in a row of holes. Only for a feature of a body; FreeCAD 26.3+. |
 | `fuse` | bool |  | `true` |  | Fuse touching instances into one solid. |
 | `name` | newname |  |  |  | Name of the new object (identifier). Default: auto ('LinearArray', 'LinearArray001', ...). |
 
@@ -457,10 +478,28 @@ Repeat an object around an axis (parametric Draft polar array).
 | `angle` | number |  | `360` | > 0; ≤ 360 | Total angle. 360 spaces instances evenly around the circle; less than 360 puts the first and last instance at the ends of the arc. |
 | `axis` | vector |  | `[0, 0, 1]` |  | Rotation axis direction. |
 | `center` | vector |  | `[0, 0, 0]` |  | A point on the rotation axis. |
+| `skip` | indices |  |  |  | Instances to leave out, numbered from 0 (the original), e.g. [2] for a gap in a row of holes. Only for a feature of a body; FreeCAD 26.3+. |
 | `fuse` | bool |  | `true` |  | Fuse touching instances into one solid. |
 | `name` | newname |  |  |  | Name of the new object (identifier). Default: auto ('PolarArray', 'PolarArray001', ...). |
 
 If 'target' is a feature of a PartDesign body (a pad, pocket, hole, ...), the feature is repeated natively inside the body, in body coordinates; 'fuse' does not apply. A pattern or mirror can't be repeated again: name the original feature.
+
+### `point_array`
+
+Repeat a feature of a body (pad, pocket, hole) at chosen positions (PartDesign::PointPattern, FreeCAD 26.3+). Each point is an offset of one copy from the original.
+
+| Param | Type | Required | Default | Constraints | Description |
+|---|---|---|---|---|---|
+| `target` | name | **yes** |  |  | Object to operate on. |
+| `points` | centers | **yes** |  |  | Offsets [a, b] of the copies from the original, in 'plane'. The original is replaced by the copies: include [0, 0] to keep it. |
+| `plane` | enum |  | `"XY"` | `XY` \| `XZ` \| `YZ` | Plane of the offsets. |
+| `name` | newname |  |  |  | Name of the new object (identifier). Default: auto ('PointArray', 'PointArray001', ...). |
+
+Only for a feature of a PartDesign body; a pattern or mirror can't be repeated again: name the original feature.
+
+```json
+{"op": "point_array", "target": "Boss", "points": [[0, 0], [30, 5], [12, 40]]}
+```
 
 ## Transforms
 
@@ -545,7 +584,7 @@ Change properties of an existing object and recompute everything downstream. Use
 | Param | Type | Required | Default | Constraints | Description |
 |---|---|---|---|---|---|
 | `target` | name | **yes** |  |  | Object to operate on. |
-| `properties` | object | **yes** |  |  | Property values, e.g. {"Height": 12, "Radius": "=Params.bore / 2"}. Use null to clear an expression. Also accepts "position" and "rotation", and for fillets/chamfers/shells the op parameters (radius, size, edges, thickness, open_faces). |
+| `properties` | object | **yes** |  |  | Property values, e.g. {"Height": 12, "Radius": "=Params.bore / 2"}. Use null to clear an expression. Also accepts "position" and "rotation", and for fillets/chamfers/shells the op parameters (radius, size, edges, thickness, open_faces, faces). |
 
 ```json
 {"op": "set", "target": "Plate", "properties": {"Height": 12}}

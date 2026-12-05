@@ -313,8 +313,8 @@ const MODELS = [
     id: 'seedream-5',
     type: 'image',
     sites: BOTH,
-    name: '即梦 Seedream 5.0（豆包）',
-    summary: '字节即梦 / 豆包 Seedream 5.0：2K～3K 高清大图，中文理解好；支持组图（一次多张连贯图）和故事书（分镜 + 文案）',
+    name: '即梦 Seedream 5.0 Flash（豆包）',
+    summary: '字节即梦 / 豆包 Seedream 5.0 Flash：2K～3K 高清大图，中文理解好；支持组图（一次多张连贯图）和故事书（分镜 + 文案）',
     details: [
       '--mode single 单张；group 组图（--count 1～15 张同一主题、风格统一）；story 故事书（自动写故事 + 每页配图）',
       '可传 --image 做参考图（人物 / 风格保持）',
@@ -713,7 +713,7 @@ export function findModel(id) {
   const alias = {
     'gpt-image-2.5': 'gpt-image-2.5-flare', flare: 'gpt-image-2.5-flare', sunburst: 'gpt-image-2.5-sunburst',
     'nano-banana': 'nano-banana-pro', nanobanana: 'nano-banana-pro', mj: 'midjourney',
-    'gpt-4o': 'gpt-4o-image', seedream: 'seedream-5', jimeng: 'seedream-5', seedance: 'seedance-2.0-fast', h3: 'minimax-h3', hailuo: 'minimax-h3',
+    'gpt-4o': 'gpt-4o-image', seedream: 'seedream-5', 'seedream-5-flash': 'seedream-5', 'seedream-5.0-flash': 'seedream-5', jimeng: 'seedream-5', seedance: 'seedance-2.0-fast', h3: 'minimax-h3', hailuo: 'minimax-h3',
     music: 'suno', matting: 'remove-bg', speech: 'tts', voice: 'tts', doubao: 'tts',
   }[key] || key;
   return modelsForSite().find((m) => m.id === alias) || null;
